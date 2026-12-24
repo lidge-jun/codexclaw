@@ -19,8 +19,9 @@ Sources weighed most:
 
 **The rule.** One tell proves little; a stack of tells reads as generated. Count the tells
 below plus those in anti-slop.md on the rendered first viewport and on each repeated
-section. Three or more that the brief did not ask for means redesign that section; do not
-patch tells one at a time.
+section. When three or more that the brief did not ask for concern structure (what sits where,
+repeated section shapes, nested cards), send the section back to critique in
+[finding a direction](../direction/direction-process.md). Fix the other tells directly.
 
 **Why these thresholds.**
 - Krebs calls 4 or more of his 14 checks "High". 22% of recent Show HN pages reached it.

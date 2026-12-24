@@ -37,6 +37,39 @@ test("shipped skills do not name the owner's reference site", () => {
   for (const f of docs(skills)) assert.doesNotMatch(text(f), /trygoat/i, f);
 });
 
+test("directions are compared as box layouts and the critic checks the habit skeleton first", () => {
+  const process = join(design, "references/direction/direction-process.md");
+  assert.ok(statSync(process).size <= 6325, String(statSync(process).size));
+  const step = (n) => text(process).split(/^## /m).find((s) => s.startsWith(n + ".")).replace(/\s+/g, " ");
+  assert.match(step(2), /boxes: what sits where .* 1440 and 390 px/);
+  assert.match(step(3), /grey box layout at 1440 and 390 px/);
+  assert.match(step(3), /next to the habit version/);
+  assert.match(step(3), /new picture, copy or color does not change that/);
+  assert.match(step(3), /data-heavy app screen.*working order of the job/);
+  assert.match(step(4), /Rework a direction once .* choose the most specific one and record its weakness/);
+  assert.match(step(4), /skeleton comes from the scene while the main task stays clear/);
+  assert.match(step(7), /the habit layout and the captures/);
+  const questions = step(7).slice(step(7).indexOf("in this order:"));
+  assert.match(questions, /^in this order: - Does the first viewport still have the habit skeleton\?.*returns to step 3 before any polishing/);
+  assert.match(before("App screen"), /data-heavy screen with an open layout adds \[finding a direction\]/);
+});
+
+test("no other text sets the page structure or a preset look", () => {
+  const copy = text(join(design, "references/copy/copy-process.md"));
+  assert.match(copy, /design record decides the first view and the order/);
+  assert.doesNotMatch(copy, /Order sections by|hero: headline|sits next to the product visual/);
+  for (const p of ["layout-discipline.md", "mobile-ux.md"]) {
+    const hero = text(join(design, "references/build", p)).split(/^##+ /m).find((s) => /^(Hero\n|Mobile Hero)/.test(s));
+    assert.match(hero, /390 px layout in the design record/, p);
+    assert.doesNotMatch(hero, /text-3xl|60vh|stack/i, p);
+  }
+  assert.doesNotMatch(text(join(skills, "pabcd/references/catalog-discovery.yaml")), /implies_token/);
+});
+
+test("shipped skills do not name the comparison briefs", () => {
+  for (const f of docs(skills)) assert.doesNotMatch(text(f), /umbrella|우산|blood bank|혈액|courier/i, f);
+});
+
 test("a landing page reads the direction process first, within its byte cap", () => {
   const landing = ["SKILL.md", "references/direction/direction-process.md", "references/copy/copy-process.md",
     "references/copy/copy-registers.md", "references/build/routing-defaults.md",

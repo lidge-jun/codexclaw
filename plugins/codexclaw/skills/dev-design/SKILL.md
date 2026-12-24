@@ -8,15 +8,14 @@ metadata:
 
 # Dev-Design — direction, copy, build, audit
 
-One skill for interface work. It replaced `cxc-dev-uiux-design` and `cxc-dev-frontend` on
-2026-11-21; both names remain as redirects. Run the modes in order for new or redesigned
-surfaces; jump straight to the mode a narrow task needs.
+One skill for interface work. It replaced `cxc-dev-uiux-design` and `cxc-dev-frontend`, whose names
+remain as redirects. Run the modes in order for new or redesigned surfaces; jump to the mode a narrow task needs.
 
 Before selecting depth or claiming completion, read [dev](../dev/SKILL.md#01-patch-fast-path-c0c1) and its [verification gate](../dev/SKILL.md#3-verification-before-completion-strict). Current/external evidence: [dev's conditional routes](../dev/SKILL.md#conditional-routes). Use browser fetch/open/snapshot only after candidate URLs exist.
 
 | Mode | Use when | Start with |
 |---|---|---|
-| **Direction** | The look is open: a vague brief, a new or redesigned surface, a brand or logo. Also IA and UX states | [Finding a direction](references/direction/direction-process.md) when the look is open, otherwise the matching reference below |
+| **Direction** | The look or layout is open: a vague brief, a new or redesigned surface, a brand or logo. Also IA and UX states | [Finding a direction](references/direction/direction-process.md) when the look is open, otherwise the matching reference below |
 | **Copy** | Any visible words: headline, CTA, microcopy, errors, empty states | [Copy process](references/copy/copy-process.md) |
 | **Build** | HTML/CSS/components, responsive, motion, accessibility wiring, framework code | [Routing defaults](references/build/routing-defaults.md), [aesthetics](references/build/aesthetics.md) |
 | **Audit** | Review an existing UI, pre-ship check, "why does this look AI-made" | [Visual audit loop](references/build/visual-audit-loop.md), [slop consensus](references/build/slop-consensus-2026.md), [lint](scripts/README.md) |
@@ -28,10 +27,11 @@ Mode boundaries and handoffs: [direction roles](references/direction/role-bounda
 | Task | Before building | After the first capture |
 |---|---|---|
 | Landing or brand page | [Finding a direction](references/direction/direction-process.md), [copy process](references/copy/copy-process.md), [registers](references/copy/copy-registers.md), [routing defaults](references/build/routing-defaults.md), [aesthetics](references/build/aesthetics.md), [layout](references/build/layout-discipline.md) | Critique rounds, then lint, [anti-slop](references/build/anti-slop.md), [copy tells](references/copy/copy-tells.md), pre-flight |
-| App screen | [Routing defaults](references/build/routing-defaults.md), [CRUD UI](references/build/crud-ui.md). Dashboards add [density](references/build/product-density.md). A new product's main screen adds [finding a direction](references/direction/direction-process.md) | Lint, the rule each finding names, pre-flight |
+| App screen | [Routing defaults](references/build/routing-defaults.md), [CRUD UI](references/build/crud-ui.md). Dashboards add [density](references/build/product-density.md). A new main or data-heavy screen with an open layout adds [finding a direction](references/direction/direction-process.md) | Lint, the rule each finding names, pre-flight |
 | Small fix | The one reference for the thing being changed | Render the changed state |
 
-Lists of unwanted patterns are for checking a finished screen. Reading them first gives no direction.
+Read lists of unwanted patterns only against a finished screen.
+If the user describes a component vaguely, state its usual name and behavior before building.
 
 ## House checks
 

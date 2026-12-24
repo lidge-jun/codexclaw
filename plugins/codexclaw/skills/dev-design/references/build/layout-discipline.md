@@ -97,8 +97,8 @@ Every section type MUST declare its behavior at each viewport tier. "Tailwind ha
 
 ### Hero
 - **Desktop (≥1024px)**: the structure in the design record.
-- **Tablet (768-1023px)**: Stack image behind/above, text below. One font-scale step down.
-- **Mobile (<768px)**: Vertical stack. Image max 60vh. `text-3xl` max. Subtext ≤15 words. CTA visible without scroll. Full-width button.
+- **Tablet (768-1023px)**: The same structure, adjusted until nothing is crushed or clipped.
+- **Mobile (<768px)**: The 390 px layout in the design record. Main message and action visible without scrolling, no clipped or overflowing text.
 
 ### Split Text-Image (60/40, 50/50)
 - **Desktop**: Side-by-side columns.

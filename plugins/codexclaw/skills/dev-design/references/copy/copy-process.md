@@ -35,18 +35,17 @@ Pick one register from [copy-registers.md](copy-registers.md) and write it down 
 (voice, person, sentence shape, headline ending). Owner-facing Korean marketing surfaces use
 the owner register by default. One register per page; microcopy may be plainer than the hero.
 
-### 3. Shape from the reader's questions
+### 3. Answer the reader's questions
 
-Order sections by what a first-time reader asks, not by a template (eyebrow, claim, lede,
-three cards in every section):
+The design record decides the first view and the order of the page. Copy fills that structure.
+Check that a first-time reader finds an answer to each question somewhere on the page:
 
-1. What is it and is it for me? (hero: headline + one sub line + CTA)
-2. How does it work, shown on the real product? (product visual, short steps only if the
-   product really has steps)
-3. Can I trust it? (only proof the fact sheet holds)
-4. What does it cost / what do I do next? (plain zone: price, FAQ, booking in plain words)
+- What is it and is it for me?
+- How does it work, shown on the real product?
+- Can I trust it? (only proof the fact sheet holds)
+- What does it cost, and what do I do next? (in plain words)
 
-Drop a section the fact sheet cannot fill rather than padding it.
+Drop a part the fact sheet cannot fill rather than padding it.
 
 ### 4. Draft
 
@@ -55,8 +54,8 @@ Drop a section the fact sheet cannot fill rather than padding it.
 - **Sub line**: one short line that adds the fact the headline left out. Not a paragraph.
 - **CTA**: short and generic is fine in the owner register ("다운로드", "더 알아보기");
   in product UI the label names the action ([ux-writing-ko.md](../build/ux-writing-ko.md)).
-- **Copy sits next to the product visual.** The owner rejected near-no-copy heroes (name +
-  button + screenshot) in favor of headline + sub + product (A/B 2026-11-21, r07).
+- **The first view explains the product in words.** The owner rejected first views with only a
+  name, a button and a screenshot (A/B 2026-11-21, r07). The design record decides where they sit.
 - **Microcopy** (forms, empty, error, success) is written in the same pass, not left as
   framework defaults.
 

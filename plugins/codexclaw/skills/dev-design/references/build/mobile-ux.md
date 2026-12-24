@@ -86,14 +86,11 @@ On desktop, users tolerate claim → feature → feature → proof. On mobile, e
 
 ## Mobile Hero Constraints
 
-The mobile hero has ~390 x 600px of usable space. It must:
-- Headline: max `text-3xl` (1.875rem), max 2 lines
-- Subtext: max 15 words (not 20 — mobile has less width per line)
-- CTA: visible without scroll, full-width button preferred
-- Hero image: max 60vh, or background with overlay text
+The mobile hero has ~390 x 600px of usable space. The 390 px layout in the design record decides
+its structure and type size. Check the render:
+- The main message and the main action are visible without scrolling.
+- No text is clipped, overflowing or crushed by an image.
 - No decorative elements (trust badges, taglines below CTA, scroll cues)
-
-If the desktop hero has a side-by-side layout, mobile MUST stack: image first (if product/visual), text first (if story/narrative).
 
 ## Bottom Sheet Pattern
 

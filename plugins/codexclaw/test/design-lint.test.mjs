@@ -51,6 +51,15 @@ for (const name of readdirSync(join(fx, "good"))) {
   });
 }
 
+test("design-lint: a colored primary passes with a reason from the design record", () => {
+  const page = (note) => "<style>" + note + " .btn { background: #2B59C3; color: #fff; }</style><button class=\"btn\">Send</button>";
+  const color = (note) => lintStatic("page.html", page(note)).filter((f) => f.id === "FE-COLOR-RESTRAINT-01");
+  assert.deepEqual(color("/* brand-primary: design record, blue means a confirmed step */"), []);
+  const [bare] = color("");
+  assert.equal(bare.level, "FAIL");
+  assert.match(bare.message, /design record/);
+});
+
 test("design-lint: owner-register devices are not flagged", () => {
   const fs = run("korean-hero.html", join(fx, "good", "korean-hero.html"));
   for (const id of ["copy-contrast", "copy-two-fragment", "copy-imperative-chain-ko"]) assert.ok(!ids(fs).has(id), id);

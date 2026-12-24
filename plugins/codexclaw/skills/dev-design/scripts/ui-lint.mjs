@@ -124,7 +124,7 @@ export function lintStatic(file, text) {
       if (isChromatic(c)) {
         const fam = Math.round(hue(c) / 40) % 9;
         if (!buttonHues.has(fam)) buttonHues.set(fam, r);
-        if (!optIn) add("FAIL", "FE-COLOR-RESTRAINT-01", r.line, `chromatic button fill on \`${sel.slice(0, 60)}\`; primary is ink, others neutral (opt in with a /* brand-primary: <reason> */ comment or data-brand-primary only when the brief names a brand-colored action)`);
+        if (!optIn) add("FAIL", "FE-COLOR-RESTRAINT-01", r.line, `chromatic button fill on \`${sel.slice(0, 60)}\`; primary is ink, others neutral (opt in with a /* brand-primary: <reason> */ comment or data-brand-primary when the brief names a brand-colored action or the design record gives the color one meaning)`);
       }
       if (grad) add("WARN", "FE-GRADIENT-02", r.line, `gradient fill on button-like \`${sel.slice(0, 60)}\``);
       const lab = colorIn(d.color || "", tokens);
@@ -208,7 +208,7 @@ export function lintStatic(file, text) {
   }
   scrollChecks(text, rules, isMarkup, add);
   const tells = new Set(findings.filter((f) => f.level !== "INFO").map((f) => f.id + f.message.slice(0, 18)));
-  if (tells.size >= 3) add("INFO", "FE-SLOP-CONSENSUS-01", 1, `${tells.size} distinct tells in one file; three or more in a section means redesign it, not patch`);
+  if (tells.size >= 3) add("INFO", "FE-SLOP-CONSENSUS-01", 1, `${tells.size} distinct tells in one file; if three or more concern the structure of a section, send it back to critique`);
   return findings;
 }
 

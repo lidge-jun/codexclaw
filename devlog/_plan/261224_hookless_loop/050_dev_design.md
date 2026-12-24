@@ -5,6 +5,9 @@ routing from [040](040_research_gate.md). Shared files follow the coordination t
 [060](060_docs_and_verification.md). Everything here is skill text, one YAML pointer, one new test file and one
 changed test. No runtime code changes.
 
+The first comparison did not pass, and the process was revised once. Where the drafts below differ from
+[Result and revision](#result-and-revision), that section and the shipped files are current.
+
 ## Outcome
 
 An agent asked for a new page starts from something true about this product, compares three structures, looks at
@@ -557,15 +560,69 @@ quality. The judges are models and may share the builder's habits. A rerun uses 
 favors the new skill. Time is reported next to the votes because the skill may lengthen runs. The owner's own choice between
 unlabeled pages outranks the agent judges and can be added later.
 
+## Result and revision
+
+**Votes.** Two judges ranked the six pages of the first comparison.
+
+| Brief | Votes for new | Votes for old |
+|---|---:|---:|
+| App screen | 2 | 0 |
+| Landing page | 0 | 2 |
+
+New has two of four votes, which is not a win. The fixed action is one revision. No further revision is allowed.
+
+**What mattered more than the votes.** All six pages, including the ones built without a skill, had the same skeleton
+for their brief.
+
+- Landing page: headline on the left, illustration on the right, a strip of three facts below.
+- App screen: table, map and side panel.
+
+The new process did not prevent this. The builder wrote three directions in prose that differed only in what the
+illustration shows, and accepted them as different. The critic never saw the habit version, so it could not report that
+the page had kept it.
+
+**Changes to the process.**
+
+| Cause | Change in `direction-process.md` |
+|---|---|
+| The habit version was a description | Step 2 draws it as grey boxes with positions and sizes, at 1440 and 390 px, plus the page order |
+| Prose hid equal layouts | Step 3 renders each first viewport as grey boxes and views it next to the habit version. The same skeleton counts as the habit version, whatever the picture, copy or color |
+| The safest direction won | Step 4 chooses the skeleton that comes from the scene while the main task stays clear |
+| Rework had no end | Step 4 allows one rework, then the most specific direction with its weakness recorded |
+| The critic lacked the habit version | Step 7 hands it over and asks about the skeleton first. A yes returns the build to step 3 before polishing and counts as a round |
+| App screens skipped the check | Data-heavy screens with an open layout read the process. The working order of the job decides the main object |
+
+**Changes from the wp5 review.**
+
+| File | Change |
+|---|---|
+| `copy-process.md` | The design record decides the first view and the page order. The reader's questions are a check on the words |
+| `layout-discipline.md`, `mobile-ux.md` | No mandatory stacked mobile hero, image height, type size or word limit. `mobile-ux.md` was not in the review and repeated the same rule |
+| `slop-consensus-2026.md` | Three or more structural tells go back to critique. Other tells are fixed directly |
+| `catalog-discovery.yaml` | `implies_token` removed from all 13 answers. Nothing read it |
+| `ui-lint.mjs`, its README | The message names the design record as a valid source for a colored primary. The `brand-primary` comment already passed |
+| `SKILL.md` | A vaguely described component gets its usual name and behavior stated before it is built |
+
+**Tests.** `design-direction.test.mjs` checks the box layouts, the order of the critic's questions, the app route, the removed
+layout rules and that no shipped skill names the briefs. `design-lint.test.mjs` checks a colored primary with and without a
+recorded reason. These tests check the text. They cannot show that builders will leave the habit skeleton.
+
+**Still open.** The landing brief needs its rerun with all three conditions and two new judges. The app votes were cast on the
+route before this revision, and that route changed too, so they do not cover the text that ships now. Rerunning the app
+brief as well would close that gap. In both reruns, compare the page skeletons before reading the votes.
+
+**Restoring after the revision.** The revision is one commit on top of the landing commit. To restore the landing route,
+revert the revision first, then the landing commit. The review fixes go with it and have to be applied again.
+
 ## Acceptance
 
 | # | Condition | How it is triggered | What is observed |
 |---|---|---|---|
 | 1 | One process, recipes gone | New test, first case | Pass. Restoring any deleted name makes it fail |
 | 2 | Reading sets are smaller | New test, third case, and `wc -c` | Landing at most 46,000 bytes and app at most 11,800 before building |
-| 3 | File caps hold | `wc -c` | `SKILL.md` 8,200, process 6,000, aesthetics 7,800, layout 8,900, anti-slop 30,000 |
+| 3 | File caps hold | `wc -c` | `SKILL.md` 8,200, process 6,325 (6,000 before the revision), aesthetics 7,800, layout 8,900, anti-slop 30,000 |
 | 4 | No broken links or lost rule IDs | Architecture check and design lint test | Both pass |
-| 5 | Lint behavior is unchanged | `git diff --stat` on `scripts/*.mjs` and `scripts/fixtures` | No changes, existing fixtures pass |
+| 5 | Lint behavior is unchanged | `git diff --stat` on `scripts/*.mjs` and `scripts/fixtures` | Only two message texts changed in the revision, no rule changed, existing fixtures pass |
 | 6 | D11 holds | New test, second case | No match in shipped skills |
 | 7 | An open brief runs the process | New condition, landing brief | A record with a scene, two rejected directions and an opened reference, plus captures from at least two rounds and a separate critic |
 | 8 | A small fix stays small | Fresh agent with the new skill, asked to correct clipped button text on one supplied page | The command log shows no read of the process or anti-slop, and the changed state was rendered |
