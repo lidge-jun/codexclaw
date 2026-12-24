@@ -6,7 +6,7 @@
  * repeats the caller's --cwd, because a loop outside the native directory is reached that
  * way alone.
  */
-import { evaluateCompletion } from "./completion.ts";
+import { evaluateCompletion, liveWorkPhases, unfinishableSchema } from "./completion.ts";
 import { quoteArg, quotePath, withCwd, withFlag } from "./cwd-flag.ts";
 import {
   decisionWait,
@@ -23,6 +23,7 @@ import {
 import { checkObjectivePlateau, readObjectiveKind } from "./metrics.ts";
 import { receiptPathFor } from "./receipt-cli.ts";
 import { resolveNativeThread } from "./session-binding.ts";
+import { sourceRepair } from "./session-source.ts";
 import { describeCopies, findWork, inspectState, sameDirectory } from "./session-resolve.ts";
 import { devlogLabel, durableLabel } from "./state-root.ts";
 import { readState, statePath, type Phase, type State } from "./state.ts";
@@ -113,15 +114,29 @@ function printed(command: string, input: RecoveryCardInput): string {
 
 type Next = { code: number; next: string; problem?: string };
 
+/**
+ * The work-phase the open cycle is for. State from before the record existed falls back to
+ * the plan, and to the first unfinished phase when nothing is runnable.
+ */
+function cycleWorkPhase(plan: Goalplan, state: State): string | null {
+  return state.cycleWorkPhaseId ?? effectiveActiveWorkPhaseId(plan)
+    ?? plan.workPhases.find((wp) => wp.status === "pending" || wp.status === "in_progress")?.id ?? null;
+}
+
+const waitFor = (id: string, input: RecoveryCardInput): string =>
+  `wait for the user's reply, then ${printed(`cxc loop decide --id ${arg(id)} --answer "<reply>"`, input)}`;
+
 function idleNext(input: RecoveryCardInput, plan: Goalplan, planPath: string): Next {
   const cmd = (command: string) => printed(command, input);
+  const schema = unfinishableSchema(input.cwd, plan);
+  if (schema) return { code: 1, problem: schema, next: cmd('cxc loop init --objective "<goal objective>" --supersede "<reason>"') };
   const completion = evaluateCompletion(input.cwd, input.sessionId);
   if (completion.ok) return { code: 0, next: cmd("cxc loop finish") };
   const wait = decisionWait(plan);
   if (wait && wait.unlinkedCriterionIds.length === 0) {
     const id = plan.workPhases.filter((wp) => wait.waitingPhaseIds.includes(wp.id))
       .flatMap((wp) => openDecisionIdsForPhase(plan, wp))[0];
-    return { code: 0, next: `wait for the user's reply, then ${cmd(`cxc loop decide --id ${arg(id)} --answer "<reply>"`)}` };
+    return { code: 0, next: waitFor(id, input) };
   }
   if (wait) {
     const link = [`cxc loop link-criterion --work-phase ${arg(wait.waitingPhaseIds[0])}`, ...wait.unlinkedCriterionIds.map((id) => `--criterion ${arg(id)}`)].join(" ");
@@ -130,20 +145,25 @@ function idleNext(input: RecoveryCardInput, plan: Goalplan, planPath: string): N
   if (plan.workPhases.length === 0 && plan.criteria.length === 0) {
     return { code: 0, next: `${cmd('cxc loop add-criterion --criterion "<observable result>"')} and ${cmd('cxc loop add-work-phase --id wp1 --title "<title>"')}` };
   }
+  if (liveWorkPhases(plan).length === 0) return { code: 0, next: cmd('cxc loop add-work-phase --id wp1 --title "<title>"') };
   if (readyWorkPhases(plan).length > 0) return { code: 0, next: cmd("cxc orchestrate P") };
   const deadlock = dependencyDeadlock(plan);
   if (deadlock) return { code: 1, problem: deadlock.reasons.join("; "), next: `repair the plan at ${planPath}, then ${cmd("cxc loop validate")}` };
   const unmet = unmetCriteria(plan)[0];
   if (unmet) return { code: 0, next: `${cmd(`cxc loop meet-criterion --id ${arg(unmet.id)} --evidence "<proof>"`)}, or add a work-phase` };
+  if (plan.criteria.length === 0) return { code: 0, next: cmd('cxc loop add-criterion --criterion "<observable result>"') };
   // Every phase is done and every criterion met, but the evaluation still refuses.
   return { code: 1, problem: completion.reasons.join("; "), next: `resolve the problem, then ${cmd("cxc loop finish")}` };
 }
 
-function activeNext(input: RecoveryCardInput, state: State, workPhaseId: string | null): Next {
+function activeNext(input: RecoveryCardInput, state: State, plan: Goalplan | null, workPhaseId: string | null): Next {
   const cmd = (command: string) => printed(command, input);
   const receiptPath = state.slug ? receiptPathFor(input.cwd, input.sessionId) : null;
   if (state.phase === "I") return { code: 0, next: `finish the interview, then ${cmd("cxc orchestrate P")}` };
   if (state.phase === "D") return { code: 0, next: cmd("cxc orchestrate reset") };
+  const phase = plan?.workPhases.find((wp) => wp.id === workPhaseId);
+  const open = plan && phase ? openDecisionIdsForPhase(plan, phase)[0] : undefined;
+  if (open) return { code: 0, next: waitFor(open, input) };
   const command = phaseCommand(state.phase, input, { workPhaseId, receiptPath });
   // Only a bound session needs, and can always produce, a receipt.
   if (state.phase !== "C" || receiptPath === null) return { code: 0, next: command };
@@ -192,12 +212,15 @@ export function recoveryCard(input: RecoveryCardInput): { code: number; output: 
   const state = readState(cwd, sessionId);
   const name = PHASE_NAMES[state.phase];
   const lines = [`phase: ${state.phase}${name ? ` (${name})` : ""}`];
+  const repair = sourceRepair(cwd, sessionId);
+  const lostSource: Next | null = repair
+    ? { code: 1, problem: repair.problem, next: `${repair.next}, then ${printed("cxc loop status", input)}` } : null;
   if (!state.slug) {
     lines.push("work-phase: none");
-    const next = state.phase === "IDLE"
+    const next: Next = lostSource ?? (state.phase === "IDLE"
       ? { code: 0, next: printed('cxc loop init --objective "<goal objective>"', input) }
-      : activeNext(input, state, null);
-    return card(next.code, "", [...lines, ...plateauLine(cwd, sessionId)], undefined, next.next);
+      : activeNext(input, state, null, null));
+    return card(next.code, "", [...lines, ...plateauLine(cwd, sessionId)], next.problem, next.next);
   }
 
   const planPath = durableLabel(cwd, "goalplans", state.slug, "goalplan.json");
@@ -208,7 +231,8 @@ export function recoveryCard(input: RecoveryCardInput): { code: number; output: 
     return card(1, state.slug, lines, `the bound goalplan is missing or malformed${detail}`, `restore ${planPath}`);
   }
   const recovering = state.dcloseRecovery;
-  const activeId = recovering ? recovering.closedWorkPhaseId : effectiveActiveWorkPhaseId(plan);
+  const activeId = recovering ? recovering.closedWorkPhaseId
+    : state.phase === "IDLE" ? effectiveActiveWorkPhaseId(plan) : cycleWorkPhase(plan, state);
   const active = plan.workPhases.find((wp) => wp.id === activeId);
   lines.push(`work-phase: ${active ? `${active.id} (${clip(active.title)})` : activeId ?? "none"}`);
   const unmet = unmetCriteria(plan);
@@ -225,12 +249,14 @@ export function recoveryCard(input: RecoveryCardInput): { code: number; output: 
   let next: Next;
   if (broken.length > 0) {
     next = { code: 1, problem: broken.join("; "), next: `repair ${planPath}, then ${printed("cxc loop validate", input)}` };
+  } else if (lostSource) {
+    next = lostSource;
   } else if (recovering) {
     next = { code: 0, next: phaseCommand("C", input, { workPhaseId: recovering.closedWorkPhaseId, receiptPath: receiptPathFor(cwd, sessionId) }) };
   } else if (state.phase === "IDLE") {
     next = idleNext(input, plan, planPath);
   } else {
-    next = activeNext(input, state, activeId);
+    next = activeNext(input, state, plan, activeId);
   }
   return card(next.code, state.slug, lines, next.problem, next.next);
 }

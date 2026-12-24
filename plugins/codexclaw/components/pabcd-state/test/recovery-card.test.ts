@@ -1,7 +1,7 @@
 /** cxc loop status: one test per kind of next step. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chmodSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -240,4 +240,58 @@ test("the printed commands run as printed, from another directory and through a 
   assert.equal(readState(f.linked, ID).phase, "IDLE");
   shell(next().split(", or ")[0].replace("<proof>", "it ran"));
   assert.match(shell(next()), /^LOOP DONE /);
+});
+
+test("a plan without a live work-phase asks for one, and one without a criterion asks for that", (t) => {
+  const f = nativeFixture(t);
+  for (const status of ["met", "open"] as const) {
+    bound(f, (p) => { p.workPhases = []; p.criteria[0] = { ...p.criteria[0], status, capturedEvidence: status === "met" ? "yes" : null }; });
+    const c = card(f);
+    assert.equal(c.code, 0);
+    assert.equal(c.next, 'cxc loop add-work-phase --id wp1 --title "<title>"', status);
+  }
+  bound(f, (p) => { p.workPhases[0].status = "done"; p.criteria = []; });
+  assert.equal(card(f).next, 'cxc loop add-criterion --criterion "<observable result>"');
+});
+
+test("a schema 2 plan that cannot finish is reported before more work goes into it", (t) => {
+  const f = nativeFixture(t);
+  bound(f, (p) => { p.schemaVersion = 2; });
+  const c = card(f);
+  assert.equal(c.code, 1);
+  assert.match(c.output, /^problem: .*schemaVersion 2/m);
+  assert.equal(c.next, 'cxc loop init --objective "<goal objective>" --supersede "<reason>"');
+});
+
+test("a deleted bound source worktree is restored by the printed command", {
+  skip: process.platform === "win32" ? "POSIX shell" : false,
+}, (t) => {
+  const f = nativeFixture(t);
+  assert.equal(f.cxc(f.native, ["session", "source", f.linked]).code, 0);
+  for (const [phase, slugged] of [["IDLE", true], ["B", true], ["P", false]] as const) {
+    if (slugged) bound(f, () => {}, { phase, boundSourceRoot: f.linked });
+    else seedState(f.native, { phase, boundSourceRoot: f.linked });
+    assert.doesNotMatch(card(f).next, /worktree add/, "baseline " + phase);
+    rmSync(f.linked, { recursive: true, force: true });
+    const c = card(f);
+    assert.equal(c.code, 1, phase);
+    assert.match(c.output, /^problem: the bound source worktree .* is gone/m);
+    assert.doesNotMatch(c.next, /cxc orchestrate/);
+    const restore = /^(git .*), then cxc loop status$/.exec(c.next)?.[1] ?? "";
+    const run = spawnSync("sh", ["-c", restore], { cwd: f.home, encoding: "utf8" });
+    assert.equal(run.status, 0, c.next + "\n" + run.stderr);
+    assert.doesNotMatch(card(f).output, /worktree add/, "restored " + phase);
+  }
+});
+
+test("a lost source binding names the command that restores it", (t) => {
+  const f = nativeFixture(t);
+  assert.equal(f.cxc(f.native, ["session", "source", f.linked]).code, 0);
+  bound(f, () => {}, { boundSourceRoot: f.linked });
+  rmSync(join(f.native, ".codexclaw", "sources"), { recursive: true });
+  const c = card(f);
+  assert.equal(c.code, 1);
+  assert.ok(c.next.includes('cxc session source "' + f.linked + '"'), c.next);
+  assert.equal(f.cxc(f.native, ["session", "source", f.linked]).code, 0);
+  assert.equal(card(f).next, "cxc orchestrate P");
 });

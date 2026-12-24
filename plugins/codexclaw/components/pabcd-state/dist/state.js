@@ -246,6 +246,12 @@ export function reconstructUnverified(raw         )                             
 
 
 
+
+
+
+
+
+
 export const STATE_DIR = ".codexclaw";
 export const SESSIONS_SUBDIR = "sessions";
 export const LEDGER_FILE = "ledger.jsonl";
@@ -612,6 +618,9 @@ export function readStateStrict(cwd        , sessionId        )                 
       ...((parsed.phase === "B" || parsed.phase === "C") && reconstructPlanEntry(parsed.phaseEntryPlan)
         ? { phaseEntryPlan: reconstructPlanEntry(parsed.phaseEntryPlan) } : {}),
       ...(typeof parsed.boundSourceRoot === "string" && isAbsolute(parsed.boundSourceRoot) ? { boundSourceRoot: parsed.boundSourceRoot } : {}),
+      ...((parsed.phase === "A" || parsed.phase === "B" || parsed.phase === "C")
+        && typeof parsed.cycleWorkPhaseId === "string" && parsed.cycleWorkPhaseId.length > 0
+        ? { cycleWorkPhaseId: parsed.cycleWorkPhaseId } : {}),
       // 060: only A can hold a plan binding — minted at P>A, consumed at A>B.
       planUnit: parsed.phase === "A" && typeof parsed.planUnit === "string" && parsed.planUnit.length > 0 ? parsed.planUnit : null,
       planEpoch: parsed.phase === "A" && typeof parsed.planEpoch === "string" && parsed.planEpoch.length > 0 ? parsed.planEpoch : null,

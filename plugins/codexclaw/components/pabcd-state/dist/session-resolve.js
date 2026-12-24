@@ -240,7 +240,7 @@ export function resolveMutationSession(input                )                   
 }
 
 /** The id for a read without --session. Creates nothing. */
-function resolveReadSession(input                , reportsCopies         )                    {
+export function resolveReadSession(input                , reportsCopies         )                    {
   const { cwd, cwdGiven, invokedFrom, env } = input;
   if (env.CODEX_THREAD_ID === undefined) return { ok: true, sessionId: null };
   const thread = resolveNativeThread(env);

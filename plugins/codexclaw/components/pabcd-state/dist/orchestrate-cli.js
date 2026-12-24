@@ -17,8 +17,7 @@ import { durableDir, durableLabel, devlogLabel } from "./state-root.js";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { withCwd } from "./cwd-flag.js";
-import { resolveNativeSession } from "./session-binding.js";
-import { siblingRoots } from "./session-resolve.js";
+import { inspectState, resolveReadSession, siblingRoots } from "./session-resolve.js";
 import { coerceAttest, validateWorkPhaseBinding, GATED_TRANSITIONS,                  } from "./attest.js";
 import { canEnter, transition, isLegalEdge, VALID_TRANSITIONS } from "./fsm.js";
 import { validatePlanArtifacts } from "./plan-gate.js";
@@ -428,11 +427,11 @@ export function runOrchestrateCli(args                                          
   // payload identity; subagent hook session_id need not equal CODEX_THREAD_ID.
   let sessionId               ;
   if (args.verb === "status" && !args.session && nativeEnv.CODEX_THREAD_ID !== undefined) {
-    const native = resolveNativeSession(args.cwd, nativeEnv);
-    if (!native.ok) return { code: 1, output: args.json
-      ? JSON.stringify({ error: native.error, phase: null })
-      : `orchestrate status: ${native.error}` };
-    sessionId = native.sessionId;
+    const read = resolveReadSession({ cwd: args.cwd, cwdGiven: args.cwdFlag !== undefined, invokedFrom: process.cwd(), env: nativeEnv }, false);
+    if (!read.ok) return { code: 1, output: args.json
+      ? JSON.stringify({ error: read.error, phase: null })
+      : `orchestrate status: ${read.error}` };
+    sessionId = read.sessionId;
   } else {
     sessionId = resolveSession(args.cwd, args.session);
   }
@@ -446,6 +445,11 @@ export function runOrchestrateCli(args                                          
         ? JSON.stringify({ sessionId, phase: null, stateExists: false, error })
         : `session=${sessionId}: ${error}` };
     }
+    // readState would show a damaged file as a clean IDLE.
+    const checked = inspectState(args.cwd, sessionId);
+    if (!checked.ok) return { code: 1, output: args.json
+      ? JSON.stringify({ sessionId, phase: null, stateExists: true, error: checked.error })
+      : `session=${sessionId}: ${checked.error}` };
     return {
       code: 0,
       output: renderStatus(
@@ -547,15 +551,19 @@ export function runOrchestrateCli(args                                          
   // Work-phase binding gate (260714 wp4, LOOP-UNIT-CHAIN-01): on every gated edge
   // of a goalplan-bound session, the attest must name the ONE effective active
   // work-phase. Fail-open when no goalplan resolves (HITL unchanged).
+  // The cycle's work-phase is fixed at P>A. Older state has no record and derives it once
+  // more here; the edge then stores it.
+  let cycleWorkPhaseId = state.cycleWorkPhaseId ?? null;
   if (GATED_TRANSITIONS.has(`${state.phase}>${to}`) && state.slug && !recoveringDclose) {
-    let effective                = null;
-    try {
-      const plan = readGoalplan(args.cwd, state.slug);
-      effective = plan ? effectiveActiveWorkPhaseId(plan) : null;
-    } catch {
-      effective = null; // FAIL-OPEN: unreadable goalplan never blocks HITL work
+    if (cycleWorkPhaseId === null) {
+      try {
+        const plan = readGoalplan(args.cwd, state.slug);
+        cycleWorkPhaseId = plan ? effectiveActiveWorkPhaseId(plan) : null;
+      } catch {
+        cycleWorkPhaseId = null; // FAIL-OPEN: unreadable goalplan never blocks HITL work
+      }
     }
-    const bindCheck = validateWorkPhaseBinding(args.attest, effective);
+    const bindCheck = validateWorkPhaseBinding(args.attest, cycleWorkPhaseId);
     if (!bindCheck.ok) {
       return { code: 1, output: `orchestrate ${args.verb}: ${renderPhaseContext(state, sessionId)}; ${bindCheck.reason}` };
     }
@@ -591,6 +599,7 @@ export function runOrchestrateCli(args                                          
       // 050/060: I→P is neither B nor A, so both bindings are cleared explicitly —
       // this writer bypasses transition() and would otherwise spread stale values.
       const next        = { ...state, phase: to, flags, orchestrationActive: true, lastInjectedPhase: to, stopBlockPhase: null, stopBlockCount: 0, phaseEntrySource: null, planUnit: null, planEpoch: null, checkEpoch: null };
+      delete next.cycleWorkPhaseId;
       writeState(args.cwd, next);
       resetRenderLedger(args.cwd);
       appendLedger(args.cwd, {
@@ -864,7 +873,19 @@ export function runOrchestrateCli(args                                          
               output: `orchestrate D: work-phase ${closePhaseId} is not in the bound goalplan. Nothing was written.`,
             };
           }
-          const advanced = advanceWorkPhase(plan);
+          // The recorded phase is closed as such: the plan may meanwhile prefer another one.
+          const advanced = state.cycleWorkPhaseId === undefined
+            ? advanceWorkPhase(plan)
+            : closeFixedWorkPhase(plan, state.cycleWorkPhaseId);
+          if (advanced.kind === "dependencies_unmet" || advanced.kind === "not_runnable" || advanced.kind === "absent" || advanced.kind === "successor_lost") {
+            const why = advanced.kind === "dependencies_unmet" ? `waits for ${advanced.unmet.join(", ")}`
+              : advanced.kind === "not_runnable" ? `is ${advanced.status}` : "cannot be closed";
+            return {
+              code: 1         ,
+              allDone: false         ,
+              output: `orchestrate D: ${renderPhaseContext(state, sessionId)}; work-phase ${closePhaseId} ${why}, so this cycle cannot close (CYCLE-COMPLETION-01). Nothing was written.`,
+            };
+          }
           // §35-6: pending tasks are refused before no-active/deadlock handling.
           if (advanced.kind === "tasks_pending") {
             const open = advanced.pending.map((task) => `${task.id} (${task.title})`).join("; ");
@@ -887,14 +908,15 @@ export function runOrchestrateCli(args                                          
               output: `orchestrate D: ${renderPhaseContext(state, sessionId)}; the bound goalplan "${slug}" has no work-phase to close (CYCLE-COMPLETION-01): ${reason}. Nothing was written.`,
             };
           }
-          if (advanced.closedId !== closePhaseId) {
+          // already_done: the plan was edited to the closed shape during this cycle.
+          if (advanced.kind === "ok" && advanced.closedId !== closePhaseId) {
             return {
               code: 1         ,
               allDone: false         ,
               output: `orchestrate D: fixed close target ${closePhaseId} does not match active work-phase ${advanced.closedId}. Nothing was written.`,
             };
           }
-          closedPlan = advanced.plan;
+          closedPlan = advanced.kind === "ok" ? advanced.plan : plan;
           writeClosedPlan = true;
 
           // §35-8: only the normal bound close mints a marker and commits the plan.
@@ -1022,7 +1044,10 @@ export function runOrchestrateCli(args                                          
   // 075: entering C mints a check epoch; staying in C keeps it; anywhere else drops it.
   // A receipt records the epoch it ran under, so re-checking invalidates the old one.
   const nextCheckEpoch = result.state.phase !== "C" ? null : state.phase === "C" ? state.checkEpoch : mintEpoch("c");
-  writeState(args.cwd, { ...result.state, orchestrationActive: result.state.phase !== "IDLE", lastInjectedPhase: result.state.phase, stopBlockPhase: null, stopBlockCount: 0, phaseEntrySource: entrySource, phaseEntryPlan: entryPlan, ...(entrySource?.sourceRoot ? { boundSourceRoot: entrySource.sourceRoot } : {}), planUnit: nextUnit, planEpoch: nextEpoch, checkEpoch: nextCheckEpoch });
+  const nextState        = { ...result.state };
+  delete nextState.cycleWorkPhaseId;
+  if (cycleWorkPhaseId !== null && ["A", "B", "C"].includes(nextState.phase)) nextState.cycleWorkPhaseId = cycleWorkPhaseId;
+  writeState(args.cwd, { ...nextState, orchestrationActive: result.state.phase !== "IDLE", lastInjectedPhase: result.state.phase, stopBlockPhase: null, stopBlockCount: 0, phaseEntrySource: entrySource, phaseEntryPlan: entryPlan, ...(entrySource?.sourceRoot ? { boundSourceRoot: entrySource.sourceRoot } : {}), planUnit: nextUnit, planEpoch: nextEpoch, checkEpoch: nextCheckEpoch });
   // C-RENDER-GROUNDING-01: a new cycle starts at P — clear the render ledger so the
   // Stop advisory judges THIS cycle's rows only (stale rows both suppress and misfire).
   if (result.state.phase === "P") resetRenderLedger(args.cwd);

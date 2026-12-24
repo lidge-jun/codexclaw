@@ -26,7 +26,7 @@ create_goal
 
 The [durable plan](durable-goalplan.md) owns the goal text and registration. On resume,
 inspect and reuse the matching active goal and plan. Resolve scope mismatches instead of
-overwriting them. HITL enters only within its requested scope and without a host goal.
+overwriting them: `loop init` refuses to replace an open cycle or an unfinished plan. HITL enters only within its requested scope and without a host goal.
 After D closes to IDLE, run `cxc loop status` and apply the
 [next-work-phase rule](../SKILL.md) before another P.
 
@@ -38,6 +38,7 @@ as loop progress.
 Run `cxc loop status` first, and again after compaction. It rebuilds the position from
 session state, goalplan and decisions, so it needs nothing from the transcript. It prints
 the phase, the active work-phase, unmet criteria and one `next` line. Follow that line.
+When the bound source worktree was deleted, it prints the Git command that restores it.
 When it prints `--cwd`, use that `--cwd` on every `cxc` command. A `plateau` line means
 that the last metric values did not improve. Re-plan with at least two different approaches.
 
@@ -58,8 +59,8 @@ the user:
 ## Completion gate (GOAL-COMPLETE-GATE-01, shipped)
 
 `cxc loop finish` decides completion. It exits 0 and prints one line starting
-`LOOP DONE` only when a goalplan is bound, no cycle is open, every live work-phase is
-done, every criterion is met with evidence, and the source binding is intact. Otherwise
+`LOOP DONE` only when a goalplan is bound, no cycle is open, at least one work-phase is live
+and all of them are done, at least one criterion exists and all are met with evidence, and the source binding is intact. Otherwise
 it exits 1 and names each reason. It also refuses when it cannot read the state, the plan
 or the source. Never weaken criteria or shrink a plan to pass (LOOP-CONTINUE-01).
 

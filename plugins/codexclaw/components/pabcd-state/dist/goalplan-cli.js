@@ -44,8 +44,8 @@ import { deriveSlug } from "./freeze.js";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
-import { isCanonicalSessionId, readState, writeState } from "./state.js";
-import { evaluateCompletion, validationContext } from "./completion.js";
+import { isCanonicalSessionId, readState, readStateStrict, writeState } from "./state.js";
+import { evaluateCompletion, schemaRefusal, validationContext } from "./completion.js";
 import { withCwd, withFlag } from "./cwd-flag.js";
 import { recoveryCard } from "./recovery-card.js";
 import { checkBoundSourceIdentity } from "./source-gate.js";
@@ -54,6 +54,8 @@ import { applySteeringBatch } from "./steering.js";
 import { DurableStateDisabledError } from "./state-root.js";
 import { runPrRecord } from "./pr-record.js";
 import { newerThanInstallHint } from "./install-version.js";
+
+
 
 
 
@@ -168,7 +170,7 @@ const VERBS                      = new Set              ([
 
 
 const VERB_RULES                                           = {
-  init: { allowed: new Set(["--objective", "--session", "--criterion", "--schema-version", "--cwd"]), repeatable: new Set(["--criterion"]), usage: "init --objective <text> [--session <id>] [--criterion <text>]... [--schema-version <n>] [--cwd <path>]" },
+  init: { allowed: new Set(["--objective", "--session", "--criterion", "--schema-version", "--supersede", "--cwd"]), repeatable: new Set(["--criterion"]), usage: "init --objective <text> [--session <id>] [--criterion <text>]... [--supersede <reason>] [--schema-version 1] [--cwd <path>]" },
   show: { allowed: new Set(["--slug", "--objective", "--session", "--cwd"]), repeatable: new Set(), usage: "show (--slug <slug> | --objective <text> | --session <id>) [--cwd <path>]" },
   validate: { allowed: new Set(["--slug", "--objective", "--session", "--cwd"]), repeatable: new Set(), usage: "validate (--slug <slug> | --objective <text> | --session <id>) [--cwd <path>]" },
   steer: { allowed: new Set(["--session", "--batch-json", "--cwd"]), repeatable: new Set(), usage: "steer [--session <id>] --batch-json <path-or-json> [--cwd <path>]" },
@@ -269,6 +271,10 @@ export function parseGoalplanCliArgs(argv          , cwd        )               
       }
       case "--answer": out.answer = value; break;
       case "--pr": out.pr = value; break;
+      case "--supersede":
+        if (!value.trim()) return reject("--supersede requires the reason");
+        out.supersede = value.trim();
+        break;
       case "--outcome": out.outcome = value; break;
       case "--schema-version": {
         const parsed = Number(value);
@@ -724,7 +730,7 @@ function runLifecycle(args                 )                    {
       warning = `\nwarning: goalplan state was committed, but ledger append failed: ${(err         )?.message ?? String(err)}`;
     }
   }
-  return { output: `${renderMutationReceipt(inner.plan, args.verb, id, session)}${warning}`, code: 0 };
+  return { output: `${renderMutationReceipt(inner.plan, args.verb, id, session, args.cwdFlag)}${warning}`, code: 0 };
 }
 
 function renderPlanLines(plan          , lock                          )         {
@@ -787,9 +793,10 @@ export function renderGoalplanHelp()         {
     "  Repeat --depends-on once per prerequisite; add-task accepts only existing task ids",
     "  from the same work phase; comma-separated values are one id.",
     "  complete-task requires non-empty outcome evidence and never replaces a stored outcome.",
-    "  init declares schemaVersion 1 unless --schema-version says otherwise. 2 and 3",
-    "  additionally require an approved finalGate, and no verb in this build opens a",
-    "  final-gate review round, so opt in only if you can record that gate yourself.",
+    "  init refuses while a cycle is open or the bound plan is unfinished. --supersede \"<reason>\" gives up",
+    "  an unfinished plan at IDLE: the old plan stays on disk and its ledger records the reason.",
+    "  init creates schemaVersion 1. It refuses 2 and later, because they need a final review gate that",
+    "  no command in this build records.",
     "  meet-criterion requires non-empty captured evidence for the same reason.",
     "  Send the question through the host first, then record it with ask; ask never sends a message.",
     "  Record the user's reply with decide. It changes only the decision record.",
@@ -843,6 +850,26 @@ function runPosition(args                 , env                   )             
   };
 }
 
+/**
+ * Why this session may not bind a new plan now, or null. Rebinding in the middle of work
+ * would leave the open cycle and the old plan's criteria behind without a trace.
+ */
+function rebindRefusal(cwd        , session        , supersede                    )                {
+  const { state, unreadable } = readStateStrict(cwd, session);
+  if (unreadable) return "session state is unreadable; restore it";
+  if (state.dcloseRecovery) return "a D close is unfinished; run the same D command again";
+  // An Interview comes before its first plan, so it may bind one.
+  const interviewing = state.phase === "I" && !state.slug;
+  if (state.phase !== "IDLE" && !interviewing) {
+    return `a cycle is open at phase ${state.phase}; close it through D before binding another plan`;
+  }
+  const unfinished = state.slug !== "" && !evaluateCompletion(cwd, session).ok;
+  if (supersede !== undefined) return unfinished ? null : "no unfinished goalplan is bound to this session; omit --supersede";
+  return unfinished
+    ? `the bound goalplan '${state.slug}' is not finished; continue it, or give it up with --supersede "<reason>"`
+    : null;
+}
+
 function runGoalplanCliInner(args                 , env                   )                    {
   if (args.verb === "help") return { output: renderGoalplanHelp(), code: 0 };
   if (args.verb === "init") {
@@ -861,13 +888,20 @@ function runGoalplanCliInner(args                 , env                   )     
     if (existing) {
       return { output: `loop init: a plan already exists at slug '${slug}' (use show/validate)`, code: 1 };
     }
+    const schema = schemaRefusal(Math.floor(args.schemaVersion ?? 1));
+    if (schema) return { output: `loop init: --schema-version ${args.schemaVersion} is refused: ${schema}. Omit the flag.\nNothing was written.`, code: 1 };
     // #133: a BOUND plan promises a closable cycle. Refuse here when the source
     // identity cannot be resolved, rather than letting P->A->B->C succeed and then
     // stranding the session at C with no way to produce a testReceiptPath.
     // Guarded on --session: `loop init` without one writes the local artifact and
     // binds nothing, so it keeps its current behaviour. Same condition the slug
     // binding below uses.
+    if (args.supersede !== undefined && !args.session) {
+      return { output: "loop init: --supersede needs the session whose plan it replaces\nNothing was written.", code: 1 };
+    }
     if (typeof args.session === "string" && args.session.length > 0) {
+      const refusal = rebindRefusal(args.cwd, args.session, args.supersede);
+      if (refusal) return { output: `loop init: ${refusal}\nNothing was written.`, code: 1 };
       const gate = checkBoundSourceIdentity(args.cwd, args.session);
       if (!gate.ok) {
         return { output: `loop init: ${gate.reason}\nNothing was written.`, code: 1 };
@@ -892,13 +926,22 @@ function runGoalplanCliInner(args                 , env                   )     
       event: "created",
       detail: `init objective="${objective}" criteria=${args.criteria.length}`,
     });
+    let superseded = "";
     // 030.3: bind the slug to a session so the Stop hook can resolve the goalplan
     // strictly by state.slug (no directory-scan heuristic).
     if (typeof args.session === "string" && args.session.length > 0) {
       const state = readState(args.cwd, args.session);
+      if (args.supersede !== undefined) {
+        // Recorded before the session moves on, so the old plan never ends without a reason.
+        appendGoalplanLedger(args.cwd, state.slug, {
+          ts: new Date().toISOString(), slug: state.slug, event: "plan_superseded",
+          detail: `replaced by ${slug}: ${args.supersede}`,
+        });
+        superseded = `\nsuperseded: ${state.slug}`;
+      }
       writeState(args.cwd, { ...state, slug });
     }
-    return { output: renderMutationReceipt(readGoalplan(args.cwd, slug) ?? plan, "init", args.session ?? "unbound", args.session, args.cwdFlag), code: 0 };
+    return { output: renderMutationReceipt(readGoalplan(args.cwd, slug) ?? plan, "init", args.session ?? "unbound", args.session, args.cwdFlag) + superseded, code: 0 };
   }
 
   if (args.verb === "ready") {

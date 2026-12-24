@@ -39,8 +39,10 @@ function unlockedFlag(from: Phase, to: Phase): "auditPassed" | "checkPassed" | n
 
 /** The cleared resting state a reset/close produces (mirrors fsm D->IDLE close). */
 export function clearedIdle(state: State): State {
+  // The next cycle chooses its own work-phase.
+  const { cycleWorkPhaseId: _closed, ...rest } = state;
   return {
-    ...state,
+    ...rest,
     phase: "IDLE",
     flags: { interview: false, auditPassed: false, checkPassed: false },
     orchestrationActive: false,

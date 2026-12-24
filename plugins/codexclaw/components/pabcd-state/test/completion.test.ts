@@ -118,3 +118,21 @@ test("switching PABCD off does not switch the plan check off", (t) => {
     if (previous === undefined) delete process.env.CODEXCLAW_PABCD; else process.env.CODEXCLAW_PABCD = previous;
   }
 });
+
+test("a plan without a live work-phase or without a criterion never finishes", (t) => {
+  const f = nativeFixture(t);
+  const none = plan(f, [], true);
+  seedState(f.native, { slug: none.slug });
+  refused(f, /no live work-phase/);
+  const bare = plan(f, ["done"], true);
+  writeGoalplan(f.native, { ...bare, criteria: [] });
+  refused(f, /no criteria/);
+});
+
+test("a schema 2 plan that no command can finish says so and names the way out", (t) => {
+  const f = nativeFixture(t);
+  const p = plan(f, ["done"], true);
+  writeGoalplan(f.native, { ...p, schemaVersion: 2 });
+  seedState(f.native, { slug: p.slug });
+  refused(f, /schemaVersion 2,.*no command in this build .*cannot finish.*--supersede/);
+});

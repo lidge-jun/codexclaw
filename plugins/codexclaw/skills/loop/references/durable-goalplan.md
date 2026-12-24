@@ -41,7 +41,8 @@ durable local plan bound to the session.
 
 After `loop init`, REGISTER the plan: fill `workPhases[]` (with tasks) and
 `criteria[]` in the goalplan file before the first work-phase. An init-only
-empty plan FAILS `cxc loop validate` (E8) and `cxc loop finish`, which owns the
+empty plan FAILS `cxc loop validate` (E8) and `cxc loop finish`. Finish also needs at least
+one live work-phase and one criterion. It owns the
 [completion gate](runtime-lifecycle.md#completion-gate-goal-complete-gate-01-shipped)
 (GOAL-COMPLETE-GATE-01); an unregistered plan cannot certify completion.
 
@@ -102,10 +103,16 @@ This is the on-disk shape under `<durable root>/goalplans/<slug>/goalplan.json`
 Inside Codex omit `--session`: the command verifies this session and creates its state. In a
 plain terminal pass `--session <id>`.
 
-- `cxc loop init --objective <text> [--session <id>] [--criterion <text>]... [--schema-version <n>] [--cwd <path>]` —
+- `cxc loop init --objective <text> [--session <id>] [--criterion <text>]... [--supersede <reason>] [--schema-version 1] [--cwd <path>]` —
   creates the local artifact and binds it to the session when a session id is
   supplied; it never writes the host goal DB. Repeat `--criterion` once per
   criterion to register them at init.
+  It refuses while a cycle is open or the bound plan is unfinished. Continue that plan. Only
+  when the user gives it up, run it at IDLE with `--supersede "<reason>"`: the old plan stays on
+  disk, its ledger records the reason, and the output names it. An Interview may bind its first
+  plan before I>P. `--schema-version 2` and later are refused, because they need a final review
+  gate that no command records. A bound plan that already declares one cannot finish either, so
+  supersede it.
 - `cxc loop show (--slug <slug> | --objective <text> | --session <id>) [--cwd <path>]` — renders the current plan summary.
 - `cxc loop validate (--slug <slug> | --objective <text> | --session <id>) [--cwd <path>]` — runs the E8 quality gate; it FAILS
   unless the plan is complete and every `met` criterion carries `capturedEvidence`.

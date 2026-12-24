@@ -32,7 +32,8 @@ cxc orchestrate A --attest-file .codexclaw/attest.json
 - When the user decides to leave an unready Interview, the I>P attest carries
   `"override":true` and the user's reason in `did`.
 - `D` is a closing action that returns to `IDLE`; it is not a resting badge.
-- `status` is read-only.
+- `status` is read-only. It exits 1 and says so when the state file is damaged or when the
+  session's work is in another directory.
 - `reset` is an explicit control action, not a normal phase edge.
 
 ### Per-phase artifact obligation (ORCH-ARTIFACT-01)
@@ -68,7 +69,9 @@ edge — including ungated entry edges — before `did`, `planUnit`, or
 | C->D | `from`, `to`, `did`, `checkOutput`, `exitCode` (required, must be 0) | a goalplan-bound session also needs `testReceiptPath` from `cxc receipt test` |
 
 **Every gated edge additionally requires `workPhaseId` whenever a goalplan is
-bound to the session** — it must equal the active work-phase (LOOP-UNIT-CHAIN-01).
+bound to the session** (LOOP-UNIT-CHAIN-01). P>A fixes the active work-phase for the cycle, and
+every later edge must name the same one. A question recorded with `loop ask` does not change it.
+D waits until that work-phase's open decisions are answered.
 
 Copy-paste objects. Replace the values; keep every key:
 

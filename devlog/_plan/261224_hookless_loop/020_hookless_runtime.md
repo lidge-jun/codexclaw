@@ -49,6 +49,9 @@ between the two commits it can still refuse a goal that `cxc loop finish` accept
 
 ### NEW `src/session-resolve.ts`
 
+As built, `inspectState` and `bindNativeSession` live here and `session-cli.ts` imports them, which avoids an import
+cycle. `src/cwd-flag.ts` holds `withCwd` and the path quoting, because `check-gate.ts` and `receipt-cli.ts` need them too.
+
 ```ts
 import { resolveNativeThread } from "./session-binding.ts";
 import { bindNativeSession, inspectState } from "./session-cli.ts";
@@ -144,12 +147,15 @@ existing verb parsers change their session handling.
 
 | Kind | Writes: verify, refuse mismatch, create state | Reads: fill in the id, create nothing |
 |---|---|---|
-| `orchestrate` | `i p a b c d reset` | `status` keeps its own code, `src/orchestrate-cli.ts:492` |
+| `orchestrate` | `i p a b c d reset` | `status` calls the same read resolver itself, so that `--json` errors stay JSON |
 | `loop`, `goalplan` | `init steer add-criterion add-work-phase add-task complete-task meet-criterion ask decide link-criterion pr-record finish` | `show validate ready status`, only without `--slug` or `--objective` |
 | `scan` | `record` | none |
 | `receipt` | `test` | none |
 | `metric` | `record ingest kind` | `show` |
 | `divergence` | `mode on`, `mode off`, `candidate add` | `mode`, `candidate list` |
+
+`orchestrate status` checks the file with `inspectState`. A damaged file is an error with exit 1, and so is work that exists
+only in another directory. Before, it was shown as a clean IDLE.
 
 `finish` writes nothing. It is in the write column because it certifies work, so it must not run against another session.
 A read with an explicit id may still inspect another session.
@@ -278,6 +284,19 @@ Differences from `applyGoalCompleteGuard` (`src/goal-gate.ts:212`):
 | Phase I still open | allowed | refused |
 | Worker evidence markers | refused | not read (A8) |
 | PABCD switched off in config | plan check skipped | plan checked |
+| No live work-phase, or no criterion | accepted when nothing was open | refused |
+| Schema 2 or later without an approved final gate | refused with the gate reason | refused, says that no command can record the gate and to supersede the plan |
+
+### Starting a plan
+
+`loop init` with a session refuses while a cycle is open, while a D close is unfinished, or while `evaluateCompletion` does not
+accept the bound plan. Rebinding there would drop the open work without a trace. One escape exists, `--supersede "<reason>"`. It
+needs phase IDLE, leaves the old plan file as it is, appends `plan_superseded` with the reason and the new slug to the old
+plan's ledger, and prints `superseded: <old slug>`. It is refused when there is nothing unfinished to supersede.
+
+Phase I with no bound plan may run `loop init`, because an Interview comes before its first plan.
+
+`--schema-version 2` and later are refused. They need an approved final review gate, and no command records one.
 
 ### MODIFY `src/goalplan-cli.ts`
 
@@ -322,7 +341,7 @@ next: cxc orchestrate C --attest '{"from":"B","to":"C","did":"implementation com
 
 Rules for the fixed lines:
 
-- `work-phase` uses `effectiveActiveWorkPhaseId`, or `none`.
+- `work-phase` uses the cycle's recorded work-phase in P to C, and `effectiveActiveWorkPhaseId` at IDLE, or `none`.
 - `unmet` lists at most five criteria, each scenario cut at 80 characters, then `+N more`. With none open it prints `unmet: none of 7`.
 
 Optional lines, between `unmet` and `next`, printed only when true:
@@ -343,16 +362,22 @@ The `next` line, first match wins:
 | No state, or IDLE with no plan bound | `cxc loop init --objective "<goal objective>"` | 0 |
 | Plan missing or malformed | `restore <plan path>` | 1 |
 | Plan references broken | `repair <plan path>, then cxc loop validate` | 1 |
+| Bound source worktree deleted | `problem` says so, `next` is the `git worktree add` command that recreates it with the same identity, then `cxc loop status` | 1 |
+| Source binding lost or changed | what to restore, with `cxc session source` when the worktree still exists | 1 |
 | D close half finished | the D command for `dcloseRecovery.closedWorkPhaseId` | 0 |
 | Phase I | `finish the interview, then cxc orchestrate P` | 0 |
+| Phase P, A, B, C, the cycle's work-phase awaits an open decision | the same wait line as at IDLE | 0 |
 | Phase P, A, B | the next `orchestrate` command with its attest shape | 0 |
 | Phase C | `cxc receipt test -- <check command>`, then the D command with the real receipt path | 0 |
+| IDLE, schema 2 or later that cannot finish | `cxc loop init --objective "<goal objective>" --supersede "<reason>"` | 1 |
 | IDLE, `evaluateCompletion` ok | `cxc loop finish` | 0 |
 | IDLE, `remainingWorkAwaitsDecisions` | `wait for the user's reply, then cxc loop decide --id d-1 --answer "<reply>"` | 0 |
 | IDLE, every phase waits but a criterion is unlinked | `cxc loop link-criterion --work-phase wp3 --criterion c-4`, or do that work | 0 |
 | IDLE, plan empty | `cxc loop add-criterion ... and cxc loop add-work-phase ...` | 0 |
+| IDLE, no live work-phase | `cxc loop add-work-phase ...` | 0 |
 | IDLE, a phase is ready | `cxc orchestrate P` | 0 |
 | IDLE, dependency deadlock | the deadlock reasons go to `problem`, `next` is `repair the plan` | 1 |
+| IDLE, phases done but no criterion exists | `cxc loop add-criterion ...` | 0 |
 | IDLE, phases done but criteria open | `cxc loop meet-criterion --id c-3 --evidence "<proof>", or add a work-phase` | 0 |
 
 The card never mentions `update_goal`. It offers `loop finish` only when `evaluateCompletion` accepts, which needs IDLE, every live phase done and every
@@ -380,6 +405,11 @@ There is no `--json` form. D5 asks for a short text card and nothing reads a mac
 ## 4. Orchestrate transitions
 
 Transitions, attestation, source delta, receipts and D recovery keep their rules. Two hook-dependent pieces leave.
+
+**The cycle's work-phase.** P>A stores it as `cycleWorkPhaseId`, and A, B and C keep it. Every later edge, the card and the D close
+use the record. Deriving it from the plan on each edge let `loop ask` on the running work-phase move the cycle to the next one.
+D refuses while the recorded work-phase waits on a decision. P, I and IDLE drop the record. State without it derives the
+work-phase as before and stores it on the next edge. The chat path in `src/hook.ts` does not write the record and goes in wp3.
 
 **Review rounds (A7).** Delete from `src/orchestrate-cli.ts`:
 
@@ -689,6 +719,10 @@ wp2 is finished only when `npm run build`, `npm test` and `npm run gate` all exi
 | 14 | The printed command works | run the `next` line for P, A, B and C with real values filled in | each edge is accepted |
 | 15 | Waiting is visible | all phases linked to an open decision, then `decide` | wait line, then `cxc orchestrate P` |
 | 16 | Async answers count only when given | `--asked` only, then `--answer` later | I>P refused, then accepted |
+| 16a | A question does not move the cycle | `loop ask --work-phase wp1` in A and in C | the card waits, wp2 is refused, D closes wp1 after `decide` |
+| 16b | `loop init` keeps open work | open cycle, then an unfinished plan, then `--supersede` at IDLE | exit 1 twice with nothing written, then the reason in the old ledger |
+| 16c | Damaged state is visible | truncated JSON, then `orchestrate status`, plain and `--json` | exit 1, bytes unchanged |
+| 16d | A deleted worktree can be restored | delete it, run the printed command | the card continues where it was |
 | 17 | The loop closes with no hook | `hookless-loop.test.mjs` | `LOOP DONE`, zero hook calls |
 
 ## 12. What is lost
@@ -717,7 +751,7 @@ Same commit as the deletion of `src/hook.ts`.
    `memoryWriteGrant`, `unverifiedSubagents`, `unverifiedCorrupt`, `planEpoch`. The reader rebuilds from known keys, so old files load and lose
    them at the next write. An older build reads their absence as defaults.
 2. **Writers of those fields.** `src/fsm.ts:142-143`, `src/orchestrate-apply.ts:46-51,57,92`, `src/orchestrate-cli.ts:95-104,565,601-608,655,752,1038-1039,1091,1136`.
-   `mintEpoch` stays for `checkEpoch`. `planBinding` keeps `unit` only.
+   `mintEpoch` stays for `checkEpoch`. `planBinding` keeps `unit` only. `cycleWorkPhaseId` stays.
 3. **Worker evidence (A8).** Delete `src/subagent-evidence.ts`, `src/evidence-cli.ts`, the `evidence` branch at `src/cli.ts:286-296` and both dispatcher
    entries. Delete `reconstructUnverified`, `UnverifiedSubagent` and `withSessionLock` from `src/state.ts`. Before deleting `test/subagent-evidence.test.ts`, move
    the four path tests (`:179`, `:191`, `:206`, `:222`) to NEW `test/evidence-path.test.ts`. Old files on disk are left alone.

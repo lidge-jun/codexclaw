@@ -205,6 +205,12 @@ export interface State {
   planUnit: string | null;
   planEpoch: string | null;
   /**
+   * The work-phase this cycle is for, fixed at P>A. Deriving it from the plan on every
+   * edge let a question about the running phase move the cycle to the next one. Held
+   * through A, B and C; absent in state written before the field existed.
+   */
+  cycleWorkPhaseId?: string;
+  /**
    * CHECK-BINDING-01 (075): a nonce minted on entry to C. A test receipt records
    * the epoch it was produced under, and C>D requires a match, so a receipt from
    * an earlier check — or from another session — cannot be spent twice.
@@ -612,6 +618,9 @@ export function readStateStrict(cwd: string, sessionId: string): { state: State;
       ...((parsed.phase === "B" || parsed.phase === "C") && reconstructPlanEntry(parsed.phaseEntryPlan)
         ? { phaseEntryPlan: reconstructPlanEntry(parsed.phaseEntryPlan) } : {}),
       ...(typeof parsed.boundSourceRoot === "string" && isAbsolute(parsed.boundSourceRoot) ? { boundSourceRoot: parsed.boundSourceRoot } : {}),
+      ...((parsed.phase === "A" || parsed.phase === "B" || parsed.phase === "C")
+        && typeof parsed.cycleWorkPhaseId === "string" && parsed.cycleWorkPhaseId.length > 0
+        ? { cycleWorkPhaseId: parsed.cycleWorkPhaseId } : {}),
       // 060: only A can hold a plan binding — minted at P>A, consumed at A>B.
       planUnit: parsed.phase === "A" && typeof parsed.planUnit === "string" && parsed.planUnit.length > 0 ? parsed.planUnit : null,
       planEpoch: parsed.phase === "A" && typeof parsed.planEpoch === "string" && parsed.planEpoch.length > 0 ? parsed.planEpoch : null,

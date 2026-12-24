@@ -61,9 +61,8 @@ export const SUPPORTED_MAX_SCHEMA_VERSION = 3;
  * Deliberately NOT `SUPPORTED_MAX_SCHEMA_VERSION`: those two constants answer
  * different questions. The max is what this build can READ; this is what a fresh
  * plan should CLAIM. Defaulting to the max enrolled every new plan in the
- * schemaVersion >= 2 final-gate requirement, and no shipped verb opens a
- * `final_gate` review round to satisfy it — `review-round open` hardcodes
- * `purpose: "plan_audit"` and never parses a lane — so every new plan validated
+ *  * schemaVersion >= 2 final-gate requirement, and no command records that gate, so
+ * every new plan validated
  * with a reason its owner could not discharge and `update_goal complete` stayed
  * denied. v1's rules are the ones a user can actually finish (260830).
  */
@@ -170,6 +169,8 @@ export const DEFAULT_NEW_SCHEMA_VERSION = 1;
  * What a round is for. A plan audit and a final code gate cannot stand in for
  * each other, so each purpose carries its own cursor.
  */
+
+
 
 
 
@@ -1898,12 +1899,7 @@ function finalGateReasons(plan          , ctx                        )          
   }
   const gate = plan.finalGate;
   if (!gate) {
-    // No verb in this build opens a `final_gate` round: `review-round open`
-    // hardcodes `purpose: "plan_audit"` (review-round-cli.ts) and its parser has
-    // no `--lane`. The old text named `--lane final_gate` anyway, so a reader who
-    // followed it opened a plan_audit round that roundReasons below then refused
-    // for being a plan audit — one dead end pointing at another. Say the true
-    // state and name the escape that exists (260830).
+    // No command records a final gate, so name the fact instead of a way that fails.
     out.push(
       `schemaVersion ${version} requires an approved finalGate, and no command in ` +
         "this build opens a final-gate review round - either record the gate " +
