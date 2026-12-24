@@ -12,8 +12,8 @@ import { fileURLToPath } from "node:url";
 import { quotePath } from "../../pabcd-state/src/cwd-flag.ts";
 import { bytes, ID, nativeFixture, OTHER, seedState, stateFile } from "../../pabcd-state/test/native-fixture.ts";
 import { setTimeout as delay } from "node:timers/promises";
-import { DRAIN_BATCH_LIMIT, listRecords, readRecord, writeRecord } from "../src/registry.ts";
-import { bgDir, ensureDir } from "../src/store.ts";
+import { DRAIN_BATCH_LIMIT, listRecords, readRecord, reconcile, writeRecord } from "../src/registry.ts";
+import { bgDir, ensureDir, exitPath } from "../src/store.ts";
 
 const CLI = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 
@@ -57,6 +57,23 @@ test("two live sessions share a folder: B drains, and A still receives its job",
   assert.doesNotMatch(a.out, /adopted|Not from this session/);
   assert.doesNotMatch(drain(f.native, [], envB).out, /Not from this session/, "a delivered job is no longer offered");
 });
+
+// The shell writes its exit file and then ends. Both can happen after the first read of that file.
+for (const [code, status] of [[0, "complete"], [3, "failed"]] as const) {
+  test("a job that exits " + code + " between the exit-file read and the liveness check keeps its result", (t) => {
+    const f = nativeFixture(t);
+    done(f.native, "race", ID);
+    const rec = { ...readRecord(f.native, "race")!, status: "running" as const, exitCode: null, endedAt: null, pid: 4242 };
+    writeRecord(rec);
+    t.mock.method(process, "kill", () => {
+      writeFileSync(exitPath(f.native, "race"), String(code));
+      throw Object.assign(new Error("no such process"), { code: "ESRCH" });
+    });
+    const seen = reconcile(rec);
+    assert.deepEqual([seen.status, seen.exitCode], [status, code]);
+    assert.equal(readRecord(f.native, "race")?.exitCode, code);
+  });
+}
 
 test("--adopt takes jobs of another session once and labels them", (t) => {
   const f = nativeFixture(t);

@@ -101,6 +101,13 @@ function readExitCode(cwd: string, id: string): ExitRead {
   return { state: "known", code: n };
 }
 
+function recordExit(rec: BgRecord, code: number, now: string): BgRecord {
+  const next: BgRecord = { ...rec, status: code === 0 ? "complete" : "failed", exitCode: code, endedAt: rec.endedAt ?? now };
+  writeRecord(next);
+  appendLedger(rec.cwd, { event: "completed", id: rec.id, exitCode: code });
+  return next;
+}
+
 /**
  * Bring a record up to date and persist the correction. Returns the reconciled record.
  * Ordering matters: the exit file is authoritative, because a recycled PID can look alive.
@@ -108,13 +115,7 @@ function readExitCode(cwd: string, id: string): ExitRead {
 export function reconcile(rec: BgRecord, now: string = new Date().toISOString()): BgRecord {
   if (rec.status !== "running") return rec;
   const exit = readExitCode(rec.cwd, rec.id);
-  if (exit.state === "known") {
-    const code = exit.code ?? 0;
-    const next: BgRecord = { ...rec, status: code === 0 ? "complete" : "failed", exitCode: code, endedAt: rec.endedAt ?? now };
-    writeRecord(next);
-    appendLedger(rec.cwd, { event: "completed", id: rec.id, exitCode: code });
-    return next;
-  }
+  if (exit.state === "known") return recordExit(rec, exit.code ?? 0, now);
   // The shell got as far as creating the exit file, so its code is on the way. Staying
   // "running" for one more poll is far better than freezing a wrong verdict: once a
   // record leaves running we never look at the exit file again.
@@ -141,6 +142,11 @@ export function reconcile(rec: BgRecord, now: string = new Date().toISOString())
     const tokenMatches = rec.startToken === null || processStartToken(rec.pid) === rec.startToken;
     if (alive && tokenMatches) return rec;
   }
+  // The shell may have written its code and ended after the read above. It is gone now,
+  // so a second read is final. Without it a finished job is recorded as failed for good.
+  const last = readExitCode(rec.cwd, rec.id);
+  if (last.state === "known") return recordExit(rec, last.code ?? 0, now);
+  if (last.state === "pending" && exit.state === "absent") return rec;
   // Dead, or a different process now owns that PID: the shell went away without writing
   // an exit file, so the outcome is unknown and the honest status is failed.
   const next: BgRecord = { ...rec, status: "failed", exitCode: null, endedAt: now };
