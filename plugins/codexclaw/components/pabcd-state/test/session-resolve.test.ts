@@ -140,6 +140,20 @@ test("help writes nothing and needs no session", (t) => {
   assert.equal(existsSync(join(f.home, ".codexclaw")), false);
 });
 
+test("help after a flag and an unknown flag create no session state", (t) => {
+  const f = nativeFixture(t);
+  for (const argv of [["metric", "record", "--name", "--help"], ["orchestrate", "P", "--help"], ["session", "bind", "--help"], ["loop", "init", "--help"]]) {
+    const r = f.cxc(f.native, argv);
+    assert.equal(r.code, 0, argv.join(" ") + r.all);
+  }
+  for (const argv of [["orchestrate", "P", "--bogus"], ["metric", "record", "--bogus"], ["loop", "init", "--bogus"], ["scan", "record", "--bogus"]]) {
+    const r = f.cxc(f.native, argv);
+    assert.equal(r.code, 1, argv.join(" "));
+    assert.match(r.err, /--bogus/);
+  }
+  assert.equal(existsSync(join(f.native, ".codexclaw")), false);
+});
+
 test("withSessionArg reads only its own flags, before a bare --", (t) => {
   const f = nativeFixture(t);
   const bind = (kind: string, argv: string[], cwd = f.native) => {

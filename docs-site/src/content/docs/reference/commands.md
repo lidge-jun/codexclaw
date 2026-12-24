@@ -19,6 +19,10 @@ install has a working terminal surface: `node "<pluginRoot>/bin/cxc.mjs" <comman
 `map` (repo-checkout-only) and prints a pointer for those instead.
 :::
 
+Every command takes `--help` or `-h`, prints its usage and changes nothing. A flag that a command does not know is
+refused before anything is written. For `cxc bg run` and `cxc receipt test`, the words after `--` belong to the command
+that they run.
+
 ## Live commands
 
 | Command | Delegates to | Purpose |
@@ -63,10 +67,7 @@ The former hyphenated `chat-search` wrapper is not a live command. Recall is exp
 cxc reset [--state|--generated|--goalplans|--all]
 ```
 
-:::caution
-`cxc reset` deletes files at once and has no help text. Without a known flag it resets the session state, and that
-includes `cxc reset --help`.
-:::
+`cxc reset` deletes files at once. Without a flag it resets the session state, the same as `--state`.
 
 ## orchestrate sub-grammar
 
@@ -127,7 +128,7 @@ keeps the single candidate archive.
 ## freeze sub-grammar
 
 ```
-cxc freeze [--dry-run] [--cwd <path>] [--session <id>]
+cxc freeze [--dry-run] --session <id> [--cwd <path>]
 ```
 
 ## scan sub-grammar

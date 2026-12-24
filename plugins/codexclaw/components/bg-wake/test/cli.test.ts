@@ -63,6 +63,16 @@ test("cancel of a missing id is not an error", () => {
   assert.equal(res.code, 0);
 });
 
+test("help and an unknown flag leave a running job alone", (t) => {
+  if (process.platform === "win32") return t.skip("posix shell path");
+  const cwd = workspace();
+  const id = run(["run", "--", "sleep", "30"], cwd).out.trim();
+  t.after(() => run(["cancel", id], cwd));
+  assert.match(run(["cancel", id, "--help"], cwd).out, /cxc bg cancel/);
+  assert.equal(run(["cancel", id, "--force"], cwd).code, 1);
+  assert.equal(readRecord(cwd, id)?.status, "running");
+});
+
 test("cancel does not overwrite an already finished job", async (t) => {
   if (process.platform === "win32") return t.skip("posix shell path");
   const cwd = workspace();

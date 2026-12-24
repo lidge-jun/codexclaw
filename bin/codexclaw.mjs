@@ -252,8 +252,8 @@ function runBgWake(args) {
 }
 
 /** Delegate to the compiled provider-bridge CLI in detect mode (read-only status). */
-function runProvider() {
-  const res = spawnSync(process.execPath, [providerBridgeCli, "detect"], { stdio: "inherit" });
+function runProvider(args) {
+  const res = spawnSync(process.execPath, [providerBridgeCli, "detect", ...args], { stdio: "inherit" });
   return typeof res.status === "number" ? res.status : 1;
 }
 
@@ -306,7 +306,7 @@ const TOP_LEVEL_HELP = [
   "  Every --attest object names the edge it advances: {\"from\":\"<phase>\",\"to\":\"<phase>\",\"did\":\"...\"}",
   "  plus that edge's keys. Run cxc orchestrate --help for the per-edge examples.",
   "  Use --json only on subcommands that document it, such as orchestrate status --json.",
-  "  For command-specific help, start with: cxc orchestrate --help or cxc map --help.",
+  "  Every command takes --help or -h, prints its usage and changes nothing.",
 ].join("\n");
 
 function renderTopLevelHelp() {
@@ -382,7 +382,8 @@ function runRepoMap(args) {
   let hasVenv = existsSync(venvPython);
 
   // Opt-in one-time venv bootstrap (network): CODEXCLAW_MAP_BOOTSTRAP=1.
-  if (!hasVenv && process.env.CODEXCLAW_MAP_BOOTSTRAP === "1" && !process.env.CODEXCLAW_PYTHON) {
+  const help = args.some((a) => a === "--help" || a === "-h");
+  if (!help && !hasVenv && process.env.CODEXCLAW_MAP_BOOTSTRAP === "1" && !process.env.CODEXCLAW_PYTHON) {
     const venvDir = dirname(dirname(venvPython));
     console.error(`codexclaw map: bootstrapping venv at ${venvDir} (one-time)...`);
     // Same Store-stub reason as the ladder below: bare python3 exits 9009 here.
@@ -400,8 +401,8 @@ function runRepoMap(args) {
     }
   }
 
-  const uvRes = spawnSync("uv", ["--version"], { stdio: "ignore" });
-  const hasUv = !uvRes.error && uvRes.status === 0;
+  const uvRes = help ? null : spawnSync("uv", ["--version"], { stdio: "ignore" });
+  const hasUv = uvRes !== null && !uvRes.error && uvRes.status === 0;
   const sel = selectRepoMapCommand(args, process.env, { scriptPath, reqsPath, venvPython, hasUv, hasVenv });
   const inv = commandInvocation(sel.cmd, sel.args);
   const res = spawnSync(inv.file, inv.args, { stdio: "inherit", ...inv.options });
@@ -540,6 +541,13 @@ if (isMain) switch (cmd) {
     process.exit(runMessengerBridge(process.argv.slice(2)));
     break;
   case "gui": {
+    const guiArgs = process.argv.slice(3);
+    if (guiArgs.length > 0) {
+      const help = guiArgs.some((a) => a === "--help" || a === "-h");
+      if (!help) console.error("codexclaw gui: unexpected argument '" + guiArgs[0] + "'");
+      console.log("Usage: cxc gui\n  Starts the local dashboard with Vite. It takes no flags.");
+      process.exit(help ? 0 : 1);
+    }
     const guiDir = join(here, "..", "plugins", "codexclaw", "gui");
     // npm workspaces hoist deps to the repo root, so check either location.
     const guiVite = join(guiDir, "node_modules", "vite");
@@ -585,7 +593,7 @@ if (isMain) switch (cmd) {
     process.exit(runRepoMap(process.argv.slice(3)));
     break;
   case "provider":
-    process.exit(runProvider());
+    process.exit(runProvider(process.argv.slice(3)));
     break;
   case "bg":
     process.exit(runBgWake(process.argv.slice(3)));

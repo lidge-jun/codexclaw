@@ -73,6 +73,15 @@ function realOrSelf(p        )         {
 }
 
 function main()         {
+  const args = process.argv.slice(3);
+  if (args.some((a) => a === "--help" || a === "-h")) {
+    process.stdout.write("Usage: cxc provider\n  Prints the opencodex (ocx) provider status and changes nothing.\n");
+    return 0;
+  }
+  if (args.length > 0) {
+    process.stderr.write("cxc provider: unexpected argument '" + args[0] + "'\n");
+    return 1;
+  }
   if (process.argv[2] === "detect") return runBridge();
   return 0;
 }

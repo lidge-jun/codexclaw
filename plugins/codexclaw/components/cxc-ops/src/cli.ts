@@ -19,6 +19,27 @@ function pluginRootFrom(metaUrl: string): string {
   return resolve(here, "..", "..", "..");
 }
 
+const USAGE = "cxc-ops <doctor|reset [--state|--generated|--goalplans|--all]>";
+const RESET_FLAGS = ["--state", "--generated", "--goalplans", "--all"];
+const RESET_USAGE = [
+  "cxc reset: delete codexclaw state in the .codexclaw folder of the current directory",
+  "",
+  "Usage:",
+  "  cxc reset [--state]     session state, the ledger and interview records (the default)",
+  "  cxc reset --generated   the interview freeze files",
+  "  cxc reset --goalplans   the goal plans",
+  "  cxc reset --all         the whole .codexclaw folder",
+  "  cxc reset --help        print this text and delete nothing",
+  "",
+  "Files are deleted at once and cannot be restored. State kept outside the checkout stays.",
+].join("\n");
+const DOCTOR_USAGE = [
+  "cxc doctor: check the plugin files, feature flags, session state and recall index",
+  "",
+  "Usage:",
+  "  cxc doctor [--json] [--codex-home <path>]",
+].join("\n");
+
 interface DoctorCliOptions {
   codexHome: string;
 }
@@ -38,6 +59,10 @@ function parseDoctorOptions(args: string[]): DoctorCliOptions {
 export async function main(argv: string[], metaUrl: string): Promise<number> {
   const cmd = argv[0] ?? "help";
   const rest = argv.slice(1);
+  if (rest.some((a) => a === "--help" || a === "-h" || a === "help")) {
+    process.stdout.write(`${cmd === "reset" ? RESET_USAGE : cmd === "doctor" ? DOCTOR_USAGE : USAGE}\n`);
+    return 0;
+  }
 
   switch (cmd) {
     case "doctor": {
@@ -52,13 +77,16 @@ export async function main(argv: string[], metaUrl: string): Promise<number> {
       return report.overall === "FAIL" ? 1 : 0;
     }
     case "reset": {
+      // A flag this command does not know must not fall back to the default reset.
+      const unknown = rest.find((a) => !RESET_FLAGS.includes(a));
+      if (unknown !== undefined) throw new Error(`unknown reset option: ${unknown}. Nothing was removed. Run cxc reset --help.`);
       const scope = parseResetScope(rest);
       const result = runReset(process.cwd(), scope);
       process.stdout.write(`${renderReset(result)}\n`);
       return 0;
     }
     default:
-      process.stdout.write("cxc-ops <doctor|reset [--state|--generated|--goalplans|--all]>\n");
+      process.stdout.write(`${USAGE}\n`);
       return 0;
   }
 }

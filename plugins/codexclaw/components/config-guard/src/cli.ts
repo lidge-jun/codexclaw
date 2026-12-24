@@ -41,9 +41,15 @@ function runConfig(argv: readonly string[], codexHome: string): number {
   const configPath = join(codexHome, "config.toml");
   const action = argv[0];
 
-  if (action === undefined || action === "--help" || action === "-h" || action === "help") {
+  if (action === undefined || action === "help" || argv.some((a) => a === "--help" || a === "-h")) {
     process.stdout.write(`${CONFIG_USAGE}\n`);
     return action === undefined ? 2 : 0;
+  }
+
+  const allowed: Record<string, number> = { list: 1, get: 2, set: 3, unset: 2 };
+  if (Object.hasOwn(allowed, action) && argv.length > allowed[action]) {
+    process.stderr.write(`config ${action}: unexpected argument '${argv[allowed[action]]}'. Nothing was written.\n${CONFIG_USAGE}\n`);
+    return 2;
   }
 
   if (action === "list") {
@@ -154,6 +160,10 @@ function main(argv: readonly string[]): number {
   ) {
     process.stdout.write(`${FEATURE_USAGE}\n`);
     return 0;
+  }
+  if ((cmd === "enable" || cmd === "disable" || cmd === "status") && argv.length > 1) {
+    process.stderr.write(`${cmd}: unexpected argument '${argv[1]}'. Nothing was written.\n${FEATURE_USAGE}\n`);
+    return 2;
   }
   const run = makeRealRunner();
   const codexHome = resolveCodexHome();

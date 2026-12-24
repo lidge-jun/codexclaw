@@ -90,6 +90,16 @@ function readFlags(args: string[]): ParsedFlags | null {
   }
 }
 
+/** The flags of a memory verb. null = the error is already printed. Never ignore a mistyped flag. */
+function readStrict(config: { args: string[]; options: NonNullable<Parameters<typeof parseArgs>[0]>["options"] }): Record<string, unknown> | null {
+  try {
+    return parseArgs({ ...config, allowPositionals: false, strict: true }).values as Record<string, unknown>;
+  } catch (err) {
+    process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
+    return null;
+  }
+}
+
 /** Explicit --home must exist. `false` = error already printed. `undefined` = use default. */
 function explicitHome(values: Record<string, unknown>): string | undefined | false {
   if (typeof values.home !== "string") return undefined;
@@ -310,12 +320,11 @@ function runChatIndex(args: string[]): number {
  * be read at all; an empty-but-readable store is a legitimate 0.
  */
 export function runMemoryStatus(argv: string[]): number {
-  const { values } = parseArgs({
+  const values = readStrict({
     args: argv,
     options: { json: { type: "boolean" }, home: { type: "string" } },
-    allowPositionals: true,
-    strict: false,
   });
+  if (values === null) return 1;
   const home = typeof values.home === "string" && values.home ? resolve(values.home) : codexHome();
   const status = collectMemoryStatus(home);
   const health = recallIndexHealth(indexPath());
@@ -343,7 +352,7 @@ export function runMemoryStatus(argv: string[]): number {
  * nothing is a legitimate 0.
  */
 export function runMemoryRequeue(argv: string[]): number {
-  const { values } = parseArgs({
+  const values = readStrict({
     args: argv,
     options: {
       apply: { type: "boolean" },
@@ -354,9 +363,8 @@ export function runMemoryRequeue(argv: string[]): number {
       json: { type: "boolean" },
       home: { type: "string" },
     },
-    allowPositionals: true,
-    strict: false,
   });
+  if (values === null) return 1;
   const home = typeof values.home === "string" && values.home ? resolve(values.home) : codexHome();
   const toInt = (raw: unknown): number | undefined => {
     const n = Number.parseInt(String(raw ?? ""), 10);
@@ -379,7 +387,7 @@ export function runMemoryRequeue(argv: string[]): number {
  * (finished over 90 days ago). Dry run unless `--apply`.
  */
 export function runMemoryPrune(argv: string[]): number {
-  const { values } = parseArgs({
+  const values = readStrict({
     args: argv,
     options: {
       apply: { type: "boolean" },
@@ -387,9 +395,8 @@ export function runMemoryPrune(argv: string[]): number {
       json: { type: "boolean" },
       home: { type: "string" },
     },
-    allowPositionals: true,
-    strict: false,
   });
+  if (values === null) return 1;
   const home = typeof values.home === "string" && values.home ? resolve(values.home) : codexHome();
   const days = Number.parseInt(String(values["older-than-days"] ?? ""), 10);
   const result = pruneInertMemoryJobs(home, {

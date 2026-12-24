@@ -5,6 +5,7 @@
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { argvError, wantsHelp,               } from "../../pabcd-state/dist/argv-check.js";
 import { withCwd } from "../../pabcd-state/dist/cwd-flag.js";
 import { resolveMutationSession } from "../../pabcd-state/dist/session-resolve.js";
 import {
@@ -32,6 +33,14 @@ const USAGE = [
   "                                            --cwd 는 세션 상태가 있는 디렉터리). 다른 세션의 작업은 개수만 알리고",
   "                                            --adopt 를 줄 때만 가져온다",
 ].join("\n");
+
+const SPECS                                     = {
+  run: { values: ["--note"], switches: ["--json"], command: true },
+  list: { switches: ["--json"] },
+  get: { values: ["--tail"], positionals: 1 },
+  cancel: { positionals: 1 },
+  drain: { values: ["--session", "--cwd"], switches: ["--adopt", "--json"] },
+};
 
 function flagValue(args          , name        )                {
   const i = args.indexOf(name);
@@ -62,6 +71,11 @@ function completionText(records            , sessionId        )         {
 export function run(argv          , cwd        )                                {
   const verb = argv[0] ?? "";
   const args = argv.slice(1);
+  if (wantsHelp(argv)) return { out: USAGE, code: 0 };
+  if (Object.hasOwn(SPECS, verb)) {
+    const error = argvError(args, SPECS[verb]);
+    if (error !== null) return { out: "bg " + verb + ": " + error + "\n" + USAGE, code: 1 };
+  }
 
   if (verb === "run") {
     const sep = args.indexOf("--");
@@ -69,7 +83,7 @@ export function run(argv          , cwd        )                                
     const note = flagValue(args.slice(0, sep), "--note");
     const command = args.slice(sep + 1);
     const rec = runBackground({ cwd, sessionId: process.env.CODEX_THREAD_ID ?? null, command, note });
-    if (args.includes("--json")) return { out: JSON.stringify(rec), code: 0 };
+    if (args.slice(0, sep).includes("--json")) return { out: JSON.stringify(rec), code: 0 };
     return { out: rec.id, code: 0 };
   }
 

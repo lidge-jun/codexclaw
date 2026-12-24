@@ -40,21 +40,26 @@ function componentVersion(metaUrl        )         {
 
 
 
+function parsePort(value        )         {
+  const parsed = Number.parseInt(value, 10);
+  if (Number.isNaN(parsed) || parsed < 0 || parsed > 65535) throw new Error(`invalid --port value: ${value}`);
+  return parsed;
+}
+
+const SERVE_USAGE = "Usage: cxc serve [--port <n>] [--cwd <path>]\n  Runs the loopback dashboard, API and messenger bridge until it is stopped.";
+const SERVICE_USAGE = "Usage: cxc service install [--port <n>] | cxc service uninstall | cxc service status";
+
 export function parseServeArgs(argv          , processCwd        )            {
   let port = DEFAULT_PORT;
   let cwd = processCwd;
   for (let i = 0; i < argv.length; i += 1) {
-    if (argv[i] === "--port" && argv[i + 1] !== undefined) {
-      const parsed = Number.parseInt(argv[i + 1]          , 10);
-      if (Number.isNaN(parsed) || parsed < 0 || parsed > 65535) {
-        throw new Error(`invalid --port value: ${argv[i + 1]}`);
-      }
-      port = parsed;
-      i += 1;
-    } else if (argv[i] === "--cwd" && argv[i + 1] !== undefined) {
-      cwd = resolve(processCwd, argv[i + 1]          );
-      i += 1;
-    }
+    const flag = argv[i]          ;
+    if (flag !== "--port" && flag !== "--cwd") throw new Error(`unexpected argument: ${flag}`);
+    const value = argv[i + 1];
+    if (value === undefined || value.startsWith("--")) throw new Error(`${flag} requires a value`);
+    if (flag === "--port") port = parsePort(value);
+    else cwd = resolve(processCwd, value);
+    i += 1;
   }
   return { port, cwd };
 }
@@ -127,11 +132,15 @@ async function runServe(argv          , metaUrl        )                  {
 
 function runService(argv          , metaUrl        )         {
   const sub = argv[0] ?? "status";
+  const port = sub === "install" && argv[1] === "--port" && argv[2] !== undefined ? parsePort(argv[2]) : DEFAULT_PORT;
+  const allowed = sub === "install" && argv[1] === "--port" ? 3 : 1;
+  if (!["install", "uninstall", "status"].includes(sub) || argv.length > allowed || (allowed === 3 && argv.length < 3)) {
+    process.stderr.write(`cxc service: unexpected arguments '${argv.join(" ")}'. Nothing was changed.\n${SERVICE_USAGE}\n`);
+    return 1;
+  }
   if (sub === "install") {
     // Resolve the codexclaw CLI entry (bin/codexclaw.mjs) from the plugin root.
     const cliPath = resolve(pluginRootFrom(metaUrl), "..", "..", "bin", "codexclaw.mjs");
-    const portArg = argv.indexOf("--port");
-    const port = portArg >= 0 && argv[portArg + 1] ? Number.parseInt(argv[portArg + 1]          , 10) : 7717;
     const result = installService({ nodePath: process.execPath, cliPath, workdir: process.cwd(), port });
     process.stdout.write(`${result.message}\n`);
     return result.ok ? 0 : 1;
@@ -148,6 +157,10 @@ function runService(argv          , metaUrl        )         {
 
 export async function main(argv          , metaUrl        )                  {
   const cmd = argv[0] ?? "help";
+  if ((cmd === "serve" || cmd === "service") && argv.slice(1).some((a) => a === "--help" || a === "-h" || a === "help")) {
+    process.stdout.write(`${cmd === "serve" ? SERVE_USAGE : SERVICE_USAGE}\n`);
+    return 0;
+  }
   switch (cmd) {
     case "serve":
       return runServe(argv.slice(1), metaUrl);

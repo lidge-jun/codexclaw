@@ -1,9 +1,12 @@
 import { join } from "node:path";
+import { wantsHelp } from "./argv-check.ts";
 import { bindSessionSource, resolveSessionSource } from "./session-source.ts";
 import { captureSessionSourceIdentity } from "./session-source-identity.ts";
 import { resolveNativeSession } from "./session-binding.ts";
 import { bindNativeSession, inspectState, type BoundSession } from "./session-resolve.ts";
 import { SESSIONS_SUBDIR, STATE_DIR } from "./state.ts";
+
+const USAGE = "Usage: cxc session current [--json] | cxc session bind [--json] | cxc session source <absolute-worktree> [--json]";
 
 /** Read-only: identity from the native directory, and whatever state exists there. */
 function currentSession(cwd: string, env: NodeJS.ProcessEnv): BoundSession {
@@ -15,6 +18,7 @@ function currentSession(cwd: string, env: NodeJS.ProcessEnv): BoundSession {
 }
 
 export function runSessionCli(argv: string[], cwd: string, env: NodeJS.ProcessEnv = process.env): { code: number; output: string } {
+  if (wantsHelp(argv)) return { code: 0, output: USAGE };
   const json = argv.includes("--json");
   const fail = (error: string) => ({
     code: 1,
@@ -23,10 +27,10 @@ export function runSessionCli(argv: string[], cwd: string, env: NodeJS.ProcessEn
   const [command, ...flags] = argv;
   const sourceCommand = command === "source";
   const validFlags = sourceCommand
-    ? (flags.length === 1 || (flags.length === 2 && flags[1] === "--json")) && !flags[0].startsWith("--")
+    ? (flags.length === 1 || (flags.length === 2 && flags[1] === "--json")) && !flags[0].startsWith("-")
     : flags.length === 0 || (flags.length === 1 && flags[0] === "--json");
   if (!["current", "bind", "source"].includes(command) || !validFlags) {
-    return fail("Usage: cxc session current [--json] | cxc session bind [--json] | cxc session source <absolute-worktree> [--json]");
+    return fail(USAGE);
   }
   // bind and source create a missing state; current writes nothing.
   const identity = command === "current" ? currentSession(cwd, env) : bindNativeSession(cwd, env);

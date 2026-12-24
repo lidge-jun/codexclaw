@@ -3,7 +3,16 @@ import { readSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { runDispatch } from "./fallback-dispatch.ts";
 
+const USAGE = "Usage: cxc subagents dispatch < request.json\n  Reads one JSON request from stdin (start, claim, report or status). It takes no flags.";
+
 function main(): void {
+  const args = process.argv.slice(2);
+  if (args.length > 0) {
+    const help = args.some((a) => a === "--help" || a === "-h");
+    (help ? process.stdout : process.stderr).write((help ? "" : "unexpected argument '" + args[0] + "'\n") + USAGE + "\n");
+    process.exitCode = help ? 0 : 1;
+    return;
+  }
   try {
     const buffer = Buffer.alloc(64 * 1024 + 1);
     let size = 0;

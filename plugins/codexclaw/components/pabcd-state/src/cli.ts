@@ -11,6 +11,7 @@
  * what it runs.
  */
 import { readSync } from "node:fs";
+import { wantsHelp } from "./argv-check.ts";
 
 const MAX_STDIN_BYTES = 4 * 1024 * 1024;
 
@@ -37,12 +38,33 @@ function readStdin(): StdinRead {
   }
 }
 
+function loopLabel(kind: string): string {
+  return kind === "goalplan" ? "goalplan (deprecated, use 'loop')" : "loop";
+}
+
 async function main(): Promise<void> {
   const kind = process.argv[2];
 
   // Session identity for every verb that takes one.
   let argv = process.argv.slice(3);
+  // Help and unknown flags come first: binding a session may create its state file.
+  const help = wantsHelp(argv) || argv[0] === "help";
+  if (help) argv = ["--help"];
   if (kind !== undefined) {
+    const { verbFlagError } = await import("./verb-flags.ts");
+    const refused = help ? null : verbFlagError(kind, argv);
+    if (refused !== null) {
+      process.stderr.write(`${refused}\n`);
+      process.exit(1);
+    }
+    if (kind === "loop" || kind === "goalplan") {
+      const { parseGoalplanCliArgs } = await import("./goalplan-cli.ts");
+      const parsed = parseGoalplanCliArgs(argv, process.cwd());
+      if ("error" in parsed) {
+        process.stderr.write(`${loopLabel(kind)}: ${parsed.error}\n`);
+        process.exit(1);
+      }
+    }
     const { withSessionArg } = await import("./session-resolve.ts");
     const bound = withSessionArg(kind, argv, process.cwd(), process.env);
     if (!bound.ok) {
@@ -54,7 +76,7 @@ async function main(): Promise<void> {
 
   if (kind === "session") {
     const { runSessionCli } = await import("./session-cli.ts");
-    const result = runSessionCli(process.argv.slice(3), process.cwd());
+    const result = runSessionCli(argv, process.cwd());
     process.stdout.write(`${result.output}\n`);
     process.exit(result.code);
   }
@@ -64,7 +86,7 @@ async function main(): Promise<void> {
   if (kind === "freeze") {
     try {
       const { parseFreezeArgs, runFreeze } = await import("./freeze-cli.ts");
-      const out = runFreeze(parseFreezeArgs(process.argv.slice(3)));
+      const out = runFreeze(parseFreezeArgs(argv));
       process.stdout.write(`${out}\n`);
       process.exit(0);
     } catch (err) {
@@ -102,7 +124,7 @@ async function main(): Promise<void> {
   // `loop` command path: the full project-local goalplan verb set.
   // `goalplan` is a deprecated alias for `loop`.
   if (kind === "loop" || kind === "goalplan") {
-    const label = kind === "goalplan" ? "goalplan (deprecated, use 'loop')" : "loop";
+    const label = loopLabel(kind);
     const { parseGoalplanCliArgs, runGoalplanCli } = await import("./goalplan-cli.ts");
     const parsed = parseGoalplanCliArgs(argv, process.cwd());
     if ("error" in parsed) {
@@ -127,7 +149,7 @@ async function main(): Promise<void> {
   // the gate could not refuse anything; this is the producer.
   if (kind === "release") {
     const { runReleaseCli } = await import("./release-cli.ts");
-    const result = runReleaseCli(process.argv.slice(3), process.cwd());
+    const result = runReleaseCli(argv, process.cwd());
     process.stdout.write(`${result.output}\n`);
     process.exit(result.code);
   }
@@ -144,7 +166,7 @@ async function main(): Promise<void> {
   // plan-gate verifies.
   if (kind === "plan") {
     const { parsePlanCliArgs, runPlanCli } = await import("./plan-cli.ts");
-    const parsed = parsePlanCliArgs(process.argv.slice(3), process.cwd());
+    const parsed = parsePlanCliArgs(argv, process.cwd());
     if ("error" in parsed) {
       process.stderr.write(`plan: ${parsed.error}\n`);
       process.exit(1);

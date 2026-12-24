@@ -97,6 +97,7 @@ const HELP = [
   "  gui, map — use a git checkout of codexclaw (README: Development)",
   "",
   "Agent notes:",
+  "  Every command takes --help or -h, prints its usage and changes nothing.",
   "  Inside Codex omit --session; PABCD commands verify the session and create its state.",
   "  In a plain terminal pass --session <id>.",
 ].join("\n");
@@ -144,7 +145,7 @@ if (isMain) {
     console.log(
       `cxc ${cmd}: available from a repo checkout only (github.com/lidge-jun/codexclaw — see README Development section).`,
     );
-    process.exit(1);
+    process.exit(process.argv.slice(3).some((a) => a === "--help" || a === "-h") ? 0 : 1);
   }
   const component = COMMAND_TABLE[cmd];
   if (!component) {
@@ -157,7 +158,7 @@ if (isMain) {
   //     token hits the switch default and does not disable. `config` still forwards its
   //     full argv so `config set <key> <value>` keeps its arguments;
   //     skill-search: [search|show, ...] (drop the "skill" verb);
-  //   provider-bridge: ["detect"]; everything else: [cmd, ...rest] verbatim.
+  //   provider-bridge: ["detect", ...rest]; everything else: [cmd, ...rest] verbatim.
   if (component === "config-guard") {
     if (cmd === "config") {
       process.exit(delegate(component, process.argv.slice(2)));
@@ -176,7 +177,7 @@ if (isMain) {
     // [cmd, ...rest] verbatim.
     process.exit(delegate(component, process.argv.slice(3)));
   } else if (component === "provider-bridge") {
-    process.exit(delegate(component, ["detect"]));
+    process.exit(delegate(component, ["detect", ...process.argv.slice(3)]));
   } else {
     process.exit(delegate(component, process.argv.slice(2)));
   }
