@@ -1,7 +1,7 @@
 # Anti-Slop — Banned AI Design Patterns (2026)
 
 Read after the first capture. These are defects to look for. They do not describe a good page.
-Items are DEFAULT (dev §0.2). The ban on emoji as UI icons is STRICT.
+Items are DEFAULT (`dev` §0.2). The ban on emoji as UI icons is STRICT.
 Synthesized from taste-skill, redesign-skill, Anthropic frontend-design, and Koomook.
 
 ---

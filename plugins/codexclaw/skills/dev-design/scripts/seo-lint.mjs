@@ -201,7 +201,7 @@ async function main() {
   for (const t of targets) {
     if (/^https?:/.test(t)) {
       try {
-        const r = await fetch(t, { headers: { "user-agent": "Mozilla/5.0 (compatible; seo-lint; +codexclaw)" } });
+        const r = await fetch(t, { headers: { "user-agent": "Mozilla/5.0 (compatible; seo-lint)" } });
         findings.push(...lintSeo(t, await r.text())); urls++;
         const origin = new URL(t).origin;
         const rb = await fetch(origin + "/robots.txt").catch(() => null);

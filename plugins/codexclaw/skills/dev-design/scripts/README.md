@@ -88,10 +88,10 @@ page or passed explicitly; fetches `/robots.txt` for a URL. Ids are defined in
 
 ### Tests and calibration
 
-`plugins/codexclaw/test/design-lint.test.mjs` and `seo-lint.test.mjs` run the `fixtures/bad` and `fixtures/good`
-pages, requires the dev-visualizer assets to produce no FAIL, checks that every id exists in
-the references, and exercises `--render` (hover-contrast and rail fixtures) when a browser is
-available. Calibration on 10 Korean company sites (2026-11-21): 0 FE-SIDE-ACCENT-01 FAILs;
+The upstream test suite runs the `fixtures/bad` and `fixtures/good` pages, requires the bundled
+report assets to produce no FAIL, checks that every id exists in the references, and exercises
+`--render` (hover-contrast and rail fixtures) when a browser is available.
+Calibration on 10 Korean company sites (2026-11-21): 0 FE-SIDE-ACCENT-01 FAILs;
 remaining FAILs were a real colored CTA (flex) and desktop pages served to a 390px viewport.
 
 ## Project scripts
