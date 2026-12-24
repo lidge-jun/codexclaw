@@ -25,11 +25,12 @@ const hangulShare = (s) => { const t = s.replace(/\s/g, ""); return t ? (t.match
 const norm = (s) => decode(String(s)).toLowerCase().replace(/[\s\u00a0]+/g, " ").replace(/[^\p{L}\p{N} ]/gu, "").trim();
 const attr = (tag, name) => { const m = tag.match(new RegExp(`\\s${name}\\s*=\\s*(["'])([\\s\\S]*?)\\1`, "i")) || tag.match(new RegExp(`\\s${name}\\s*=\\s*([^\\s>]+)`, "i")); return m ? decode(m[2] ?? m[1]) : null; };
 
-/** Visible text: drop script/style/noscript/template/svg/head and hidden subtrees, strip tags. */
+/** Visible text: drop script/style/noscript/template/svg/head and hidden subtrees, strip tags.
+ *  hidden="until-found" stays: browsers find and reveal it, and crawlers read it. */
 export function visibleText(html) {
   let s = html.replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<(script|style|noscript|template|svg|head)\b[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<([a-z][\w-]*)\b[^>]*\s(hidden|aria-hidden=["']true["'])[^>]*>[\s\S]*?<\/\1>/gi, " ");
+    .replace(/<([a-z][\w-]*)\b[^>]*\s(hidden(?!\s*=\s*["']?until-found\b)|aria-hidden=["']true["'])[^>]*>[\s\S]*?<\/\1>/gi, " ");
   return decode(s.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
 }
 

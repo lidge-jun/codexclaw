@@ -46,6 +46,16 @@ test("seo-lint: JSON-LD facts must be visible; visible text ignores hidden and s
   assert.equal(visibleText(`<p>a</p><div hidden>b</div><script>c</script>`), "a");
 });
 
+test("seo-lint: hidden=until-found text counts as visible, other hidden text does not", () => {
+  for (const v of ['"until-found"', "'until-found'", "until-found", '"UNTIL-FOUND"'])
+    assert.equal(visibleText(`<p>a</p><div class="x" hidden=${v}><p>b</p><p hidden>c</p></div>`), "a b", v);
+  for (const h of ["hidden", 'hidden=""', 'hidden="hidden"', 'hidden="until-found" aria-hidden="true"', 'aria-hidden="true" hidden="until-found"'])
+    assert.equal(visibleText(`<p>a</p><div ${h}>b</div>`), "a", h);
+  const faq = (h) => `<html lang="en"><head><title>t</title><script type="application/ld+json">{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I cancel anytime?"}]}</script></head><body><main><h1>x</h1><div ${h}>Can I cancel anytime?</div></main></body></html>`;
+  assert.ok(!lintSeo("f", faq('hidden="until-found"')).some((f) => f.level === "FAIL"));
+  assert.ok(lintSeo("f", faq("hidden")).some((f) => f.level === "FAIL" && f.id === "SEO-JSONLD-01"));
+});
+
 test("seo-lint every id is defined in seo-baseline.md", () => {
   const ref = readFileSync(join(here, "..", "skills", "dev-design", "references", "build", "seo-baseline.md"), "utf8");
   const all = [...lintSeo("b", read("bad", "index.html")), ...lintRobots("r", read("bad", "robots.txt")), ...lintSitemap("s", read("bad", "sitemap.xml"))];

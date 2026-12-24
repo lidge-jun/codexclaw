@@ -68,7 +68,7 @@ JS failure, crawlers and AI agents that read the DOM or a screenshot.
 - `animation-fill-mode: both` on ranged scroll animations, or the element snaps back
   outside the range.
 - Render check: `ui-lint --render` scrolls the page with reduced motion emulated and fails
-  text that stays invisible (FE-SCROLL-BASE-01).
+  text that stays invisible (FE-SCROLL-BASE-01). Menus that open on hover or focus pass.
 
 ```css
 @keyframes rise { from { opacity: 0; translate: 0 1.5rem; } } /* no `to` */
@@ -132,9 +132,8 @@ stacked fallback, keyboard reveal, `will-change`):
 - Budget: about 60-100vh of scroll per step, 400vh total at most, 2 pins per page at most.
 - Visible progress (`2 / 4` or a filling rail) and step chips that are `<a href>` to a
   per-step sentinel with `scroll-margin-top`; no JS offset math, no mandatory snap.
-- The visual is the stage: frames, video or product state fill the pinned viewport
-  edge to edge; step copy sits on it as a centered or bottom caption plate, never as a text
-  column beside a half-width video (FE-HERO-ALIGN-01).
+- Step copy and the visual stay visible together while the stage holds. Lay them out as the
+  direction asks: copy over the visual, beside it, or above it.
 - Text swaps per step (short crossfade at the threshold, never a half-faded resting state);
   only the visual scrubs continuously.
 - Every step's copy stays in the DOM and readable; inactive steps dim, never `aria-hidden`.

@@ -344,35 +344,6 @@ function pageProbe(vw) {
       if (pw >= 2 && pw <= 8 && ph >= r.height * 0.6 && bg.a > 0.3) out.push({ kind: "side", msg: `${ps} rail ${pw}px on ${desc(el)}` });
     }
   }
-  // FE-SLOP-CONSENSUS-01 blank-ground landing + FE-HERO-ALIGN-01 text|video split (owner 2026-11-22).
-  if (vw >= 1024 && !document.body.hasAttribute("data-typographic")) {
-    const h1 = document.querySelector("h1"), W = document.documentElement.clientWidth, H = document.documentElement.scrollHeight;
-    const words = (document.querySelector("article")?.innerText || "").split(/\s+/).length;
-    const hero = h1 && h1.getBoundingClientRect().top < innerHeight && document.querySelector("a.btn,a[class*=button],a[class*=cta],button,[role=button]") && H >= innerHeight * 1.4;
-    const tool = [...document.forms].some((f) => f.querySelectorAll("input,select,textarea").length >= 3) || words > 600 || (!hero && document.querySelector("table,pre,[role=grid]"));
-    if (hero && !tool) {
-      const media = [...document.querySelectorAll("img,video,canvas,svg,iframe,picture,section,div,figure,header")].filter((el) => {
-        if (el.closest("nav,footer,button,a,table,[role=grid]") || el.closest("svg svg")) return false;
-        const r = el.getBoundingClientRect(); if (r.width < 64 || r.height < 64) return false;
-        if (/^(IMG|VIDEO|CANVAS|SVG|IFRAME|PICTURE)$/i.test(el.tagName)) return true;
-        return /url\(/.test(getComputedStyle(el).backgroundImage);
-      });
-      let first = 0, total = 0;
-      for (const el of media) {
-        const r = el.getBoundingClientRect(), top = r.top + scrollY;
-        total += r.width * r.height;
-        first += Math.max(0, Math.min(top + r.height, innerHeight) - Math.max(top, 0)) * Math.max(0, Math.min(r.right, W) - Math.max(r.left, 0));
-      }
-      const f = Math.min(1, first / (W * innerHeight)), t = Math.min(1, total / (W * H));
-      if (f < 0.35) out.push({ kind: "textonly", msg: `blank-ground landing: media covers ${Math.round(f * 100)}% of the first viewport (${Math.round(t * 100)}% of the page); let a full-bleed scene carry the first screen with the copy in it (or mark <body data-typographic> when type is the concept)` });
-    }
-    for (const v of document.querySelectorAll("video,canvas")) {
-      const r = v.getBoundingClientRect(); if (r.height < 240 || r.width < W * 0.25 || r.width > W * 0.7) continue;
-      const scope = v.closest("section,header,main") || document.body;
-      const side = [...scope.querySelectorAll("h1,h2,h3,p")].find((t) => { const q = t.getBoundingClientRect(); if ((t.innerText || "").trim().length < 12 || q.width < 120) return false; const vo = Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top); return vo > q.height * 0.5 && (q.right <= r.left + 4 || q.left >= r.right - 4); });
-      if (side) { out.push({ kind: "split", msg: `text | ${v.tagName.toLowerCase()} split: a ${Math.round(r.width)}px ${v.tagName.toLowerCase()} column beside "${side.innerText.trim().slice(0, 30)}"; put motion full-bleed behind or around the copy` }); break; }
-    }
-  }
   const brand = !!document.querySelector("[data-brand-primary]") || /brand-primary\s*:/.test([...document.querySelectorAll("style")].map((s) => s.textContent).join(""));
   const buttons = [...document.querySelectorAll("button,[role=button],input[type=submit],a")].filter(vis).filter((b) => { const cs = getComputedStyle(b); const bg = norm(cs.backgroundColor); const r = b.getBoundingClientRect(); return bg.a > 0.3 && r.height >= 24 && r.height <= 88 && parseFloat(cs.paddingLeft) >= 6; });
   const hues = new Set();
@@ -386,19 +357,84 @@ function pageProbe(vw) {
 }
 
 /** Runs in the page (synchronous, so it also works with JavaScript disabled): text that has a
- *  layout box but stays invisible (effective opacity < 0.1 or visibility hidden). */
-function hiddenTextProbe() {
-  const skip = "script,style,noscript,template,[aria-hidden=true],[hidden],dialog:not([open]),details:not([open]) > :not(summary),[role=tooltip],[role=tabpanel],[aria-roledescription=slide],[popover]:not(:popover-open),.sr-only,.visually-hidden,[inert]";
+ *  layout box but stays invisible (effective opacity < 0.1 or visibility hidden).
+ *  With tag=true it also marks each hidden block and the controls that could open it, for
+ *  excuseMenus(), and returns the number of marked blocks. */
+function hiddenTextProbe(tag) {
+  const skip = "script,style,noscript,template,[aria-hidden=true],[hidden],dialog:not([open]),details:not([open]) > :not(summary),[role=tooltip],[role=tabpanel],[role=menu],[aria-roledescription=slide],[popover]:not(:popover-open),.sr-only,.visually-hidden,[inert],[data-uilint-opens]";
+  const control = "a[href],button,summary,input,select,[tabindex],[role=button],[role=menuitem],[aria-haspopup]";
+  const closed = new Set([...document.querySelectorAll("[aria-expanded=false][aria-controls]")].flatMap((c) => c.getAttribute("aria-controls").split(/\s+/)));
+  const hidden = (el) => { let op = 1; for (let n = el; n && n.nodeType === 1; n = n.parentElement) op *= +getComputedStyle(n).opacity; return op < 0.1 || getComputedStyle(el).visibility === "hidden"; };
+  const inClosed = (el) => { for (let n = el; n; n = n.parentElement) if (n.id && closed.has(n.id)) return true; return false; };
   const bad = [];
   for (const el of document.querySelectorAll("body *")) {
     if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1)) continue;
-    if (el.closest(skip) || !el.getClientRects().length) continue;
-    let op = 1, n = el, hid = false;
-    while (n && n.nodeType === 1) { const cs = getComputedStyle(n); op *= +cs.opacity; if (cs.visibility === "hidden" && n === el) hid = true; n = n.parentElement; }
-    if (op < 0.1 || hid) bad.push(el);
+    if (el.closest(skip) || !el.getClientRects().length || inClosed(el)) continue;
+    if (hidden(el)) bad.push(el);
+  }
+  if (tag) {
+    const roots = new Set(bad.map((el) => { while (el.parentElement && el.parentElement !== document.body && hidden(el.parentElement)) el = el.parentElement; return el; }));
+    let i = 0;
+    for (const root of roots) {
+      const mark = (el) => el.setAttribute("data-uilint-opener", ((el.getAttribute("data-uilint-opener") || "") + " " + i).trim());
+      root.setAttribute("data-uilint-hidden", String(i));
+      const nav = root.closest("nav,[role=navigation],[role=menubar]");
+      if (root.matches('a[href^="#"]')) mark(root); // skip link: shown by its own focus
+      else for (let up = root.parentElement, depth = 0; up && up !== document.body && depth < 3; up = up.parentElement, depth++) {
+        if (up.matches(control)) { mark(up); break; }
+        const near = [...up.children].filter((c) => !c.contains(root) && c.getClientRects().length && !hidden(c));
+        const hit = near.map((c) => (c.matches(control) ? c : c.querySelector(control))).filter((c) => c && !hidden(c)).pop() || (nav && near.pop());
+        if (hit) { mark(hit); break; }
+      }
+      i++;
+    }
+    return i;
   }
   const desc = (el) => el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + (typeof el.className === "string" && el.className.trim() ? "." + el.className.trim().split(/\s+/).slice(0, 2).join(".") : "");
   return bad.length ? { count: bad.length, ex: `${desc(bad[0])} "${bad[0].textContent.trim().slice(0, 40)}"` } : null;
+}
+
+/** Runs in the page: true when hidden block i is now visible; marks it so the final probe skips it. */
+function openedProbe(i) {
+  for (const a of document.getAnimations()) if (a instanceof CSSTransition) a.finish();
+  const root = document.querySelector('[data-uilint-hidden="' + i + '"]');
+  if (!root) return false;
+  let op = 1;
+  for (let n = root; n && n.nodeType === 1; n = n.parentElement) op *= +getComputedStyle(n).opacity;
+  if (op < 0.1 || getComputedStyle(root).visibility === "hidden") return false;
+  root.setAttribute("data-uilint-opens", "");
+  return true;
+}
+
+/** Runs in the page: scroll the control for block i into view and return its center. */
+function openerProbe(i) {
+  const el = document.querySelector('[data-uilint-opener~="' + i + '"]');
+  if (!el) return null;
+  el.scrollIntoView({ block: "center", behavior: "instant" });
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, self: el.getAttribute("data-uilint-hidden") === String(i) };
+}
+
+/** Hover, then focus, the control next to each hidden block. A block that appears is a menu, a
+ *  tooltip or a skip link, so the final probe leaves it out. */
+async function excuseMenus(page) {
+  const count = await page.evaluate(`(${hiddenTextProbe.toString()})(true)`);
+  const opened = (i) => page.evaluate(`(${openedProbe.toString()})(${i})`);
+  for (let i = 0; i < Math.min(count, 60); i++) {
+    const at = await page.evaluate(`(${openerProbe.toString()})(${i})`);
+    if (!at) continue;
+    if (!at.self) {
+      await page.mouse.move(at.x, at.y);
+      await page.waitForTimeout(60);
+      const open = await opened(i);
+      await page.mouse.move(0, 0);
+      if (open) continue;
+    }
+    await page.evaluate(`document.querySelector('[data-uilint-opener~="${i}"]').focus({ preventScroll: true })`);
+    await page.waitForTimeout(60);
+    await opened(i);
+    await page.evaluate("document.activeElement && document.activeElement.blur()");
+  }
 }
 
 function effectiveContrastProbe() {
@@ -422,7 +458,7 @@ export async function lintRender(targets) {
   try { browser = await chromium.launch(process.platform === "darwin" && existsSync(exe) ? { executablePath: exe } : {}); }
   catch (e) { try { browser = await chromium.launch(); } catch (e2) { return { notRun: "could not launch a browser: " + String(e2.message).slice(0, 100), findings: [] }; } }
   const findings = [];
-  const ID = { density: ["WARN", "FE-DENSITY-01"], overflow: ["FAIL", "FE-VISUAL-AUDIT-02"], overflowWarn: ["WARN", "FE-VISUAL-AUDIT-02"], small: ["WARN", "FE-TYPO-FLOOR-01"], overlap: ["WARN", "FE-VISUAL-AUDIT-02"], side: ["FAIL", "FE-SIDE-ACCENT-01"], btnhue: ["FAIL", "FE-COLOR-RESTRAINT-01"], textonly: ["WARN", "FE-SLOP-CONSENSUS-01"], split: ["WARN", "FE-HERO-ALIGN-01"] };
+  const ID = { density: ["WARN", "FE-DENSITY-01"], overflow: ["FAIL", "FE-VISUAL-AUDIT-02"], overflowWarn: ["WARN", "FE-VISUAL-AUDIT-02"], small: ["WARN", "FE-TYPO-FLOOR-01"], overlap: ["WARN", "FE-VISUAL-AUDIT-02"], side: ["FAIL", "FE-SIDE-ACCENT-01"], btnhue: ["FAIL", "FE-COLOR-RESTRAINT-01"] };
   for (const t of targets) {
     const url = /^https?:/.test(t) ? t : pathToFileURL(resolve(t)).href;
     for (const vw of [390, 1280]) {
@@ -456,6 +492,7 @@ export async function lintRender(targets) {
         const height = Math.min(await page.evaluate("document.documentElement.scrollHeight"), 40000);
         for (let y = 0; y <= height; y += 700) { await page.mouse.wheel(0, 700); await page.waitForTimeout(40); }
         await page.waitForTimeout(400);
+        await excuseMenus(page).catch(() => {});
         const h = await page.evaluate(`(${hiddenTextProbe.toString()})()`).catch(() => null);
         if (h) findings.push({ level: "FAIL", id: "FE-SCROLL-BASE-01", file: t, line: 0, message: `@1280px ${label}: ${h.count} text elements stay invisible after scrolling the page, e.g. ${h.ex}; the base state must be the visible state` });
       } catch {}

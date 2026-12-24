@@ -179,7 +179,7 @@ export function inlineStyleRules(html) {
       const c = d.indexOf(":");
       if (c > 0) decls[d.slice(0, c).trim().toLowerCase()] = d.slice(c + 1).trim();
     }
-    out.push({ selector: sel, decls, body: m[4], line: lineAt(html, m.index), inline: true, attrs });
+    out.push({ selector: sel, decls, body: m[4], at: [], line: lineAt(html, m.index), inline: true, attrs });
   }
   return out;
 }
