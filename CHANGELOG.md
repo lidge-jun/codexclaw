@@ -6,6 +6,10 @@ All notable changes to codexclaw are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Recall index isolation.** The chat recall index now lives in `~/.codexclaw/recall/index-v3.sqlite`, one file per schema. Until now every build shared `recall/index.sqlite` and replaced whatever another schema had written, so an older codexclaw or sibling plugin could empty it. Opening an index no longer replaces a file with another schema, and `cxc chat index --rebuild` refuses one with a newer schema. The first `cxc chat search` after the upgrade rebuilds the index once. The old `index.sqlite` stays on disk for older builds, and you can delete it once none use it. `cxc doctor` gains a `recall-index` check that reports the old file and warns about an empty index, and a `--no-refresh` search on an empty index falls back to the raw scan with a warning.
+
 ## [0.2.48] - 2026-11-21
 
 ### Added

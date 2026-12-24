@@ -125,6 +125,8 @@ test("doctor: trusted healthy payload still WARNs when invocation is unverified"
   // would depend on which side of the platform boundary the tests were started.
   const report = runDoctor(root, agRunner, {
     codexHome,
+    // Without this the result would depend on the developer's own recall index.
+    codexclawHome: mkdtempSync(join(tmpdir(), "cxc-doctor-store-")),
     pluginKey: "test@fixture",
     sessionId: "doctor-fixture-unobserved",
     wslDeps: { platform: "linux", env: {}, procVersion: null },
@@ -137,6 +139,7 @@ test("doctor: trusted healthy payload still WARNs when invocation is unverified"
   for (const c of report.checks) assert.ok(c.evidence.length > 0, `check ${c.name} has no evidence`);
   assert.equal(report.checks.find(c => c.name === "hook-execution")?.severity, "WARN");
   assert.equal(rollup(report.checks.filter(c => c.name !== "hook-execution")), "PASS");
+  assert.equal(report.checks.find(c => c.name === "recall-index")?.severity, "PASS");
   assert.match(renderDoctor(report), /overall: WARN/);
 });
 

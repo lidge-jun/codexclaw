@@ -4,7 +4,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync, utimesSync, existsSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, utimesSync, truncateSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openIndex, indexDiskBytes } from "../src/index-db.ts";
@@ -151,4 +151,36 @@ test("doctor memory-footprint follows the configured budget, names the area's re
   assert.equal(partial.severity, "WARN");
   assert.match(partial.evidence, /incomplete/);
   assert.equal(checkMemoryFootprint("/r", null, limit48).severity, "PASS");
+});
+
+test("doctor memory-footprint keeps the old shared index in the total but out of the recall budget", () => {
+  const fp = (total: number, recall: number) => ({
+    measureFootprint: () => ({ totalBytes: total, areas: { recall }, truncated: false }),
+    formatFootprint: () => "fp",
+    FOOTPRINT_WARN_BYTES: 100 * MB,
+  });
+  const limit = 56 * MB;
+  assert.equal(checkMemoryFootprint("/r", fp(88 * MB, 88 * MB), limit, 48 * MB).severity, "PASS");
+  assert.equal(checkMemoryFootprint("/r", fp(88 * MB, 88 * MB), limit, 0).severity, "WARN", "without the old file the same area is over budget");
+  // The current index alone is still held to its budget.
+  assert.equal(checkMemoryFootprint("/r", fp(90 * MB, 90 * MB), limit, 20 * MB).repair, "cxc chat index --compact");
+  // Over the total: compaction cannot help when the old file is the larger part.
+  const total = checkMemoryFootprint("/r", fp(110 * MB, 110 * MB), limit, 70 * MB);
+  assert.equal(total.severity, "WARN");
+  assert.equal(total.repair, "remove " + join("/r", "recall", "index.sqlite") + " once no older codexclaw build or sibling plugin uses it");
+
+  // Real files: the default argument finds the old file by itself.
+  const root = mkdtempSync(join(tmpdir(), "recall-footprint-old-"));
+  try {
+    mkdirSync(join(root, "recall"));
+    for (const [name, size] of [["index.sqlite", 48 * MB], ["index-v3.sqlite", 40 * MB]] as const) {
+      writeFileSync(join(root, "recall", name), "");
+      truncateSync(join(root, "recall", name), size); // sparse
+    }
+    const real = checkMemoryFootprint(root, undefined, limit);
+    assert.equal(real.severity, "PASS", real.evidence);
+    assert.match(real.evidence, /^88\.0 MiB/, "the total includes both files");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

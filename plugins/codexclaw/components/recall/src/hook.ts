@@ -296,9 +296,7 @@ function openSidecarHitCounts(): HitCountStore | null {
   try {
     const path = indexPath();
     if (!existsSync(path)) return null;
-    // Never migrate from a hook: an older index fails this open and ranking
-    // degrades to neutral until `cxc chat index` or a search migrates it.
-    const db = openIndex(path, { migrate: false });
+    const db = openIndex(path);
     return {
       read: (refs) => readHitCounts(db, refs),
       bump: (refs) => bumpHitCounts(db, refs, new Date().toISOString()),

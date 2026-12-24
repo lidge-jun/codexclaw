@@ -3,7 +3,13 @@
  *
  * The index is a rebuildable DERIVED CACHE owned by codexclaw. It lives outside
  * ~/.codex (source of truth, never written) at $CODEXCLAW_HOME ?? ~/.codexclaw,
- * under recall/index.sqlite. Deleting it costs only a rebuild.
+ * under recall/index-v<schema>.sqlite. Deleting it costs only a rebuild.
+ *
+ * One file per schema: every build up to 0.2.48, and sibling plugins, share
+ * recall/index.sqlite and replace whatever another schema wrote there. This build
+ * never opens that file. Opening an index never drops, deletes or downgrades it:
+ * a file with any other schema is refused and left unchanged. Only an explicit
+ * rebuild replaces a file, and even that refuses a newer schema.
  *
  * Sync model: msgs is the content table; msgs_fts (unicode61) and msgs_tri
  * (trigram, CJK-capable) are external-content FTS5 tables kept in lockstep by
@@ -19,7 +25,7 @@
  */
 import { homedir } from "node:os";
 import { join, dirname } from "node:path";
-import { chmodSync, mkdirSync, existsSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, existsSync, rmSync, statSync } from "node:fs";
 import { openDbReadOnly, openDbReadWrite, type RwDb } from "./sqlite.ts";
 
 export const INDEX_SCHEMA_VERSION = "3";
@@ -29,8 +35,14 @@ export function codexclawHome(env: Record<string, string | undefined> = process.
   return fromEnv && fromEnv.trim() !== "" ? fromEnv : join(homedir(), ".codexclaw");
 }
 
+/** One file per schema: a build with another schema can never open this one by default. */
 export function indexPath(env: Record<string, string | undefined> = process.env): string {
-  return join(codexclawHome(env), "recall", "index.sqlite");
+  return join(codexclawHome(env), "recall", `index-v${INDEX_SCHEMA_VERSION}.sqlite`);
+}
+
+/** The file every build up to 0.2.48 shares. Reported by doctor, never opened or removed. */
+export function legacyIndexPath(root: string = codexclawHome()): string {
+  return join(root, "recall", "index.sqlite");
 }
 
 /**
@@ -102,21 +114,34 @@ ${HIT_COUNTS_DDL}`;
 /** WAL is truncated back to this after each checkpoint, so it cannot keep a burst's size. */
 export const WAL_SIZE_LIMIT_BYTES = 4 * 1024 * 1024;
 
-/** Thrown by openIndex({ migrate: false }) when the file still has an older schema. */
-export class IndexMigrationPendingError extends Error {
-  constructor(path: string, found: string) {
-    super(`recall index at ${path} has schema ${found}; cxc chat index migrates it`);
-    this.name = "IndexMigrationPendingError";
-  }
+export type SchemaRelation = "empty" | "current" | "older" | "newer" | "unrecognized";
+
+/**
+ * Strict schema read. Unlike storedVersion it lets SQLite errors through, so a
+ * locked or damaged file is never mistaken for an empty one.
+ */
+export function readSchema(db: RwDb): { relation: SchemaRelation; found: string | null } {
+  const tables = (db.prepare("SELECT name FROM sqlite_schema WHERE type = 'table'").all() as Array<{ name: string }>)
+    .map((t) => t.name);
+  if (tables.length === 0) return { relation: "empty", found: null };
+  const row = tables.includes("meta")
+    ? db.prepare("SELECT value FROM meta WHERE key = 'schema_version'").get() as { value?: unknown } | undefined
+    : undefined;
+  const found = row ? String(row.value) : null;
+  if (found === INDEX_SCHEMA_VERSION) return { relation: "current", found };
+  if (found === null || !/^\d+$/.test(found)) return { relation: "unrecognized", found };
+  return { relation: Number(found) > Number(INDEX_SCHEMA_VERSION) ? "newer" : "older", found };
 }
 
-export interface OpenIndexOptions {
-  /**
-   * Allow the one-time migration of an older index (default true). Hooks pass
-   * false: a SessionStart must never pay for a rebuild, so an old index makes
-   * the hook's open fail and the hook degrades to its neutral path.
-   */
-  migrate?: boolean;
+/** Thrown when a file holds a schema this build must not touch. */
+export class IndexSchemaError extends Error {
+  constructor(path: string, relation: SchemaRelation, found: string | null) {
+    super(
+      `recall index at ${path} has ${relation} schema ${found ?? "(none)"}, this build uses ${INDEX_SCHEMA_VERSION}; left unchanged. ` +
+        (relation === "newer" ? "Use the newer codexclaw build" : "cxc chat index --rebuild replaces it"),
+    );
+    this.name = "IndexSchemaError";
+  }
 }
 
 function storedVersion(db: RwDb): string | null {
@@ -126,11 +151,6 @@ function storedVersion(db: RwDb): string | null {
   } catch {
     return null; // no meta table: a brand-new or foreign file
   }
-}
-
-function hasUserTables(db: RwDb): boolean {
-  const row = db.prepare("SELECT COUNT(*) AS n FROM sqlite_schema WHERE type = 'table'").get() as { n: number };
-  return Number(row.n) > 0;
 }
 
 type HitRow = { ref: string; hit_count: number; last_hit_at: string };
@@ -159,113 +179,79 @@ function restoreHitCounts(db: RwDb, rows: HitRow[]): void {
   }
 }
 
+/**
+ * Create every table and the version row in one transaction, so no process can
+ * see tables without a version: openIndex would refuse such a file.
+ */
 function initFresh(db: RwDb): void {
   // auto_vacuum only takes effect when set before the first table exists.
   db.exec("PRAGMA auto_vacuum = INCREMENTAL");
-  db.exec("PRAGMA journal_mode = WAL");
-  db.exec(SCHEMA);
-  db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', ?)").run(INDEX_SCHEMA_VERSION);
-}
-
-function lockPath(path: string): string {
-  return `${path}.migrate.lock`;
-}
-
-/** Create-exclusive lock so two processes cannot migrate (and delete) the same file. */
-function acquireMigrationLock(path: string, now = Date.now()): boolean {
-  const lock = lockPath(path);
+  db.exec("BEGIN IMMEDIATE");
   try {
-    writeFileSync(lock, String(process.pid), { flag: "wx" });
-    return true;
-  } catch {
-    try {
-      // A crashed migrator leaves its lock behind; ten minutes is far past any real one.
-      if (now - statSync(lock).mtimeMs > 600_000) {
-        rmSync(lock, { force: true });
-        writeFileSync(lock, String(process.pid), { flag: "wx" });
-        return true;
-      }
-    } catch {
-      /* someone else holds it */
+    // Another process may have finished first.
+    if (readSchema(db).relation === "empty") {
+      db.exec(SCHEMA);
+      db.prepare("INSERT INTO meta (key, value) VALUES ('schema_version', ?)").run(INDEX_SCHEMA_VERSION);
     }
-    return false;
+    db.exec("COMMIT");
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw err;
   }
 }
 
 /**
- * Replace an older-schema index with an empty v3 one, keeping the injection
- * history. The cache is derived, so the file is deleted rather than migrated in
- * place: dropping 400 MB of tables walks every page (2.2s measured), and a
- * multi-GB index would take far longer, while unlinking is O(1) and leaves no
- * freelist behind. Where the file cannot be unlinked (Windows with another
- * reader open) the tables are dropped and the file vacuumed in place instead.
+ * Open (creating directories/schema as needed) the sidecar index read-write.
+ * Throws IndexSchemaError, leaving the file as it was, for any other schema.
  */
-function migrate(path: string, old: RwDb): RwDb {
-  const hits = readAllHitCounts(old);
-  old.close();
-  let removed = false;
-  try {
-    for (const file of [`${path}-wal`, `${path}-shm`, path]) rmSync(file, { force: true });
-    removed = !existsSync(path);
-  } catch {
-    removed = false;
-  }
-  const db = openDbReadWrite(path);
-  if (!removed) {
-    db.exec("DROP TRIGGER IF EXISTS msgs_ai; DROP TRIGGER IF EXISTS msgs_ad;");
-    db.exec("DROP TABLE IF EXISTS msgs_fts; DROP TABLE IF EXISTS msgs_tri;");
-    db.exec("DROP TABLE IF EXISTS msgs; DROP TABLE IF EXISTS files; DROP TABLE IF EXISTS meta;");
-    db.exec("DROP TABLE IF EXISTS recall_hit_counts;");
-    db.exec("PRAGMA auto_vacuum = INCREMENTAL");
-    db.exec("VACUUM");
-  }
-  initFresh(db);
-  restoreHitCounts(db, hits);
-  return db;
-}
-
-/** Open (creating directories/schema as needed) the sidecar index read-write. */
-export function openIndex(path: string, opts: OpenIndexOptions = {}): RwDb {
+export function openIndex(path: string): RwDb {
   const dir = dirname(path);
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   try { chmodSync(dir, 0o700); } catch { /* non-POSIX filesystem */ }
-  let db = openDbReadWrite(path);
-  db.exec("PRAGMA busy_timeout = 5000");
-  const version = storedVersion(db);
-  if (version === null && !hasUserTables(db)) {
-    initFresh(db);
-  } else if (version !== INDEX_SCHEMA_VERSION) {
-    if (opts.migrate === false || !acquireMigrationLock(path)) {
-      db.close();
-      throw new IndexMigrationPendingError(path, version ?? "unknown");
-    }
-    try {
-      // Re-open and re-read under the lock: another process may have finished
-      // first, and this handle could still point at the file it replaced.
-      db.close();
-      db = openDbReadWrite(path);
-      const again = storedVersion(db);
-      if (again === null && !hasUserTables(db)) initFresh(db);
-      else if (again !== INDEX_SCHEMA_VERSION) db = migrate(path, db);
-    } finally {
-      rmSync(lockPath(path), { force: true });
-    }
+  const db = openDbReadWrite(path);
+  try {
     db.exec("PRAGMA busy_timeout = 5000");
+    if (readSchema(db).relation === "empty") initFresh(db);
+    const { relation, found } = readSchema(db);
+    if (relation !== "current") throw new IndexSchemaError(path, relation, found);
+    db.exec("PRAGMA journal_mode = WAL");
+    db.exec(`PRAGMA journal_size_limit = ${WAL_SIZE_LIMIT_BYTES}`);
+    db.exec(SCHEMA); // restores a dropped recall_hit_counts table
+  } catch (err) {
+    db.close();
+    throw err;
   }
-  db.exec("PRAGMA journal_mode = WAL");
-  db.exec(`PRAGMA journal_size_limit = ${WAL_SIZE_LIMIT_BYTES}`);
-  db.exec(SCHEMA);
   for (const file of [path, `${path}-wal`, `${path}-shm`]) {
     try { chmodSync(file, 0o600); } catch { /* sidecar absent or non-POSIX */ }
   }
   return db;
 }
 
-/** Delete the index outright (`cxc chat index --rebuild`); the next open starts empty. */
+/** SQLite primary result codes that mean the file itself is damaged or not a database. */
+const SQLITE_CORRUPT = 11;
+const SQLITE_NOTADB = 26;
+
+/**
+ * Delete the index outright (cxc chat index --rebuild); the next open starts empty.
+ * Refuses a newer schema, and reports a busy or unreadable file instead of deleting it.
+ */
 export function resetIndex(path: string): void {
-  const db = existsSync(path) ? openDbReadWrite(path) : null;
-  const hits = db ? readAllHitCounts(db) : [];
-  db?.close();
+  let hits: HitRow[] = [];
+  if (existsSync(path)) {
+    const db = openDbReadWrite(path);
+    try {
+      db.exec("PRAGMA busy_timeout = 5000");
+      const { relation, found } = readSchema(db);
+      if (relation === "newer") throw new IndexSchemaError(path, relation, found);
+      hits = readAllHitCounts(db);
+    } catch (err) {
+      // node:sqlite reports extended codes; the low byte is the primary one.
+      const code = ((err as { errcode?: number }).errcode ?? 0) & 0xff;
+      if (code !== SQLITE_CORRUPT && code !== SQLITE_NOTADB) throw err;
+    } finally {
+      db.close();
+    }
+  }
   for (const file of [`${path}-wal`, `${path}-shm`, path]) rmSync(file, { force: true });
   const fresh = openIndex(path);
   try {
@@ -289,8 +275,8 @@ export function filesHasColumn(db: RwDb, name: string): boolean {
  * Open an EXISTING index strictly read-only — no mkdir, no schema writes, no
  * WAL pragma. This is the path for `--no-refresh` queries, `--status`, and
  * read-only filesystems (sandboxes): a queryable stale index beats a raw scan.
- * It also reads a v2 index that has not been migrated yet, so every reader must
- * tolerate the v3 columns being absent.
+ * It does not check the schema: a file openIndex refuses can still be queried this
+ * way, so every reader must tolerate the v3 columns being absent.
  */
 export function openIndexReadOnly(path: string): RwDb {
   if (!existsSync(path)) throw new Error(`no index at ${path}`);

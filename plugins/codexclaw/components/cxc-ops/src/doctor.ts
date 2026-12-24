@@ -33,12 +33,44 @@ try {
 } catch {
   footprintModule = null;
 }
-type BudgetModule = { resolveIndexBudget: (env?: Record<string, string | undefined>) => { maxBytes: number } };
+type RecallIndexInspection = {
+  state: "absent" | "empty" | "ready" | "schema" | "unreadable";
+  path: string;
+  sourceFiles: number;
+  files: number;
+  msgs: number;
+  lastIngestAt: string | null;
+  detail: string;
+};
+type BudgetModule = {
+  resolveIndexBudget: (env?: Record<string, string | undefined>) => { maxBytes: number };
+  inspectRecallIndex: (path: string, home: string) => RecallIndexInspection;
+};
 let budgetModule: BudgetModule | null = null;
 try {
   budgetModule = (await import("../../recall/dist/index-budget.js")) as BudgetModule;
 } catch {
   budgetModule = null;
+}
+type IndexModule = {
+  indexPath: (env?: Record<string, string | undefined>) => string;
+  legacyIndexPath: (root?: string) => string;
+  indexDiskBytes: (path: string) => number;
+};
+let indexModule: IndexModule | null = null;
+try {
+  indexModule = (await import("../../recall/dist/index-db.js")) as IndexModule;
+} catch {
+  indexModule = null;
+}
+export type RecallIndexModule = IndexModule & Pick<BudgetModule, "inspectRecallIndex">;
+const recallIndexModule: RecallIndexModule | null =
+  budgetModule && indexModule ? { ...indexModule, inspectRecallIndex: budgetModule.inspectRecallIndex } : null;
+
+/** $CODEXCLAW_HOME ?? ~/.codexclaw, where the user-level recall index lives. */
+function defaultCodexclawHome(): string {
+  const fromEnv = process.env["CODEXCLAW_HOME"]?.trim();
+  return fromEnv ? fromEnv : join(homedir(), ".codexclaw");
 }
 
 /** WAL and shm may legitimately sit on top of the index budget between checkpoints. */
@@ -63,21 +95,26 @@ function footprintRepair(root: string, area: string): string {
  * repair is the same compaction the background maintenance pass runs.
  */
 export function checkMemoryFootprint(
-  root: string = process.env["CODEXCLAW_HOME"]?.trim() ? process.env["CODEXCLAW_HOME"]!.trim() : join(homedir(), ".codexclaw"),
+  root: string = defaultCodexclawHome(),
   mod: FootprintModule | null = footprintModule,
   recallLimitBytes: number = recallAreaLimit(),
+  /** Bytes of the old shared index: compaction cannot shrink it, so it is not held against the budget. */
+  legacyBytes: number = indexModule ? indexModule.indexDiskBytes(indexModule.legacyIndexPath(root)) : 0,
 ): CheckResult {
   if (!mod) return { name: "memory-footprint", severity: "PASS", evidence: "recall component not present; footprint not measured" };
   try {
     const fp = mod.measureFootprint(root);
     const line = mod.formatFootprint(fp) + " under " + root;
-    const recall = fp.areas["recall"] ?? 0;
+    const recall = Math.max(0, (fp.areas["recall"] ?? 0) - legacyBytes);
     if (recall > recallLimitBytes) {
       return { name: "memory-footprint", severity: "WARN", evidence: line + "; recall is over its budget", repair: footprintRepair(root, "recall") };
     }
     if (fp.totalBytes > mod.FOOTPRINT_WARN_BYTES) {
       const largest = Object.entries(fp.areas).sort(([, a], [, b]) => b - a)[0]?.[0] ?? "other";
-      return { name: "memory-footprint", severity: "WARN", evidence: line + "; largest area: " + largest, repair: footprintRepair(root, largest) };
+      const repair = largest === "recall" && legacyBytes > recall
+        ? "remove " + join(root, "recall", "index.sqlite") + " once no older codexclaw build or sibling plugin uses it"
+        : footprintRepair(root, largest);
+      return { name: "memory-footprint", severity: "WARN", evidence: line + "; largest area: " + largest, repair };
     }
     // Totals from a capped walk are lower bounds, so they cannot certify a healthy store.
     if (fp.truncated) {
@@ -86,6 +123,49 @@ export function checkMemoryFootprint(
     return { name: "memory-footprint", severity: "PASS", evidence: line };
   } catch (err) {
     return { name: "memory-footprint", severity: "WARN", evidence: "footprint walk failed: " + (err instanceof Error ? err.message : String(err)) };
+  }
+}
+
+/**
+ * recall-index: whether chat recall has anything to answer from. A missing index is
+ * normal after an install or upgrade; an index without messages beside existing
+ * session files is not. Read-only, and it never opens or removes the old shared file.
+ */
+export function checkRecallIndex(
+  root: string = defaultCodexclawHome(),
+  home: string = process.env.CODEX_HOME ?? join(homedir(), ".codex"),
+  mod: RecallIndexModule | null = recallIndexModule,
+): CheckResult {
+  const name = "recall-index";
+  if (!mod) return { name, severity: "PASS", evidence: "recall component not present" };
+  try {
+    const oldPath = mod.legacyIndexPath(root);
+    const oldNote = existsSync(oldPath)
+      ? `. Old shared index ${oldPath} (${(mod.indexDiskBytes(oldPath) / (1024 * 1024)).toFixed(1)} MB) is no longer used by this build; older codexclaw builds and sibling plugins may still use it.`
+      : "";
+    const pass = (evidence: string): CheckResult => ({ name, severity: "PASS", evidence: evidence + oldNote });
+    const warn = (evidence: string, repair: string): CheckResult => ({ name, severity: "WARN", evidence: evidence + oldNote, repair });
+    const rebuild = "cxc chat index --rebuild";
+    const r = mod.inspectRecallIndex(mod.indexPath({ CODEXCLAW_HOME: root }), home);
+    switch (r.state) {
+      case "absent":
+        return r.sourceFiles === 0
+          ? pass(`unused: no index and no Codex sessions under ${home}`)
+          : pass(`not built yet: ${r.sourceFiles} session files available; the first cxc chat search builds ${r.path}`);
+      case "empty":
+        if (r.sourceFiles === 0) return pass("unused: index exists, no Codex sessions to index");
+        // Ingest skips unchanged files it already lists, so only a rebuild refills these.
+        if (r.files > 0) return warn(`index lists ${r.files} sessions but holds no messages`, rebuild);
+        return warn(`index is empty although ${r.sourceFiles} session files exist (last ingest ${r.lastIngestAt ?? "never"})`, "cxc chat index");
+      case "schema":
+        return warn(`${r.path} has ${r.detail}; left unchanged`, r.detail.startsWith("newer") ? "update codexclaw" : rebuild);
+      case "unreadable":
+        return warn(`${r.path} cannot be read: ${r.detail}`, rebuild);
+      case "ready":
+        return pass(`${r.files} sessions, ${r.msgs} messages, last ingest ${r.lastIngestAt ?? "never"}`);
+    }
+  } catch (err) {
+    return { name, severity: "WARN", evidence: "recall index check failed: " + (err instanceof Error ? err.message : String(err)) };
   }
 }
 
@@ -115,6 +195,8 @@ export interface DoctorReport {
 
 export interface DoctorOptions {
   codexHome?: string;
+  /** Where the user-level recall index lives (default $CODEXCLAW_HOME ?? ~/.codexclaw). */
+  codexclawHome?: string;
   pluginKey?: string;
   /** Native session filter; null explicitly requests an unverified report. */
   sessionId?: string | null;
@@ -428,7 +510,10 @@ export function runDoctor(
   checks.push(checkWslResidency(process.cwd(), options.wslDeps ?? {}));
 
   // 10. Size of everything codexclaw keeps on disk (memory size budget).
-  checks.push(checkMemoryFootprint());
+  checks.push(checkMemoryFootprint(options.codexclawHome));
+
+  // 11. Does the recall index hold anything to search?
+  checks.push(checkRecallIndex(options.codexclawHome, options.codexHome));
 
   // Read plugin version for report metadata.
   let pluginVersion: string | undefined;

@@ -22,7 +22,9 @@
  *  - Nothing runs unless an ingest changed something or the index is over
  *    budget, so an idle machine does no index work at all.
  */
-import { indexDiskBytes, usedDbBytes } from "./index-db.js";
+import { existsSync } from "node:fs";
+import { indexDiskBytes, indexStatus, openIndexReadOnly, readSchema, usedDbBytes } from "./index-db.js";
+import { listRolloutFiles } from "./rollout.js";
 
 
 /** Default ceiling for the whole index. The hard product limit is 100 MB. */
@@ -150,6 +152,39 @@ export function recallIndexHealth(path        , budget              = resolveInd
     // The WAL may legitimately hold a few MB between checkpoints.
     overBudget: diskBytes > budget.maxBytes + 8 * 1024 * 1024,
   };
+}
+
+
+
+
+
+
+
+
+
+
+
+
+/** Content check for doctor: opens the index read-only and never creates it. */
+export function inspectRecallIndex(path        , home        )                        {
+  const base = { path, sourceFiles: listRolloutFiles(home, 0).length, files: 0, msgs: 0, lastIngestAt: null, detail: "" };
+  if (!existsSync(path)) return { ...base, state: "absent" };
+  try {
+    const db = openIndexReadOnly(path);
+    try {
+      const schema = readSchema(db);
+      if (schema.relation === "empty") return { ...base, state: "empty" };
+      if (schema.relation !== "current") {
+        return { ...base, state: "schema", detail: `${schema.relation} schema ${schema.found ?? "(none)"}` };
+      }
+      const s = indexStatus(db, path);
+      return { ...base, state: s.msgs === 0 ? "empty" : "ready", files: s.files, msgs: s.msgs, lastIngestAt: s.lastIngestAt };
+    } finally {
+      db.close();
+    }
+  } catch (err) {
+    return { ...base, state: "unreadable", detail: err instanceof Error ? err.message : String(err) };
+  }
 }
 
 export function formatMb(bytes        )         {

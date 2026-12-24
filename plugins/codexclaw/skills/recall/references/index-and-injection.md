@@ -2,8 +2,16 @@
 
 The sidecar index self-refreshes on every chat query (changed files only) unless
 `--no-refresh`. `cxc chat index --status` shows freshness; `--rebuild` drops and
-re-ingests after schema-level doubts. Deleting `~/.codexclaw/recall/index.sqlite`
+re-ingests after schema-level doubts. Deleting `~/.codexclaw/recall/index-v3.sqlite`
 is always safe (rebuildable cache).
+
+The number in the file name is the index schema, so builds with different schemas
+keep separate files. Opening an index never replaces a file with another schema,
+and `--rebuild` refuses one with a newer schema. The old shared
+`~/.codexclaw/recall/index.sqlite` is left alone: older builds and sibling plugins
+may still use it. `cxc doctor` (`recall-index`) reports its size and warns when the
+current index holds no messages although session files exist. A `--no-refresh`
+search on an index without files falls back to the raw scan and says so.
 
 The index has a size budget: 48 MB by default (`CODEXCLAW_RECALL_MAX_MB` overrides,
 minimum 4). Messages are stored up to 4 KB (tool output 1 KB). When the index is
@@ -14,8 +22,8 @@ rollouts and finds them. `--status` and `cxc memory status` show the size on dis
 against the budget; `--compact` evicts down to the budget immediately.
 
 Nobody has to search for the budget to hold. SessionStart launches one detached
-background pass per 12 hours (stamp `recall/maintenance.json`, lock
-`recall/maintenance.lock`) when an index exists; it waits 30 seconds, refreshes,
+background pass per 12 hours (stamp `recall/index-v3.sqlite.maintenance.json`, lock
+`recall/index-v3.sqlite.maintenance.lock`) when an index exists; it waits 30 seconds, refreshes,
 evicts and compacts, then records the before/after sizes. A machine where no
 session starts does no memory work. `CODEXCLAW_RECALL_MAINTENANCE=off` disables it.
 Long messages keep a head+tail window (three quarters head, one quarter tail), so a

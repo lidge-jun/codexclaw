@@ -6,11 +6,11 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync, appendFileSync, utimesSync, truncateSync, existsSync, readFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, appendFileSync, utimesSync, truncateSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { openIndex, indexDiskBytes, usedDbBytes, IndexMigrationPendingError, INDEX_SCHEMA_VERSION } from "../src/index-db.ts";
+import { openIndex, indexDiskBytes, usedDbBytes } from "../src/index-db.ts";
 import { ingest } from "../src/ingest.ts";
 import {
   DEFAULT_INDEX_MAX_MB,
@@ -183,57 +183,6 @@ test("an oversized index is compacted under budget, evicting the least recently 
     } finally {
       db.close();
     }
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-function writeV2Index(path: string): void {
-  mkdirSync(join(path, ".."), { recursive: true });
-  const raw = new DatabaseSync(path);
-  raw.exec("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
-  raw.exec("INSERT INTO meta VALUES ('schema_version', '2')");
-  raw.exec("CREATE TABLE msgs (id INTEGER PRIMARY KEY, path TEXT, text TEXT)");
-  const ins = raw.prepare("INSERT INTO msgs (path, text) VALUES (?, ?)");
-  const next = rng(7);
-  raw.exec("BEGIN");
-  for (let i = 0; i < 2000; i += 1) ins.run("/old/" + (i % 40), sentence(next, 1000));
-  raw.exec("COMMIT");
-  raw.exec("CREATE TABLE recall_hit_counts (ref TEXT PRIMARY KEY, hit_count INTEGER NOT NULL DEFAULT 0, last_hit_at TEXT NOT NULL)");
-  raw.exec("INSERT INTO recall_hit_counts VALUES ('thread:keep', 4, '2026-10-01T00:00:00Z')");
-  raw.close();
-}
-
-test("a v2 index is replaced by an empty v3 index once, keeping injection history; hooks never migrate", () => {
-  const root = mkdtempSync(join(tmpdir(), "recall-migrate-v3-"));
-  try {
-    const idx = join(root, "recall", "index.sqlite");
-    writeV2Index(idx);
-    const before = indexDiskBytes(idx);
-    assert.ok(before > 1 * MB);
-
-    assert.throws(() => openIndex(idx, { migrate: false }), IndexMigrationPendingError);
-
-    // A live lock means another process is migrating: refuse rather than race it.
-    writeFileSync(idx + ".migrate.lock", "1");
-    assert.throws(() => openIndex(idx), IndexMigrationPendingError);
-    // A stale lock (crashed migrator) is taken over.
-    const old = Date.UTC(2026, 0, 1) / 1000;
-    utimesSync(idx + ".migrate.lock", old, old);
-
-    const db = openIndex(idx);
-    try {
-      const version = db.prepare("SELECT value FROM meta WHERE key = 'schema_version'").get() as { value: string };
-      assert.equal(version.value, INDEX_SCHEMA_VERSION);
-      assert.equal(Number((db.prepare("PRAGMA auto_vacuum").get() as { auto_vacuum: number }).auto_vacuum), 2);
-      const hits = db.prepare("SELECT hit_count FROM recall_hit_counts WHERE ref = 'thread:keep'").get() as { hit_count: number };
-      assert.equal(Number(hits.hit_count), 4);
-      assert.equal(Number((db.prepare("SELECT COUNT(*) AS n FROM msgs").get() as { n: number }).n), 0);
-    } finally {
-      db.close();
-    }
-    assert.ok(indexDiskBytes(idx) < 256 * 1024, "the old corpus is gone from disk: " + indexDiskBytes(idx));
-    assert.equal(existsSync(idx + ".migrate.lock"), false);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

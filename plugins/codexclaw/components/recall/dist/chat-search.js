@@ -220,6 +220,17 @@ function searchViaIndex(
   }
 
   try {
+    // Set for --no-refresh and for a failed read-write open. An empty index would
+    // answer "no hits" for history that exists, so hand over to the raw scan.
+    if (readOnly) {
+      const files = Number((db.prepare("SELECT COUNT(*) AS n FROM files").get()                 ).n);
+      const sources = files === 0 ? listRolloutFiles(shared.home, 0).length : 0;
+      if (sources > 0) {
+        throw new Error(
+          `index is empty although ${sources} session files exist; cxc chat index fills it${roWarning ? `; ${roWarning}` : ""}`,
+        );
+      }
+    }
     let refreshed = 0;
     if (!opts.noRefresh && !readOnly) {
       const empty =

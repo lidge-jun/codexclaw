@@ -17,7 +17,7 @@ cxc memory prune [--apply] [--older-than-days N] [--json] [--home PATH]
 
 `cxc chat search` and `cxc memory search` do not write Codex session files or the
 memory store. They are not write-free against the sidecar: without `--no-refresh`,
-`cxc chat search` refreshes the sidecar index at `~/.codexclaw/recall/index.sqlite`,
+`cxc chat search` refreshes the sidecar index at `~/.codexclaw/recall/index-v3.sqlite`,
 and `cxc chat index --rebuild` deletes and re-ingests that index. Pass
 `--no-refresh` when the index must stay untouched.
 

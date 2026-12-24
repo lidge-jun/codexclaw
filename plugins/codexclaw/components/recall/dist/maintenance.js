@@ -3,29 +3,30 @@
  * inside its budget without waiting for someone to search.
  *
  * Before this, the budget was enforced only by ingest, which runs on a search or
- * `cxc chat index`. An index nobody queried (including an old 410 MB v2 file)
- * stayed oversized indefinitely.
+ * `cxc chat index`. An index nobody queried stayed oversized indefinitely.
  *
  * When it runs (pattern from oh-my-openagent `memory-maintenance.ts`):
  *  - Only from SessionStart. A host where no session starts does no memory work.
  *  - At most once per `MAINTENANCE_INTERVAL_MS` (12 h) across all processes: the
- *    stamp is `recall/maintenance.json`, read before anything is spawned.
+ *    stamp is `<index file>.maintenance.json`, read before anything is spawned.
+ *    Stamp and lock are named after the index, so a build with another schema
+ *    cannot mark this index as maintained.
  *  - Only when an index already exists; a hook never materializes the cache.
- *  - One runner at a time: the hook claims `recall/maintenance.lock`
+ *  - One runner at a time: the hook claims `<index file>.maintenance.lock`
  *    create-exclusively before spawning, the pass releases it when done, and a
  *    lock older than 30 minutes is treated as a crashed runner.
  *  - Off the hot path: the hook spawns a detached, unref'd child and returns;
  *    the child waits `DEFAULT_DELAY_MS` (30 s) so it never competes with startup.
  *
- * What it does: migrate an older index, refresh it (ingest enforces the budget
- * and truncates the WAL), and record the result and footprint in the stamp. On an
- * oversized store the first pass is the one-time compaction; later passes are a
- * directory listing plus stats when nothing changed.
+ * What it does: refresh the index (ingest enforces the budget and truncates the
+ * WAL), then record the result and footprint in the stamp. On an oversized store
+ * the first pass is the one-time compaction; later passes are a directory listing
+ * plus stats when nothing changed.
  */
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync, renameSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { codexclawHome, indexDiskBytes, openIndex } from "./index-db.js";
 import { ingest } from "./ingest.js";
 import { resolveIndexBudget,                  } from "./index-budget.js";
@@ -43,8 +44,7 @@ export const LOCK_STALE_MS = 30 * 60 * 1000;
 
 
 export function maintenancePaths(indexPathValue        , env                                     = process.env)                   {
-  const dir = dirname(indexPathValue);
-  return { index: indexPathValue, stamp: join(dir, "maintenance.json"), lock: join(dir, "maintenance.lock"), root: codexclawHome(env) };
+  return { index: indexPathValue, stamp: `${indexPathValue}.maintenance.json`, lock: `${indexPathValue}.maintenance.lock`, root: codexclawHome(env) };
 }
 
 
