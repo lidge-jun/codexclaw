@@ -20,6 +20,7 @@ import { DurableStateDisabledError, durableDir } from "./state-root.ts";
  *      tool_input  = { questions: [{ id, header, question, options? }] }
  *      tool_response = { answers: { <questionId>: { answers: [string, ...] } } }
  */
+import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { STATE_DIR, INTERVIEWS_SUBDIR, sanitizeKey } from "./state.ts";
@@ -228,6 +229,41 @@ function appendEvent(cwd: string, entry: InterviewQaEvent): void {
   const dir = join(root, INTERVIEWS_SUBDIR);
   mkdirSync(dir, { recursive: true });
   appendFileSync(ledgerPath(cwd, entry.sessionId), `${JSON.stringify(entry)}\n`);
+}
+
+/** A question, or an answer to one, as the main session types it. */
+export interface TypedQa { questionId: string; text: string }
+
+/** Derived from the text: repeating a command adds nothing, a corrected answer is a new row. */
+const typedTurn = (text: string): string => `cli-${createHash("sha256").update(text).digest("hex").slice(0, 12)}`;
+
+export type TypedQaResult = { ok: true; answerEventIds: string[] } | { ok: false; error: string };
+
+/**
+ * Record questions and answers typed by the main session (cxc scan record).
+ * Throws in state mode none: a readiness record that is silently dropped would mislead.
+ */
+export function recordTypedQa(cwd: string, sessionId: string, asked: TypedQa[], answers: TypedQa[]): TypedQaResult {
+  ensureDurableDir(cwd);
+  const known = new Set(readQaEvents(cwd, sessionId).filter((e) => e.event === "question_asked").map((e) => e.questionId));
+  for (const q of asked) known.add(q.questionId);
+  const orphan = answers.find((a) => !known.has(a.questionId));
+  if (orphan) {
+    return { ok: false, error: `--answer ${orphan.questionId}: no such question; add --asked ${orphan.questionId}=<question text>` };
+  }
+  const put = (event: InterviewQaKind, qa: TypedQa): string => {
+    const turnId = typedTurn(qa.text);
+    const eventId = deriveEventId(turnId, qa.questionId, event);
+    if (!alreadyRecorded(cwd, sessionId, eventId)) {
+      appendEvent(cwd, {
+        ts: new Date().toISOString(), sessionId, turnId, event, questionId: qa.questionId, eventId,
+        ...(event === "question_asked" ? { question: qa.text } : { answers: [qa.text] }),
+      });
+    }
+    return eventId;
+  };
+  for (const q of asked) put("question_asked", q);
+  return { ok: true, answerEventIds: answers.map((a) => put("answer_recorded", a)) };
 }
 
 /** Extracted question metadata from a request_user_input tool_input payload. */

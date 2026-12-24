@@ -38,7 +38,6 @@ import {
   type Goalplan,
   type GoalplanLifecycleResult,
   type GoalplanReadResult,
-  type GoalplanValidationCtx,
   type GoalplanWriteLockStatus,
 } from "./goalplan.ts";
 import { deriveSlug } from "./freeze.ts";
@@ -46,11 +45,11 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { isCanonicalSessionId, readState, writeState } from "./state.ts";
-import { captureSourceIdentity, compareSource } from "./source-identity.ts";
-import { captureSessionSourceIdentity } from "./session-source-identity.ts";
+import { evaluateCompletion, validationContext } from "./completion.ts";
+import { withCwd, withFlag } from "./cwd-flag.ts";
+import { recoveryCard } from "./recovery-card.ts";
 import { checkBoundSourceIdentity } from "./source-gate.ts";
 import { resolveSessionSource } from "./session-source.ts";
-import { parseSourceBoundReceipt } from "./source-receipt.ts";
 import { applySteeringBatch } from "./steering.ts";
 import { DurableStateDisabledError } from "./state-root.ts";
 import { runPrRecord } from "./pr-record.ts";
@@ -71,11 +70,15 @@ export type GoalplanVerb =
   | "decide"
   | "link-criterion"
   | "pr-record"
+  | "finish"
+  | "status"
   | "help";
 
 export interface GoalplanCliArgs {
   verb: GoalplanVerb;
   cwd: string;
+  /** --cwd as typed, repeated in every printed command. */
+  cwdFlag?: string;
   objective?: string;
   slug?: string;
   criteria: string[];
@@ -148,6 +151,8 @@ const VERBS: ReadonlySet<string> = new Set<GoalplanVerb>([
   "decide",
   "link-criterion",
   "pr-record",
+  "finish",
+  "status",
 ]);
 
 type GoalplanFlag =
@@ -166,17 +171,19 @@ const VERB_RULES: Readonly<Record<GoalplanVerb, VerbRule>> = {
   init: { allowed: new Set(["--objective", "--session", "--criterion", "--schema-version", "--cwd"]), repeatable: new Set(["--criterion"]), usage: "init --objective <text> [--session <id>] [--criterion <text>]... [--schema-version <n>] [--cwd <path>]" },
   show: { allowed: new Set(["--slug", "--objective", "--session", "--cwd"]), repeatable: new Set(), usage: "show (--slug <slug> | --objective <text> | --session <id>) [--cwd <path>]" },
   validate: { allowed: new Set(["--slug", "--objective", "--session", "--cwd"]), repeatable: new Set(), usage: "validate (--slug <slug> | --objective <text> | --session <id>) [--cwd <path>]" },
-  steer: { allowed: new Set(["--session", "--batch-json", "--cwd"]), repeatable: new Set(), usage: "steer --session <id> --batch-json <path-or-json> [--cwd <path>]" },
-  "add-criterion": { allowed: new Set(["--session", "--criterion", "--surface", "--presented", "--cwd"]), repeatable: new Set(), usage: "add-criterion --session <id> --criterion <text> [--surface logic|web|tui|desktop] [--presented native] [--cwd <path>]" },
-  "add-work-phase": { allowed: new Set(["--session", "--id", "--title", "--depends-on", "--criterion", "--cwd"]), repeatable: new Set(["--depends-on", "--criterion"]), usage: "add-work-phase --session <id> --id <id> --title <text> [--depends-on <id>]... [--criterion <criterion-id>]... [--cwd <path>]" },
+  steer: { allowed: new Set(["--session", "--batch-json", "--cwd"]), repeatable: new Set(), usage: "steer [--session <id>] --batch-json <path-or-json> [--cwd <path>]" },
+  "add-criterion": { allowed: new Set(["--session", "--criterion", "--surface", "--presented", "--cwd"]), repeatable: new Set(), usage: "add-criterion [--session <id>] --criterion <text> [--surface logic|web|tui|desktop] [--presented native] [--cwd <path>]" },
+  "add-work-phase": { allowed: new Set(["--session", "--id", "--title", "--depends-on", "--criterion", "--cwd"]), repeatable: new Set(["--depends-on", "--criterion"]), usage: "add-work-phase [--session <id>] --id <id> --title <text> [--depends-on <id>]... [--criterion <criterion-id>]... [--cwd <path>]" },
   ready: { allowed: new Set(["--slug", "--objective", "--session", "--json", "--cwd"]), repeatable: new Set(), usage: "ready (--slug <slug> | --objective <text> | --session <id>) [--json] [--cwd <path>]" },
-  "add-task": { allowed: new Set(["--session", "--work-phase", "--id", "--title", "--depends-on", "--cwd"]), repeatable: new Set(["--depends-on"]), usage: "add-task --session <id> --work-phase <id> --id <id> --title <text> [--depends-on <task-id>]... [--cwd <path>]" },
-  "complete-task": { allowed: new Set(["--session", "--work-phase", "--id", "--outcome", "--cwd"]), repeatable: new Set(), usage: "complete-task --session <id> --work-phase <id> --id <id> --outcome <text> [--cwd <path>]" },
-  "meet-criterion": { allowed: new Set(["--session", "--id", "--evidence", "--cwd"]), repeatable: new Set(), usage: "meet-criterion --session <id> --id <id> --evidence <text> [--cwd <path>]" },
-  ask: { allowed: new Set(["--session", "--id", "--question", "--recommendation", "--option", "--work-phase", "--criterion", "--cwd"]), repeatable: new Set(["--option", "--work-phase", "--criterion"]), usage: "ask --session <id> --id <id> --question <text> [--recommendation <text>] [--option <text>]... [--work-phase <id>]... [--criterion <criterion-id>]... [--cwd <path>]" },
-  decide: { allowed: new Set(["--session", "--id", "--answer", "--cwd"]), repeatable: new Set(), usage: "decide --session <id> --id <id> --answer <text> [--cwd <path>]" },
-  "link-criterion": { allowed: new Set(["--session", "--work-phase", "--criterion", "--cwd"]), repeatable: new Set(["--criterion"]), usage: "link-criterion --session <id> --work-phase <id> --criterion <criterion-id>... [--cwd <path>]" },
-  "pr-record": { allowed: new Set(["--session", "--pr", "--cwd"]), repeatable: new Set(), usage: "pr-record --session <id> --pr <url|number> [--cwd <path>]" },
+  "add-task": { allowed: new Set(["--session", "--work-phase", "--id", "--title", "--depends-on", "--cwd"]), repeatable: new Set(["--depends-on"]), usage: "add-task [--session <id>] --work-phase <id> --id <id> --title <text> [--depends-on <task-id>]... [--cwd <path>]" },
+  "complete-task": { allowed: new Set(["--session", "--work-phase", "--id", "--outcome", "--cwd"]), repeatable: new Set(), usage: "complete-task [--session <id>] --work-phase <id> --id <id> --outcome <text> [--cwd <path>]" },
+  "meet-criterion": { allowed: new Set(["--session", "--id", "--evidence", "--cwd"]), repeatable: new Set(), usage: "meet-criterion [--session <id>] --id <id> --evidence <text> [--cwd <path>]" },
+  ask: { allowed: new Set(["--session", "--id", "--question", "--recommendation", "--option", "--work-phase", "--criterion", "--cwd"]), repeatable: new Set(["--option", "--work-phase", "--criterion"]), usage: "ask [--session <id>] --id <id> --question <text> [--recommendation <text>] [--option <text>]... [--work-phase <id>]... [--criterion <criterion-id>]... [--cwd <path>]" },
+  decide: { allowed: new Set(["--session", "--id", "--answer", "--cwd"]), repeatable: new Set(), usage: "decide [--session <id>] --id <id> --answer <text> [--cwd <path>]" },
+  "link-criterion": { allowed: new Set(["--session", "--work-phase", "--criterion", "--cwd"]), repeatable: new Set(["--criterion"]), usage: "link-criterion [--session <id>] --work-phase <id> --criterion <criterion-id>... [--cwd <path>]" },
+  "pr-record": { allowed: new Set(["--session", "--pr", "--cwd"]), repeatable: new Set(), usage: "pr-record [--session <id>] --pr <url|number> [--cwd <path>]" },
+  finish: { allowed: new Set(["--session", "--cwd"]), repeatable: new Set(), usage: "finish [--session <id>] [--cwd <path>]" },
+  status: { allowed: new Set(["--session", "--cwd"]), repeatable: new Set(), usage: "status [--session <id>] [--cwd <path>]" },
   help: { allowed: new Set(), repeatable: new Set(), usage: "--help" },
 };
 
@@ -192,7 +199,7 @@ export function parseGoalplanCliArgs(argv: string[], cwd: string): GoalplanCliAr
   }
   if (!VERBS.has(verb)) {
     return {
-      error: `unknown loop verb '${argv[0] ?? ""}' (expected init|show|validate|steer|add-criterion|add-work-phase|ready|add-task|complete-task|meet-criterion|ask|decide|link-criterion|pr-record); run cxc loop --help. If a skill names this verb, ${newerThanInstallHint("that skill")}`,
+      error: `unknown loop verb '${argv[0] ?? ""}' (expected init|show|validate|steer|add-criterion|add-work-phase|ready|add-task|complete-task|meet-criterion|ask|decide|link-criterion|pr-record|finish|status); run cxc loop --help. If a skill names this verb, ${newerThanInstallHint("that skill")}`,
     };
   }
   const selected = verb as GoalplanVerb;
@@ -235,7 +242,7 @@ export function parseGoalplanCliArgs(argv: string[], cwd: string): GoalplanCliAr
       case "--objective": out.objective = value; break;
       case "--slug": out.slug = value; break;
       case "--criterion": out.criteria.push(value); break;
-      case "--cwd": out.cwd = value; break;
+      case "--cwd": out.cwd = value; out.cwdFlag = value; break;
       case "--session": out.session = value; break;
       case "--batch-json": out.batchJson = value; break;
       case "--surface": out.surfaceGiven = true; out.surface = value; break;
@@ -306,10 +313,15 @@ function renderPlan(plan: Goalplan, lock?: GoalplanWriteLockStatus): string {
   return renderPlanLines(plan, lock);
 }
 
+/** The command that binds a plan, for a session without one. */
+function initCommand(session: string, cwdFlag?: string): string {
+  return withCwd(`cxc loop init --session ${session}`, cwdFlag);
+}
+
 /** Mutations acknowledge persisted facts; show remains the full-plan retrieval path. */
-function renderMutationReceipt(plan: Goalplan, verb: string, id: string, session?: string): string {
+function renderMutationReceipt(plan: Goalplan, verb: string, id: string, session?: string, cwdFlag?: string): string {
   const retrieval = session ? `--session ${session}` : `--slug "${plan.slug}"`;
-  return `loop ${verb}: ${plan.slug} ${id} applied (phases=${plan.workPhases.length} remaining=${remainingWorkPhases(plan).length}, criteria=${plan.criteria.length} unmet=${unmetCriteria(plan).length}); full plan: cxc loop show ${retrieval}`;
+  return `loop ${verb}: ${plan.slug} ${id} applied (phases=${plan.workPhases.length} remaining=${remainingWorkPhases(plan).length}, criteria=${plan.criteria.length} unmet=${unmetCriteria(plan).length}); full plan: ${withCwd(`cxc loop show ${retrieval}`, cwdFlag)}`;
 }
 
 /**
@@ -319,11 +331,11 @@ function renderMutationReceipt(plan: Goalplan, verb: string, id: string, session
  * and an absent plan were indistinguishable and the suggested remedy (`loop init`)
  * was wrong for half of them (issue #29).
  */
-function describeReadFailure(read: GoalplanReadResult, verb: string, slug: string): string {
+function describeReadFailure(read: GoalplanReadResult, verb: string, slug: string, cwdFlag?: string): string {
   const d = read.diagnostic;
   const detail =
     d?.kind === "absent"
-      ? `no plan found at slug '${slug}' (${d.path} does not exist) - run \`cxc loop init --objective "..."\``
+      ? `no plan found at slug '${slug}' (${d.path} does not exist) - run \`${withCwd('cxc loop init --objective "..."', cwdFlag)}\``
       : d?.kind === "invalid-json"
         ? `the plan at ${d.path} is not valid JSON: ${d.detail}`
         : d?.kind === "invalid-shape"
@@ -369,7 +381,7 @@ function runSteer(args: GoalplanCliArgs): GoalplanCliResult {
 
   const slug = readState(args.cwd, session).slug;
   if (!slug) {
-    return { output: `loop steer: session '${session}' has no bound goalplan — run \`cxc loop init --session ${session}\` first`, code: 1 };
+    return { output: `loop steer: session '${session}' has no bound goalplan — run \`${initCommand(session, args.cwdFlag)}\` first`, code: 1 };
   }
 
   const result = applySteeringBatch(args.cwd, slug, batch);
@@ -411,7 +423,7 @@ function runAddOp(args: GoalplanCliArgs): GoalplanCliResult {
   const slug = readState(args.cwd, session).slug;
   if (!slug) {
     return {
-      output: `loop ${args.verb}: session '${session}' has no bound goalplan - run \`cxc loop init --session ${session}\` first`,
+      output: `loop ${args.verb}: session '${session}' has no bound goalplan - run \`${initCommand(session, args.cwdFlag)}\` first`,
       code: 1,
     };
   }
@@ -473,7 +485,7 @@ function runAddOp(args: GoalplanCliArgs): GoalplanCliResult {
   switch (result.kind) {
     case "applied": {
       const id = args.verb === "add-work-phase" ? String(op.id) : result.plan.criteria.at(-1)!.id;
-      return { output: renderMutationReceipt(result.plan, args.verb, id, session), code: 0 };
+      return { output: renderMutationReceipt(result.plan, args.verb, id, session, args.cwdFlag), code: 0 };
     }
     case "duplicate":
       return { output: `loop ${args.verb}: already applied at ${result.entry.appliedAt} - nothing to do`, code: 0 };
@@ -562,7 +574,7 @@ function runDecision(args: GoalplanCliArgs): GoalplanCliResult {
   if (!session) return { output: `loop ${args.verb}: --session <id> is required`, code: 1 };
   if (!isCanonicalSessionId(session)) return { output: `loop ${args.verb}: session id is not canonical`, code: 1 };
   const slug = readState(args.cwd, session).slug;
-  if (!slug) return { output: `loop ${args.verb}: session '${session}' has no bound goalplan - run \`cxc loop init --session ${session}\` first`, code: 1 };
+  if (!slug) return { output: `loop ${args.verb}: session '${session}' has no bound goalplan - run \`${initCommand(session, args.cwdFlag)}\` first`, code: 1 };
   const id = (args.id ?? "").trim();
   if (args.verb === "ask" && (!id || !(args.question ?? "").trim())) {
     return { output: "loop ask: --id and non-empty --question are required", code: 1 };
@@ -619,7 +631,7 @@ function runLifecycle(args: GoalplanCliArgs): GoalplanCliResult {
   const slug = readState(args.cwd, session).slug;
   if (!slug) {
     return {
-      output: `loop ${args.verb}: session '${session}' has no bound goalplan - run \`cxc loop init --session ${session}\` first`,
+      output: `loop ${args.verb}: session '${session}' has no bound goalplan - run \`${initCommand(session, args.cwdFlag)}\` first`,
       code: 1,
     };
   }
@@ -688,7 +700,7 @@ function runLifecycle(args: GoalplanCliArgs): GoalplanCliResult {
   const inner = locked.value;
   if (inner.kind === "missing") {
     const read = readGoalplanDetailed(args.cwd, slug);
-    return { output: describeReadFailure(read, args.verb, slug), code: 1 };
+    return { output: describeReadFailure(read, args.verb, slug, args.cwdFlag), code: 1 };
   }
   if (inner.kind === "refused") {
     return { output: `loop ${args.verb}: ${inner.reason}`, code: 1 };
@@ -759,11 +771,14 @@ export function renderGoalplanHelp(): string {
     "cxc loop — durable goalplan for a multi-cycle PABCD loop",
     "",
     "Usage:",
-    ...(["init", "show", "validate", "steer", "add-criterion", "add-work-phase", "ready", "add-task", "complete-task", "meet-criterion", "ask", "decide", "link-criterion", "pr-record", "help"] as const)
+    ...(["init", "show", "validate", "steer", "add-criterion", "add-work-phase", "ready", "add-task", "complete-task", "meet-criterion", "ask", "decide", "link-criterion", "pr-record", "finish", "status", "help"] as const)
       .map((verb) => `  cxc loop ${VERB_RULES[verb].usage}`),
     "",
     "Notes:",
-    "  Mutating verbs require --session <id>; show, validate, and ready are read-only.",
+    "  Omit --session inside Codex: the command verifies this session and creates its state.",
+    "  In a plain terminal pass --session <id>. show, validate, ready and status are read-only.",
+    "  status prints where the loop stands and the next command. finish prints one line starting",
+    "  LOOP DONE when every work phase and criterion is complete, and otherwise exits 1 with the reasons.",
     "  Unknown flags, stray positionals, missing values, and flags on the wrong verb are rejected before dispatch.",
     "  Every value flag also accepts --flag=value; use it for a value that starts with --.",
     "  The goalplan lives at <durable root>/goalplans/<slug>/goalplan.json (<cwd>/.codexclaw in",
@@ -778,14 +793,14 @@ export function renderGoalplanHelp(): string {
     "  meet-criterion requires non-empty captured evidence for the same reason.",
     "  Send the question through the host first, then record it with ask; ask never sends a message.",
     "  Record the user's reply with decide. It changes only the decision record.",
-    "  IDLE Stop waits for the user only when every remaining phase awaits an open decision AND every",
+    "  status says to wait for the user only when every remaining phase awaits an open decision AND every",
     "  unmet criterion is listed by one of those phases. Tie a criterion to its phase with",
     "  add-work-phase --criterion, ask --criterion (needs --work-phase) or link-criterion. A linked",
-    "  criterion still has to be met with evidence for the E8 completion check (a pr-record waives it).",
+    "  criterion still has to be met with evidence before the loop can finish.",
     "  Repeat --option once per offered option; the recommendation must be one of them, and the answer stays free text.",
-    "  pr-record checks the PR once with gh (merged, or open with every check passing) and stores it as",
-    "  this session's completion record. The goal gate then accepts completion without a closed cycle or",
-    "  a fully ticked plan; unverified subagent work and a structurally broken plan still block it.",
+    "  pr-record checks the PR once with gh (merged, or open with every check passing). The record lets",
+    "  B>C accept an unchanged source for this B. It does not count towards completion: every work phase",
+    "  still closes through D and every criterion is met with evidence, which may be the PR URL.",
     "",
     "steer --batch-json expects an object with:",
     '  { "idempotencyKey": "<unique>", "rationale": "<why>", "evidence": "<proof>",',
@@ -796,16 +811,39 @@ export function renderGoalplanHelp(): string {
   ].join("\n");
 }
 
-export function runGoalplanCli(args: GoalplanCliArgs): GoalplanCliResult {
+/** env is supplied by the terminal entry; it only selects the session identity shown by status. */
+export function runGoalplanCli(args: GoalplanCliArgs, env: NodeJS.ProcessEnv = {}): GoalplanCliResult {
   try {
-    return runGoalplanCliInner(args);
+    return runGoalplanCliInner(args, env);
   } catch (err) {
     if (err instanceof DurableStateDisabledError) return { output: `loop: ${err.message}`, code: 1 };
     throw err;
   }
 }
 
-function runGoalplanCliInner(args: GoalplanCliArgs): GoalplanCliResult {
+/** `finish` and `status`: where the loop stands. Neither writes, and neither touches the host goal. */
+function runPosition(args: GoalplanCliArgs, env: NodeJS.ProcessEnv): GoalplanCliResult {
+  const session = (args.session ?? "").trim();
+  if (!session) return { output: `loop ${args.verb}: --session <id> is required outside a Codex session`, code: 1 };
+  if (!isCanonicalSessionId(session)) return { output: `loop ${args.verb}: session id is not canonical`, code: 1 };
+  const cwd = resolve(args.cwd);
+  if (args.verb === "status") return recoveryCard({ cwd, cwdFlag: args.cwdFlag, sessionId: session, env, invokedFrom: process.cwd() });
+  const completion = evaluateCompletion(cwd, session);
+  if (completion.ok) {
+    return { output: `LOOP DONE session=${session} slug=${completion.slug} phases=${completion.phases} criteria=${completion.criteria}`, code: 0 };
+  }
+  const status = withCwd("cxc loop status", args.cwdFlag);
+  return {
+    output: [
+      `LOOP NOT DONE session=${session}`,
+      ...completion.reasons.map((reason) => `  - ${reason.replace(/\s+/g, " ")}`),
+      `next: ${env.CODEX_THREAD_ID === undefined ? withFlag(status, `--session ${session}`) : status}`,
+    ].join("\n"),
+    code: 1,
+  };
+}
+
+function runGoalplanCliInner(args: GoalplanCliArgs, env: NodeJS.ProcessEnv): GoalplanCliResult {
   if (args.verb === "help") return { output: renderGoalplanHelp(), code: 0 };
   if (args.verb === "init") {
     const objective = (args.objective ?? "").trim();
@@ -860,7 +898,7 @@ function runGoalplanCliInner(args: GoalplanCliArgs): GoalplanCliResult {
       const state = readState(args.cwd, args.session);
       writeState(args.cwd, { ...state, slug });
     }
-    return { output: renderMutationReceipt(readGoalplan(args.cwd, slug) ?? plan, "init", args.session ?? "unbound", args.session), code: 0 };
+    return { output: renderMutationReceipt(readGoalplan(args.cwd, slug) ?? plan, "init", args.session ?? "unbound", args.session, args.cwdFlag), code: 0 };
   }
 
   if (args.verb === "ready") {
@@ -886,6 +924,8 @@ function runGoalplanCliInner(args: GoalplanCliArgs): GoalplanCliResult {
     return runLifecycle(args);
   }
 
+  if (args.verb === "finish" || args.verb === "status") return runPosition(args, env);
+
   const slug = resolveSlug(args);
   if (!slug) {
     return {
@@ -897,7 +937,7 @@ function runGoalplanCliInner(args: GoalplanCliArgs): GoalplanCliResult {
   if (!plan) {
     // Issue #29: "no plan found" used to hide truncated writes and schema rejects.
     const read = readGoalplanDetailed(args.cwd, slug);
-    return { output: describeReadFailure(read, args.verb, slug), code: 1 };
+    return { output: describeReadFailure(read, args.verb, slug, args.cwdFlag), code: 1 };
   }
 
   if (args.verb === "show") {
@@ -909,20 +949,14 @@ function runGoalplanCliInner(args: GoalplanCliArgs): GoalplanCliResult {
   // validate (E8 quality gate)
   // A read-only context, so `loop validate` can report on a schemaVersion 2 plan
   // instead of refusing every one of them for a missing context. Nothing here
-  // mutates state; the enforcing consumer (goal-gate) is wired separately.
+  // mutates state; cxc loop finish is the consumer that decides completion.
   if (args.session) {
     try { resolveSessionSource(args.cwd, args.session); }
     catch (err) { return { code: 1, output: `loop validate: SOURCE-ROOT: ${err instanceof Error ? err.message : String(err)}` }; }
   } else if (plan.finalGate?.sourceIdentity?.sourceRoot) {
     return { code: 1, output: "loop validate: SOURCE-ROOT: pass --session <id> to validate a bound source worktree." };
   }
-  const ctx: GoalplanValidationCtx = {
-    cwd: args.cwd,
-    captureSourceIdentity: (cwd) => args.session ? captureSessionSourceIdentity(cwd, args.session) : captureSourceIdentity(cwd),
-    compareSource,
-    readReceipt: (path, expectedKind) => parseSourceBoundReceipt(path, args.cwd, expectedKind),
-  };
-  const v = validateGoalplan(plan, ctx);
+  const v = validateGoalplan(plan, validationContext(args.cwd, args.session));
   if (v.ok) {
     return { output: `[codexclaw loop validate: ${slug}] OK — complete + all met criteria carry evidence`, code: 0 };
   }

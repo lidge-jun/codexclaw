@@ -1,5 +1,5 @@
 /**
- * pr-record.test.ts — a merged or green PR is accepted as the completion record (261022).
+ * pr-record.test.ts — a merged or green PR lets B>C pass with an unchanged source (261022).
  * gh is never called: every test injects the `gh pr view` result.
  */
 import { test } from "node:test";
@@ -95,6 +95,7 @@ test("runPrRecord writes a session-scoped record only for a qualifying PR", () =
 
     const ok = runPrRecord(cwd, "s-pr", "400", { view: view(MERGED), now: fixedNow("2026-10-22T02:00:00.000Z") });
     assert.equal(ok.code, 0);
+    assert.match(ok.output, /recorded; B>C accepts an unchanged source for this B/);
     const record = readPrRecord(cwd, "s-pr");
     assert.equal(record?.verdict, "merged");
     assert.equal(record?.mergeCommit, "abc123");

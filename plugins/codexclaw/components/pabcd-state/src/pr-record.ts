@@ -200,7 +200,7 @@ export function runPrRecord(
     return {
       code: 1,
       output: "loop pr-record: session '" + sessionId + "' has no state in " + cwd + " (" + statePath(cwd, sessionId) + " is missing), "
-        + "so the completion gate would never read a record written here. Run it from the session's checkout or pass --cwd <that checkout>.\nNothing was written.",
+        + "so a record written here would never be read. Run it from the session's checkout or pass --cwd <that checkout>.\nNothing was written.",
     };
   }
   const fetched = (deps.view ?? ghPrView)(pr.trim(), cwd);
@@ -230,6 +230,6 @@ export function runPrRecord(
   return {
     code: 0,
     record,
-    output: "[codexclaw loop pr-record] " + record.url + " is " + record.verdict + "; recorded as this session's completion record (" + path + ")",
+    output: "[codexclaw loop pr-record] " + record.url + " is " + record.verdict + "; recorded; B>C accepts an unchanged source for this B (" + path + ")",
   };
 }

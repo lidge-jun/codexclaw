@@ -4,9 +4,7 @@
 
    **Plan-rule checks (PLAN-VERIFIER-REAL-01 / PLAN-FIELD-CHAIN-01 / PLAN-BYPASS-NAMED-01).** The reviewer additionally verifies, and any one of these failing is a blocker: (a) every verifier command the plan names actually exists AND reads the change target — the reviewer RUNS it rather than trusting the plan; (b) each new field/enum value has its full creation -> serialization -> deserialization -> consumer chain enumerated, with `N/A + reason` where a stage does not apply; (c) when several documents reference a shared type, the field NAMES match, not just the concept; (d) each document's header dependency declaration matches the types its body actually uses; (e) any plan adding enforcement records the five bypass fields (tier / executing surface / known bypass / residual risk / wording downgrade) and either names the final enforcement layer or states `none`.
 
-   **Verification is not pinned to A (LEAN-REVIEW-01, 260818).** `cxc review-round open` still exists, and a verdict a reviewer's exit records is still honoured: it cannot be contradicted by your attest, spent after a re-plan, or spent on a plan that changed since. What changed is that an open round no longer BLOCKS `A>B`. It used to, and that produced a deadlock — every reason the SubagentStop observer did not fire (a matcher that missed the runtime's role vocabulary, a reviewer whose closing lines did not parse, a reinstall that moved `PLUGIN_ROOT` out from under a live session) became a cycle that could never leave A, whose only escape was hand-feeding the hook its own payload. A gate whose normal recovery is forging its own input is not a gate.
-
-   Dispatch reviewers wherever they actually help — plan audit at A, implementation lanes at B, verification lanes at C — instead of treating A as the one phase that owns review. Open a round when you want the verdict bound to the plan hash and this cycle; otherwise attest and move. Both are honest; only claiming a reviewer ran when none did is not.
+   **LEAN-REVIEW-01.** The A>B attestation carries the reviewer's verdict; nothing else records it. Dispatch reviewers wherever they actually help — plan audit at A, implementation lanes at B, verification lanes at C — instead of treating A as the one phase that owns review. Never claim a reviewer ran when none did.
    When the verdict is FAIL, fold-back follows REVIEW-SYNTHESIS-01 (loop-engineering.md §11.3): synthesize root causes and accept/rebut decisions before re-planning or re-dispatching the reviewer.
 
 - **Reviewer reuse across repair rounds (pointer):** blocker-closure re-verification
@@ -30,9 +28,5 @@ If test work changes an interface or flow decision, that decision change does.
 Record the reflection and main disposition separately, then re-audit the amended plan
 with the reviewer. Lifecycle and failure handling: [delegation](delegation.md#architect-context-and-routing).
 
-Prefer receiving the reviewer result before requesting architect revisions; if opening a new
-review round, do so after reflection. An unsigned architect exit overlapping an in-flight A
-round can produce `review_signoff_unparsed` in the existing review observer. That is a
-diagnostic about missing reviewer sign-off, not architect failure, A approval or a gate
-verdict. Record its cause if it occurs. Do not manufacture `LAUNCH`/`VERDICT` reviewer
-sign-off for the architect; its `ALIGNED`/`MISALIGNED` result has a different purpose.
+Prefer receiving the reviewer result before requesting architect revisions. The architect's
+`ALIGNED`/`MISALIGNED` result is not a reviewer verdict.

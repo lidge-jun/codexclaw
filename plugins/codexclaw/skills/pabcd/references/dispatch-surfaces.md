@@ -114,8 +114,7 @@ read-only to the fork: no edits, branch switches or commits. Before lane work:
 
 1. Create one worktree per lane in a gitignored or sibling directory:
    `git -C <shared> worktree add -b <branch> <absolute lane path> origin/<base>`.
-2. Run `cxc session bind`, then `cxc session source <absolute lane path> --json`
-   before `loop init`. This pins SOURCE-DELTA-01 evidence and WORKTREE-GUARD-04
+2. Run `cxc session source <absolute lane path> --json` before `loop init`. This pins SOURCE-DELTA-01 evidence and WORKTREE-GUARD-04
    protection to the lane's checkout; follow [source worktrees](phase-control.md#source-worktrees).
 3. Use the lane path as every shell workdir and `git -C <lane path> ...` in every
    git command, since hooks see command text.

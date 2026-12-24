@@ -53,6 +53,8 @@ import { hasStageMarkerForPhase, isContextPressureTail, readTranscriptTail } fro
 import { getGoalActiveStatus, suppressesInterview } from "./goal-active.ts";
 import { parseOrchestrateCommand } from "./orchestrate-grammar.ts";
 import { applyHumanTransition, clearedIdle, type ApplyResult } from "./orchestrate-apply.ts";
+import { stopNextCommand } from "./recovery-card.ts";
+export { stopNextCommand };
 import { captureInterviewAnswers } from "./interview-ledger.ts";
 import {
   DEFAULT_INTERVIEW_POLICY,
@@ -1399,35 +1401,6 @@ function bumpStopCounter(cwd: string, state: State): number | "phase-cap" | "tot
     stopBlockCount: nextCount,
   });
   return nextCount;
-}
-
-const STOP_NEXT_COMMAND: Partial<Record<Phase, string>> = {
-  I: '`cxc orchestrate P --attest \'{"from":"I","to":"P","did":"interview complete with recorded requirements"}\'`',
-  // 260825 wp1: these are the commands agents copy straight out of a Stop block,
-  // so an example missing a required key spends the agent's next turn on a
-  // refusal. P>A needs planUnit; every gated edge needs workPhaseId when a
-  // goalplan is bound; C>D needs testReceiptPath. The bound-only keys are shown
-  // with a marker rather than omitted — a key you must delete is cheaper to fix
-  // than a key you never knew existed.
-  P: '`cxc orchestrate A --attest \'{"from":"P","to":"A","did":"diff-level plan written with files and acceptance criteria","planUnit":"devlog/_plan/YYMMDD_slug","workPhaseId":"<bound goalplan only>"}\'`',
-  A: '`cxc orchestrate B --attest \'{"from":"A","to":"B","did":"audit loop closed: blockers folded into plan","auditOutput":"<reviewer verdict tail>","auditVerdict":"pass|near-pass","auditResidual":"<near-pass only: residual blockers + disposition>","workPhaseId":"<bound goalplan only>"}\'`',
-  B: '`cxc orchestrate C --attest \'{"from":"B","to":"C","did":"implementation completed and verifier reviewed it","workPhaseId":"<bound goalplan only>"}\'`',
-  C: '`cxc orchestrate D --attest \'{"from":"C","to":"D","did":"checks passed","checkOutput":"<test tail>","exitCode":0,"testReceiptPath":"<bound goalplan only: cxc receipt test output path>","workPhaseId":"<bound goalplan only>"}\'`',
-  D: '`cxc orchestrate reset` after the DONE summary is recorded',
-};
-
-/** win32 cannot pass this JSON inline (002 B1), so point at the file flag there. */
-export function stopNextCommand(phase: Phase, platform: NodeJS.Platform = process.platform): string | undefined {
-  const posix = STOP_NEXT_COMMAND[phase];
-  if (posix === undefined || platform !== "win32") return posix;
-  const json = /--attest '(\{.*\})'/.exec(posix)?.[1];
-  const verb = /cxc orchestrate (\S+)/.exec(posix)?.[1];
-  if (!json || !verb) return posix;
-  // Backtick-quoted for the Stop reason renderer, same as the POSIX table entries.
-  const q = String.fromCharCode(96);
-  const write = q + "'" + json + "' | Set-Content -Encoding utf8 .codexclaw/attest.json" + q;
-  const run = q + "cxc orchestrate " + verb + " --attest-file .codexclaw/attest.json" + q;
-  return write + " then " + run;
 }
 
 /**

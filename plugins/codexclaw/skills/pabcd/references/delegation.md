@@ -22,10 +22,13 @@ and review, and a supported write role for implementation. Formal P and A duties
 belong to [Plan](phase-plan.md) and [Audit](phase-audit.md).
 
 A registered executor uses native `executor`; otherwise use built-in `worker`
-if permitted. With PABCD enabled, executor receipts are gated on every
-SubagentStop; worker receipts are gated only during the parent's active B/C cycle.
-Disabled PABCD leaves both gates silent; worker outside that cycle releases
-without a receipt.
+if permitted. Nothing checks a child's evidence automatically, so:
+
+- The packet names the verifier command and an evidence file, and the child ends with
+  `EVIDENCE_RECORDED: <path>`.
+- Main opens that file, checks the changed files, and runs the decisive check itself with
+  `cxc receipt test -- <command>`.
+- The C>D `did` names the child's evidence path.
 
 **DISPATCH-VERIFIER-01 (DEFAULT).** Return one verifier result per required
 command, each matching its command with exit 0; no result may name an unrequired

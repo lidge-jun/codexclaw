@@ -2600,62 +2600,37 @@ test("CLI D-close rejects an invalid v3 dependency plan before every write", () 
   assert.equal(existsSync(pabcdPath) ? readFileSync(pabcdPath, "utf8") : "", before.pabcd);
   assert.equal(existsSync(goalplanLedgerPath) ? readFileSync(goalplanLedgerPath, "utf8") : "", before.goalplan);
 });
-test("P-to-A continues when stale-round housekeeping cannot acquire the common lock", () => {
-  const cwd = freshCwd();
-  try {
-    const id = "housekeeping-lock";
-    const slug = "housekeeping-lock-plan";
-    const planUnit = seedPlanUnit(cwd);
-    const plan = buildGoalplan({ objective: "housekeeping lock plan" });
-    plan.slug = slug;
-    plan.workPhases = [
-      { id: "wp1", title: "one", status: "in_progress", tasks: [], criteriaIds: [] },
-    ];
-    plan.activeWorkPhaseId = "wp1";
-    plan.reviewRounds = [
-      {
-        roundId: "r1",
-        purpose: "plan_audit",
-        planPath: planUnit,
-        planSha256: "a".repeat(64),
-        status: "in_flight",
-        lane: { launchId: "r1-launch" },
-        openedAt: "2026-08-28T00:00:00.000Z",
-        ownerSessionId: id,
-        workPhaseId: "wp1",
-        planUnit,
-        planEpoch: "e-old",
-      },
-    ];
-    plan.activePlanAuditRoundId = "r1";
-    writeGoalplan(cwd, plan);
-    writeState(cwd, { ...defaultState(id), phase: "P", slug });
-    const lock = join(cwd, STATE_DIR, "goalplans", slug, ".goalplan.lock");
-    mkdirSync(lock, { recursive: false });
-    writeFileSync(join(lock, "owner.json"), `${JSON.stringify({ pid: 4242 })}\n`);
-
-    const result = runOrchestrateCli({
-      verb: "A",
-      attest: {
-        from: "P",
-        to: "A",
-        did: "audited the plan",
-        planUnit,
-        workPhaseId: "wp1",
-      },
-      session: id,
-      cwd,
-      json: false,
-    });
-
-    assert.equal(result.code, 0, result.output);
-    assert.equal(readState(cwd, id).phase, "A");
-    assert.equal(ledgerLines(cwd).at(-1)?.to, "A");
-    const stored = JSON.parse(readFileSync(goalplanPath(cwd, slug), "utf8"));
-    assert.equal(stored.reviewRounds[0].status, "in_flight");
-    assert.equal(existsSync(lock), true);
-  } finally {
-    rmSync(cwd, { recursive: true, force: true });
+test("A>B advances on the attest when the plan never held a review round, and when an old plan still holds a failed one", () => {
+  for (const withRound of [false, true]) {
+    const cwd = freshCwd();
+    try {
+      const id = "attest-decides";
+      const planUnit = seedPlanUnit(cwd);
+      const plan = buildGoalplan({ objective: "attest decides" });
+      plan.workPhases = [{ id: "wp1", title: "one", status: "in_progress", tasks: [], criteriaIds: [] }];
+      plan.activeWorkPhaseId = "wp1";
+      if (withRound) {
+        plan.reviewRounds = [{
+          roundId: "r1", purpose: "plan_audit", planPath: planUnit, planSha256: "a".repeat(64),
+          status: "changes_requested", lane: { launchId: "r1-launch", verdict: "fail" },
+          openedAt: "2026-08-28T00:00:00.000Z", ownerSessionId: id, workPhaseId: "wp1", planUnit, planEpoch: "e-1",
+          planFiles: [{ path: planUnit + "/000_plan.md", sha256: "b".repeat(64) }],
+        }];
+        plan.activePlanAuditRoundId = "r1";
+      }
+      writeGoalplan(cwd, plan);
+      writeState(cwd, { ...defaultState(id), phase: "A", slug: plan.slug, planUnit, planEpoch: "e-1" });
+      const result = runOrchestrateCli({
+        verb: "B", session: id, cwd, json: false,
+        attest: { from: "A", to: "B", did: "re-audited the amended plan", auditOutput: "VERDICT: PASS", auditVerdict: "pass", workPhaseId: "wp1" },
+      });
+      assert.equal(result.code, 0, result.output);
+      assert.equal(readState(cwd, id).phase, "B");
+      // The round itself is history and survives the rewrite.
+      assert.equal(readGoalplan(cwd, plan.slug)!.reviewRounds?.length ?? 0, withRound ? 1 : 0);
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
   }
 });
 

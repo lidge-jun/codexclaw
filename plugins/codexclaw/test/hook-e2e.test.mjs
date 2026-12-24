@@ -441,7 +441,7 @@ test("SessionStart state bootstrap: noncanonical identity and synthetic agent fi
       { encoding: "utf8" },
     );
     assert.notEqual(planned.status, 0);
-    assert.match(`${planned.stdout}${planned.stderr}`, /unknown session/i);
+    assert.match(`${planned.stdout}${planned.stderr}`, /not a canonical session id/i);
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }

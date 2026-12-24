@@ -53,7 +53,6 @@ export const COMMAND_TABLE = Object.freeze({
   state: "pabcd-state",
   devlog: "pabcd-state",
   scan: "pabcd-state",
-  "review-round": "pabcd-state",
   receipt: "pabcd-state",
   evidence: "pabcd-state",
   release: "pabcd-state",
@@ -78,11 +77,11 @@ const HELP = [
   "  orchestrate <verb>             drive IPABCD state (try: orchestrate --help)",
   "  freeze | metric | divergence   interview freeze / metrics / divergence state",
   "  loop <verb>                    manage the project-local goalplan; run loop --help for the exact flag table",
+  "  loop status | loop finish      where the loop stands and what is next / is it complete",
   "  plan init <slug>               scaffold a plan unit under the resolved devlog (cxc devlog path)",
   "  state path|sync|migrate        where durable state lives; sync/migrate the external root",
   "  devlog path                    print the resolved devlog directory",
-  "  scan record --session <id>     record an interview contradiction-scan round",
-  "  review-round open|show|abort   manage the plan-audit round the A>B gate reads",
+  "  scan record                    record interview questions, answers and contradiction scans",
   "  receipt test -- <cmd>          run a check and record it for the C>D gate",
   "",
   "Core:",
@@ -103,7 +102,8 @@ const HELP = [
   "  gui, map — use a git checkout of codexclaw (README: Development)",
   "",
   "Agent notes:",
-  "  Mutating PABCD commands require the session id: orchestrate P --session <id>",
+  "  Inside Codex omit --session; PABCD commands verify the session and create its state.",
+  "  In a plain terminal pass --session <id>.",
 ].join("\n");
 
 function delegate(component, args) {

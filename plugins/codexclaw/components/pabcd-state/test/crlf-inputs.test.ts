@@ -17,9 +17,7 @@ import { readRenderObsRows } from "../src/render-observations.ts";
 import { readDivergenceCandidates } from "../src/divergence.ts";
 import { readObjectiveMetrics } from "../src/metrics.ts";
 import { readQaEvents } from "../src/interview-ledger.ts";
-import { parseReviewRoundCliArgs, runReviewRoundCli } from "../src/review-round-cli.ts";
-import { writeState, defaultState, readInterviewEvents, INTERVIEWS_SUBDIR } from "../src/state.ts";
-import { buildGoalplan, writeGoalplan } from "../src/goalplan.ts";
+import { readInterviewEvents, INTERVIEWS_SUBDIR } from "../src/state.ts";
 
 const LF_PATCH = [
   "*** Begin Patch",
@@ -74,71 +72,6 @@ test("a CRLF patch lints to the same verdict as its LF twin", () => {
     assert.equal(crlf.reason.includes("\r"), false);
   }
   assert.equal(lintApplyPatch(CRLF_PATCH).ok, true, "a clean CRLF patch stays clean");
-});
-
-// --- the duplicated TOML parser in review-round-cli --------------------------
-
-function seedAtA(cwd: string, id: string): void {
-  const unit = join(cwd, "devlog", "_plan", "260821_crlf");
-  mkdirSync(unit, { recursive: true });
-  writeFileSync(join(unit, "000_plan.md"), "# crlf probe\n");
-  const plan = buildGoalplan({ objective: "crlf" });
-  plan.slug = "crlf-probe";
-  plan.workPhases = [{ id: "wp0", title: "probe", status: "in_progress", tasks: [], criteriaIds: [] }];
-  plan.activeWorkPhaseId = "wp0";
-  writeGoalplan(cwd, plan);
-  writeState(cwd, {
-    ...defaultState(id),
-    phase: "A",
-    slug: "crlf-probe",
-    planUnit: "devlog/_plan/260821_crlf",
-    planEpoch: "e-crlf-1",
-    flags: { interview: false, auditPassed: false, checkPassed: false },
-  });
-}
-
-function dispatchTextWithConfig(configText: string, id: string): string {
-  const cwd = mkdtempSync(join(tmpdir(), "codexclaw-crlf-rr-"));
-  const home = mkdtempSync(join(tmpdir(), "cxc-crlf-home-"));
-  writeFileSync(join(home, "config.toml"), configText, "utf8");
-  const prev = process.env.CODEX_HOME;
-  process.env.CODEX_HOME = home;
-  try {
-    seedAtA(cwd, id);
-    const args = parseReviewRoundCliArgs(
-      ["open", "--session", id, "--cwd", cwd, "--plan-path", "devlog/_plan/260821_crlf/000_plan.md"],
-      cwd,
-    );
-    assert.ok(!("error" in args));
-    const r = runReviewRoundCli(args as never);
-    assert.equal(r.code, 0, r.output);
-    return r.output;
-  } finally {
-    if (prev === undefined) delete process.env.CODEX_HOME;
-    else process.env.CODEX_HOME = prev;
-    rmSync(cwd, { recursive: true, force: true });
-    rmSync(home, { recursive: true, force: true });
-  }
-}
-
-test("review-round-cli reads a CRLF config.toml the same as an LF one", () => {
-  const toml = "[features.multi_agent_v2]\nenabled = true\n";
-  const lf = dispatchTextWithConfig(toml, "crlf-lf");
-  const crlf = dispatchTextWithConfig(toml.replace(/\n/g, "\r\n"), "crlf-crlf");
-  // The LAUNCH token embeds a second-resolution timestamp, so two calls that
-  // straddle a second boundary differ by one digit for a reason that has nothing
-  // to do with line endings. Assert its SHAPE, then compare the rest.
-  const LAUNCH = /^ {2}LAUNCH: \w+-\d{14}$/m;
-  const tail = (text: string): string =>
-    text.split("\n").slice(1).join("\n").replace(LAUNCH, "  LAUNCH: <id>");
-  assert.match(tail(lf), /agent_type "reviewer"/, "LF baseline emits native reviewer advice");
-  assert.match(tail(lf), /CXC-ROLE: reviewer before TASK:/, "legacy transport preserves reviewer selection");
-  assert.match(
-    crlf.split("\n").slice(1).join("\n"),
-    LAUNCH,
-    "the CRLF run still emits a launch id",
-  );
-  assert.equal(tail(crlf), tail(lf), "CRLF must produce the same dispatch text");
 });
 
 // --- ledger readers: a CRLF-rewritten ledger reads identically ---------------

@@ -21,7 +21,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseScanCliArgs, runScanCli } from "../src/scan-cli.ts";
 import { evaluateInterviewGate, isInterviewReady, DIMENSIONS } from "../src/interview.ts";
-import { dimensionsBackedByAnswers, captureInterviewAnswers } from "../src/interview-ledger.ts";
+import { dimensionsBackedByAnswers } from "../src/interview-ledger.ts";
 import { readState, writeState, defaultState } from "../src/state.ts";
 
 function freshSession(): string {
@@ -30,15 +30,9 @@ function freshSession(): string {
   return cwd;
 }
 
-/** Drive the REAL capture writer: the transport shape request_user_input produces. */
+/** The documented way in: the main session types the question and the reply. */
 function askAndAnswer(cwd: string, questionId: string, dimension: string, answer: string): void {
-  captureInterviewAnswers({
-    cwd,
-    sessionId: "s1",
-    turnId: "t1",
-    toolInput: JSON.stringify({ questions: [{ id: questionId, header: "h", question: `what about ${dimension}?`, options: [] }] }),
-    toolResponse: JSON.stringify({ answers: { [questionId]: { answers: [answer] } } }),
-  });
+  assert.equal(scan(cwd, ["--asked", questionId + "=what about " + dimension + "?", "--answer", questionId + "=" + answer]).code, 0);
 }
 
 function scan(cwd: string, argv: string[]): { output: string; code: number } {
@@ -85,11 +79,7 @@ test("an unanswered question leaves its dimension at mid and blocks", () => {
   const cwd = freshSession();
   for (const [qid, dim] of PAIRS.slice(0, 3)) askAndAnswer(cwd, qid, dim, "answered");
   // q4 asked, never answered.
-  captureInterviewAnswers({
-    cwd, sessionId: "s1", turnId: "t1",
-    toolInput: JSON.stringify({ questions: [{ id: "q4", header: "h", question: "what about ontology?", options: [] }] }),
-    toolResponse: JSON.stringify({ answers: {} }),
-  });
+  scan(cwd, ["--asked", "q4=what about ontology?"]);
   scan(cwd, ["--derive", ...MAPPED.flatMap((m) => ["--map", m])]);
 
   const { tracker, gate } = gateOf(cwd);

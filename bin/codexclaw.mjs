@@ -278,13 +278,13 @@ const TOP_LEVEL_HELP = [
   "  orchestrate <verb>             drive IPABCD state (try: cxc orchestrate --help)",
   "  freeze                         freeze the interview plan and show goal handoff",
   "  loop <verb>                     manage the full project-local goalplan verb set",
+  "  loop status | loop finish       where the loop stands and what is next / is it complete",
   "  goalplan <verb>                 deprecated alias for loop <verb>",
   "  plan init <slug> [--phases N]   scaffold a plan unit under the resolved devlog (cxc devlog path)",
   "  state path|sync|migrate         where durable state lives; sync/migrate the external root",
   "  devlog path                     print the resolved devlog directory",
   "  receipt test -- <command>       produce the test receipt a bound C>D requires",
   "  evidence resolve               settle an unverified subagent verdict (needs --receipt)",
-  "  review-round open|show|abort    the opt-in A-gate plan-audit round",
   "  scan record|show                record interview coverage and contradiction scans",
   "  metric                         record/show objective metrics",
   "  divergence                     record divergence mode and candidate archive state",
@@ -305,7 +305,8 @@ const TOP_LEVEL_HELP = [
   "  gui                            launch the web dashboard",
   "",
   "Agent notes:",
-  "  Mutating PABCD commands require the current session id: cxc orchestrate P --session <id>",
+  "  Inside Codex omit --session; PABCD commands verify the session and create its state.",
+  "  In a plain terminal pass --session <id>.",
   "  Every --attest object names the edge it advances: {\"from\":\"<phase>\",\"to\":\"<phase>\",\"did\":\"...\"}",
   "  plus that edge's keys. Run cxc orchestrate --help for the per-edge examples.",
   "  Use --json only on subcommands that document it, such as orchestrate status --json.",
@@ -540,12 +541,6 @@ if (isMain) switch (cmd) {
   case "evidence":
     // pabcd-state CLI expects argv as [kind, ...rest]; kind === "evidence".
     // Settles an unresolved subagent verification verdict (EVIDENCE-TERMINAL-01).
-    process.exit(runPabcdState(process.argv.slice(2)));
-    break;
-  case "review-round":
-    // pabcd-state CLI expects argv as [kind, ...rest]; kind === "review-round".
-    // Opens and inspects plan-audit rounds for the A>B binding gate (060). There is
-    // no close verb: the SubagentStop observer writes the verdict.
     process.exit(runPabcdState(process.argv.slice(2)));
     break;
   case "scan":

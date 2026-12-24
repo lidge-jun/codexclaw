@@ -26,6 +26,8 @@ for (const token of ["help", "--help", "-h"]) {
     assert.match(r.output, /--session <id>/);
     assert.match(r.output, /--batch-json/);
     assert.match(r.output, /idempotencyKey/);
+    assert.match(r.output, /cxc loop finish/);
+    assert.match(r.output, /cxc loop status/);
   });
 
   test(`receipt ${token} prints usage and exits 0`, () => {
@@ -80,7 +82,6 @@ test("scan record without --cwd still resolves against the process cwd", () => {
 // 260825 wp1 — #47 finished. These five verbs still rejected `--help` (or, worse,
 // silently ran) long after the original fix landed for loop/receipt/scan.
 // ---------------------------------------------------------------------------
-import { parseReviewRoundCliArgs, runReviewRoundCli } from "../src/review-round-cli.ts";
 import { parsePlanCliArgs, runPlanCli } from "../src/plan-cli.ts";
 import { runMetricCli } from "../src/metric-cli.ts";
 import { runDivergenceCli } from "../src/divergence-cli.ts";
@@ -90,16 +91,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 for (const token of ["help", "--help", "-h"]) {
-  test(`review-round ${token} prints usage and exits 0`, () => {
-    const args = parseReviewRoundCliArgs([token], CWD);
-    assert.ok(!("error" in args), `${token} must not be an unknown verb`);
-    const r = runReviewRoundCli(args as never);
-    assert.equal(r.code, 0);
-    assert.match(r.output, /Usage:/);
-    assert.match(r.output, /open --session/);
-    assert.match(r.output, /abort --session/);
-  });
-
   test(`plan ${token} prints usage and exits 0`, () => {
     const args = parsePlanCliArgs([token], CWD);
     assert.ok(!("error" in args), `${token} must not be an unknown verb`);

@@ -7,10 +7,7 @@ Ask only when the answer changes the work and is not already available in contex
 
 Main agents may leave useful async questions throughout ordinary work and active
 goals, whenever the tool is exposed and the host permits it. No Interview entry
-or phase change is needed. SessionStart announces this policy. PostCompact only
-queues a workspace/session-scoped hint; the next root UserPromptSubmit consumes
-it once on an event that accepts model context. No prompt means no same-turn/Stop
-recovery guarantee. These hooks neither enable a missing tool nor force a question.
+or phase change is needed.
 
 ## Select the exposed tool
 
@@ -53,7 +50,7 @@ earlier answer must wait. Do not inherit the blocking tool's three-question limi
    within the authorized scope. A missing reply never blocks completion of optional
    work. Required input or approval remains a real dependency: silence and
    preselection are never consent; only the dependent action stays pending.
-For a bound goalplan, after the host confirms a question was submitted, run `cxc loop ask --session <id> --id <decision-id> --question <exact text> [--recommendation <text>] [--option <text>]... [--work-phase <id>]... [--criterion <criterion-id>]...` (list the offered options, recommended first by convention; the recommendation must be one of them) to keep it in the existing plan. Record each dependent work phase, and with `--criterion` each unmet criterion that cannot be met until the reply arrives; otherwise Stop keeps the goal running. Check `cxc loop show` before sending a similar question after compaction. When the user answers, run `cxc loop decide --session <id> --id <decision-id> --answer <reply>` and resume only newly runnable phases. `ask` does not deliver a question; CLI success is no proof of host submission. Link a phase only while its action truly requires the reply.
+For a bound goalplan, after the host confirms a question was submitted, run `cxc loop ask --id <decision-id> --question <exact text> [--recommendation <text>] [--option <text>]... [--work-phase <id>]... [--criterion <criterion-id>]...` (list the offered options, recommended first by convention; the recommendation must be one of them) to keep it in the existing plan. Record each dependent work phase, and with `--criterion` each unmet criterion that cannot be met until the reply arrives; otherwise `loop status` keeps naming other work. Check `cxc loop show` before sending a similar question after compaction. When the user answers, run `cxc loop decide --id <decision-id> --answer <reply>` and resume only newly runnable phases. `ask` does not deliver a question; CLI success is no proof of host submission. Link a phase only while its action truly requires the reply.
 
 4. A later user message supplies the answer. Match it to the pending decision,
    update assumptions and affected work, and retain the original objective unless
@@ -68,7 +65,8 @@ For the export example, compute common report rows while format is pending. If
 the user chooses JSON, serialize those rows as JSON. If an optional default was
 already used, revise the affected artifact when feasible. A required publication
 approval leaves publication pending regardless of time spent preparing the report.
-Interview retains its existing blocking question flow; do not migrate it to async.
+Interview prefers the blocking tool. When only the async one is exposed, use the two
+`cxc scan record` commands below.
 
 ## Goal and Interview boundaries
 
@@ -78,9 +76,8 @@ answers a completion dependency. Do not bypass an actual host prohibition or
 turn async questions into a blocking Interview. Subagents return question candidates to the main agent;
 they do not question the user independently.
 
-The persisted CodexClaw Interview currently captures synchronous `request_user_input`
-question IDs and returned answers. Async submission and later messages are not
-automatically captured by that path. See the [Interview owner](../../interview/SKILL.md)
-before using questions as readiness evidence; never mark a pending async question as
-answered, manufacture ledger events, or assume the exact-name synchronous goal guard
-covers async variants. This reference is agent guidance, not new runtime enforcement.
+Interview readiness counts only recorded answers. For an async question, run
+`cxc scan record --asked <id>=<question> --derive --map <id>=<dimension>` after the host
+accepts it, and `cxc scan record --answer <id>=<reply> --derive --map <id>=<dimension>` when
+the reply arrives. See the [Interview owner](../../interview/SKILL.md). Never record a
+pending question as answered or invent a reply.

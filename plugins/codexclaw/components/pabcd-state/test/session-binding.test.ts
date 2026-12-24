@@ -69,7 +69,7 @@ test("current resolves a root fork without creating state or changing parent byt
   assert.equal(body.stateExists, false);
   assert.equal(body.phase, null);
   assert.equal(body.created, false);
-  assert.equal(body.hooksVerified, false);
+  assert.equal("hooksVerified" in body, false);
   assert.deepEqual(snapshot(f.root), before);
 });
 
@@ -85,7 +85,6 @@ test("current with no state directory is read-only; bind creates only the child 
   assert.equal(first.body.created, true);
   assert.equal(first.body.phase, "IDLE");
   assert.equal(first.body.stateExists, true);
-  assert.equal(first.body.hooksVerified, false);
   const state = JSON.parse(readFileSync(f.path, "utf8"));
   assert.equal(state.sessionId, CHILD);
   assert.equal(state.orchestrationActive, false);
@@ -100,7 +99,6 @@ test("current with no state directory is read-only; bind creates only the child 
     assert.equal(result.code, 0);
     assert.equal(result.body.phase, "C");
     assert.equal(result.body.created, false);
-    assert.equal(result.body.hooksVerified, false);
     assert.equal(readFileSync(f.path, "utf8"), resumed);
     assert.deepEqual(readFileSync(parentPath), parent);
   }
@@ -129,7 +127,7 @@ for (const id of [undefined, "", "invalid-private-id", `${CHILD}\n`, ` ${CHILD}`
     for (const command of ["current", "bind"]) {
       const result = runSessionCli([command, "--json"], f.cwd, env);
       assert.equal(result.code, 1);
-      assert.equal(JSON.parse(result.output).hooksVerified, false);
+      assert.equal(JSON.parse(result.output).ok, false);
       assert.doesNotMatch(result.output, /invalid-private-id/);
     }
     assert.equal(existsSync(join(f.cwd, ".codexclaw")), false);
@@ -299,13 +297,13 @@ for (const args of [[], ["other"], ["--json", "current"], ["current", "--session
   });
 }
 
-test("plain output names verified identity and explicitly leaves hook health unverified", t => {
+test("plain output names the verified identity and makes no hook claim", t => {
   const f = fixture(t);
   nativeDb(f.home, f.cwd);
   const result = runSessionCli(["current"], f.cwd, f.env);
   assert.equal(result.code, 0);
   assert.match(result.output, new RegExp(CHILD));
-  assert.match(result.output, /hooksVerified.*false/);
+  assert.doesNotMatch(result.output, /hook/i);
   assert.doesNotMatch(result.output, /PRIVATE_TRANSCRIPT/);
 });
 
@@ -327,7 +325,6 @@ for (const competitor of ["corrupt", "wrong-id", "symlink"]) {
     try {
       const result = jsonResult(["bind"], f);
       assert.equal(result.code, 1);
-      assert.equal(result.body.hooksVerified, false);
       assert.doesNotMatch(JSON.stringify(result.body), /PRIVATE_TRANSCRIPT/);
       assert.deepEqual(readdirSync(f.dir), [`${CHILD}.json`]);
       if (competitor === "symlink") assert.equal(lstatSync(f.path).isSymbolicLink(), true);
@@ -371,7 +368,20 @@ test("concurrent bind publishes exactly once and all callers validate the same s
   assert.ok(results.every(result => result.code === 0));
   const bodies = results.map(result => JSON.parse(result.output));
   assert.equal(bodies.filter(body => body.created).length, 1);
-  assert.ok(bodies.every(body => body.sessionId === CHILD && body.phase === "IDLE" && body.hooksVerified === false));
+  assert.ok(bodies.every(body => body.sessionId === CHILD && body.phase === "IDLE"));
   assert.deepEqual(readdirSync(f.dir), [`${CHILD}.json`]);
   assert.equal(JSON.parse(readFileSync(f.path, "utf8")).sessionId, CHILD);
+});
+
+test("a mismatched directory is refused with the native one named", t => {
+  const f = fixture(t);
+  nativeDb(f.home, f.cwd);
+  const other = join(f.root, "elsewhere");
+  mkdirSync(other);
+  for (const command of ["current", "bind"]) {
+    const result = runSessionCli([command, "--json"], other, f.env);
+    assert.equal(result.code, 1);
+    assert.ok(JSON.parse(result.output).error.includes('pass --cwd "' + f.cwd + '"'), result.output);
+  }
+  assert.equal(existsSync(join(other, ".codexclaw")), false);
 });

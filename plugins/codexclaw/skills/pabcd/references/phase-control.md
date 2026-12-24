@@ -2,19 +2,20 @@
 
 ### State files
 
-- `.codexclaw/sessions/<sessionId>.json` — current phase (IDLE/I/P/A/B/C/D), derived flags, injection dedupe, and bounded interview tracker.
+- `.codexclaw/sessions/<sessionId>.json` — current phase (IDLE/I/P/A/B/C/D), bounded interview tracker, and the recovery record of an unfinished D close.
 - `.codexclaw/ledger.jsonl` — append-only audit trail of transitions.
-- `.codexclaw/interviews/<sessionId>.jsonl` — shipped append-only Interview Q/A capture (and scan-evidence) ledger, written by the PostToolUse `request_user_input` hook.
+- `.codexclaw/interviews/<sessionId>.jsonl` — append-only ledger of Interview questions, answers and scan rounds, written by `cxc scan record`.
 
 Sessions stay in the checkout. Ledger, interviews, goalplans and evidence use the durable directory shown by `cxc state path`; plan units use `cxc devlog path`. Durable writes are disabled in none mode.
 
-### Chat Surface
-
-The chat command grammar is:
+### Command surface
 
 ```text
-orchestrate <I|P|A|B|C|D|status|reset> [--attest <json> | --attest-file <path>]
+cxc orchestrate <I|P|A|B|C|D|status|reset> [--attest <json> | --attest-file <path>] [--cwd <path>]
 ```
+
+The CLI is the only surface that moves a phase. When the user asks for a transition in
+chat, the agent runs the command and supplies the attestation.
 
 **On Windows use `--attest-file`.** PowerShell strips the quotes from inline JSON
 and, once you escape them, splits the value at its first space — and every gated
@@ -22,18 +23,14 @@ edge needs a `did` narrative, which has spaces. Write the JSON first, then attes
 
 ```powershell
 '<json>' | Set-Content -Encoding utf8 .codexclaw/attest.json
-cxc orchestrate A --session <id> --attest-file .codexclaw/attest.json
+cxc orchestrate A --attest-file .codexclaw/attest.json
 ```
-
-Accepted prefixes include `$codexclaw:cxc-orchestrate`, `$cxc-pabcd`,
-`cxc orchestrate`, `/orchestrate`, and bare `orchestrate`.
 
 ### Semantics
 
-- Chat-submitted commands are the human path.
-- Human path can advance legal adjacent phases without attestation.
-- Agent/terminal path is the live `cxc orchestrate` CLI and is attest-gated:
-  forward edges (P>A, A>B, B>C, C>D) require `--attest` evidence.
+- Forward edges (P>A, A>B, B>C, C>D) require `--attest` evidence.
+- When the user decides to leave an unready Interview, the I>P attest carries
+  `"override":true` and the user's reason in `did`.
 - `D` is a closing action that returns to `IDLE`; it is not a resting badge.
 - `status` is read-only.
 - `reset` is an explicit control action, not a normal phase edge.
@@ -90,33 +87,25 @@ the evidence produced by the phase being advanced.
 
 ### Control surfaces (shipped)
 
-Chat and CLI control the same persisted FSM and ledger; invocation source selects
-the gate. A line-anchored chat `orchestrate <verb>` is a human free-pass, while
-illegal edges remain refused. Agents use
-`cxc orchestrate <verb> --session <id> --attest <json>` (or `--attest-file <path>`,
-required on Windows) and provide real evidence.
+Agents use `cxc orchestrate <verb> --attest <json>` (or `--attest-file <path>`,
+required on Windows) and provide real evidence. Illegal edges are refused.
 `A>B` requires `auditOutput` plus `auditVerdict`; near-pass also requires
 `auditResidual`.
 `C>D` requires `checkOutput` and a passing `exitCode` — omitting it is refused, since a check with no outcome is not a check.
-Mutating verbs require an explicit session; only `status` may use latest-session fallback.
-**SESSION-IDENTITY-01 (STRICT):** use the current SessionStart binding, never a
-parent or transcript-history id; this also governs `cxc loop init` and `cxc goalplan`.
-When native CODEX_THREAD_ID is available, corroborate the binding using
-`cxc session current` before mutation. Missing, inherited or conflicting binding:
-run `cxc session current` then explicit `cxc session bind` from the verified native
-cwd. Never assign the environment ID, replay hook JSON or substitute `cli`.
-The command verifies the native ID/cwd against Codex's read-only thread database,
-rejects subagents and unavailable/incompatible identity, and preserves existing
-state. A failed verification is not permission to guess. Binding reports
-`hooksVerified:false`: it does not prove hook delivery, enable hooks or arm Stop.
-SessionStart creates missing IDLE state without
-clobbering resumed state; `cli` is terminal-only. Injected directives end with
-`IPABCD: <phase> (<LABEL>)`. Injected footer values are prompt-time snapshots.
-The final status reports the latest verified persisted phase and matching label
-for the current SessionStart-bound session and cwd, including a later authorized
-successful transition. This reporting rule requires no additional calls and grants
-no transition authority. D closes to IDLE unless later authorized successful
-re-entry occurs.
+**SESSION-IDENTITY-01 (STRICT):** inside Codex omit `--session`. The CLI reads
+`CODEX_THREAD_ID`, verifies it against Codex's read-only thread database on every use, and
+creates missing IDLE state. This also governs `cxc loop`, `scan`, `receipt`, `metric` and
+`divergence`. Another session's id is refused, and so are subagents, archived threads and
+corrupt state, whose bytes are kept. Never assign the environment id. The key `cli` is for
+plain terminals, where `--session` is required.
+
+Run commands from the session's native directory, or pass `--cwd <native directory>` from
+anywhere else, such as a linked worktree. When a refusal names a directory with existing
+work, continue there with that `--cwd`: state, goalplan and receipts are used in place and
+nothing is copied. A failed verification is not permission to guess.
+
+Report the phase from the last command output. D closes to IDLE unless a later authorized
+transition succeeds. Reporting needs no additional calls and grants no transition authority.
 
 ### Loop / goal activation handoff
 
@@ -127,7 +116,7 @@ This reference owns phase commands and attestations, not permission to execute.
 
 A native session may keep its original cwd while implementing in a linked Git
 worktree. From the native cwd, run `cxc session source /absolute/worktree --json`
-before entering B. It verifies native identity, pins the source worktree in the
+before entering B. It verifies native identity, creates missing session state, pins the source worktree in the
 same repository, and leaves session/goalplan/evidence storage in the native cwd.
 `cxc session current --json` reports `sourceCwd` and, for a bound worktree,
 `sourceIdentity`. This is a source snapshot, not evidence that a check ran.
@@ -145,7 +134,7 @@ For QA verdict `sourceSnapshotAt`, reviewer-lane `sourceIdentity` and final-gate
 the entire identity, including `sourceRoot`. Do not copy an old snapshot or
 reconstruct it from native HEAD. Test receipts capture automatically. Rootless
 legacy receipts remain usable for unbound sessions only. Run
-`cxc loop validate --session <id> --slug <slug>` so validation uses the same binding.
+`cxc loop validate` so validation uses the same binding.
 
 An old, unbound B cycle cannot be rebound retroactively: its baseline describes the old
 source. Preserve its evidence, stop any active goal using host-supported controls,

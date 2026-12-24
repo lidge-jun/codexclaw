@@ -19,7 +19,8 @@
  * exists and is host-owned: `update_goal {status:"blocked"}`, which the gate always
  * allows.
 */
-import { clearAttempts, hasValidReceipt } from "./subagent-evidence.ts";
+import { hasValidReceipt } from "./evidence-path.ts";
+import { clearAttempts } from "./subagent-evidence.ts";
 import { durableLabel } from "./state-root.ts";
 import { appendLedger, isCanonicalSessionId, readState, withSessionLock, writeState } from "./state.ts";
 

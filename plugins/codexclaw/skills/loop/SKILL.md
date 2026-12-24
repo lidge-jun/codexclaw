@@ -20,7 +20,7 @@ Use [cxc-dev](../dev/SKILL.md) for safety, proof, complete selected reads, peer 
 | Action | Owner |
 |---|---|
 | PABCD work or planning | [cxc-pabcd](../pabcd/SKILL.md) |
-| HOTL entry, resumption or completion diagnosis | [Runtime lifecycle](references/runtime-lifecycle.md) |
+| HOTL entry, resumption or completion diagnosis; `cxc loop status`, `cxc loop finish` | [Runtime lifecycle](references/runtime-lifecycle.md) |
 | Goalplan schema, CLI or amendment | [Durable goalplan](references/durable-goalplan.md) |
 | Multi-cycle roadmap | [Implementation units](../pabcd/references/implementation-units.md) |
 | Repeated failure, reviewer FAIL or archetype selection | [Loop engineering](../pabcd/references/loop-engineering.md) |
@@ -34,9 +34,9 @@ Use [cxc-dev](../dev/SKILL.md) for safety, proof, complete selected reads, peer 
 ## Execution invariants
 
 - ORCH-MANDATE-01 (STRICT): read persisted state before claiming loop entry/re-entry; binding and edges follow [Phase control](../pabcd/references/phase-control.md) (SESSION-IDENTITY-01).
-- HOTL needs an ACTIVE host goal and in-flight cycle; HITL needs no goal. Missing capability/binding is a preflight failure, never armed continuation.
-- Follow cxc-pabcd's one-work-phase/one-cycle invariant; hooks neither choose nor advance phases.
-- LOOP-CONTINUE-01 (DEFAULT): after D or context loss, read the bound goalplan and ledger; preserve criteria and re-enter P while in-scope work remains under the active goal.
+- HOTL needs an ACTIVE host goal and in-flight cycle; HITL needs no goal. Codex continues the goal. codexclaw checks state only when a `cxc` command runs. A missing goal tool or failed session check is a preflight failure.
+- Follow cxc-pabcd's one-work-phase/one-cycle invariant; only `cxc orchestrate` moves a phase.
+- LOOP-CONTINUE-01 (DEFAULT): at the start of each goal turn, after D and after compaction, run `cxc loop status` and follow its next line; preserve criteria and re-enter P while in-scope work remains under the active goal.
 - LOOP-UNIT-CHAIN-01 (DEFAULT): add genuinely new in-scope units through a P amendment to the same goal.
 - LOOP-CONTINUITY-01 (DEFAULT): next P quotes the previous D conclusion and direction, explains any change, and resumes from durable evidence.
 - LOOP-GIT-01 (DEFAULT): before checkpoints or publication, apply cxc-dev's git rules; declared stacks also read [Stacked PRs](../dev/references/stacked-prs.md).
@@ -49,4 +49,4 @@ LOOP-READS-PABCD-01 (STRICT): before multi-cycle execution read implementation u
 
 ## Completion and recovery
 
-Report DONE, NOOP, BLOCKED, UNSAFE, NEEDS_HUMAN or BUDGET_EXHAUSTED as outcomes, not FSM phases or host goal statuses. DONE requires cxc-dev's fresh proof and the runtime-lifecycle completion gate (GOAL-COMPLETE-GATE-01); never weaken criteria. Exhaustion requires an actual stated bound. Compaction, wait timeout and Stop release prove neither success nor exhaustion; preserve evidence and recover through the applicable owner.
+Report DONE, NOOP, BLOCKED, UNSAFE, NEEDS_HUMAN or BUDGET_EXHAUSTED as outcomes, not FSM phases or host goal statuses. DONE requires cxc-dev's fresh proof and a `LOOP DONE` line from `cxc loop finish` (GOAL-COMPLETE-GATE-01); never weaken criteria. Exhaustion requires an actual stated bound. Compaction, a wait timeout and an ended turn prove neither success nor exhaustion; preserve evidence and recover through the applicable owner.

@@ -7,8 +7,8 @@
  * readiness gate, mirroring the human override in `orchestrate-apply.ts`.
  *
  * Shares the SAME `.codexclaw/sessions/<id>.json` state as the hook — but only when
- * the same session id is used. A mutating call therefore requires explicit
- * `--session`; it never silently invents or selects a divergent session.
+ * the same session id is used. Inside Codex the entry point supplies the verified id
+ * (session-resolve.ts); a direct caller must pass one. It never selects another session.
  *
  * Structural argv parsing (NOT the prompt grammar): verb is argv[0]; `--attest` takes
  * the NEXT single argv token as the exact JSON string (the shell already quoted it).
@@ -16,8 +16,9 @@
 import { durableDir, durableLabel, devlogLabel } from "./state-root.js";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { homedir } from "node:os";
+import { withCwd } from "./cwd-flag.js";
 import { resolveNativeSession } from "./session-binding.js";
+import { siblingRoots } from "./session-resolve.js";
 import { coerceAttest, validateWorkPhaseBinding, GATED_TRANSITIONS,                  } from "./attest.js";
 import { canEnter, transition, isLegalEdge, VALID_TRANSITIONS } from "./fsm.js";
 import { validatePlanArtifacts } from "./plan-gate.js";
@@ -27,70 +28,6 @@ import { checkBoundSourceIdentity } from "./source-gate.js";
 import { captureSessionSourceIdentity } from "./session-source-identity.js";
 import { randomBytes } from "node:crypto";
 
-
-/**
- * The A>B review binding check (060). Returns a refusal result, or null to pass.
- *
- * 260818 (LEAN-REVIEW-01) — this validates a round that EXISTS. It is no longer
- * what decides whether A>B may happen at all.
- *
- * The mandatory version deadlocked. A>B required a verdict written by the
- * SubagentStop observer, so any reason the observer did not fire — a matcher that
- * did not match the runtime's role vocabulary, a reviewer whose closing lines did
- * not parse, a reinstall that moved PLUGIN_ROOT out from under a live session —
- * became "this cycle can never leave A". The failure was silent and the only exit
- * was hand-feeding the hook its own payload. That happened repeatedly, and a gate
- * whose normal recovery is forging its own input is not a gate.
- *
- * So the round is now opt-in: no round means the form-level attest decides, and a
- * round that IS open must still be honest. A recorded verdict cannot be
- * contradicted, spent across a re-plan, or spent on a plan that changed since.
- * Verification did not get weaker — it stopped being load-bearing on one hook.
- */
-function validateReviewBinding(state       , args                    , sessionId        )                                          {
-  const refuse = (why        ) => ({
-    code: 1,
-    output: `orchestrate ${args.verb}: ${renderPhaseContext(state, sessionId)}; ${why} (LEAN-REVIEW-01). Either let the reviewer's exit record a verdict for this round, or close the round with \`cxc review-round abort --session <id>\` and advance on the attest alone. Nothing was written.`,
-  });
-  let plan                  = null;
-  try {
-    plan = readGoalplan(args.cwd, state.slug);
-  } catch {
-    plan = null;
-  }
-  // No plan, or no round: nothing to validate. The attest is the gate.
-  if (!plan) return null;
-  const round = latestRound(plan, "plan_audit");
-  if (!round) return null;
-
-  // A round with no RECORDED VERDICT is not a blocker. An unfinished round is
-  // indistinguishable from a hook that never ran, and the mandatory version
-  // resolved that ambiguity against the agent every time. Advancing past an open
-  // round is the agent's call; the round's status still records it was left open.
-  //
-  // Keying on the verdict rather than on `status === "approved"` matters: a
-  // reviewer FAIL lands as `changes_requested`, and that is a real answer which
-  // must still be honoured below — not an "unfinished" round to wave through.
-  if (!round.lane.verdict) return null;
-
-  // From here a reviewer actually answered, so the answer must hold. A verdict
-  // that cannot be trusted is worse than no verdict: it launders a stale or
-  // foreign approval into this cycle.
-  if (!round.ownerSessionId || !round.workPhaseId || !round.planEpoch || !round.planFiles || round.planFiles.length === 0) {
-    return null; // a pre-binding round proves nothing; it also blocks nothing
-  }
-  if (round.ownerSessionId !== sessionId) return refuse(`round ${round.roundId} was approved for a different session, so it cannot be spent here`);
-  if (round.planEpoch !== state.planEpoch) return refuse(`round ${round.roundId} approved an earlier plan — re-planning invalidated that approval`);
-  const activeWp = effectiveActiveWorkPhaseId(plan);
-  if (round.workPhaseId !== activeWp) return refuse(`round ${round.roundId} approved work-phase ${round.workPhaseId}, but ${activeWp ?? "none"} is active`);
-  const current = planFilesHash(recomputed(args.cwd, round.planFiles));
-  if (current !== round.planSha256) return refuse(`the plan changed after round ${round.roundId} approved it`);
-  const attested = args.attest?.auditVerdict;
-  if (attested && attested !== round.lane.verdict) {
-    return refuse(`you attested "${attested}" but the reviewer recorded "${round.lane.verdict}"`);
-  }
-  return null;
-}
 
 /** REVIEW-BINDING-01 (060): one nonce per P>A. Time alone would collide on a fast
  *  re-plan, which is exactly the case the epoch exists to tell apart. */
@@ -118,10 +55,7 @@ import {
   closeFixedWorkPhase,
   resumeAbsentTarget,
 
-
 } from "./goalplan.js";
-import { latestRound, supersedeStaleRounds } from "./review-round.js";
-import { planFilesHash, recomputed } from "./review-round-cli.js";
 import { validateCheckReceipt } from "./check-gate.js";
 import { evaluateInterviewGate } from "./interview.js";
 import { dimensionsBackedByAnswers } from "./interview-ledger.js";
@@ -169,6 +103,8 @@ const VERBS                                            = {
 
 
 
+
+
 function isHelpToken(value                    )          {
   return value === "help" || value === "--help" || value === "-h";
 }
@@ -186,14 +122,14 @@ export function renderOrchestrateHelp(platform                  = process.platfo
         "Attestation examples (PowerShell single quotes do NOT protect embedded double",
         "quotes and cmd.exe ignores them entirely, so write the JSON to a file):",
         "  '{\"from\":\"P\",\"to\":\"A\",\"did\":\"wrote and audited the plan\",\"planUnit\":\"devlog/_plan/260714_slug\",\"workPhaseId\":\"wp1\"}' | Set-Content -Encoding utf8 .codexclaw/attest.json",
-        "  cxc orchestrate A --session <id> --attest-file .codexclaw/attest.json",
+        "  cxc orchestrate A --attest-file .codexclaw/attest.json",
       ]
     : [
         "Attestation examples:",
-        "  cxc orchestrate A --session <id> --attest '{\"from\":\"P\",\"to\":\"A\",\"did\":\"wrote and audited the plan\",\"planUnit\":\"devlog/_plan/260714_slug\",\"workPhaseId\":\"wp1\"}'",
-        "  cxc orchestrate B --session <id> --attest '{\"from\":\"A\",\"to\":\"B\",\"did\":\"audit passed\",\"auditOutput\":\"VERDICT: PASS\",\"auditVerdict\":\"pass\",\"workPhaseId\":\"wp1\"}'",
-        "  cxc orchestrate C --session <id> --attest '{\"from\":\"B\",\"to\":\"C\",\"did\":\"implemented <files>\",\"workPhaseId\":\"wp1\"}'",
-        "  cxc orchestrate D --session <id> --attest '{\"from\":\"C\",\"to\":\"D\",\"did\":\"verified\",\"checkOutput\":\"tests passed\",\"exitCode\":0,\"testReceiptPath\":\".codexclaw/evidence/<session>/test-receipt.json\",\"workPhaseId\":\"wp1\"}'",
+        "  cxc orchestrate A --attest '{\"from\":\"P\",\"to\":\"A\",\"did\":\"wrote and audited the plan\",\"planUnit\":\"devlog/_plan/260714_slug\",\"workPhaseId\":\"wp1\"}'",
+        "  cxc orchestrate B --attest '{\"from\":\"A\",\"to\":\"B\",\"did\":\"audit passed\",\"auditOutput\":\"VERDICT: PASS\",\"auditVerdict\":\"pass\",\"workPhaseId\":\"wp1\"}'",
+        "  cxc orchestrate C --attest '{\"from\":\"B\",\"to\":\"C\",\"did\":\"implemented <files>\",\"workPhaseId\":\"wp1\"}'",
+        "  cxc orchestrate D --attest '{\"from\":\"C\",\"to\":\"D\",\"did\":\"verified\",\"checkOutput\":\"tests passed\",\"exitCode\":0,\"testReceiptPath\":\".codexclaw/evidence/<session>/test-receipt.json\",\"workPhaseId\":\"wp1\"}'",
       ];
   return [
     "cxc orchestrate — agent-gated IPABCD phase control",
@@ -208,10 +144,10 @@ export function renderOrchestrateHelp(platform                  = process.platfo
     "  D is a closing action; the resting state after D is IDLE.",
     "",
     "Agent safety:",
-    "  Mutating verbs (I/P/A/B/C/D/reset) require explicit --session <id>.",
-    "  Use your current SessionStart id, or the reserved terminal key 'cli'.",
+    "  Omit --session inside Codex: the command verifies CODEX_THREAD_ID and creates missing state.",
+    "  Mutating verbs (I/P/A/B/C/D/reset) need --session <id> or 'cli' in a plain terminal.",
+    "  When a refusal names a directory with existing work, repeat the command with that --cwd.",
     "  status uses native CODEX_THREAD_ID when present; plain terminals may use latest-session fallback.",
-    "  Missing/inherited binding? Run cxc session current, then cxc session bind in the native cwd.",
     "",
     ...attestExamples,
     "  Every attest carries from/to naming the edge; they are coerced before any gate runs.",
@@ -219,8 +155,8 @@ export function renderOrchestrateHelp(platform                  = process.platfo
     "   and testReceiptPath is required on C -> D for a bound session — see `cxc receipt test`)",
     "",
     "Status:",
-    "  cxc orchestrate status --session <id>",
-    "  cxc orchestrate status --session <id> --json",
+    "  cxc orchestrate status",
+    "  cxc orchestrate status --json",
   ].join("\n");
 }
 
@@ -244,6 +180,7 @@ export function parseOrchestrateCliArgs(argv          , cwd        )            
   let sawInlineAttest = false;
   let session                    ;
   let cwdOut = cwd;
+  let cwdFlag                    ;
   let json = false;
 
   for (let i = 1; i < argv.length; i++) {
@@ -268,7 +205,8 @@ export function parseOrchestrateCliArgs(argv          , cwd        )            
     } else if (a === "--session") {
       session = argv[++i];
     } else if (a === "--cwd") {
-      cwdOut = argv[++i] ?? cwd;
+      cwdFlag = argv[++i];
+      cwdOut = cwdFlag ?? cwd;
     } else if (a === "--json") {
       json = true;
     }
@@ -293,7 +231,7 @@ export function parseOrchestrateCliArgs(argv          , cwd        )            
       }
     }
   }
-  return { verb, attest, attestError, session, cwd: cwdOut, json };
+  return { verb, attest, attestError, session, cwd: cwdOut, ...(cwdFlag === undefined ? {} : { cwdFlag }), json };
 }
 
 /**
@@ -357,7 +295,7 @@ function renderPhaseContext(state       , sessionId        )         {
  * FSM has. A menu would leave the agent guessing which half applies — the same
  * failure in a longer form.
  */
-export function renderAttestShapeHint(verb                 , from              )         {
+export function renderAttestShapeHint(verb                 , from              , cwdFlag         )         {
   if (verb === "status" || verb === "reset") return "";
   const to = verb;
   // A hint is only useful if the attest it teaches would be ACCEPTED. When the
@@ -381,7 +319,7 @@ export function renderAttestShapeHint(verb                 , from              )
   const extra = extras[to] ?? "";
   const statusHint = from
     ? ""
-    : " Run `cxc orchestrate status --session <id>` to read the current phase.";
+    : ` Run \`${withCwd("cxc orchestrate status --session <id>", cwdFlag)}\` to read the current phase.`;
   return (
     ` Every attest names the edge it advances: {"from":"${fromText}","to":"${to}","did":"..."}${extra}.` +
     ` A goalplan-bound session also needs "workPhaseId"${to === "D" ? ' and "testReceiptPath"' : ''}.` +
@@ -481,7 +419,7 @@ export function runOrchestrateCli(args                                          
     // "requires a path argument" are different problems, and an example of a
     // well-formed object would only muddy them.
     const hint = args.attestError.includes("missing valid from/to")
-      ? renderAttestShapeHint(args.verb, stateForError?.phase ?? null)
+      ? renderAttestShapeHint(args.verb, stateForError?.phase ?? null, args.cwdFlag)
       : "";
     return { code: 1, output: `orchestrate ${args.verb}: ${context}${args.attestError}.${hint}` };
   }
@@ -503,7 +441,7 @@ export function runOrchestrateCli(args                                          
   if (args.verb === "status") {
     if (!sessionId) return { code: 0, output: "no active session" };
     if (!sessionFileExists(args.cwd, sessionId)) {
-      const error = "session state is missing in this cwd; run cxc session current and cxc session bind from the native session cwd. Binding does not verify hook execution.";
+      const error = "session state is missing in this cwd; the first phase or loop command creates it";
       return { code: 1, output: args.json
         ? JSON.stringify({ sessionId, phase: null, stateExists: false, error })
         : `session=${sessionId}: ${error}` };
@@ -529,7 +467,7 @@ export function runOrchestrateCli(args                                          
   if (!args.session) {
     return {
       code: 1,
-      output: `orchestrate ${args.verb}: mutating verbs require an explicit --session <id> (your codex session id from the SessionStart context line, or the terminal key 'cli'). The implicit most-recent-session fallback is disabled for writes: a concurrent or forked session must never mutate another session's FSM.`,
+      output: `orchestrate ${args.verb}: mutating verbs require an explicit --session <id> (your codex session id, or the terminal key 'cli'). The implicit most-recent-session fallback is disabled for writes: a concurrent or forked session must never mutate another session's FSM.`,
     };
   }
 
@@ -546,7 +484,7 @@ export function runOrchestrateCli(args                                          
   if (args.session && !sessionFileExists(args.cwd, sessionId) && !RESERVED_SESSION_KEYS.has(sessionId)) {
     return {
       code: 1,
-      output: `orchestrate ${args.verb}: unknown session '${sessionId}' — no .codexclaw/sessions/${sessionId}.json exists. Run cxc session current and cxc session bind in the native session cwd; use 'cli' only for a standalone terminal.`,
+      output: `orchestrate ${args.verb}: unknown session '${sessionId}' — no .codexclaw/sessions/${sessionId}.json exists. Run the command from the session's directory; use 'cli' only for a standalone terminal.`,
     };
   }
   const state = readState(args.cwd, sessionId);
@@ -685,15 +623,7 @@ export function runOrchestrateCli(args                                          
     return { code: 1, output: `orchestrate ${args.verb}: ${renderPhaseContext(state, sessionId)}; ${result.reason ?? "transition refused"}` };
   }
 
-  // LEAN-REVIEW-01 (260818): an OPEN round is honoured, never required. A>B is
-  // gated by the attest; a recorded verdict adds provenance on top of it. See
-  // validateReviewBinding for why the mandatory shape was removed.
-  if (state.phase === "A" && to === "B" && state.slug) {
-    const verdictCheck = validateReviewBinding(state, args, sessionId);
-    if (verdictCheck) return verdictCheck;
-  }
-
-
+  // SOURCE-DELTA-01 (050): when the tree at B>C is
   // byte-identical to what it was on entry to B, nothing was implemented during B.
   // That is the "built everything earlier, used B as a rubber stamp" shape this
   // unit set out to catch, and its own ledger caught it happening mid-repair.
@@ -723,7 +653,7 @@ export function runOrchestrateCli(args                                          
     if (cmp.kind === "same" && !planDelta && !prRecordSince(readPrRecord(args.cwd, sessionId), state.phaseEntrySource.capturedAt)) {
       return {
         code: 1,
-        output: `orchestrate C: ${renderPhaseContext(state, sessionId)}; the source is unchanged since B began (${describeSource(now)})${describePlanUnchanged(state.phaseEntryPlan ?? null)}, so nothing was implemented in this B (SOURCE-DELTA-01).${describePlanRemedy(state.phaseEntryPlan ?? null)} Implement inside B rather than carrying earlier work across the edge, or, if this B delivered a merged or green PR, record it: \`cxc loop pr-record --session ${sessionId} --pr <url>\`. Nothing was written.`,
+        output: `orchestrate C: ${renderPhaseContext(state, sessionId)}; the source is unchanged since B began (${describeSource(now)})${describePlanUnchanged(state.phaseEntryPlan ?? null)}, so nothing was implemented in this B (SOURCE-DELTA-01).${describePlanRemedy(state.phaseEntryPlan ?? null)} Implement inside B rather than carrying earlier work across the edge, or, if this B delivered a merged or green PR, record it: \`${withCwd(`cxc loop pr-record --session ${sessionId} --pr <url>`, args.cwdFlag)}\`. Nothing was written.`,
       };
     }
   }
@@ -741,7 +671,7 @@ export function runOrchestrateCli(args                                          
     // 050 wp5 §5: a marker-matched retry already spent its receipt in the first
     // attempt, and the epoch it ran under is recorded on the marker.
     if (state.slug && !recoveringDclose) {
-      const receiptCheck = validateCheckReceipt(state, sessionId, args.attest?.testReceiptPath, args.cwd);
+      const receiptCheck = validateCheckReceipt(state, sessionId, args.attest?.testReceiptPath, args.cwd, args.cwdFlag);
       if (!receiptCheck.ok) {
         return { code: 1, output: `orchestrate D: ${renderPhaseContext(state, sessionId)}; ${receiptCheck.reason} Nothing was written.` };
       }
@@ -801,7 +731,7 @@ export function runOrchestrateCli(args                                          
             return {
               code: 1         ,
               allDone: false         ,
-              output: `orchestrate D: the recovery marker for ${closePhaseId} predates the successor field, so this retry cannot tell whether the plan commit landed. The marker was kept; inspect the goalplan, set the work-phase statuses and activeWorkPhaseId by hand, then run \`cxc orchestrate reset --session ${sessionId}\` to clear the marker. Nothing was written.`,
+              output: `orchestrate D: the recovery marker for ${closePhaseId} predates the successor field, so this retry cannot tell whether the plan commit landed. The marker was kept; inspect the goalplan, set the work-phase statuses and activeWorkPhaseId by hand, then run \`${withCwd(`cxc orchestrate reset --session ${sessionId}`, args.cwdFlag)}\` to clear the marker. Nothing was written.`,
             };
           }
           // §39 Y1: the marker is written BEFORE the plan commit, so a matching
@@ -831,7 +761,7 @@ export function runOrchestrateCli(args                                          
               return {
                 code: 1         ,
                 allDone: false         ,
-                output: `orchestrate D: recovery target ${closePhaseId} is gone from the plan and the successor ${orphan.successorId} it recorded ${absentSuccessorDetail(orphan.reason)}, so this retry cannot tell what to finish. The marker was kept; inspect the goalplan, set the work-phase statuses and activeWorkPhaseId by hand, then run \`cxc orchestrate reset --session ${sessionId}\` to clear the marker. Nothing was written.`,
+                output: `orchestrate D: recovery target ${closePhaseId} is gone from the plan and the successor ${orphan.successorId} it recorded ${absentSuccessorDetail(orphan.reason)}, so this retry cannot tell what to finish. The marker was kept; inspect the goalplan, set the work-phase statuses and activeWorkPhaseId by hand, then run \`${withCwd(`cxc orchestrate reset --session ${sessionId}`, args.cwdFlag)}\` to clear the marker. Nothing was written.`,
               };
             }
             if (orphan.kind === "activate") {
@@ -879,7 +809,7 @@ export function runOrchestrateCli(args                                          
                 return {
                   code: 1         ,
                   allDone: false         ,
-                  output: `orchestrate D: the recovery marker for ${closePhaseId} names that same work-phase as its successor, which no close can produce, so this retry cannot tell what to finish. The marker was kept; inspect the goalplan, set the work-phase statuses and activeWorkPhaseId by hand, then run \`cxc orchestrate reset --session ${sessionId}\` to clear the marker. Nothing was written.`,
+                  output: `orchestrate D: the recovery marker for ${closePhaseId} names that same work-phase as its successor, which no close can produce, so this retry cannot tell what to finish. The marker was kept; inspect the goalplan, set the work-phase statuses and activeWorkPhaseId by hand, then run \`${withCwd(`cxc orchestrate reset --session ${sessionId}`, args.cwdFlag)}\` to clear the marker. Nothing was written.`,
                 };
               }
               const detail = closed.reason === "absent"
@@ -1092,47 +1022,6 @@ export function runOrchestrateCli(args                                          
   // 075: entering C mints a check epoch; staying in C keeps it; anywhere else drops it.
   // A receipt records the epoch it ran under, so re-checking invalidates the old one.
   const nextCheckEpoch = result.state.phase !== "C" ? null : state.phase === "C" ? state.checkEpoch : mintEpoch("c");
-  // 032: a fresh epoch orphans every round the old one owned. Close them here,
-  // before the new binding lands, or the gate will wait on a round no sign-off can
-  // reach.
-  //
-  // The old epoch is read from the rounds, not from state: this edge is entered
-  // from P, and state read at P has already normalized the A-only binding to null.
-  // The rounds are the only place the previous epoch still exists.
-  if (planBinding && state.slug) {
-    try {
-      withGoalplanWriteLock(args.cwd, state.slug, (plan) => {
-        const stranded = (plan.reviewRounds ?? []).find(
-          (round) => round.purpose === "plan_audit"
-            && round.ownerSessionId === sessionId
-            && round.planEpoch !== undefined
-            && round.planEpoch !== planBinding.epoch
-            && round.status !== "approved"
-            && round.status !== "changes_requested"
-            && round.status !== "inconclusive",
-        );
-        const swept = supersedeStaleRounds(
-          plan,
-          "plan_audit",
-          sessionId,
-          stranded?.planEpoch ?? null,
-        );
-        if (swept.closed.length === 0) return;
-        writeGoalplan(args.cwd, swept.plan);
-        for (const roundId of swept.closed) {
-          appendGoalplanLedger(args.cwd, state.slug , {
-            ts: new Date().toISOString(),
-            slug: state.slug ,
-            event: "review_round_superseded",
-            detail: "the plan was re-planned, so this round can no longer be spent",
-            roundId,
-          });
-        }
-      });
-    } catch {
-      // Housekeeping is fail-open. The P-to-A edge continues.
-    }
-  }
   writeState(args.cwd, { ...result.state, orchestrationActive: result.state.phase !== "IDLE", lastInjectedPhase: result.state.phase, stopBlockPhase: null, stopBlockCount: 0, phaseEntrySource: entrySource, phaseEntryPlan: entryPlan, ...(entrySource?.sourceRoot ? { boundSourceRoot: entrySource.sourceRoot } : {}), planUnit: nextUnit, planEpoch: nextEpoch, checkEpoch: nextCheckEpoch });
   // C-RENDER-GROUNDING-01: a new cycle starts at P — clear the render ledger so the
   // Stop advisory judges THIS cycle's rows only (stale rows both suppress and misfire).
@@ -1147,32 +1036,4 @@ export function runOrchestrateCli(args                                          
     ...(planDelta ? { planDelta } : {}),
   });
   return { code: 0, output: withArchitectHint(result.state.phase, `orchestrate ${args.verb}: current=${state.phase} -> ${result.state.phase} (${state.phase} → ${result.state.phase}, session ${sessionId})`) };
-}
-/**
- * #48: candidate trees to check for the SAME session id. Deliberately shallow —
- * the immediate children of $HOME plus the parent of cwd — because this is a
- * warning path on a read-only command, not a filesystem crawl. Anything deeper
- * would cost more than the warning is worth.
- */
-function siblingRoots(cwd        )           {
-  const roots           = [];
-  let home        ;
-  try {
-    home = homedir();
-  } catch {
-    return roots;
-  }
-  try {
-    for (const entry of readdirSync(home, { withFileTypes: true })) {
-      if (!entry.isDirectory()) continue;
-      // Skip the noisy ones a workspace never lives in.
-      if (entry.name === "node_modules" || entry.name === "AppData") continue;
-      roots.push(join(home, entry.name));
-    }
-  } catch {
-    // an unreadable home is not an error for a warning path
-  }
-  const parent = resolve(cwd, "..");
-  if (parent !== resolve(cwd)) roots.push(parent);
-  return roots;
 }

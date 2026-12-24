@@ -107,9 +107,3 @@ being operated on. A shared repository name, numeric suffix, nearby timestamp or
 list position does not establish ownership or a duplicate. Use a task-specific
 name and retain the confirmed ID. Prefer supported in-place updates; do not
 assume an older delete-and-recreate workaround is still necessary.
-
-Codexclaw's automation hook can deny foreign or unknown ownership on matching
-native tool calls when the hook is loaded and trusted. Inner Code Mode calls
-without hook delivery, app UI, direct file writes and host-side races remain
-outside that safeguard. Read-only views stay available. An observation record
-shows invocation only; it does not prove the mutation guard was effective.

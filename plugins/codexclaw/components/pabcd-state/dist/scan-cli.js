@@ -24,7 +24,8 @@
  * loop by folding captured answers into `known[]` and unanswered questions into
  * `unknown[]`. See devlog/_plan/260802_interview_answer_capture/020_*.md.
  *
- * Usage: scan record --session <id> [--contradictions N] [--high N]
+ * Usage: scan record [--session <id>] [--contradictions N] [--high N]
+ *          [--asked <questionId>=<text>] [--answer <questionId>=<text>]
  *          [--derive] [--map <questionId>=<dimension>]
  *          [--dim <dimension>=<level>] [--known <dimension>=<fact>]
  *          [--unknown <dimension>=<gap>] [--confidence <dimension>=<0..1>]
@@ -40,8 +41,11 @@ import {
 
 
 } from "./interview.js";
-import { readQaEvents } from "./interview-ledger.js";
+import { readQaEvents, recordTypedQa,              } from "./interview-ledger.js";
 import { computeNextScanRound } from "./rescan-coordinator.js";
+
+
+
 
 
 
@@ -102,6 +106,8 @@ export function parseScanCliArgs(
   let contradictionCount = 0;
   let highContradictionCount = 0;
   let derive = false;
+  const asked            = [];
+  const answers            = [];
   // Object.create(null): a question id like `toString` or `hasOwnProperty` would
   // otherwise resolve to an inherited function on a plain literal, defeating the
   // `if (!dim) continue` skip and crashing the derivation.
@@ -126,6 +132,12 @@ export function parseScanCliArgs(
       i += 1;
     } else if (arg === "--high") {
       highContradictionCount = Number.parseInt(rest[i + 1] ?? "", 10);
+      i += 1;
+    } else if (arg === "--asked" || arg === "--answer") {
+      const pair = splitPair(rest[i + 1] ?? "");
+      if (!pair) return { error: `scan record: ${arg} expects <questionId>=<text>` };
+      if (pair.value.trim().length === 0) return { error: `scan record: ${arg} text must not be empty` };
+      (arg === "--asked" ? asked : answers).push({ questionId: pair.key, text: pair.value });
       i += 1;
     } else if (arg === "--derive") {
       derive = true;
@@ -152,11 +164,11 @@ export function parseScanCliArgs(
           error:
             "scan record: --dim cannot set 'max'. To make a dimension count for I->P, ask a " +
             "question, record the answer, and attribute it: " +
-            "`cxc scan record --session <id> --derive --map <questionId>=<dimension>`. " +
+            "`cxc scan record --asked <questionId>=<question> --answer <questionId>=<reply> --derive --map <questionId>=<dimension>`. " +
             "The gate re-reads the interview ledger, so a level with no answered question " +
             "behind it does not open P. If the interview genuinely is NOT complete, bypass it " +
             "deliberately: write {\"from\":\"I\",\"to\":\"P\",\"did\":\"<reason>\",\"override\":true} to a " +
-            "file and run `cxc orchestrate P --session <id> --attest-file <path>` (the file flag " +
+            "file and run `cxc orchestrate P --attest-file <path>` (the file flag " +
             "is required on Windows) so the bypass is attested and recorded.",
         };
       }
@@ -183,7 +195,7 @@ export function parseScanCliArgs(
       return { error: `unknown argument '${arg}'` };
     }
   }
-  if (!sessionId) return { error: "scan record: --session <id> is required (mutating command, no latest-session fallback)" };
+  if (!sessionId) return { error: "scan record: --session <id> is required outside a Codex session (mutating command, no latest-session fallback)" };
   if (!Number.isFinite(contradictionCount) || contradictionCount < 0) {
     return { error: "scan record: --contradictions must be a non-negative integer" };
   }
@@ -198,6 +210,8 @@ export function parseScanCliArgs(
     contradictionCount,
     highContradictionCount,
     cwd: resolvedCwd,
+    ...(asked.length > 0 ? { asked } : {}),
+    ...(answers.length > 0 ? { answers } : {}),
     ...(derive ? { derive } : {}),
     ...(Object.keys(map).length > 0 ? { map } : {}),
     ...(Object.keys(dims).length > 0 ? { dims } : {}),
@@ -300,17 +314,20 @@ export function runScanCli(args             )                                   
         "cxc scan — record an interview rescan round and fold answers into the tracker",
         "",
         "Usage:",
-        "  cxc scan record --session <id> [--cwd <path>] [--contradictions N] [--high N]",
+        "  cxc scan record [--session <id>] [--cwd <path>] [--contradictions N] [--high N]",
+        "                  [--asked <questionId>=<question>]... [--answer <questionId>=<reply>]...",
         "                  [--derive] [--map <questionId>=<dimension>]...",
         "                  [--dim <dimension>=<level>]... [--known <dimension>=<text>]...",
         "                  [--unknown <dimension>=<text>]... [--confidence <dimension>=<0..1>]...",
         "  cxc scan --help",
         "",
         "Notes:",
-        "  --session is required; there is no latest-session fallback for a mutating command.",
+        "  Omit --session inside Codex; a plain terminal must pass it, with no latest-session fallback.",
+        "  --asked records a question you put to the user, --answer the reply; pick a short id. An answer",
+        "  needs its question, recorded in the same or an earlier call. Record what the user really said.",
         "  --cwd matters when the answer ledger lives outside the process cwd:",
         "  answers are read from <durable root>/interviews/<session>.jsonl (<cwd>/.codexclaw in repo mode).",
-        "  --derive folds captured answers in; --map attributes a questionId to a dimension.",
+        "  --derive folds recorded answers in; --map attributes a questionId to a dimension.",
         "  --derive is what makes a dimension count for I->P readiness: the gate re-reads the",
         "  ledger and requires an asked+answered+mapped question per dimension. --known records",
         "  a fact but lends no provenance, and --dim cannot set 'max'.",
@@ -319,6 +336,8 @@ export function runScanCli(args             )                                   
     };
   }
   try {
+    const typed = recordTypedQa(args.cwd, args.sessionId, args.asked ?? [], args.answers ?? []);
+    if (!typed.ok) return { output: `scan record: ${typed.error}. Nothing was written.`, code: 1 };
     const state        = readState(args.cwd, args.sessionId);
     const tracker                   = state.interview ?? defaultInterview(0);
     const roundId = computeNextScanRound(tracker);
@@ -404,7 +423,9 @@ export function runScanCli(args             )                                   
       }
     }
     return {
-      output: `scan record: round ${roundId} recorded for session ${args.sessionId} (contradictions=${args.contradictionCount}, high=${args.highContradictionCount}${derived})`,
+      output: `scan record: round ${roundId} recorded for session ${args.sessionId} (contradictions=${args.contradictionCount}, high=${args.highContradictionCount}${derived})`
+        // Assumption records cite these ids.
+        + typed.answerEventIds.map((eventId) => `\nanswer: ${eventId}`).join(""),
       code: 0,
     };
   } catch (err) {

@@ -96,7 +96,6 @@ test("repository and installed-payload dispatch session recovery end to end", t 
     assert.equal(JSON.parse(current.stdout).sessionId, id);
     const bound = run(["session", "bind", "--json"], binary);
     assert.equal(bound.status, 0, bound.stderr + bound.stdout);
-    assert.equal(JSON.parse(bound.stdout).hooksVerified, false);
     const status = run(["orchestrate", "status", "--json"], binary);
     assert.equal(status.status, 0, status.stderr + status.stdout);
     assert.equal(JSON.parse(status.stdout).phase, "IDLE");

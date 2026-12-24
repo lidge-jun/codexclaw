@@ -15,13 +15,13 @@ import { supportsSymlinks, symlinkDirSync } from "../test-support/symlink-suppor
 
 import {
   runSubagentStopGate,
-  hasValidReceipt,
   extractReceiptPath,
   transcriptHasContextPressure,
   readAttempts,
   MAX_ATTEMPTS,
   GATED_AGENT_TYPES,
 } from "../src/subagent-evidence.ts";
+import { hasValidReceipt } from "../src/evidence-path.ts";
 import type { SubagentStopPayload } from "../src/hook.ts";
 import { readState, writeState, defaultState } from "../src/state.ts";
 import { applyGoalCompleteGuard } from "../src/goal-gate.ts";

@@ -31,7 +31,9 @@ function check(name, fn) {
 }
 
 export function runCli(args, opts = {}) {
-  return spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", timeout: 60_000, ...opts });
+  // The probes use terminal sessions; an agent's own thread id would refuse them.
+  const { CODEX_THREAD_ID: _thread, ...env } = process.env;
+  return spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", timeout: 60_000, env, ...opts });
 }
 
 // wp05: the bundle must not be character-shredded and must not leak the username.

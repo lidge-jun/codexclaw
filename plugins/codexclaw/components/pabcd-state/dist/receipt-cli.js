@@ -14,6 +14,7 @@ import { DurableStateDisabledError, evidenceDir } from "./state-root.js";
  * update) has no business closing a check with the tree it just changed.
  */
 import { spawnSync } from "node:child_process";
+import { withCwd } from "./cwd-flag.js";
 import { commandInvocation } from "./win-exec.js";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -22,6 +23,8 @@ import { compareSource, gitEnv } from "./source-identity.js";
 import { resolveSessionSource } from "./session-source.js";
 import { captureSessionSourceIdentity } from "./session-source-identity.js";
 import { sanitizeKey } from "./state.js";
+
+
 
 
 
@@ -51,7 +54,7 @@ export function parseReceiptCliArgs(argv          , cwd        )                
     const a = argv[i];
     if (a === "--") { i++; break; }
     if (a === "--session") out.session = argv[++i];
-    else if (a === "--cwd") out.cwd = argv[++i] ?? cwd;
+    else if (a === "--cwd") { out.cwdFlag = argv[++i]; out.cwd = out.cwdFlag ?? cwd; }
     else if (a === "--generated") {
       const v = argv[++i];
       if (typeof v !== "string" || v.length === 0) {
@@ -89,11 +92,12 @@ function runReceiptCliInner(args                )                   {
         "cxc receipt — record a check receipt that binds a command's result to a source tree",
         "",
         "Usage:",
-        "  cxc receipt test --session <id> [--cwd <path>] [--generated <path>]... -- <command> [args...]",
+        "  cxc receipt test [--session <id>] [--cwd <path>] [--generated <path>]... -- <command> [args...]",
         "  cxc receipt --help",
         "",
         "Notes:",
         "  Everything after `--` is the command; nothing before it is.",
+        "  Omit --session inside Codex; a plain terminal must pass it.",
         "  The session must be at phase C — a receipt is produced during Check.",
         "  The receipt is written to <evidence root>/<session>/test-receipt.json (<cwd>/.codexclaw/evidence",
         "  in repo mode; cxc state path prints the root)",
@@ -102,15 +106,15 @@ function runReceiptCliInner(args                )                   {
         "  rebuilds its own artifacts). Repeatable. Undeclared rewrites are still refused.",
         "",
         "Example:",
-        "  cxc receipt test --session <id> -- npm test",
+        "  cxc receipt test -- npm test",
       ].join("\n"),
       code: 0,
     };
   }
   const session = (args.session ?? "").trim();
-  if (session.length === 0) return { output: "receipt test: --session <id> is required", code: 1 };
+  if (session.length === 0) return { output: "receipt test: --session <id> is required outside a Codex session", code: 1 };
   if (args.command.length === 0) {
-    return { output: "receipt test: a command is required after `--`, e.g. `cxc receipt test --session <id> -- npm test`", code: 1 };
+    return { output: `receipt test: a command is required after \`--\`, e.g. \`${withCwd("cxc receipt test -- npm test", args.cwdFlag)}\``, code: 1 };
   }
   const state = readState(args.cwd, session);
   if (state.phase !== "C") {
@@ -118,7 +122,7 @@ function runReceiptCliInner(args                )                   {
   }
   if (!state.checkEpoch) {
     return {
-      output: "receipt test: no check binding on this session. Step back with `cxc orchestrate B` and re-enter `cxc orchestrate C` to mint one (this cycle predates CHECK-BINDING-01).",
+      output: `receipt test: no check binding on this session. Step back with \`${withCwd("cxc orchestrate B", args.cwdFlag)}\` and re-enter \`${withCwd("cxc orchestrate C", args.cwdFlag)}\` to mint one (this cycle predates CHECK-BINDING-01).`,
       code: 1,
     };
   }
@@ -172,7 +176,7 @@ function runReceiptCliInner(args                )                   {
       output: [
         `receipt test: the command changed the source while running (${cmp.detail}); no receipt written — a check cannot certify a tree it rewrote.`,
         "If the check REGENERATES artifacts by design, declare them:",
-        "  cxc receipt test --session <id> --generated <path> -- <command>",
+        `  ${withCwd("cxc receipt test --generated <path> -- <command>", args.cwdFlag)}`,
         "(repeatable; a path covers that file or that directory. Undeclared rewrites are still refused.)",
       ].join("\n"),
       code: 1,

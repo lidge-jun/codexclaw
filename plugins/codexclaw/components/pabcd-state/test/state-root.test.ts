@@ -13,7 +13,7 @@ import {
 } from "../src/state-root.ts";
 import { ensureCodexclawDir, ensureDurableDir, PRIVATE_GITIGNORE_TEXT } from "../src/codexclaw-dir.ts";
 import { appendLedger, LEDGER_FILE } from "../src/state.ts";
-import { hasValidReceipt } from "../src/subagent-evidence.ts";
+import { hasValidReceipt } from "../src/evidence-path.ts";
 import { writeInterviewPolicy } from "../src/interview-policy.ts";
 import { buildGoalplan, GoalplanExistsError, readGoalplan, writeGoalplan } from "../src/goalplan.ts";
 

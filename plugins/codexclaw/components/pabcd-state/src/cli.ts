@@ -61,16 +61,16 @@ const PABCD_DISABLED_EVENTS = new Set([
   "post-tool-use-render-observation",
 ]);
 
-// wp10 (090 trim 4c): the ten terminal-only verb modules below are loaded with
+// wp10 (090 trim 4c): the terminal-only verb modules below are loaded with
 // dynamic import() inside their own branch instead of at module scope.
 //
 // Every hook event pays for every static import, and a --cpu-prof of a
 // PreToolUse invocation on win32 attributed 96% of the above-spawn-floor cost to
 // ESM module load with no codexclaw function in top self time. No hook event
 // reaches freeze/orchestrate/metric/loop/divergence/release/plan/receipt/
-// review-round/scan, so a hook was loading them for nothing.
+// scan, so a hook was loading them for nothing.
 //
-// Safe because each of the ten was verified to have zero import-time side
+// Safe because each of them was verified to have zero import-time side
 // effects (no process listeners, no retained handles, no files touched on
 // import), so deferring them moves no observable behavior - only the cost.
 
@@ -120,6 +120,18 @@ function oversizedHookOutput(event: string | undefined): string {
 async function main(): Promise<void> {
   const [, , kind, event] = process.argv;
 
+  // Session identity for every verb that takes one. Dynamic, so hooks do not pay for it.
+  let argv = process.argv.slice(3);
+  if (kind !== undefined && kind !== "hook") {
+    const { withSessionArg } = await import("./session-resolve.ts");
+    const bound = withSessionArg(kind, argv, process.cwd(), process.env);
+    if (!bound.ok) {
+      process.stderr.write(`${kind}: ${bound.error}\n`);
+      process.exit(1);
+    }
+    argv = bound.argv;
+  }
+
   if (kind === "session") {
     const { runSessionCli } = await import("./session-cli.ts");
     const result = runSessionCli(process.argv.slice(3), process.cwd());
@@ -144,7 +156,7 @@ async function main(): Promise<void> {
   // `orchestrate` command path (L4): drive the FSM from the terminal (agent-gated).
   if (kind === "orchestrate") {
     const { parseOrchestrateCliArgs, renderOrchestrateParseError, runOrchestrateCli } = await import("./orchestrate-cli.ts");
-    const parsed = parseOrchestrateCliArgs(process.argv.slice(3), process.cwd());
+    const parsed = parseOrchestrateCliArgs(argv, process.cwd());
     if ("error" in parsed) {
       process.stderr.write(`${renderOrchestrateParseError(parsed)}\n`);
       process.exit(1);
@@ -156,13 +168,13 @@ async function main(): Promise<void> {
 
   // `metric` command path (emergence harness): record/show true-objective metrics.
   if (kind === "metric") {
-    const stdin = process.argv[3] === "ingest" ? readStdin() : { raw: "", overflow: false };
+    const stdin = argv[0] === "ingest" ? readStdin() : { raw: "", overflow: false };
     if (stdin.overflow) {
       process.stderr.write(`metric: stdin exceeds ${MAX_STDIN_BYTES} bytes\n`);
       process.exit(1);
     }
     const { runMetricCli } = await import("./metric-cli.ts");
-    const result = runMetricCli(process.argv.slice(3), process.cwd(), stdin.raw);
+    const result = runMetricCli(argv, process.cwd(), stdin.raw);
     process.stdout.write(`${result.output}\n`);
     process.exit(result.code);
   }
@@ -172,12 +184,12 @@ async function main(): Promise<void> {
   if (kind === "loop" || kind === "goalplan") {
     const label = kind === "goalplan" ? "goalplan (deprecated, use 'loop')" : "loop";
     const { parseGoalplanCliArgs, runGoalplanCli } = await import("./goalplan-cli.ts");
-    const parsed = parseGoalplanCliArgs(process.argv.slice(3), process.cwd());
+    const parsed = parseGoalplanCliArgs(argv, process.cwd());
     if ("error" in parsed) {
       process.stderr.write(`${label}: ${parsed.error}\n`);
       process.exit(1);
     }
-    const result = runGoalplanCli(parsed);
+    const result = runGoalplanCli(parsed, process.env);
     process.stdout.write(`${result.output}\n`);
     process.exit(result.code);
   }
@@ -185,7 +197,7 @@ async function main(): Promise<void> {
   // `divergence` command path (emergence harness): project-local mode + candidate archive.
   if (kind === "divergence") {
     const { runDivergenceCli } = await import("./divergence-cli.ts");
-    const result = runDivergenceCli(process.argv.slice(3), process.cwd());
+    const result = runDivergenceCli(argv, process.cwd());
     process.stdout.write(`${result.output}\n`);
     process.exit(result.code);
   }
@@ -206,7 +218,6 @@ async function main(): Promise<void> {
   // `state` / `devlog` (261020): inspect, sync and migrate the resolved state root.
   if (kind === "state" || kind === "devlog") {
     const { runDevlogCli, runStateCli } = await import("./state-cli.ts");
-    const argv = process.argv.slice(3);
     const result = kind === "state" ? runStateCli(argv, process.cwd()) : runDevlogCli(argv, process.cwd());
     (result.code === 0 ? process.stdout : process.stderr).write(`${result.output}\n`);
     process.exit(result.code);
@@ -265,13 +276,11 @@ async function main(): Promise<void> {
   // `scan` command path (260724 WP1): record an interview contradiction-scan
   // round — the previously-phantom `cxc scan evidence` writer. Double write:
   // interview ledger event + tracker scanRounds/lastScanRoundId via writeState.
-  // `review-round` command path (060): open and inspect plan-audit rounds. There
-  // is no close verb — the SubagentStop observer writes the verdict.
   // `receipt` command path (075): run a command and record what happened, so the
   // C>D gate reads an observation instead of a claim.
   if (kind === "receipt") {
     const { parseReceiptCliArgs, runReceiptCli } = await import("./receipt-cli.ts");
-    const parsed = parseReceiptCliArgs(process.argv.slice(3), process.cwd());
+    const parsed = parseReceiptCliArgs(argv, process.cwd());
     if ("error" in parsed) {
       process.stderr.write(`receipt: ${parsed.error}\n`);
       process.exit(1);
@@ -300,7 +309,6 @@ async function main(): Promise<void> {
   // recall's, and the bins split the two the same way they split `config interview`.
   if (kind === "memory") {
     const { MEMORY_USAGE, parseMemoryCliArgs, runMemoryCli } = await import("./memory-cli.ts");
-    const argv = process.argv.slice(3);
     if (argv.length === 0) {
       process.stdout.write(`${MEMORY_USAGE}\n`);
       process.exit(0);
@@ -320,21 +328,9 @@ async function main(): Promise<void> {
     process.exit(result.code);
   }
 
-  if (kind === "review-round") {
-    const { parseReviewRoundCliArgs, runReviewRoundCli } = await import("./review-round-cli.ts");
-    const parsed = parseReviewRoundCliArgs(process.argv.slice(3), process.cwd());
-    if ("error" in parsed) {
-      process.stderr.write(`review-round: ${parsed.error}\n`);
-      process.exit(1);
-    }
-    const result = runReviewRoundCli(parsed);
-    process.stdout.write(`${result.output}\n`);
-    process.exit(result.code);
-  }
-
   if (kind === "scan") {
     const { parseScanCliArgs, runScanCli } = await import("./scan-cli.ts");
-    const parsed = parseScanCliArgs(process.argv.slice(3), process.cwd());
+    const parsed = parseScanCliArgs(argv, process.cwd());
     if ("error" in parsed) {
       process.stderr.write(`scan: ${parsed.error}\n`);
       process.exit(1);

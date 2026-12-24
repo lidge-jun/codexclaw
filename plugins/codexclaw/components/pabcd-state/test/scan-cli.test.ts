@@ -10,13 +10,13 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseScanCliArgs, runScanCli, type ScanCliArgs } from "../src/scan-cli.ts";
 import { readInterviewEvents, readState } from "../src/state.ts";
 import { evaluateInterviewGate } from "../src/interview.ts";
-import { captureInterviewAnswers } from "../src/interview-ledger.ts";
+import { captureInterviewAnswers, readQaEvents } from "../src/interview-ledger.ts";
 
 function freshCwd(): string {
   return mkdtempSync(join(tmpdir(), "codexclaw-scancli-"));
@@ -488,6 +488,70 @@ test("scan record: --derive without --map warns instead of reporting a silent no
     assert.match(ok.output, /derived=1/);
     assert.doesNotMatch(ok.output, /WARNING/);
   } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+// ── typed questions and answers (no hook) ────────────────────────────────────
+
+test("scan parse: --asked and --answer need an id and text, and keep = in the text", () => {
+  for (const flag of ["--asked", "--answer"]) {
+    for (const value of ["noseparator", "=text", "q1=", "q1=  "]) {
+      assert.ok("error" in parseScanCliArgs(["record", "--session", "s", flag, value], "/tmp"), flag + " " + value);
+    }
+  }
+  const parsed = parseScanCliArgs(["record", "--session", "s", "--asked", "q1=a=b?"], "/tmp");
+  assert.ok(!("error" in parsed));
+  assert.deepEqual(parsed.asked, [{ questionId: "q1", text: "a=b?" }]);
+});
+
+test("scan record: an async question stays an open gap until its answer arrives", () => {
+  const cwd = freshCwd();
+  try {
+    const goal = () => readState(cwd, "s-async").interview?.dimensions.goal;
+    assert.equal(run(cwd, ["record", "--session", "s-async", "--asked", "fmt=Which export format?", "--derive", "--map", "fmt=goal"]).code, 0);
+    assert.equal(goal()?.level, "mid");
+    assert.deepEqual(goal()?.unknown, ["Which export format?"]);
+
+    const answered = run(cwd, ["record", "--session", "s-async", "--answer", "fmt=CSV", "--derive", "--map", "fmt=goal"]);
+    assert.match(answered.output, /^answer: cli-[0-9a-f]{12}:fmt:answer_recorded$/m);
+    assert.equal(goal()?.level, "high");
+    assert.deepEqual(goal()?.unknown, []);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test("scan record: an answer without its question is refused and nothing is written", () => {
+  const cwd = freshCwd();
+  try {
+    const res = run(cwd, ["record", "--session", "s-orphan", "--answer", "fmt=CSV"]);
+    assert.equal(res.code, 1);
+    assert.match(res.output, /no such question; add --asked fmt=/);
+    assert.equal(existsSync(join(cwd, ".codexclaw", "interviews")), false);
+    assert.equal(existsSync(join(cwd, ".codexclaw", "sessions")), false);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test("scan record: repeating a command adds no Q/A row, a corrected answer adds one", () => {
+  const cwd = freshCwd();
+  try {
+    const argv = ["record", "--session", "s-rep", "--asked", "fmt=Which?", "--answer", "fmt=CSV"];
+    run(cwd, argv);
+    run(cwd, argv);
+    assert.equal(readQaEvents(cwd, "s-rep").length, 2);
+    run(cwd, ["record", "--session", "s-rep", "--answer", "fmt=JSON"]);
+    assert.deepEqual(readQaEvents(cwd, "s-rep").flatMap((e) => e.answers ?? []), ["CSV", "JSON"]);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test("scan record: state mode none refuses to record instead of dropping the answer", () => {
+  const cwd = freshCwd();
+  const previous = process.env.CODEXCLAW_STATE_MODE;
+  process.env.CODEXCLAW_STATE_MODE = "none";
+  try {
+    const res = run(cwd, ["record", "--session", "s-none", "--asked", "fmt=Which?"]);
+    assert.equal(res.code, 1, res.output);
+  } finally {
+    if (previous === undefined) delete process.env.CODEXCLAW_STATE_MODE; else process.env.CODEXCLAW_STATE_MODE = previous;
     rmSync(cwd, { recursive: true, force: true });
   }
 });
