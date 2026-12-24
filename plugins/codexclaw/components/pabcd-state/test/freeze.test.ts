@@ -146,6 +146,7 @@ test("freeze resolves its session like the other verbs", (t) => {
     refuse([...dry, "--session", OTHER], {}, /is not this Codex session/);
     refuse([...dry, "--session", "../x"], plain, /not a canonical session id/);
     refuse([...dry, "--cwd", f.native], plain, /--session cli/);
+    refuse([...dry, "--session", "typo-id"], plain, /unknown session 'typo-id'/);
     f.thread({ source: JSON.stringify({ subagent: "review" }) });
     refuse([...dry, "--session", ID], {}, /not a supported root session/);
     f.thread({});
@@ -159,6 +160,16 @@ test("freeze resolves its session like the other verbs", (t) => {
   assert.equal(written.code, 0, written.all);
   assert.equal(existsSync(manifest), true);
   assert.equal(existsSync(stateFile(f.native)), true);
+
+  // In a plain terminal a mistyped id must not replace a good manifest.
+  const before = bytes(manifest);
+  const typo = f.cxc(f.native, ["freeze", "--session", "typo-id"], plain);
+  assert.equal(typo.code, 1, typo.all);
+  assert.equal(bytes(manifest), before);
+  for (const id of ["cli", ID]) {
+    const known = f.cxc(f.native, ["freeze", "--session", id], plain);
+    assert.equal(known.code, 0, known.all);
+  }
 });
 
 test("freeze --dry-run changes nothing, reads a damaged state as an error and finds work elsewhere", (t) => {

@@ -85,8 +85,10 @@ async function main()                {
   // manifest + run a stale check.
   if (kind === "freeze") {
     try {
-      const { parseFreezeArgs, runFreeze } = await import("./freeze-cli.js");
-      const out = runFreeze(parseFreezeArgs(argv));
+      const { parseFreezeArgs, requireKnownSession, runFreeze } = await import("./freeze-cli.js");
+      const args = parseFreezeArgs(argv);
+      requireKnownSession(args, process.env);
+      const out = runFreeze(args);
       process.stdout.write(`${out}\n`);
       process.exit(0);
     } catch (err) {

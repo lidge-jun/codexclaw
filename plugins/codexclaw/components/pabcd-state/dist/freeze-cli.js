@@ -12,6 +12,7 @@ import { ensureCodexclawDir } from "./codexclaw-dir.js";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { STATE_DIR, readState } from "./state.js";
+import { inspectState } from "./session-resolve.js";
 import { isInterviewReady } from "./interview.js";
 import {
   PLAN_SUBDIR,
@@ -69,6 +70,15 @@ export function parseFreezeArgs(argv          )                {
   };
 }
 
+/** Refuse a mistyped id in a plain terminal. Inside Codex cli.ts has verified the id already. */
+export function requireKnownSession(args               , env                   )       {
+  if (args.help || args.sessionId === null || args.sessionId === "cli" || env.CODEX_THREAD_ID !== undefined) return;
+  const state = inspectState(args.cwd, args.sessionId);
+  if (!state.ok) throw new Error(state.error);
+  if (state.stateExists) return;
+  throw new Error("unknown session '" + args.sessionId + "'. In a plain terminal use --session cli or the id of a session stored in this directory. Nothing was written.");
+}
+
 export function runFreeze(args               )         {
   if (args.help) {
     return [
@@ -81,7 +91,7 @@ export function runFreeze(args               )         {
       "",
       "Notes:",
       "  Omit --session inside Codex: the command verifies this session. In a plain terminal",
-      "  pass --session cli.",
+      "  pass --session cli, or the id of a session stored in this directory.",
       "  Hashes the plan files under .codexclaw/plan/<slug>/ and writes the manifest",
       "  at .codexclaw/interview/freeze.json, then reports staleness against any",
       "  existing manifest.",
