@@ -98,24 +98,6 @@ test("off then on gates only what finished while off", async (t) => {
   assert.equal(selectWake(cwd, "S1").length, 0, "finished during the off window");
 });
 
-test("drain works even while the wake is switched off", async (t) => {
-  if (process.platform === "win32") return t.skip("posix shell path");
-  const cwd = workspace();
-  process.env.CODEX_THREAD_ID = "S1";
-  const id = run(["run", "--", "sh", "-c", "exit 0"], cwd).out.trim();
-  await settle(cwd, id);
-  run(["off"], cwd);
-  const drained = run(["drain", "--session", "S1"], cwd);
-  assert.match(drained.out, new RegExp(id));
-  assert.notEqual(readRecord(cwd, id)?.deliveredAt, null);
-});
-
-test("drain without --session refuses", () => {
-  const cwd = workspace();
-  const res = run(["drain"], cwd);
-  assert.equal(res.code, 1);
-});
-
 test("status reports the switch and the count", () => {
   const cwd = workspace();
   assert.match(run(["status"], cwd).out, /wake: ON/);

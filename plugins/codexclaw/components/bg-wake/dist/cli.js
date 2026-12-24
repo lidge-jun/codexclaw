@@ -11,17 +11,21 @@ import { recordHookInvocation } from "../../../scripts/hook-observation.mjs";
 import { readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolveMutationSession } from "../../pabcd-state/dist/session-resolve.js";
 import {
+  adoptOrphans,
   describeRecord,
   disabledState,
   envDisabled,
   listRecords,
+  markDelivered,
   readRecord,
   reconcile,
+  selectWake,
 
 } from "./registry.js";
 import { cancel, runBackground } from "./spawn.js";
-import { drainNow, handleSessionStart, handleStop, handleUserPromptSubmit,                  } from "./hook.js";
+import { handleSessionStart, handleStop, handleUserPromptSubmit,                  } from "./hook.js";
 import { atomicWrite, appendLedger, disabledPath, enabledAtPath, ensureDir, outPath, readTextOrNull, removePath } from "./store.js";
 import { removalText } from "./removal.js";
 
@@ -31,7 +35,9 @@ const USAGE = [
   "cxc bg get <id> [--tail N]                  상태와 출력 꼬리",
   "cxc bg cancel <id>                          중지",
   "cxc bg off | on | status                    완료 웨이크 스위치 (이 워크트리)",
-  "cxc bg drain --session <id> [--json]        미전달 완료를 받아가고 전달 표시",
+  "cxc bg drain [--session <id>] [--cwd <dir>] [--json]",
+  "                                            끝난 작업을 받아가고 전달 표시 (Codex 안에서는 --session 생략,",
+  "                                            --cwd 는 세션 상태가 있는 디렉터리)",
   "cxc bg removal                              제거 체크리스트",
 ].join("\n");
 
@@ -92,6 +98,17 @@ function formatList(records            )         {
       return describeRecord(r) + (r.status === "running" ? "" : "  [" + delivered + "]");
     })
     .join("\n");
+}
+
+/** What drain hands over. A record from another session keeps the (adopted) label. */
+function completionText(records            , sessionId        , more         )         {
+  const lines = records.map((r) => describeRecord(r) + (r.sessionId === sessionId ? "" : "  (adopted)"));
+  return [
+    "[codexclaw bg] Complete: " + records.length + ".",
+    ...lines,
+    "Inspect: cxc bg get <id> --tail 40; list: cxc bg list.",
+    ...(more ? ["More results are waiting. Run cxc bg drain again."] : []),
+  ].join("\n");
 }
 
 export function run(argv          , cwd        )                                {
@@ -169,8 +186,26 @@ export function run(argv          , cwd        )                                
 
   if (verb === "drain") {
     const session = flagValue(args, "--session");
-    if (session === null) return { out: USAGE, code: 1 };
-    const text = drainNow(cwd, session);
+    const stateDir = flagValue(args, "--cwd");
+    if ((args.includes("--session") && session === null) || (args.includes("--cwd") && stateDir === null)) {
+      return { out: USAGE, code: 1 };
+    }
+    // Jobs stay with the directory where `bg run` was called. --cwd only names the one
+    // that holds the session state. Nothing is adopted or marked before the check passes.
+    const bound = resolveMutationSession({
+      cwd: stateDir === null ? cwd : resolve(cwd, stateDir),
+      cwdGiven: stateDir !== null,
+      invokedFrom: cwd,
+      explicit: session ?? undefined,
+      env: process.env,
+    });
+    if (!bound.ok) return { out: "bg drain: " + bound.error, code: 1 };
+    if (bound.sessionId === null) return { out: USAGE, code: 1 };
+    adoptOrphans(cwd, bound.sessionId);
+    const due = selectWake(cwd, bound.sessionId);
+    markDelivered(due);
+    const more = selectWake(cwd, bound.sessionId, 1).length > 0;
+    const text = due.length === 0 ? "" : completionText(due, bound.sessionId, more);
     if (args.includes("--json")) return { out: JSON.stringify({ delivered: text.length > 0, text }), code: 0 };
     return { out: text.length > 0 ? text : "미전달 완료 없음", code: 0 };
   }

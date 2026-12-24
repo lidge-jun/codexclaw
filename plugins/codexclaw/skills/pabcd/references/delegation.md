@@ -218,6 +218,19 @@ a prior reviewer's conclusion. Repair rounds may include prior findings.
 the builder's domain. Preserve exact `path:line` quotations, figures and URLs
 for main's spot-check.
 
+### Before every spawn
+
+**DISPATCH-PACKET-01 (DEFAULT).** Nothing completes a spawn for you. Main does this itself:
+
+1. Read the role's saved settings with `cxc subagents get <role>` or the `subagents_get`
+   tool. Pass `model` and `reasoning_effort` yourself when they are set and the spawn is
+   not a full-history fork. Put `promptOverride` at the top of the task.
+2. Name every skill the child must read and give the full path of its `SKILL.md`. A skill
+   mention in a V2 message is not expanded.
+3. State the write scope and add "You are a leaf. Do not spawn agents."
+4. Treat the child's report as unverified: open the named evidence, rerun the decisive
+   check and name the child's evidence path in the C>D `did`.
+
 ### Failure classes
 
 Report transport, capacity, timeout and child failure separately. Stop equivalent

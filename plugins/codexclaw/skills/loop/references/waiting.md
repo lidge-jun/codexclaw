@@ -38,6 +38,11 @@ limitation; never assume automatic resumption. Deleting a wake removes only the
 trigger, neither completes a goal nor authorizes reinstating it. Muting
 notifications leaves monitoring active; a scheduled run grants no merge authority.
 
+A job started with `cxc bg run` wakes nobody when it ends. Run `cxc bg drain` at the
+start of a goal turn to collect finished results. It also adopts unclaimed results from
+other sessions in the same directory and marks them `(adopted)`. In a linked worktree add
+`--cwd <directory that holds the session state>`.
+
 ## Progress, stagnation, failure, unobservable (LOOP-WAIT-EVIDENCE-01, DEFAULT)
 
 Wait count and elapsed time are not the retirement signal; evidence is. Before
