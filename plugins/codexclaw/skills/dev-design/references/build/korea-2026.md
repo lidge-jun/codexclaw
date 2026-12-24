@@ -117,7 +117,7 @@ serif strokes degrade at small sizes on low-DPI screens.
 
 Adjacent sans-display lane: light centered Hangul display heroes use
 Pretendard/SUIT/Wanted Sans at 300-400 **at display sizes only**
-(>= ~40px; FE-HERO-LIGHT-CENTER-01). Hairline Hangul below display scale is a
+(>= ~40px). Hairline Hangul below display scale is a
 legibility failure. This does not change the MaruBuri serif display band:
 MaruBuri keeps its own 400-600 range for editorial myeongjo headlines.
 

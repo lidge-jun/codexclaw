@@ -197,7 +197,7 @@ Before importing ANY 3rd party library:
 
 ## Icons
 
-Use the icon system selected by the existing design system or Design Read. Follow
+Use the icon system selected by the existing design system or the design record. Follow
 direction mode Icon Strategy and build mode FE-ICON-01; this stack reference
 must not replace Iconoir, Hugeicons, Lucide, or another approved library with a fixed pair.
 Use the actual library's supported weight/stroke API consistently.
@@ -267,4 +267,4 @@ test('dialog is accessible', () => {
 - Contain layouts: `max-w-[1400px] mx-auto` or `max-w-7xl`
 - **NEVER** `h-screen` for full-height. ALWAYS `min-h-[100dvh]`
 - **NEVER** `w-[calc(33%-1rem)]`. ALWAYS CSS Grid
-- DESIGN_VARIANCE levels 4-10: aggressive single-column fallback on `< 768px`
+- Multi-column layouts fall back to a single column on `< 768px`

@@ -66,7 +66,7 @@ test("design-lint: dev-visualizer assets pass (no FAIL)", () => {
 
 test("design-lint: every reported id is defined in dev-design references", () => {
   const refs = join(here, "..", "skills", "dev-design", "references");
-  const corpus = ["build/anti-slop.md", "build/color-system.md", "build/slop-consensus-2026.md", "build/anti-slop-enforcement.md", "build/visual-audit-loop.md", "build/scroll-interaction.md", "copy/copy-tells.md"].map((p) => readFileSync(join(refs, p), "utf8")).join("\n");
+  const corpus = ["build/anti-slop.md", "build/color-system.md", "build/slop-consensus-2026.md", "build/visual-audit-loop.md", "build/scroll-interaction.md", "copy/copy-tells.md"].map((p) => readFileSync(join(refs, p), "utf8")).join("\n");
   const seen = new Set();
   for (const dir of ["bad", "good"]) for (const n of readdirSync(join(fx, dir))) for (const f of run(n, join(fx, dir, n))) seen.add(f.id);
   for (const id of seen) assert.ok(corpus.includes(id), `undefined rule id ${id}`);

@@ -245,18 +245,15 @@ degrade to single-image iteration with prompt refinement between rounds.
 After generating multiple candidates (via `-n`, multimode, or independent
 parallel), select using a two-stage process:
 
-**Stage 1 — Exploration (broad):** Generate 3-5 candidates with different
-directions. Inspect all with `view_image`. Do not select yet.
+**Stage 1, explore:** Generate 3-5 candidates that show the scene in the design record in different
+ways. Inspect all with `view_image`. Do not select yet.
 
-**Stage 2 — Synthesis (not winner-picking):** Do NOT pick one winner. Build
-an element ledger — for each design token (palette, composition, type
-treatment, hero visual, stat row, section rhythm), note WHICH candidate did
-it best and WHY. The final direction is assembled from the best elements
-across all candidates. This mirrors direction mode UX-CONCEPT-GEN-01 step 3.
+**Stage 2, choose:** Pick the one candidate that shows the scene best and record why. Do not blend
+candidates. Fix its weak points with a targeted edit.
 
 #### Selection Scorecard
 
-Rate each candidate on these axes before synthesizing:
+Rate each candidate on these axes before choosing:
 
 | Axis | What to Check |
 |------|---------------|
@@ -270,8 +267,8 @@ Rate each candidate on these axes before synthesizing:
 #### `$imagegen` Fallback
 
 With `$imagegen`, generate 1-2 candidates, inspect with `view_image`, refine
-the prompt based on what is wrong, and iterate. The synthesis step still
-applies when comparing across iteration rounds.
+the prompt based on what is wrong, and iterate. Choosing one
+still applies when comparing across iteration rounds.
 
 ### Provider Routing (FE-ASSET-PROVIDER-01, DEFAULT)
 
@@ -466,43 +463,7 @@ as style anchor for subsequent frames.
 
 ### Allowed variation
 
-- Composition anchor (MUST vary — see FE-IMAGE-ANCHOR-ROTATION-01)
+- Composition anchor
 - Background mode (solid, full-bleed photo, duotone, atmospheric)
 - Section size and density
 - Placement of the single second-read moment
-
----
-
-## Image Anchor Rotation (FE-IMAGE-ANCHOR-ROTATION-01, DEFAULT)
-
-Source: taste-skill imagegen-frontend-web, adapted for codexclaw UX-CONCEPT-GEN-01.
-
-### Composition anchors (pick one per section)
-
-- Centered statement
-- Top-left lead, support bottom-right
-- Bottom-left text over background image
-- Bottom-right CTA cluster
-- Left-third caption + right-two-thirds visual
-- Right-third caption + left-two-thirds visual
-- Centered low
-- Off-grid editorial offset
-- Stacked center
-- Image-as-canvas with text overlaid in clean safe area
-
-### Rotation rules
-
-- At least 3 different anchors must appear across a multi-section set.
-- Same anchor cannot repeat more than 2 sections in a row.
-- Same background mode cannot repeat more than 3 sections in a row.
-- The classic left-third/right-two-thirds anchor: sparingly, never twice in a row.
-- Non-minimalist sites must include at least one full-bleed/duotone/atmospheric
-  background AND at least one mini-minimalist section.
-
-### Application to concept exploration
-
-Before the concept pass, read [Visual Concept Exploration](../../SKILL.md#visual-concept-exploration-ux-concept-gen-01-default) (UX-CONCEPT-GEN-01).
-
-In the 5-render concept pass, each render MUST vary the composition anchor.
-Repetitive same-layout renders are wasted candidates. The element ledger
-(step 3) must cite WHICH variant used which anchor and which was best.

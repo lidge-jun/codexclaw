@@ -16,13 +16,15 @@ For substantial UI changes:
 - split-screen / tablet screenshot around 1024px width
 - tablet portrait screenshot around 768px width
 - mobile screenshot around 390px width
+- for each width, the page's `innerWidth` matches the number. A small headless window can lay out
+  wider than its image
 - narrow screenshot around 320px width when text/buttons are dense
 - Korean long-label stress case for Korean-first UI
 - loading, empty, error, disabled, success, and permission-denied states where applicable
 - keyboard tab order and focus-visible states
 - reduced-motion behavior
-- scroll-motion count vs FE-MOTION-BUCKET-01: landing bucket shows >= 2 and
-  <= ~4 distinct scroll-driven moments; tool surfaces (dashboard/admin/finance/
+- scroll-motion count vs FE-MOTION-BUCKET-01: landing bucket shows at most
+  about 4 distinct scroll-driven moments, all named in the design record; tool surfaces (dashboard/admin/finance/
   gov) show ZERO scroll-driven motion
 - EXPERIENCE bucket: verify every scene advances narrative/state, the reduced-motion fallback is complete, and core information is reachable without precision scrolling; the LANDING ~4 ceiling does not apply
 - autoplay video: poster present, pauses offscreen (IO-gated), respects
@@ -155,7 +157,7 @@ narrow (320px): checked / issue / screenshot path
 states: checked / issue
 assets: checked / issue
 motion: checked / issue
-scroll-motion count (bucket floor/ceiling): checked / issue
+scroll-motion count (bucket ceiling): checked / issue
 autoplay mechanics (poster/pause/reduced): checked / issue / n-a
 keyboard/focus: checked / issue
 ```

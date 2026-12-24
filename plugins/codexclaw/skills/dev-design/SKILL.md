@@ -16,7 +16,7 @@ Before selecting depth or claiming completion, read [dev](../dev/SKILL.md#01-pat
 
 | Mode | Use when | Start with |
 |---|---|---|
-| **Direction** | The brief is vague ("깔끔하게", "Linear처럼"), a new surface, a design system, brand, logo, IA, UX states | [Intent discovery](references/direction/intent-discovery.md), then [Design Read](references/direction/design-read.md) |
+| **Direction** | The look is open: a vague brief, a new or redesigned surface, a brand or logo. Also IA and UX states | [Finding a direction](references/direction/direction-process.md) when the look is open, otherwise the matching reference below |
 | **Copy** | Any visible words: headline, CTA, microcopy, errors, empty states | [Copy process](references/copy/copy-process.md) |
 | **Build** | HTML/CSS/components, responsive, motion, accessibility wiring, framework code | [Routing defaults](references/build/routing-defaults.md), [aesthetics](references/build/aesthetics.md) |
 | **Audit** | Review an existing UI, pre-ship check, "why does this look AI-made" | [Visual audit loop](references/build/visual-audit-loop.md), [slop consensus](references/build/slop-consensus-2026.md), [lint](scripts/README.md) |
@@ -27,17 +27,19 @@ Mode boundaries and handoffs: [direction roles](references/direction/role-bounda
 
 | Task | Before building | After the first capture |
 |---|---|---|
-| Landing or brand page | [Intent discovery](references/direction/intent-discovery.md), [Design Read](references/direction/design-read.md), [copy process](references/copy/copy-process.md), [aesthetics](references/build/aesthetics.md), [anti-slop](references/build/anti-slop.md) | Lint, pre-flight |
-| App screen | [Routing defaults](references/build/routing-defaults.md), [CRUD UI](references/build/crud-ui.md). Dashboards add [density](references/build/product-density.md) | Lint, the rule each finding names, pre-flight |
+| Landing or brand page | [Finding a direction](references/direction/direction-process.md), [copy process](references/copy/copy-process.md), [registers](references/copy/copy-registers.md), [routing defaults](references/build/routing-defaults.md), [aesthetics](references/build/aesthetics.md), [layout](references/build/layout-discipline.md) | Critique rounds, then lint, [anti-slop](references/build/anti-slop.md), [copy tells](references/copy/copy-tells.md), pre-flight |
+| App screen | [Routing defaults](references/build/routing-defaults.md), [CRUD UI](references/build/crud-ui.md). Dashboards add [density](references/build/product-density.md). A new product's main screen adds [finding a direction](references/direction/direction-process.md) | Lint, the rule each finding names, pre-flight |
 | Small fix | The one reference for the thing being changed | Render the changed state |
 
-## House defaults (owner-validated 2026-11-21)
+Lists of unwanted patterns are for checking a finished screen. Reading them first gives no direction.
 
-Owner blind A/B and a 254-site survey back these; details in each rule.
-- Neutral controls, color only in data and focus: FE-COLOR-RESTRAINT-01 in [color system](references/build/color-system.md).
+## House checks
+
+Checked on the finished screen. The brief can override them.
+- Controls stay neutral unless the design record gives a color one meaning: FE-COLOR-RESTRAINT-01 in [color system](references/build/color-system.md).
 - No one-sided accent bars: FE-SIDE-ACCENT-01 in [anti-slop](references/build/anti-slop.md).
-- Short heroes are centered; a left-aligned hero needs a counterweight (visual right, full-bleed media or product below), split 50:50: FE-HERO-ALIGN-01 in [layout discipline](references/build/layout-discipline.md).
-- Korean marketing copy follows the owner register: [copy registers](references/copy/copy-registers.md).
+- A left-aligned headline never sits beside an empty half: FE-HERO-ALIGN-01 in [layout discipline](references/build/layout-discipline.md).
+- Korean marketing copy on owner surfaces follows the owner register: [copy registers](references/copy/copy-registers.md).
 
 ## References
 
@@ -45,14 +47,13 @@ Owner blind A/B and a 254-site survey back these; details in each rule.
 |---|---|
 | User-facing decision points | [Lazy-user gate](references/direction/lazy-user-gate.md) |
 | Existing product audit: personas, journeys, gap ledger | [Experience audit](references/direction/experience-audit.md), [universal principles](references/direction/universal-principles.md) |
-| Concept generation, then production assets and icons | [Concept procedure](references/direction/concept-exploration.md), [asset handoff](references/direction/asset-handoff.md), [icon strategy](references/direction/icon-strategy.md) |
+| Production assets and icons | [Asset handoff](references/direction/asset-handoff.md), [icon strategy](references/direction/icon-strategy.md) |
 | Agents that act for the user: plan, approval, undo, activity | [Agent action UX](references/direction/agent-action-ux.md) |
-| Styles, products, palettes, states, IA, branding, Korean UI | [Direction topic index](references/direction/topic-index.md) |
+| Color, states, IA, branding, mobile | [Direction topic index](references/direction/topic-index.md) |
 | Copy shapes, registers and tells (EN/KO) | [Registers](references/copy/copy-registers.md), [tells](references/copy/copy-tells.md) |
 | C2 list/detail/form screens | [CRUD UI](references/build/crud-ui.md) |
-| Marketing/visual surfaces or C3+ topic and locale files | [Build topic index](references/build/topic-index.md) |
+| A topic no other row covers | [Build topic index](references/build/topic-index.md) |
 | Framework implementation | [Stack index](references/stack-index.md) |
-| Components, dials, objective/style intake | [Design intake](references/build/design-intake.md) |
 | Typography, color, layout, assets, icons | [Implementation](references/build/implementation.md) |
 | Platform features with Baseline status (anchor, popover, select, text-box) | [Platform 2026](references/build/platform-2026.md) |
 | Any scroll effect, sticky chrome, anchors, snap rails | [Scroll interaction](references/build/scroll-interaction.md) (FE-SCROLL-*), then [motion](references/build/motion.md) recipes |
@@ -96,10 +97,6 @@ For onboarding, empty, loading, error or progressive disclosure, answer the stat
 
 Responsive details: [responsive nav](references/direction/responsive-nav.md).
 
-## Visual Concept Exploration (UX-CONCEPT-GEN-01, DEFAULT)
-
-Before implementing a C2+ expressive or brand-visible surface, read the [concept procedure](references/direction/concept-exploration.md).
-
 ## Done means
 
-Rendered and looked at; [lint](scripts/README.md) run on the output (an unrun check is reported as not run, never as passed); the [visual audit loop](references/build/visual-audit-loop.md) ledger closed for audits.
+New surfaces: two to four critique rounds recorded, or the reason there were fewer. Rendered and looked at; [lint](scripts/README.md) run on the output (an unrun check is reported as not run, never as passed); the [visual audit loop](references/build/visual-audit-loop.md) ledger closed for audits.

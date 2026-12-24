@@ -1,75 +1,22 @@
 # Layout Discipline Rules
 
-## Hero Discipline (MANDATORY)
-1. Hero MUST fit initial viewport — headline ≤2 lines, subtext ≤20 words, CTA visible
-2. Font-scale: plan font + image together; default text-4xl md:text-5xl lg:text-6xl
-3. Top padding cap: max pt-24 (6rem) at desktop
-4. Stack discipline: max 4 text elements (eyebrow|brand-strip, headline, subtext, CTAs)
-5. Banned inside hero: tagline below CTAs, trust strip, pricing teaser, feature bullets
-6. "Used by" logo wall → separate section directly below hero
+## Hero basics
 
-## Hero Composition Grammar (revised 2026-11-21)
+- The main message and the primary action are visible at 1440 and 390 px without scrolling.
+- Plan type and image sizes together so neither crushes the other.
+- A logo wall, trust strip or pricing teaser gets its own section below (FE-HERO-01 in [anti-slop](anti-slop.md)).
 
-### Alignment (FE-HERO-ALIGN-01, DEFAULT, owner A/B + survey 2026-11-21)
+## Hero composition
 
-- **Short heroes are centered by default.** A headline of two short lines, one sub-line
-  and one or two buttons sits on the center axis, with the product, a photo or nothing
-  below it. Owner blind A/B: centered won 4 of 4 head-to-heads (with the product below,
-  copy only, same layout with only alignment changed). Survey of 254 first viewports
-  (devlog 010c): centered on 58% of foreign leaders, 59% of Korean companies, 45% of YC P26.
-- **Left alignment needs a counterweight.** Use it for longer copy, B2B explanation or
-  when a visual earns the other half, and only with one of: a visual on the right, full-bleed
-  photo or video behind the text, or the product directly below. 90% of left-aligned heroes
-  in the survey carry one (split 43%, full-bleed 28%, product below 19%).
-- **Never a left headline alone on an empty right side.** Type-alone left heroes were 10%
-  of the survey, all YC P26, none at Korean or foreign leaders.
-- **Split default 50:50.** The owner preferred 50:50 over 55:45 and, on the right side, an
-  authored graphic over a generic boxed screenshot: balance matters more than filling the
-  slot with any product picture.
-- Apps, dashboards and tools do not open with a hero at all (ANTI-HERO-IN-TOOLS in
-  [aesthetics](aesthetics.md)).
+**Alignment (FE-HERO-ALIGN-01, DEFAULT).** The chosen direction decides alignment and proportions.
+Check the render: a left-aligned headline must not sit beside an empty half. Something in the other
+half, behind the text or directly below has to carry weight.
 
-### Split heroes (FE-HERO-SPLIT-01, DEFAULT)
+**Split heroes (FE-HERO-SPLIT-01, DEFAULT).** A split hero is fine. The defect is a boxed, generic
+screenshot or device frame that shows nothing real. Show a real product state, an authored graphic
+or a photograph.
 
-A split hero (copy left, visual right) is a normal, majority pattern, not slop. The tell is
-narrower: **a boxed, generic screenshot or device-mockup card that shows nothing real**
-(a dashboard of placeholder bars, a fake window with traffic-light dots, a stock phone
-frame) parked in the right column. Fix it by showing a real product state, an authored
-graphic or photography, letting the visual bleed or cross the grid, or switching to the
-centered layout with the product below. An edge-to-edge, grid-crossing, interactive or
-media aperture that performs the product premise is fine in any position.
-
-| Composition | Shape | Verified users |
-| --- | --- | --- |
-| Centered over media | centered headline + CTA over full-width media/video/canvas | OpenAI, Dia, Framer, Raycast, Toss |
-| Centered, product below | centered copy, product UI rising full-width below | Linear-style launch pages, Korean service sites |
-| Product-as-stage (left) | headline spans the width; product UI full-width directly below | Linear, Cursor, Supabase, Ramp |
-| Editorial opener | large text-led statement, editorial modules follow | Anthropic |
-| Split | copy left, real visual or authored graphic right, about 50:50 | Stripe, Vercel, 43% of left heroes |
-
-### Light centered display (FE-HERO-LIGHT-CENTER-01, DEFAULT)
-
-A named centered variant that predates FE-HERO-ALIGN-01 and stays valid: a LIGHT headline
-(300-400) over a full-width real media or motion backdrop (photography, generated texture
-or video, never a gradient wash), generous whitespace and a minimal copy stack (FE-HERO-01
-budget). Evidence: OpenAI announcement grammar; aside.com measured 2026-07-10 (display
-variable font, 400, 36px, centered over sky photography). The **Authored-Field Centered
-Statement** variant: centered copy over a background or proof object that is itself the
-primary content, at most 3 semantic elements in the overlay, deliberate line breaks, no
-equal-card row next (Vectr, Fin, Michael Pumo, 2026-07-14 crawl). Bold centered heroes are
-also allowed under FE-HERO-ALIGN-01; this entry only names the light variant. Type exemplar
-details live in [aesthetics](aesthetics.md) and the direction mode's design-isms.
-
-- Korean note: Toss, KakaoBank and Daangn use centered or full-bleed brand heroes; a "left
-  bold Pretendard headline + right placeholder mockup" fails FE-HERO-SPLIT-01's narrow tell.
-- Replacement trend labels: story-driven heroes, scrollytelling, immersive 3D,
-  dimensionality/layers (SaaSFrame / Figma / Digidop / Contra, 2025-2026).
-
-Sources: LogRocket "Linear Design" (2026-02-03); Nordcraft "why do all websites
-look the same" (2024-09-03); owner A/B round 4 and 254-site alignment survey (devlog 010c, 2026-11-21); Rectangle "The Linear effect" (2023-01-10); live
-hero inspections of openai.com, linear.app, cursor.com, anthropic.com,
-stripe.com, vercel.com, raycast.com, diabrowser.com, framer.com, toss.im
-(2026-07-09); Unbounce landing-page anatomy; VWO A/B testing guide.
+Apps, dashboards and tools do not open with a hero.
 
 ## Eyebrow Restraint (MANDATORY)
 - Maximum 1 eyebrow per 3 sections (hero counts as 1)
@@ -77,15 +24,11 @@ stripe.com, vercel.com, raycast.com, diabrowser.com, framer.com, toss.im
 - Alternative: drop the eyebrow. Headline alone is enough.
 
 ## Section Layout Repetition Ban
-- Each layout family (3-col cards, split-text-image, full-width-quote, etc.) at most ONCE per page
-- 8-section page needs ≥4 different layout families
-- Cross-ref: aesthetics.md § Spatial Composition also bans generic 3-col cards; hero
-  alignment follows FE-HERO-ALIGN-01 above.
+Do not repeat one section layout without a reason in the content.
 
 ## Zigzag Alternation Cap
 - Max 2 consecutive left-image/right-text alternating sections
 - 3rd consecutive = fail. Break with full-width, vertical-stack, bento, or different family
-- Note: aesthetics.md recommends zigzag as alternative to 3-cards — that's fine for 1-2 uses, this rule caps overuse
 
 ## Split-Header Ban
 - "Left big headline + right small explainer paragraph" as section header: BANNED as default
@@ -93,7 +36,6 @@ stripe.com, vercel.com, raycast.com, diabrowser.com, framer.com, toss.im
 
 ## Bento Rules
 - Cell count: EXACTLY as many cells as content items. No empty cells.
-- Background diversity: ≥2-3 cells need real visual variation (image, gradient, pattern)
 - Rhythm: no one-sided repetition (6 left-image/right-text rows)
 
 ### Bento Composition (FE-BENTO-01, DEFAULT)
@@ -141,9 +83,8 @@ Check: at 1440x900 the first viewport answers "what needs me now"; no module has
 empty interior; column bottoms align within 24px; one nesting level.
 
 ## Section Content Limits
-- Default per section: short headline (≤8 words) + sub-paragraph (≤25 words) + one visual/CTA
 - Long lists (>5 items): use cards/tabs/accordion/scroll-snap/carousel, not default <ul>
-- Carousel is for browsing long homogeneous lists (product catalog, image gallery), NOT a default response to "복잡한" or "complex" briefs. If Design Read does not specify list-browsing UX, do not add carousels.
+- Carousel is for browsing long homogeneous lists (product catalog, image gallery), NOT a default response to "복잡한" or "complex" briefs. If the design record does not specify list-browsing UX, do not add carousels.
 - Spec sheets: 2-col card grid, scroll-snap pills, grouped chunks, or featured-vs-rest
 - Quotes: max 3 lines, attribution = name + role [+ company]
 
@@ -155,7 +96,7 @@ See `responsive-viewport.md` for the canonical containment rule (`max-w-[1400px]
 Every section type MUST declare its behavior at each viewport tier. "Tailwind handles it" is not a responsive strategy.
 
 ### Hero
-- **Desktop (≥1024px)**: Side-by-side text+image or full-bleed. `text-4xl md:text-5xl lg:text-6xl`.
+- **Desktop (≥1024px)**: the structure in the design record.
 - **Tablet (768-1023px)**: Stack image behind/above, text below. One font-scale step down.
 - **Mobile (<768px)**: Vertical stack. Image max 60vh. `text-3xl` max. Subtext ≤15 words. CTA visible without scroll. Full-width button.
 
@@ -185,7 +126,7 @@ Every section type MUST declare its behavior at each viewport tier. "Tailwind ha
 - **Mobile**: Always stack. Consistent order (no alternation). Pick image-then-text or text-then-image and keep it.
 
 ### CTA Section
-- **Desktop**: Centered with breathing room.
+- **Desktop**: the structure in the design record.
 - **Tablet**: Same, tighter padding.
 - **Mobile**: Full-width button. Remove decorative elements. Consider sticky bottom bar (see `mobile-ux.md`).
 

@@ -4,14 +4,13 @@ Companion to the `dev-design/SKILL.md` pre-flight row. The router keeps the mini
 this file is the full launch/audit list. Production surfaces only (`dev` §0.4).
 
 ## Design & composition
-- [ ] Domain-correct direction chosen and committed
+- [ ] Design record present, or the existing system followed
 - [ ] Product surface, locale, density, asset need, soft 3D gate, motion intensity classified
-- [ ] Anti-slop patterns enforced ([anti-slop enforcement](anti-slop-enforcement.md))
+- [ ] Anti-slop defects checked on the captures ([anti-slop](anti-slop.md))
 - [ ] Oversized hero text avoided unless a true hero surface
 - [ ] Required assets are real, semantic, rendered — not generic decoration
 - [ ] Soft 3D/miniature/character assets pass domain and semantic gates
 - [ ] Eyebrow count ≤ ceil(sectionCount / 3) (layout-discipline.md)
-- [ ] Section layout diversity: ≥4 different families per 8 sections
 - [ ] Color/shape/theme locks consistent across all sections (consistency-locks.md)
 
 ## Responsive & mobile

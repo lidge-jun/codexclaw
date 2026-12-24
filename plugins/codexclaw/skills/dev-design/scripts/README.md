@@ -44,7 +44,7 @@ macOS it uses installed Google Chrome). Otherwise it prints `NOT_RUN` and exits 
 | FE-COLOR-CONTRAST-01 ([color system](../references/build/color-system.md)) | FAIL | — | Hovers each text button; FAIL when rest contrast passes 4.5:1 and hover drops below it (the specificity bug class) |
 | FE-GRADIENT-TEXT-01 ([anti-slop](../references/build/anti-slop.md)) | FAIL | `background-clip: text`, `bg-clip-text` | — |
 | FE-GRADIENT-02 ([anti-slop](../references/build/anti-slop.md)) | WARN | Gradient fill on buttons, cards, panels, callouts | — |
-| FE-AI-TELL-01 ([enforcement](../references/build/anti-slop-enforcement.md)) | FAIL / WARN | Emoji used as an icon in buttons, links, headings, list items (FAIL); `transition: all` / `transition-all` (WARN, motion.md) | — |
+| FE-AI-TELL-01 ([anti-slop](../references/build/anti-slop.md)) | FAIL / WARN | Emoji used as an icon in buttons, links, headings, list items (FAIL); `transition: all` / `transition-all` (WARN, motion.md) | — |
 | FE-SLOP-CONSENSUS-01 ([slop consensus](../references/build/slop-consensus-2026.md)) | WARN / INFO | Eyebrow above the H1; card nested in a card; orb/bokeh blobs; three or more distinct tells in one file (INFO, stacking) | — |
 | FE-TYPO-FLOOR-01 ([anti-slop](../references/build/anti-slop.md)) | WARN | — | Visible text under 12px |
 | FE-VISUAL-AUDIT-02 ([visual audit loop](../references/build/visual-audit-loop.md)) | FAIL / WARN | — | Horizontal overflow (FAIL with a responsive viewport meta, WARN without); overlapping text boxes confirmed by hit-testing (WARN) |

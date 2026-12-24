@@ -1,12 +1,24 @@
 # Anti-Slop — Banned AI Design Patterns (2026)
 
-Specific patterns that mark output as "AI-generated." This is the comprehensive audit checklist.
+Read after the first capture. These are defects to look for. They do not describe a good page.
+Items are DEFAULT (dev §0.2). The ban on emoji as UI icons is STRICT.
 Synthesized from taste-skill, redesign-skill, Anthropic frontend-design, and Koomook.
 
 ---
 
 
 Tells that independent sources agreed on after this list was written (nested cards, slop in a box, one-word headline accents, template chrome, decorative status dots, orbs, fake data viz, redundant UI copy), the second-order default palettes with coordinates, and the stacking rule live in [slop-consensus-2026.md](slop-consensus-2026.md) (FE-SLOP-CONSENSUS-01).
+
+## Hero defects (FE-HERO-01, DEFAULT)
+
+- The main message and the primary action are visible at 1440 and 390 px.
+- The first viewport hints at the next section.
+- Proof, pricing or a feature list is not squeezed in as filler.
+
+## Tell catalog (FE-AI-TELL-01, DEFAULT)
+
+Check the finished page against every list in this file and in [layout discipline](layout-discipline.md).
+`ui-lint` reports emoji icons and `transition: all` under this id.
 
 ## Typography Slop Signals
 - Unexamined default typography: browser defaults, framework defaults, or "Inter everywhere" without a reason
@@ -16,7 +28,6 @@ Tells that independent sources agreed on after this list was written (nested car
 
 **Allowed when intentional**: `system-ui`, `-apple-system`, Pretendard, SUIT, Noto Sans KR, Apple SD Gothic Neo, and other platform/CJK-safe fallbacks.
 
-**Do instead**: choose a domain-appropriate stack. For Korean-first UI, start with a CJK-safe product stack. For Latin-heavy display, consider Geist, Outfit, Cabinet Grotesk, Satoshi, Clash Display, GT America, or Neue Machina as accents.
 
 ---
 
@@ -48,7 +59,6 @@ Tells that independent sources agreed on after this list was written (nested car
 - Mixing warm and cool grays in same project
 - Generic `box-shadow` → tint shadows to background hue
 
-**Do instead**: Zinc/Slate neutral base + ONE high-contrast accent. Tint shadows to background hue.
 
 ## Gradient Budget (FE-GRADIENT-01, DEFAULT)
 
@@ -133,7 +143,7 @@ Full-page single-hue theming where background, borders, text accents, badges, gl
 - Symptom check: sample 5 random UI elements (border, badge, accent text, glow, image tint); if 4+ share one hue ±30°, the page is one-note
 - Generated imagery color-matched to the theme hue compounds the problem — the image must carry its own palette or add contrast, not echo the wash
 
-**Do instead**: neutral dark base (Zinc-950/`#0a0a0a`) + ONE accent applied to <10% of surface area (focus rings, links in prose, key data; buttons and active states stay neutral per FE-COLOR-RESTRAINT-01 in color-system.md). Imagery and charts supply the remaining color variation.
+**Do instead**: Let imagery, data or material supply other hues.
 
 ### Bounded Authored Field Exemption
 
@@ -142,26 +152,7 @@ is brand-semantic, contrast passes, real typography/diagram/media supplies the
 structure, and later states introduce tonal or material variation. Cantor8,
 Foundation Labs, Benjamin Hoang, and 1inch demonstrate authored brand/domain
 fields rather than a default full-page theme. Generic cyber neon and a full-page
-single-hue wash remain banned; this exemption does not replace the neutral-base
-default above.
-
-## Premium-Consumer Palette Ban (MANDATORY)
-
-For premium-consumer briefs (cookware, wellness, artisan, luxury, heritage, DTC home, travel):
-
-### Banned default backgrounds (warm paper/cream/chalk/bone):
-`#f5f1ea` `#f7f5f1` `#fbf8f1` `#efeae0` `#ece6db` `#faf7f1` `#e8dfcb` `#f7f6f3`
-
-### Banned default accents (brass/clay/oxblood/ochre):
-`#b08947` `#b6553a` `#9a2436` `#9c6e2a` `#bc7c3a` `#7d5621`
-
-### Banned default text (espresso/warm near-black):
-`#1a1714` `#1a1814` `#1b1814`
-
-Override: ONLY when the brand brief explicitly names warm beige/cream colors.
-For alternative palettes, see `aesthetics.md § Color & Theme`.
-
----
+single-hue wash remain banned.
 
 ## Banned Layouts
 - Everything centered with uniform padding
@@ -177,14 +168,6 @@ For alternative palettes, see `aesthetics.md § Color & Theme`.
 - Card-heavy dashboards where every metric is boxed
 - Complex flexbox `calc()` percentage math → CSS Grid
 - `height: 100vh` → `min-height: 100dvh` (iOS Safari)
-- No max-width container → add `max-w-7xl mx-auto`
-- Cards all forced to equal height → allow variable or masonry
-- Dashboard always has left sidebar → try top nav, command menu, collapsible panel
-- No overlap or depth → use negative margins for layering
-- Symmetrical vertical padding → bottom often needs to be slightly larger (optical)
-- Buttons not bottom-aligned in card groups → pin to bottom
-- Feature lists at different vertical positions → align across columns
-- Mathematical centering that looks optically wrong → adjust 1-2px
 
 ## 2026 Product Slop
 - Asset-free pages: abstract gradients, blobs, and generic icons where a product/screenshot/diagram/chart is needed
@@ -266,9 +249,9 @@ Before delivering any page, read all visible text aloud (mentally). Check:
 - Cute visual assets treated as a Korean default rather than a domain decision
 - Childish copy in finance, public service, auth, payment, security, B2B, admin, or developer tools
 - Oversized ultra-bold Hangul hero: Latin-poster sizing/weight on long Korean copy (100px+ / weight 800-900 / line-height ~0.9) reads as a heavy graphic mass even on landing/campaign surfaces — Korean premium services size heroes ~56-72px / weight 700 / line-height 1.25-1.4 (see `korea-2026.md` § Korean Hero / Large Display Type)
-- Split-hero tell (FE-HERO-SPLIT-01): a boxed, generic screenshot or device-mockup card that shows nothing real, parked in the right column. A split hero with a real product state, photography or an authored graphic is a normal majority pattern (43% of left heroes, 2026-11-21 survey). See `layout-discipline.md` § Hero Composition Grammar and FE-HERO-ALIGN-01
+- Split-hero tell (FE-HERO-SPLIT-01): a boxed, generic screenshot or device-mockup card that shows nothing real, parked in the right column. A split hero with a real product state, photography or an authored graphic is a normal majority pattern (43% of left heroes, 2026-11-21 survey). See `layout-discipline.md` § Hero composition and FE-HERO-ALIGN-01
 For this rule, an edge-to-edge, grid-crossing, interactive or media aperture that performs the product premise is not a "split hero."
-- "tasteslop" serif shortcut: adopting a display serif purely as an AI-premium signal, without editorial structure (long-form typography, page-like surfaces, restrained palette), is the named 2026 backlash tell — serif direction is domain-gated and must be earned, at light display weights 330-400, never pasted onto a SaaS layout (see `aesthetics.md` § Serif Discipline)
+- "tasteslop" serif shortcut: adopting a display serif purely as an AI-premium signal, without editorial structure (long-form typography, page-like surfaces, restrained palette), is the named 2026 backlash tell — serif direction is domain-gated and must be earned, at light display weights 330-400, never pasted onto a SaaS layout
 
 ---
 
@@ -278,7 +261,7 @@ Emoji as visual elements is the strongest AI-generated tell in 2026 frontend. Hu
 
 | Context | Verdict | Do Instead |
 |---------|---------|------------|
-| Feature card icons (📋 🧠 🎯) | **BANNED** | Lucide/Phosphor/Heroicons SVG icon |
+| Feature card icons (📋 🧠 🎯) | **BANNED** | SVG icon from the project's set |
 | Section headers / bullets | **BANNED** | Typographic hierarchy or icon component |
 | Button labels or CTA | **BANNED** | Text only, or SVG icon + text |
 | Alt text / aria-label | **BANNED** | Descriptive text |
@@ -326,12 +309,10 @@ Emoji as visual elements is the strongest AI-generated tell in 2026 frontend. Hu
 - shadcn/ui in generic default state → MUST customize radii, colors, shadows
 - Default Tailwind blue (`bg-blue-500`) as primary
 - Default browser form elements without styling
-- Lucide/Heroicons egg avatar as placeholder → picsum.photos or SVG UI Avatars
+- Lucide/Heroicons egg avatar as placeholder
 - Pill-shaped "New"/"Beta" badges → square badges, flags, or plain text
-- 3-card carousel testimonials with dots → masonry wall, embedded social, rotating quote
+- 3-card carousel testimonials with dots
 - Modals for everything → inline editing, slide-over panels, expandable sections
-- Avatar circles exclusively → try squircles or rounded squares
-- Sun/moon dark mode toggle → dropdown, system preference, or settings
 - 4-column footer link farm → simplify
 - Accordion FAQ → side-by-side list, searchable help, progressive disclosure
 
@@ -351,7 +332,6 @@ Slop signals:
 
 ## Iconography Audit
 - **Mixed icon sets or strokes** → one set (the project's own; lucide is an acceptable default) at one stroke weight. See [slop-consensus-2026.md](slop-consensus-2026.md) for the 2026-11 source disagreement
-- **Rocketship for "Launch", shield for "Security"** → less cliché: bolt, fingerprint, spark, vault
 - **Inconsistent stroke widths** → standardize one stroke weight globally
 - **Missing favicon** → always include branded favicon
 - **Stock "diverse team" photos** → real photos, candids, or consistent illustration style
@@ -378,33 +358,6 @@ Slop signals:
 - No "skip to content" link (a11y)
 - No cookie consent (if jurisdiction requires)
 - Random dark sections in a light page → commit to one theme or use subtle shade shifts
-- Empty flat sections with no depth → add background imagery, patterns, or an ambient gradient (marketing/ambient surfaces only — never gradient fills on opaque functional panels; see FE-GRADIENT-02)
-
----
-
-## The Anti-Convergence Rule
-
-Each generation MUST be visually distinct from the last:
-- Different font pairing each time
-- Different primary aesthetic archetype
-- Alternate light/dark themes
-- Vary layout patterns (split → asymmetric → editorial → etc.)
-
-This applies to separate design rounds or concept directions, not to candidate variations within the UX-CONCEPT-GEN-01 locked-concept synthesis workflow.
-
----
-
-## Redesign Fix Priority Order
-
-When fixing an existing project, apply in this order for max impact / min risk:
-
-1. **Font swap** — biggest instant improvement
-2. **Color palette cleanup** — remove clashing/oversaturated
-3. **Hover + active states** — makes it feel alive
-4. **Layout + spacing** — proper grid, max-width, consistent padding
-5. **Replace generic components** — swap cliché patterns
-6. **Add loading/empty/error states** — makes it feel finished
-7. **Polish typography scale** — the premium final touch
 
 ---
 
@@ -422,8 +375,8 @@ Anti-slop detection operates at two levels:
 
 Both are convergence signatures. A direction that passes the first-order test but
 fails the second is still a learned template — the model replaced one default with
-its current-fashion opposite. True domain-correct design emerges from the Design
-Read's specific audience/purpose/constraint signals, not from "what's the opposite
+its current-fashion opposite. True domain-correct design emerges from the scene and
+constraints in the design record, not from "what's the opposite
 of the obvious choice."
 
 ---

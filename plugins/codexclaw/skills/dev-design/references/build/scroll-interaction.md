@@ -2,7 +2,7 @@
 
 The scroll itself belongs to the user. Good scroll interaction is not "more effects"; it is
 native, fast scrolling where a few moments **report state** (how far, what is next, what
-just became stuck or snapped) and one signature moment carries the product story. This file
+just became stuck or snapped). A signature moment is optional and comes from the design record. This file
 is the build contract; [motion](motion.md) holds the pattern recipes (pinning, frame
 sequences, cinematic transitions) and the surface buckets (FE-MOTION-BUCKET-01) that decide
 how much of this a page may use.
@@ -124,7 +124,7 @@ counts as one moment ([motion](motion.md) FE-MOTION-HONESTY-01).
 TOOL surfaces keep scroll-driven motion at 0 (FE-MOTION-BUCKET-01); scroll shadows, sticky
 state and progress for long forms are state, not motion, and are allowed.
 
-### Pinned stage (FE-SCROLL-PIN-01, DEFAULT for a 3-6 step story)
+### Pinned stage (FE-SCROLL-PIN-01, DEFAULT when the direction calls for a pinned 3-6 step story)
 
 The screen holds while steps advance: a tall section with a `position: sticky` stage at
 `top: var(--header-h)`, driven by a `view-timeline` on the section (`animation-range:

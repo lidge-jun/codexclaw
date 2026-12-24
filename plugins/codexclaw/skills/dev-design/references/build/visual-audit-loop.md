@@ -4,8 +4,8 @@ Read when auditing a rendered UI for design, anti-slop or accessibility violatio
 them; when someone asks for before/after evidence; or when direction mode
 [experience audit](../direction/experience-audit.md) hands over a gap
 ledger. Viewports and capture mechanics come from
-[visual verification](visual-verification.md), rendered rule ids from [anti-slop](anti-slop.md)
-and [anti-slop enforcement](anti-slop-enforcement.md), accessibility verdicts from
+[visual verification](visual-verification.md), rendered rule ids from [anti-slop](anti-slop.md),
+accessibility verdicts from
 [WCAG 2.2 AA](wcag22-aa.md), and QA receipts from cxc-qa's
 [evidence contract](../../../qa/references/evidence-contract.md).
 
