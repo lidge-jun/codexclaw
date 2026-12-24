@@ -91,7 +91,7 @@ const HELP = [
   "",
   "Operations:",
   "  subagents | provider | serve | service",
-  "  bg run|list|get|cancel|drain   background tasks; drain collects finished results",
+  "  bg run|list|get|cancel|drain   background tasks; drain collects this session's results",
   "",
   "Repo-checkout only (not in the payload dispatcher):",
   "  gui, map — use a git checkout of codexclaw (README: Development)",

@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml"><img src="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tests-2%2C689-brightgreen" alt="2,689 tests">
+  <img src="https://img.shields.io/badge/tests-2%2C691-brightgreen" alt="2,691 tests">
   <img src="https://img.shields.io/badge/skills-30-blue" alt="30 skills">
   <img src="https://img.shields.io/badge/hooks-0-blue" alt="0 hooks">
   <a href="https://lidge-jun.github.io/codexclaw/"><img src="https://img.shields.io/badge/docs-codexclaw-black" alt="Documentation"></a>

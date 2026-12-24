@@ -162,20 +162,30 @@ export function isTerminal(status: BgStatus): boolean {
   return status === "complete" || status === "failed" || status === "cancelled";
 }
 
+const isWaiting = (rec: BgRecord): boolean => isTerminal(rec.status) && rec.deliveredAt === null;
+const belongsTo = (rec: BgRecord, sessionId: string): boolean => rec.sessionId === sessionId || rec.adoptedBy === sessionId;
+
+function byEndTime(a: BgRecord, b: BgRecord): number {
+  return String(a.endedAt ?? "").localeCompare(String(b.endedAt ?? ""));
+}
+
 /**
  * Finished, undelivered jobs of this session, oldest first. Records are NOT mutated here;
  * the caller stamps deliveredAt.
  */
 export function selectUndelivered(cwd: string, sessionId: string | null, limit: number = DRAIN_BATCH_LIMIT): BgRecord[] {
-  const eligible = listRecords(cwd).filter((rec) => {
-    if (!isTerminal(rec.status)) return false;
-    if (rec.deliveredAt !== null) return false;
-    if (sessionId === null) return false;
-    if (rec.sessionId !== sessionId && rec.adoptedBy !== sessionId) return false;
-    return true;
-  });
-  eligible.sort((a, b) => String(a.endedAt ?? "").localeCompare(String(b.endedAt ?? "")));
-  return eligible.slice(0, Math.max(0, limit));
+  if (sessionId === null) return [];
+  const eligible = listRecords(cwd).filter((rec) => isWaiting(rec) && belongsTo(rec, sessionId));
+  return eligible.sort(byEndTime).slice(0, Math.max(0, limit));
+}
+
+/**
+ * Finished, undelivered jobs that are not this session's, oldest first. Their session may
+ * still be alive, and nothing in a record tells, so callers may only count them unless the
+ * user or agent asked to adopt.
+ */
+export function selectFromOthers(cwd: string, sessionId: string): BgRecord[] {
+  return listRecords(cwd).filter((rec) => isWaiting(rec) && !belongsTo(rec, sessionId)).sort(byEndTime);
 }
 
 /**
@@ -198,23 +208,17 @@ export function markDelivered(records: BgRecord[], now: string = new Date().toIS
 }
 
 /**
- * Adoption (contract 010 "인수 규칙"): after a restart the registering session is gone,
- * so nobody would collect its results. Hand them to the session that drains here.
+ * Adoption (contract 010 "인수 규칙"): when the registering session is gone, nobody would
+ * collect its results. Only an explicit request may hand them to another session.
  * Adoption is not delivery.
  */
-export function adoptOrphans(cwd: string, sessionId: string | null, now: string = new Date().toISOString()): BgRecord[] {
-  if (sessionId === null) return [];
-  const adopted: BgRecord[] = [];
-  for (const rec of listRecords(cwd)) {
-    if (!isTerminal(rec.status)) continue;
-    if (rec.deliveredAt !== null) continue;
-    if (rec.sessionId === sessionId || rec.adoptedBy === sessionId) continue;
+export function adopt(records: BgRecord[], sessionId: string, now: string = new Date().toISOString()): BgRecord[] {
+  return records.map((rec) => {
     const next: BgRecord = { ...rec, adoptedBy: sessionId };
     writeRecord(next);
-    appendLedger(cwd, { event: "adopted", id: rec.id, sessionId, at: now });
-    adopted.push(next);
-  }
-  return adopted;
+    appendLedger(rec.cwd, { event: "adopted", id: rec.id, sessionId, at: now });
+    return next;
+  });
 }
 
 export function durationLabel(rec: BgRecord): string {

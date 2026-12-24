@@ -3,7 +3,7 @@
   "version": "0.2.48",
   "private": true,
   "type": "module",
-  "description": "Background task registry + completion wake for Codex. Registers detached commands, then wakes the agent through the Stop hook when they finish.",
+  "description": "Background task registry for Codex. Runs detached commands and hands their results to the session that started them through cxc bg drain.",
   "main": "dist/cli.js",
   "scripts": {
     "test": "node --test"

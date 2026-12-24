@@ -10,7 +10,8 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bytes, ID, nativeFixture, OTHER, seedState, stateFile } from "../../pabcd-state/test/native-fixture.ts";
-import { DRAIN_BATCH_LIMIT, readRecord, writeRecord } from "../src/registry.ts";
+import { setTimeout as delay } from "node:timers/promises";
+import { DRAIN_BATCH_LIMIT, listRecords, readRecord, writeRecord } from "../src/registry.ts";
 import { bgDir, ensureDir } from "../src/store.ts";
 
 const CLI = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
@@ -24,26 +25,57 @@ function done(cwd: string, id: string, sessionId: string | null, minute = 1): vo
   });
 }
 
-function drain(cwd: string, args: string[], env: NodeJS.ProcessEnv) {
-  const child = spawnSync(process.execPath, ["--no-warnings", CLI, "drain", ...args], { cwd, env, encoding: "utf8", timeout: 30_000 });
+function bg(cwd: string, args: string[], env: NodeJS.ProcessEnv) {
+  const child = spawnSync(process.execPath, ["--no-warnings", CLI, ...args], { cwd, env, encoding: "utf8", timeout: 30_000 });
   return { code: child.status, out: child.stdout };
 }
 
+const drain = (cwd: string, args: string[], env: NodeJS.ProcessEnv) => bg(cwd, ["drain", ...args], env);
+
 const records = (cwd: string) => readdirSync(bgDir(cwd)).sort().map((name) => [name, readFileSync(join(bgDir(cwd), name), "utf8")]);
 
-test("drain hands over its own and orphaned jobs once, and labels the adopted one", (t) => {
+test("two live sessions share a folder: B drains, and A still receives its job", async (t) => {
+  const f = nativeFixture(t);
+  f.addThread(OTHER, f.native, "cli");
+  const envB = { ...f.env, CODEX_THREAD_ID: OTHER };
+  const started = bg(f.native, ["run", "--", process.execPath, "-e", "console.log('from A')"], f.env);
+  assert.equal(started.code, 0, started.out);
+  const id = started.out.trim();
+  for (let i = 0; i < 100 && listRecords(f.native)[0]?.status === "running"; i += 1) await delay(100);
+  assert.equal(readRecord(f.native, id)?.status, "complete");
+  const before = records(f.native);
+
+  const b = drain(f.native, [], envB);
+  assert.equal(b.code, 0, b.out);
+  assert.ok(!b.out.includes(id), b.out);
+  assert.match(b.out, /Not from this session: 1 finished\. To take them: cxc bg drain --adopt$/m);
+  assert.deepEqual(records(f.native), before, "B changed nothing");
+
+  const a = drain(f.native, [], f.env);
+  assert.ok(a.out.includes("- " + id + " (complete"), a.out);
+  assert.doesNotMatch(a.out, /adopted|Not from this session/);
+  assert.doesNotMatch(drain(f.native, [], envB).out, /Not from this session/, "a delivered job is no longer offered");
+});
+
+test("--adopt takes jobs of another session once and labels them", (t) => {
   const f = nativeFixture(t);
   done(f.native, "own", ID);
   done(f.native, "orphan", OTHER, 2);
-  const first = drain(f.native, [], f.env);
+  done(f.native, "terminal", null, 3);
+  const plain = JSON.parse(drain(f.native, ["--json"], f.env).out);
+  assert.deepEqual([plain.delivered, plain.others, plain.adoptCommand], [true, 2, "cxc bg drain --adopt --json"]);
+  assert.doesNotMatch(plain.text, /orphan|- terminal/);
+  assert.equal(readRecord(f.native, "orphan")?.adoptedBy, null);
+  const first = drain(f.native, ["--adopt"], f.env);
   assert.equal(first.code, 0, first.out);
-  assert.match(first.out, /- own \(complete.*npm run build$/m);
+  assert.doesNotMatch(first.out, /- own /);
   assert.match(first.out, /- orphan \(complete.*npm run build  \(adopted\)$/m);
+  assert.match(first.out, /- terminal \(complete.*\(adopted\)$/m);
   assert.equal(readRecord(f.native, "orphan")?.adoptedBy, ID);
   assert.notEqual(readRecord(f.native, "orphan")?.deliveredAt, null);
   assert.ok(existsSync(stateFile(f.native)), "the missing IDLE state is created");
-  const second = drain(f.native, ["--session", ID, "--json"], f.env);
-  assert.deepEqual([second.code, JSON.parse(second.out)], [0, { delivered: false, text: "" }]);
+  const second = drain(f.native, ["--session", ID, "--adopt", "--json"], f.env);
+  assert.deepEqual([second.code, JSON.parse(second.out)], [0, { delivered: false, text: "", others: 0, adoptCommand: null }]);
 });
 
 test("a plain terminal collects with an explicit session and is refused without one", (t) => {
@@ -58,18 +90,33 @@ test("a plain terminal collects with an explicit session and is refused without 
     assert.match(refused.out, /cxc bg drain/);
   }
   assert.deepEqual(records(f.native), before);
-  assert.match(drain(f.native, ["--session", ID], env).out, /orphan.*\(adopted\)/);
+  const offered = drain(f.native, ["--session", ID, "--cwd", f.native], env).out;
+  assert.ok(offered.includes("cxc bg drain --session " + ID + " --cwd " + JSON.stringify(f.native) + " --adopt"), offered);
+  assert.deepEqual(records(f.native), before);
+  assert.match(drain(f.native, ["--session", ID, "--adopt"], env).out, /orphan.*\(adopted\)/);
 });
 
 test("one call returns at most the batch limit and says when more remain", (t) => {
   const f = nativeFixture(t);
-  for (let i = 0; i <= DRAIN_BATCH_LIMIT; i += 1) done(f.native, "job" + i, OTHER, i);
+  for (let i = 0; i <= DRAIN_BATCH_LIMIT; i += 1) done(f.native, "job" + i, ID, i);
   const first = drain(f.native, [], f.env).out;
   assert.match(first, new RegExp("Complete: " + DRAIN_BATCH_LIMIT + "\\."));
   assert.match(first, /Run cxc bg drain again/);
   const second = drain(f.native, [], f.env).out;
-  assert.match(second, /Complete: 1\.\n- job5 .*\(adopted\)/);
+  assert.match(second, /Complete: 1\.\n- job5 /);
   assert.doesNotMatch(second, /again/);
+});
+
+test("--adopt fills one batch with own jobs first and claims only what it hands over", (t) => {
+  const f = nativeFixture(t);
+  done(f.native, "own", ID, 9);
+  for (let i = 0; i < DRAIN_BATCH_LIMIT; i += 1) done(f.native, "job" + i, OTHER, i);
+  const first = drain(f.native, ["--adopt"], f.env).out;
+  assert.match(first, new RegExp("Complete: " + DRAIN_BATCH_LIMIT + "\\.\n- own "));
+  assert.match(first, /Not from this session: 1 finished\. To take them: cxc bg drain --adopt$/m);
+  const left = readRecord(f.native, "job" + (DRAIN_BATCH_LIMIT - 1));
+  assert.deepEqual([left?.adoptedBy, left?.deliveredAt], [null, null]);
+  assert.match(drain(f.native, ["--adopt"], f.env).out, /Complete: 1\.\n- job4 .*\(adopted\)/);
 });
 
 test("a refused identity changes no job record", (t) => {
@@ -88,6 +135,7 @@ test("a refused identity changes no job record", (t) => {
     assert.deepEqual(records(f.native), jobs, name);
   };
   refuse("mismatch", ["--session", OTHER], f.env, /is not this Codex session/);
+  refuse("mismatch with --adopt", ["--session", OTHER, "--adopt"], f.env, /is not this Codex session/);
   refuse("subagent", [], { ...f.env, CODEX_THREAD_ID: child }, /bg drain: /);
   refuse("subagent with parent id", ["--session", ID], { ...f.env, CODEX_THREAD_ID: child }, /is not this Codex session/);
   assert.equal(bytes(stateFile(f.native)), parent);

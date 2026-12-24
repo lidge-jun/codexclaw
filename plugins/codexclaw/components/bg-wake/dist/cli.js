@@ -5,14 +5,17 @@
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { withCwd } from "../../pabcd-state/dist/cwd-flag.js";
 import { resolveMutationSession } from "../../pabcd-state/dist/session-resolve.js";
 import {
-  adoptOrphans,
+  adopt,
   describeRecord,
+  DRAIN_BATCH_LIMIT,
   listRecords,
   markDelivered,
   readRecord,
   reconcile,
+  selectFromOthers,
   selectUndelivered,
 
 } from "./registry.js";
@@ -24,9 +27,10 @@ const USAGE = [
   "cxc bg list [--json]                        이 디렉터리의 백그라운드 작업",
   "cxc bg get <id> [--tail N]                  상태와 출력 꼬리",
   "cxc bg cancel <id>                          중지",
-  "cxc bg drain [--session <id>] [--cwd <dir>] [--json]",
-  "                                            끝난 작업을 받아가고 전달 표시 (Codex 안에서는 --session 생략,",
-  "                                            --cwd 는 세션 상태가 있는 디렉터리)",
+  "cxc bg drain [--session <id>] [--cwd <dir>] [--adopt] [--json]",
+  "                                            이 세션의 끝난 작업을 받아가고 전달 표시 (Codex 안에서는 --session 생략,",
+  "                                            --cwd 는 세션 상태가 있는 디렉터리). 다른 세션의 작업은 개수만 알리고",
+  "                                            --adopt 를 줄 때만 가져온다",
 ].join("\n");
 
 function flagValue(args          , name        )                {
@@ -46,13 +50,12 @@ function formatList(records            )         {
 }
 
 /** What drain hands over. A record from another session keeps the (adopted) label. */
-function completionText(records            , sessionId        , more         )         {
+function completionText(records            , sessionId        )         {
   const lines = records.map((r) => describeRecord(r) + (r.sessionId === sessionId ? "" : "  (adopted)"));
   return [
     "[codexclaw bg] Complete: " + records.length + ".",
     ...lines,
     "Inspect: cxc bg get <id> --tail 40; list: cxc bg list.",
-    ...(more ? ["More results are waiting. Run cxc bg drain again."] : []),
   ].join("\n");
 }
 
@@ -114,13 +117,24 @@ export function run(argv          , cwd        )                                
     });
     if (!bound.ok) return { out: "bg drain: " + bound.error, code: 1 };
     if (bound.sessionId === null) return { out: USAGE, code: 1 };
-    adoptOrphans(cwd, bound.sessionId);
-    const due = selectUndelivered(cwd, bound.sessionId);
+    const sessionId = bound.sessionId;
+    const own = selectUndelivered(cwd, sessionId);
+    // Claim no more than this call hands over, so the rest stays with its session.
+    const taken = args.includes("--adopt")
+      ? adopt(selectFromOthers(cwd, sessionId).slice(0, DRAIN_BATCH_LIMIT - own.length), sessionId)
+      : [];
+    const due = [...own, ...taken];
     markDelivered(due);
-    const more = selectUndelivered(cwd, bound.sessionId, 1).length > 0;
-    const text = due.length === 0 ? "" : completionText(due, bound.sessionId, more);
-    if (args.includes("--json")) return { out: JSON.stringify({ delivered: text.length > 0, text }), code: 0 };
-    return { out: text.length > 0 ? text : "미전달 완료 없음", code: 0 };
+    const more = selectUndelivered(cwd, sessionId, 1).length > 0;
+    const others = selectFromOthers(cwd, sessionId).length;
+    const json = args.includes("--json");
+    const adoptCommand = others === 0 ? null
+      : withCwd("cxc bg drain" + (session === null ? "" : " --session " + sessionId), stateDir ?? undefined) + " --adopt" + (json ? " --json" : "");
+    const text = due.length === 0 ? "" : completionText(due, sessionId)
+      + (more ? "\nMore results are waiting. Run cxc bg drain again." : "");
+    if (json) return { out: JSON.stringify({ delivered: text.length > 0, text, others, adoptCommand }), code: 0 };
+    const offer = adoptCommand === null ? [] : ["Not from this session: " + others + " finished. To take them: " + adoptCommand];
+    return { out: [text.length > 0 ? text : "미전달 완료 없음", ...offer].join("\n"), code: 0 };
   }
 
   return { out: USAGE, code: 0 };

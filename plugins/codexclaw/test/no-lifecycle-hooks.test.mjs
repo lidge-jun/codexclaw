@@ -61,9 +61,12 @@ test("R4: the shared validator accepts only an empty object without a hooks fold
   }
 });
 
-test("R5: skills and agent files promise no removed command or guard", () => {
-  const stale = /hooks retrust|config interview|memory allow-write|cxc bg o(n|ff)\b|spawn-attach hook|WORKTREE-GUARD-0|SHELL-SUBST-01/;
-  const files = ["skills", "agents"].flatMap((dir) => filesUnder(join(pluginRoot, dir)));
+test("R5: skills, agent files and component READMEs promise no removed command or guard", () => {
+  const stale = /hooks retrust|config interview|memory allow-write|cxc bg (on|off|status|removal)\b|CXC_BGWAKE|spawn-attach hook|WORKTREE-GUARD-0|SHELL-SUBST-01/;
+  const components = join(pluginRoot, "components");
+  const readmes = readdirSync(components).map((name) => join(components, name, "README.md")).filter((file) => existsSync(file));
+  assert.ok(readmes.includes(join(components, "bg-wake", "README.md")), "the scan must see the component READMEs");
+  const files = [...["skills", "agents"].flatMap((dir) => filesUnder(join(pluginRoot, dir))), ...readmes];
   assert.ok(files.length > 100, "the scan must see the skills");
   assert.deepEqual(files.filter((file) => stale.test(readFileSync(file, "utf8"))).map((file) => relative(pluginRoot, file)), []);
 });

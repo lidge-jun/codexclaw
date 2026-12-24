@@ -75,7 +75,7 @@ SubagentStop 2 and PermissionRequest 1.
 | 6 | SessionStart | `session-start-announcing-subagent-fallback` | Moved to text in `delegation.md` |
 | 7 | SessionStart | `session-start-injecting-recall-context` | On demand: `cxc chat search`, `cxc memory search`, `cxc memory status`. Index health is a doctor finding from wp1 |
 | 8 | SessionStart | `session-start-detecting-managed-worktree` | Deleted. The worktree-guardian skill keeps the procedure |
-| 9 | SessionStart | `session-start-adopting-background-completions` | Moved into `cxc bg drain` (A10) |
+| 9 | SessionStart | `session-start-adopting-background-completions` | On request only: `cxc bg drain --adopt` (amends A10) |
 | 10 | UserPromptSubmit | `user-prompt-submit-checking-pabcd-trigger` | Deleted. Skill selection starts the workflow, the CLI moves phases |
 | 11 | UserPromptSubmit | `user-prompt-submit-detecting-recall-intent` | Deleted. The recall skill description covers it |
 | 12 | UserPromptSubmit | `user-prompt-submit-guiding-worktree-rename` | Deleted. Same skill as row 8 |
@@ -198,11 +198,13 @@ if (verb === "drain") {
   });
   if (!bound.ok) return { out: "bg drain: " + bound.error, code: 1 };
   if (bound.sessionId === null) return { out: USAGE, code: 1 };
-  const adopted = adoptOrphans(cwd, bound.sessionId);
-  const due = selectUndelivered(cwd, bound.sessionId);
-  const text = due.length === 0 ? "" : completionText(due, adopted);
+  const own = selectUndelivered(cwd, bound.sessionId);
+  const taken = args.includes("--adopt")
+    ? adopt(selectFromOthers(cwd, bound.sessionId).slice(0, DRAIN_BATCH_LIMIT - own.length), bound.sessionId)
+    : [];
+  const due = [...own, ...taken];
   markDelivered(due);
-  // the existing --json and plain output follows
+  // the --json and plain output follows, with the count of jobs left to other sessions
 }
 ```
 
@@ -211,7 +213,13 @@ if (verb === "drain") {
 `--session` it uses `CODEX_THREAD_ID`. Job records stay with the directory where `bg run` was called, so `--cwd` names only the
 directory that holds the session state, native or recovered (020). That keeps `drain` usable from a linked worktree. In native Codex, `drain` can create the missing IDLE state file.
 
-`completionText` marks adopted records with `(adopted)`. One call returns at most 5 records (`registry.ts:43`), so the text
+By default `drain` returns only jobs of the calling session. A record does not tell whether its session is still alive, so finished
+jobs of other sessions are only counted, with the exact command that takes them. `--adopt` takes them after the session's own jobs
+and claims only what the call hands over. This amends A10 after the wp3 review: automatic adoption let one live session take the
+result of another. With `--json` the count is `others` and the command is `adoptCommand`. A job started by a subagent belongs to the
+subagent's id, so its parent also needs `--adopt`.
+
+`completionText` marks adopted records with `(adopted)`. One call returns at most 5 records (`DRAIN_BATCH_LIMIT`), so the text
 says to run `drain` again when more remain.
 
 **`recall/src/cli.ts`.** Remove the hook import (31), the maintenance import (24), `lastMaintenance` output (331-347),
@@ -370,7 +378,7 @@ The existing `test/*.test.mjs` pattern in `npm test` picks it up, so CI needs no
 | R2 | `hooks/` does not exist, and no file named `hooks.json` exists in the payload |
 | R3 | No file in `components/*/dist` or `scripts/` contains `hookSpecificOutput`, `permissionDecision` or `hook-observation` |
 | R4 | `validateManifestTargets` on a temporary plugin reports a problem for `[]`, a missing field, a path list, an inline hook, and `{}` with a `hooks/` folder. It accepts only plain `{}` |
-| R5 | Skills and agent files contain none of: `hooks retrust`, `config interview`, `memory allow-write`, `cxc bg on`, `cxc bg off`, `spawn-attach hook`, `WORKTREE-GUARD-0`, `SHELL-SUBST-01` |
+| R5 | Skills, agent files and component READMEs contain none of: `hooks retrust`, `config interview`, `memory allow-write`, `cxc bg on`, `cxc bg off`, `cxc bg status`, `cxc bg removal`, `CXC_BGWAKE`, `spawn-attach hook`, `WORKTREE-GUARD-0`, `SHELL-SUBST-01` |
 | R6 | Each of the 8 old entry files exists. Run with `hook <event>` for every event it was registered with, with valid, empty and malformed input, it exits 0 with empty stdout and stderr, and the temporary home and project stay byte-identical. `pabcd-state hook stop` and `pabcd-state hook pre-tool-use-memory-write` are named cases. The event list is a fixture in the test, because `hooks/` is gone |
 
 R1 and R2 give zero registrations. Zero registrations mean zero hook processes and zero folder hashes per command, because
@@ -426,6 +434,8 @@ This table goes into `docs-site/src/content/docs/reference/hooks.md` under the t
 | Reviewer verdict tied to the plan digest | The A>B attestation carries the verdict | A>B refuses a declared fail. A verdict that was misreported or predates a plan edit is not detected |
 | Interview answers captured by a hook | The agent records them with `cxc scan record --asked/--answer` | I>P needs a record. It does not prove that the user said it |
 | Saved subagent settings applied to every spawn | The main agent reads them and passes model, effort and prompt | None. A forgotten setting means the child inherits the session's model |
+| Denial of a spawn marked as the final gate when a test or QA receipt is missing or stale | The main agent checks the receipts before it dispatches the reviewer. `cxc loop finish` checks them again for a plan with `schemaVersion` 2 or later | None at the spawn. `cxc loop finish` refuses such a plan while a required receipt is missing or belongs to another source state |
+| Denial of a managed dispatch that forks the full history or carries an invalid marker | `delegation.md` says to use a fresh context and the marker that `claim` returned | None at the spawn. `cxc subagents dispatch` still refuses a wrong attempt id and hands out each attempt once |
 
 ### Optional user protection
 
@@ -474,8 +484,8 @@ prefix_rule(
 - Skill text is no longer copied into V2 child messages.
 - Recall context, the interview prompt and the worktree notice no longer appear on their own.
 - A finished background job does not wake the agent. The result waits for `cxc bg drain`.
-- `drain` can adopt a finished job that belongs to another live session in the same folder. The old SessionStart rule did the same, but
-  `drain` will run more often. The `(adopted)` label and `cxc bg list` make it visible.
+- A finished job whose session is gone is no longer adopted automatically. `drain` counts it and prints the command, and
+  `drain --adopt` takes it. With `--adopt` a job of a live session can still be taken, and that session then no longer receives it.
 - An optional feature flag is no longer switched on by itself after a marketplace install.
 - An index that nobody searches is no longer trimmed in the background.
 - `CODEXCLAW_PABCD=off`, `pabcd.enabled` and the interview policy have no effect, because they only switched hooks off. wp6 removes them
@@ -523,7 +533,8 @@ read the generated files. The second one only updates the test badge to the tota
 | H2 | In a temporary copy, set `hooks` to `[]` and run the validator | One hook issue that names `{}` |
 | H3 | `cxc doctor --json` on a healthy fixture | `manifest` and `hooks` are PASS. `hook-trust` and `hook-execution` are absent |
 | H4 | `codex features list` fixture with `hooks false` | `features` is not FAIL |
-| H5 | A job finishes under session A, then `cxc bg drain --session B` runs twice | The first call prints it with `(adopted)`, the second prints nothing new |
+| H5 | A job finishes under live session A, B runs `cxc bg drain` in the same folder, then A does | B sees a count and the `--adopt` command and changes no record. A receives the job without `(adopted)` |
+| H5a | A job finishes under session A, then `cxc bg drain --adopt` runs twice under B | The first call prints it with `(adopted)`, the second prints nothing new |
 | H6 | `CODEX_THREAD_ID=A cxc bg drain --session B` | Exit 1, and no job record changes |
 | H6a | `CODEX_THREAD_ID` is a child thread in the native database fixture, with and without the parent's id in `--session` | Exit 1 twice. No job is adopted or marked delivered, and the parent's state is unchanged |
 | H6b | `drain` from a linked worktree, then again with `--cwd <native directory>` | Exit 1 that names the directory, then the job from the linked worktree is printed |

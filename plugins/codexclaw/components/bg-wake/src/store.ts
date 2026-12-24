@@ -11,7 +11,8 @@ import { ensureCodexclawDir } from "./codexclaw-dir.ts";
  *
  * Record writes are atomic (tmp + rename). The ledger is an append-only journal, so it
  * uses appendFileSync instead. The atomic write is a small local copy of the one in
- * pabcd-state. Session identity is the only thing this component imports from there.
+ * pabcd-state. Session identity and the quoting of a printed --cwd are the only things this
+ * component imports from there.
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, appendFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";

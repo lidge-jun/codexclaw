@@ -295,7 +295,7 @@ const TOP_LEVEL_HELP = [
   "Operations:",
   "  subagents                      read/write per-role subagent model+prompt config",
   "  provider                       show read-only opencodex provider status",
-  "  bg run|list|get|cancel|drain   background tasks; drain collects finished results",
+  "  bg run|list|get|cancel|drain   background tasks; drain collects this session's results",
   "  serve                          run the bridge server",
   "  service                        install/uninstall/status the serve daemon",
   "  gui                            launch the web dashboard",

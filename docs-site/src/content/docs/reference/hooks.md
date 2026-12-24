@@ -33,13 +33,16 @@ Earlier versions used hooks to block or change some actions. These blocks are go
 | Reviewer verdict tied to the plan digest | The A>B attestation carries the verdict | A>B refuses a declared fail. A verdict that was misreported or predates a plan edit is not detected |
 | Interview answers captured by a hook | The agent records them with `cxc scan record --asked/--answer` | I>P needs a record. It does not prove that the user said it |
 | Saved subagent settings applied to every spawn | The main agent reads them and passes model, effort and prompt | None. A forgotten setting means the child inherits the session's model |
+| Denial of a spawn marked as the final gate when a test or QA receipt is missing or stale | The main agent checks the receipts before it dispatches the reviewer. `cxc loop finish` checks them again for a plan with `schemaVersion` 2 or later | None at the spawn. `cxc loop finish` refuses such a plan while a required receipt is missing or belongs to another source state |
+| Denial of a managed dispatch that forks the full history or carries an invalid marker | `delegation.md` says to use a fresh context and the marker that `claim` returned | None at the spawn. `cxc subagents dispatch` still refuses a wrong attempt id and hands out each attempt once |
 
 ## Other changes
 
 - Skill text is no longer copied into messages to V2 subagents. The packet names the `SKILL.md` path instead.
 - Recall context, the interview prompt and the worktree notice no longer appear on their own.
-- A finished background job does not wake the agent. The result waits for `cxc bg drain`, which can also adopt a finished
-  job of another session in the same folder and marks it `(adopted)`.
+- A finished background job does not wake the agent. The result waits until the session that started it runs
+  `cxc bg drain`. Finished jobs of other sessions in the same folder appear as a count with the command that takes them.
+  Only `cxc bg drain --adopt` takes them, and it marks them `(adopted)`.
 - An optional feature flag is no longer switched on by itself after a marketplace install. `cxc doctor` reports it.
 - An index that nobody searches is no longer trimmed in the background.
 - `CODEXCLAW_PABCD=off`, `pabcd.enabled`, the interview policy and `CODEXCLAW_RECALL_MAINTENANCE` have no effect.
