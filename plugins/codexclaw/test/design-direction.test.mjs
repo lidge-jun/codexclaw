@@ -41,10 +41,13 @@ test("directions are compared as box layouts and the critic checks the habit ske
   const process = join(design, "references/direction/direction-process.md");
   assert.ok(statSync(process).size <= 6325, String(statSync(process).size));
   const step = (n) => text(process).split(/^## /m).find((s) => s.startsWith(n + ".")).replace(/\s+/g, " ");
-  assert.match(step(2), /boxes: what sits where .* 1440 and 390 px/);
+  assert.match(step(2), /one fresh low-cost subagent only the brief, without this skill, the record or your ideas/);
+  assert.match(step(2), /box layout it would build at 1440 and 390 px, positions and order only/);
+  assert.match(step(2), /Without a subagent, .* had not read this file, and say so in the record/);
   assert.match(step(3), /grey box layout at 1440 and 390 px/);
-  assert.match(step(3), /next to the habit version/);
-  assert.match(step(3), /new picture, copy or color does not change that/);
+  assert.match(step(3), /differ in where the main regions sit, not only in picture, copy or color/);
+  assert.match(step(4), /layout from step 2, region by region.*same main regions in the same places/);
+  assert.match(step(4), /data-heavy screen usefulness wins: .* record that openly instead of calling it new/);
   assert.match(step(3), /data-heavy app screen.*working order of the job/);
   assert.match(step(4), /Rework a direction once .* choose the most specific one and record its weakness/);
   assert.match(step(4), /skeleton comes from the scene while the main task stays clear/);

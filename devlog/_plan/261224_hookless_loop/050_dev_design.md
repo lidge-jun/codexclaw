@@ -5,8 +5,9 @@ routing from [040](040_research_gate.md). Shared files follow the coordination t
 [060](060_docs_and_verification.md). Everything here is skill text, one YAML pointer, one new test file and one
 changed test. No runtime code changes.
 
-The first comparison did not pass, and the process was revised once. Where the drafts below differ from
-[Result and revision](#result-and-revision), that section and the shipped files are current.
+The first comparison did not pass. The process was revised, won the second comparison and got one small follow-up.
+Where the drafts below differ from [Result and revision](#result-and-revision), that section and the shipped files
+are current.
 
 ## Outcome
 
@@ -562,14 +563,14 @@ unlabeled pages outranks the agent judges and can be added later.
 
 ## Result and revision
 
-**Votes.** Two judges ranked the six pages of the first comparison.
+**Round 1.** Two judges ranked the six pages of the first comparison.
 
 | Brief | Votes for new | Votes for old |
 |---|---:|---:|
 | App screen | 2 | 0 |
 | Landing page | 0 | 2 |
 
-New has two of four votes, which is not a win. The fixed action is one revision. No further revision is allowed.
+New has two of four votes, which is not a win. The fixed action is one revision.
 
 **What mattered more than the votes.** All six pages, including the ones built without a skill, had the same skeleton
 for their brief.
@@ -607,12 +608,33 @@ the page had kept it.
 layout rules and that no shipped skill names the briefs. `design-lint.test.mjs` checks a colored primary with and without a
 recorded reason. These tests check the text. They cannot show that builders will leave the habit skeleton.
 
-**Still open.** The landing brief needs its rerun with all three conditions and two new judges. The app votes were cast on the
-route before this revision, and that route changed too, so they do not cover the text that ships now. Rerunning the app
-brief as well would close that gap. In both reruns, compare the page skeletons before reading the votes.
+**Round 2.** The revised skill was compared again on both briefs.
 
-**Restoring after the revision.** The revision is one commit on top of the landing commit. To restore the landing route,
-revert the revision first, then the landing commit. The review fixes go with it and have to be applied again.
+| Brief | Votes for new | Votes for old | Freshness scores for new |
+|---|---:|---:|---|
+| Landing page | 2 | 0 | 4 and 3 |
+| App screen | 2 | 0 | 2 and 2 |
+
+New has four of four votes, so the new route ships for both surfaces.
+
+**What round 2 did not fix.** All pages still shared one skeleton. The logs show why. The builder wrote the habit
+version itself and misjudged it. On the app brief it called a KPI dashboard the habit, so its usual table, map and side
+panel passed as new.
+
+**Change after round 2.** The plan allowed no second revision. The coordinator asked for this small follow-up after the
+decision to ship, and it does not change the votes.
+
+- Step 2 takes the habit layout from a fresh low-cost subagent that sees only the brief. Without a subagent the builder
+  draws it and says so in the record.
+- Step 4 compares every direction with that layout, region by region.
+- On a data-heavy screen usefulness wins. A familiar skeleton may stay when the record says so openly, and the critic then
+  does not send it back.
+
+**Limits.** This small sample proves neither general quality nor freshness. Round 2 used briefs the revision had already
+seen. The text after round 2 has not been compared, so its effect on the shared skeleton is unknown.
+
+**Restoring after the revision.** The revision and the change after round 2 are two commits on top of the landing commit. To
+restore the landing route, revert the newer one, then the revision, then the landing commit. The review fixes go with it and have to be applied again.
 
 ## Acceptance
 

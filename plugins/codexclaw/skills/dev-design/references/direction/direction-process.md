@@ -20,13 +20,12 @@ which things happen, a number that matters to them.
 - If nothing specific exists, ask for one fact. If nobody can answer, use the product's main
   task, step by step, as the scene.
 
-## 2. Draw the habit version
+## 2. Get the habit version
 
-Draw the page you would make from the category name alone as plain boxes: what sits where and how
-large in the first viewport at 1440 and 390 px, then the order of the rest. Render it in grey. A
-description is not enough.
-
-Its skeleton is what sits where, how large, and in what order it is read.
+Send one fresh low-cost subagent only the brief, without this skill, the record or your ideas. Ask
+for the box layout it would build at 1440 and 390 px, positions and order only. Render its answer
+in grey and do not correct it. Without a subagent, draw the layout you would have built if you had
+not read this file, and say so in the record.
 
 ## 3. Draw three directions
 
@@ -42,23 +41,24 @@ On a data-heavy app screen, first write the working order of the job: what the p
 decides and does. The main object of the screen comes from that order.
 
 Render the first viewport of each direction as a grey box layout at 1440 and 390 px, with real
-labels. Open it next to the habit version. A direction that keeps the habit skeleton, even
-mirrored, is the habit version. A new picture, copy or color does not change that. The three
-skeletons must also differ from each other.
+labels. The three must differ in where the main regions sit, not only in picture, copy or color.
 
 ## 4. Choose one
 
-Rework a direction once when any answer is yes:
+Compare each direction with the layout from step 2, region by region. The same main regions in the
+same places, even mirrored, are the habit version. Rework a direction once when any answer is yes:
 
-- Does its first viewport still have the habit skeleton?
+- Is it the habit version?
 - Could another product use it after changing only the name, the words and the colors?
 - Could someone guess it from the category, or from the obvious opposite of its usual look?
 
 Choose the direction whose skeleton comes from the scene while the main task stays clear, even when
 another feels safer. If all three still fail after the rework, choose the most specific one and
 record its weakness. Do not blend them, because blending returns to the average. Show the user all
-three with your choice and its reason. They may choose another. Continue without waiting unless they
-asked to decide.
+three with your choice and its reason. Continue without waiting unless they asked to decide.
+
+On a data-heavy screen usefulness wins: if the scene does not justify another skeleton, keep the
+familiar one and record that openly instead of calling it new.
 
 ## 5. Study one reference
 
@@ -72,12 +72,12 @@ can be opened, record "no reference" with the reason and continue.
 
 ## 6. Keep a short record
 
-Put this in `DESIGN.md` or the plan. The reviewer and later sessions read it. When the plan has a
-numbered research record, link this record from there. `DESIGN.md` alone does not replace it.
+Put this in `DESIGN.md` or the plan. When the plan has a numbered research record, link
+this record from there. `DESIGN.md` alone does not replace it.
 
 ```text
 Scene or fact:      <sentence> (source)
-Habit version:      <box layout files>
+Habit version:      <box layout files>, <subagent or self-drawn>
 Structure:          <first view, order, action, proof>, <box layout files>
 Rejected:           <direction and reason> / <direction and reason>
 Weakness:           <what still fails step 4, or none>
@@ -91,15 +91,15 @@ Must not break:     <language, accessibility, performance, existing system>
 
 Build the whole surface with real content before polishing any part. Then run rounds:
 
-1. **Capture** the first viewport and the full page at 1440 and 390 px wide. Confirm that the page's
-   `innerWidth` is that number, because a small headless window can lay out wider than its image.
+1. **Capture** the first viewport and the full page at 1440 and 390 px wide. Confirm
+   `innerWidth`.
    Open every image with `view_image`.
-2. **Critique** by an agent that did not build it, sent as a normal subagent. If you cannot spawn,
+2. **Critique** by an agent that did not build it. If you cannot spawn,
    return the same material to your parent, which sends them to a critic.
    Give the critic the brief, the record, the habit layout and the captures.
    Leave out your reasoning and the lint rules. Ask, in this order:
-   - Does the first viewport still have the habit skeleton? If yes, and the user did not fix that
-     layout, the build returns to step 3 before any polishing.
+   - Does the first viewport still have the habit skeleton? If yes, and neither the user nor the
+     record keeps it on purpose, the build returns to step 3 before any polishing.
    - From the first viewport, what is this and what can I do?
    - Where do I see the scene or fact?
    - Which parts could move to another product unchanged?
