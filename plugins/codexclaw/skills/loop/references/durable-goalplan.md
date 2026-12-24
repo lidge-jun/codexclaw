@@ -85,9 +85,8 @@ This is the on-disk shape under `<durable root>/goalplans/<slug>/goalplan.json`
   (`init` refuses `--surface`). `presented: "native"` is legal only with
   `surface: "desktop"` and marks the criterion as needing native observation in Check.
   `web`, `tui` and `desktop` make the QA receipt
-  mandatory through validation on schemaVersion 2+ plans with a final gate and through
-  the final-gate spawn guard on any plan with a recorded finalGate; otherwise the value
-  is a classification. See [compatibility](#compatibility) before opening these
+  mandatory on schemaVersion 2+ plans with a final gate; otherwise the value is a
+  classification. See [compatibility](#compatibility) before opening these
   fields with an old build. `id` is auto-assigned and `status` is derived. `expectedEvidence` has no
   CLI flag on `add-criterion` — it stays `""` unless set via a steering batch op or a
   hand edit — so do not plan on passing it. `capturedEvidence` is written by

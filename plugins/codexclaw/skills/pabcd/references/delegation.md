@@ -78,8 +78,8 @@ before a separate `complete` report; omit `observedModel` without runtime proof.
 
 Use the loaded schema rather than a version label. Explicit native explorer tasks
 remain explorer despite review words. On legacy reviewer-as-explorer transports,
-use a deliberate `CXC-ROLE: reviewer` header; keyword inference applies only to
-unspecified roles. V1 accepts `message` or `items`: preserve attachments and do
+use a deliberate `CXC-ROLE: reviewer` header; nothing infers a role from the task
+text. V1 accepts `message` or `items`: preserve attachments and do
 not send both as a routing workaround.
 
 Use `agent_type` and `task_name` only when exposed. Otherwise put the logical
@@ -88,7 +88,7 @@ select native permission profiles or bypass receipts/guards. Report any required
 protection the transport cannot represent.
 
 Prefer native `executor` when exposed; built-in `worker` is the permitted
-unregistered fallback. The resolver selects worker when
+unregistered fallback. Use worker when
 `$CODEX_HOME/agents/executor.toml` is absent. Disk registration does not prove the
 current session loaded a role. Optional authorized setup is
 `cxc subagents register executor`, then restart Codex; it updates unchanged
@@ -124,12 +124,10 @@ V1 uses `multi_agent_v1`; V2 defaults to configurable `collaboration`.
 `collaboration` prefix with empty, dot or underscore separators. If unresolved,
 report the capability gap; do not substitute a thread for a subagent.
 
-### SessionStart dispatch card
+### Dispatch card
 
-The SessionStart card states the family (V1 override or unresolved), the dated
-`alias=id` line (`?` means absent from the local catalog), and a pointer here.
-Run the cell once before the first spawn, replace the probe message with the task,
-and apply managed fallback first. With the V1 override, use
+Run the cell below once before the first spawn, replace the probe message with the task,
+and apply managed fallback first. With `CODEXCLAW_SPAWN_V1=1`, use
 `tools.multi_agent_v1__spawn_agent`; wait, close, `send_input` and resume use the
 same `multi_agent_v1__` prefix. Catalog membership does not prove runtime routing.
 
@@ -167,7 +165,7 @@ text(await tools[s[0]](v1 ? a : {...a, task_name:"model_probe", fork_turns:"none
 
 A spawn needs `message` or `items` even if the schema marks neither required.
 Address `agent_id`, never `nickname`. Before Code Mode spawn, follow
-[the dispatch card](#sessionstart-dispatch-card).
+[the dispatch card](#dispatch-card).
 
 **DELEGATE-MODEL-LIST-01 (STRICT).** The advertised model list is a hint, not an
 allowlist. Pass a user-named model through unchanged; only an actual spawn
@@ -265,14 +263,11 @@ Missing output, failed calls or unavailable required protection remain gaps.
 
 The same header supports read-only reviewer/explorer routing. Explicit native
 write/reviewer roles win; a marker cannot select a write role. Keep `CXC-ROLE:`
-out of role prompt overrides to avoid shifting role on repeated hook passes.
-Use supported payload instructions and skill attachments.
+out of role prompt overrides. Use supported payload instructions and skill attachments.
 
 Retain configured model/effort, default inheritance and caller overrides; no
-provider is a universal architect default. Hook routing needs readable message
-or text-item metadata. Ciphertext does not prove model injection; without readable
-metadata, inference may choose another role. Native architect type retains its
-routing. Prompt labels or payload adaptation do not prove runtime settings.
+provider is a universal architect default. Saved settings reach a child only
+when main passes them. A prompt label does not prove runtime settings.
 Honor full-history fork restrictions and report unobserved routing as unverified.
 
 Use the returned handle for proposal, reflection and decision revisions within
@@ -297,8 +292,8 @@ changes (DISPATCH-ECONOMY-01).
 
 When a role has `fallback` configured, the main session uses `cxc subagents dispatch`
 with JSON on stdin before its first native call. The command selects and records
-candidates; it does not invoke a model or native tool. SessionStart announces this
-protocol. A PreToolUse reminder after a direct call cannot retroactively manage it.
+candidates; it does not invoke a model or native tool. A direct native call made first cannot be
+managed afterwards.
 
 1. `start`: supply `sessionId`, a unique `dispatchId`, and `role`.
 2. `claim`: supply those IDs and the returned `attemptId`. Only `action:spawn`

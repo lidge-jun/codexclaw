@@ -11,7 +11,7 @@ Codex already persists every session (`~/.codex/sessions/**/rollout-*.jsonl`) an
 per-thread memory store (`~/.codex/memories/`). This skill is the discipline for
 SEARCHING that history instead of asking the user to repeat themselves.
 
-Injected `memory_summary.md` and SessionStart snippets are locators, never proof.
+Injected `memory_summary.md` text is a locator, never proof.
 Search, then open the winning file, before answering a past-work question.
 
 ## Recall Lookup Scope (read first)
@@ -60,4 +60,4 @@ own query (`--days 0`, chat then memory unless the noun is known to live in note
 | Running chat/memory commands, selecting flags, scoring results, diagnosing or requeuing extraction | [Commands and engines](references/commands.md) |
 | Delegated work, managed worktree, project/home scope, native memory tools, empty results or JSON output | [Scope and results](references/scope-and-results.md) |
 | Aside or kim_wiki is installed and extra memory evidence is needed | [Optional memory lanes](references/optional-memory-lanes.md) |
-| Index maintenance or understanding SessionStart/compaction injection | [Index and injection](references/index-and-injection.md) |
+| Index maintenance | [Index maintenance](references/index-maintenance.md) |

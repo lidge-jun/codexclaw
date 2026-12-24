@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml"><img src="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tests-2%2C688-brightgreen" alt="2,688 tests">
+  <img src="https://img.shields.io/badge/tests-2%2C689-brightgreen" alt="2,689 tests">
   <img src="https://img.shields.io/badge/skills-30-blue" alt="30 skills">
   <img src="https://img.shields.io/badge/hooks-0-blue" alt="0 hooks">
   <a href="https://lidge-jun.github.io/codexclaw/"><img src="https://img.shields.io/badge/docs-codexclaw-black" alt="Documentation"></a>
@@ -24,7 +24,7 @@ Workflow inspiration: [OMO / oh-my-openagent](https://github.com/code-yeongyu/oh
 
 ---
 
-codexclaw turns the Codex runtime into a disciplined development environment. It does not ship its own agent harness — it layers skills, hooks, and components directly on `codex`, adding structured workflows, coding discipline, and multi-model orchestration that the base runtime doesn't provide.
+codexclaw turns the Codex runtime into a disciplined development environment. It does not ship its own agent harness — it layers skills, a command-line tool and components directly on `codex`, adding structured workflows, coding discipline, and multi-model orchestration that the base runtime doesn't provide.
 
 ## Features
 
@@ -39,7 +39,7 @@ IDLE ── P ── A ── B ── C ── D ── IDLE
        └────┴────┴──── I (Interview, context preserved)
 ```
 
-**Multi-Model Subagents** — role-based dispatch (explorer / reviewer / executor / architect) with per-role model and prompt overrides. Configuration persists across sessions and applies automatically through the spawn-wrapper hook. A local GUI (Vite + React) provides visual config and, when opencodex is detected, a provider link bar. (Dashboard: build from a repo checkout for now; bundled in a follow-up release.)
+**Multi-Model Subagents** — role-based dispatch (explorer / reviewer / executor / architect) with per-role model and prompt overrides. Configuration persists across sessions. The main agent reads it with `cxc subagents get <role>` and passes it to each spawn. A local GUI (Vite + React) provides visual config and, when opencodex is detected, a provider link bar. (Dashboard: build from a repo checkout for now; bundled in a follow-up release.)
 
 Architect proposes design and checks main's plan for alignment in each formal P plan; main owns the executable plan and decisions, and the independent reviewer retains A audit. It reuses one context per plan and rechecks only recorded design-decision changes. This is agent-followed guidance, not runtime enforcement. See the [planning lifecycle](plugins/codexclaw/skills/pabcd/references/phase-plan.md).
 
@@ -68,21 +68,11 @@ codex plugin marketplace add https://github.com/lidge-jun/codexclaw
 codex plugin add codexclaw@codexclaw
 ```
 
-Then restart Codex and approve the 31 hooks when prompted (upgrades ask again — content-hash trust). Everything runs from chat, and the terminal surface ships too — the payload includes its own `cxc` dispatcher, so agent-driven `cxc orchestrate` commands work on every install:
+Then restart Codex. codexclaw registers [no lifecycle hooks](https://lidge-jun.github.io/codexclaw/reference/hooks/), so there is nothing to approve. Everything runs from chat, and the terminal surface ships too — the payload includes its own `cxc` dispatcher, so agent-driven `cxc orchestrate` commands work on every install:
 
 - `orchestrate status` — check the PABCD state machine
 - "Interview me first, then draft a diff-level plan."
 - "Plan this with codexclaw PABCD and use multi-model subagents."
-
-### Agent-created thread approvals (optional)
-
-Some Codex Desktop agent-created threads start with approval prompts even when your top-level Codex config requests `approval_policy = "never"` and `sandbox_mode = "danger-full-access"`. Codexclaw warns in those threads. To let its trusted PermissionRequest hook answer pending approvals, including one-time network-access requests, add this JSON boolean to `$CODEXCLAW_HOME/config.json` (default `~/.codexclaw/config.json`):
-
-```json
-{"permissions":{"agentCreatedThreadAutoAllow":true}}
-```
-
-Preserve any other keys already in that file. The setting is off when absent and cannot be enabled by a project-local file. It applies only when the rollout identifies an agent-created root thread in the default approval mode and the user Codex config has both explicit top-level full-access values. It does not change the thread's sandbox or guarantee network or filesystem access; other hooks can still deny a request. New or changed hooks need Codex trust approval before they run.
 
 ### Where codexclaw keeps plans and ledgers (optional)
 
@@ -112,11 +102,11 @@ codex plugin marketplace upgrade codexclaw   # update
 codex plugin remove codexclaw@codexclaw      # uninstall
 ```
 
-After an upgrade Codex marks the hooks **Modified** — re-approve them to reactivate.
+Restart Codex after an upgrade.
 Upgrading to 0.1.1+ also delivers the payload CLI (`bin/cxc.mjs`); existing installs must upgrade (or re-add) to receive new top-level directories.
-Then open a new thread: skills, hooks and the CLI load when a session starts. `cxc --version` prints the running build. Skills can come from a newer machine than the installed hooks (a GOAT thread started elsewhere), so a skill may name a verb the installed CLI lacks: `cxc loop pr-record` needs 0.2.43+, and a 0.2.42 completion gate ignores the records it writes. Upgrade that host; builds after 0.2.43 name their version and this command when they meet a verb or record newer than themselves.
+Then open a new thread: skills and the CLI load when a session starts. `cxc --version` prints the running build. Skills can come from a newer machine than the installed CLI (a GOAT thread started elsewhere), so a skill may name a verb the installed CLI lacks: `cxc loop pr-record` needs 0.2.43+, and a 0.2.42 completion gate ignores the records it writes. Upgrade that host; builds after 0.2.43 name their version and this command when they meet a verb or record newer than themselves.
 
-The CLI has two tiers. Every install ships the payload dispatcher — no PATH setup needed; when `cxc` isn't on PATH, the session-start banner prints this exact invocation:
+The CLI has two tiers. Every install ships the payload dispatcher — no PATH setup needed. When `cxc` isn't on PATH, run it like this:
 
 ```bash
 node "<plugin-root>/bin/cxc.mjs" orchestrate status --session <id>
@@ -165,20 +155,13 @@ re-running the script is the whole update loop and the manifest version never ne
 | Command | Effect |
 |---|---|
 | `scripts/dev-install.sh` | build components, repoint the marketplace if it drifted, clear stale symlinks, reinstall, prune old version dirs, run doctor |
-| `scripts/dev-install.sh --no-build` | the same without `npm run build`, for skill, hook or docs-only edits |
+| `scripts/dev-install.sh --no-build` | the same without `npm run build`, for skill or docs-only edits |
 | `scripts/dev-install.sh --status` | report source, manifest version, marketplace root, cache roots and symlink count; change nothing |
 
 ### The update loop
 
-Edit -> `scripts/dev-install.sh` -> **open a new Codex thread**. Skills, hooks and MCP tools are read
+Edit -> `scripts/dev-install.sh` -> **open a new Codex thread**. Skills and MCP tools are read
 when a session starts, so the thread you are in does not pick up the change.
-
-Hook trust is hashed over the hook **declaration** — the event, matcher, command, timeout, async
-flag and status message — not over the files a hook runs. Editing a matcher or command in
-`hooks/*.json` breaks trust and Codex marks that hook **Modified** until you re-approve it, while
-rebuilding the component `dist/` a hook invokes changes many bytes and keeps its trust.
-`cxc doctor`'s `hook-trust` line tells you which case you are in. codexclaw never writes trust
-state itself.
 
 ### Verifying the install
 
@@ -189,7 +172,6 @@ CACHE=~/.codex/plugins/cache/codexclaw/codexclaw
 diff -rq plugins/codexclaw "$CACHE/$VER"   # installed payload matches the checkout
 find "$CACHE" -type l | wc -l              # expect 0 — no symlinks survived
 node "$CACHE/$VER/bin/cxc.mjs" doctor       # expect: overall: PASS
-                                            # FAIL on hook-trust alone = hooks await re-approval
 ```
 
 To go back to the published track, remove the local marketplace and re-add the git URL:
@@ -211,20 +193,11 @@ plugins/codexclaw/
 │   ├── dev/                     canonical parent — work classifier, routing, verification gate
 │   ├── dev-*/                   12 surface routers (architecture → uiux-design)
 │   ├── pabcd/                   PABCD workflow phases + attestation
-│   ├── loop/                    durable goalplan + Stop-continuation contract
+│   ├── loop/                    durable goalplan + completion check
 │   ├── interview/               IPABCD requirements discovery
 │   ├── search/                  web search + evidence routing ladder
 │   ├── recall/                  past-session + memory store search
 │   └── repo-map/                tree-sitter + PageRank structure map
-│
-├── hooks/                       31 active hooks across the session lifecycle
-│   ├── session-start-*          provider bridge, PABCD bootstrap, map affordance, recall context
-│   ├── user-prompt-submit-*     PABCD trigger detection, recall intent
-│   ├── pre-tool-use-*           skill attach, goal guards, patch lint, interview guard
-│   ├── post-tool-use-*          interview capture, render observation
-│   ├── stop-*                   PABCD continuation under active goals
-│   ├── subagent-stop-*          evidence verification for worker dispatches
-│   └── post-compact-*           cursor reinject, recall context, bg-terminal affordance
 │
 ├── components/                  8 isolated feature modules (src + dist)
 │   ├── pabcd-state/             FSM engine, session files, orchestrate CLI, attest gates
@@ -277,7 +250,7 @@ cxc skill show <id>                       # load a discovered skill
 cxc help                                  # command reference
 ```
 
-On marketplace installs without a PATH-level `cxc`, the same verbs run as `node "<plugin-root>/bin/cxc.mjs" <verb>` — the session-start banner prints the exact path.
+On marketplace installs without a PATH-level `cxc`, the same verbs run as `node "<plugin-root>/bin/cxc.mjs" <verb>`.
 
 ## Ecosystem
 

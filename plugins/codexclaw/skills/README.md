@@ -99,10 +99,9 @@ still ship as compatibility surfaces.
   discovery that hands proof back to `cxc-search`.
 - `worktree-guardian/` — discoverable `cxc-worktree-guardian` surface for Codex-app
   managed-worktree safety: three namespaces (branch/worktree/thread), adopt-in-place
-  renaming, the never-list, and the WORKTREE-GUARD-01/02/03 hook interplay.
+  renaming and the never-list.
   On-demand (`allow_implicit_invocation: false`; the pinned implicit set in
-  `test/manifest-policy.test.mjs` S3 stays untouched) — the WORKTREE-GUARD hooks
-  reference it explicitly.
+  `test/manifest-policy.test.mjs` S3 stays untouched).
 
 ## Conventions
 

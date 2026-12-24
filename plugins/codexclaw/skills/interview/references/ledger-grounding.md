@@ -20,8 +20,8 @@ The loop that prevents it:
    Unmapped questions are skipped rather than guessed, so pass `--map` for every question that
    should count.
 3. Read `.codexclaw/sessions/<id>.json` back and let the weakest dimension choose the next
-   question. This is also what makes Mind routing adaptive: `selectMinds` ranks by dimension
-   level, so with an empty tracker all four tie and it degrades to a fixed order.
+   question. This also decides which Mind lenses run: they go to the lowest dimensions,
+   and with an empty tracker all four tie.
 
 **Readiness is reached through these records, not through an assertion.** A dimension counts
 toward I -> P when the session's interview ledger shows a question that was ASKED, an

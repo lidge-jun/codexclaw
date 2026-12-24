@@ -17,6 +17,5 @@ A user-facing surface change closes C with BOTH: the automated gate
 (dev-testing) AND this skill's QA matrix — any FAIL verdict blocks the C>D
 claim until repaired (LOOP-REPAIR-01 counts apply) or the criterion is
 re-scoped through a P-phase amendment, never silently. This is E7 discipline:
-no hook reads verdict.json. The E2 touchpoint: QA delegated to a registered `executor`
-subagent rides the existing SubagentStop receipt gate (legacy `worker` also supported) — the executor cannot
-finish without a non-empty receipt under the resolved evidence root (see `cxc state path`).
+nothing reads verdict.json automatically. When QA is delegated to an `executor` or `worker`, the
+main agent opens the named evidence under the resolved evidence root (see `cxc state path`) before C>D.

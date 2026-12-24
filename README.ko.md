@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml"><img src="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tests-2%2C688-brightgreen" alt="2,688 tests">
+  <img src="https://img.shields.io/badge/tests-2%2C689-brightgreen" alt="2,689 tests">
   <img src="https://img.shields.io/badge/skills-30-blue" alt="30 skills">
   <img src="https://img.shields.io/badge/hooks-0-blue" alt="0 hooks">
   <a href="https://lidge-jun.github.io/codexclaw/"><img src="https://img.shields.io/badge/docs-codexclaw-black" alt="Documentation"></a>
@@ -24,7 +24,7 @@
 
 ---
 
-codexclaw는 Codex 런타임을 체계적인 개발 환경으로 바꾼다. 별도의 에이전트 하네스를 제공하지 않고 스킬, 훅, 컴포넌트를 `codex`에 직접 얹는다. 기본 런타임에 없는 구조화된 워크플로, 코딩 원칙, 멀티 모델 오케스트레이션을 이 방식으로 추가한다.
+codexclaw는 Codex 런타임을 체계적인 개발 환경으로 바꾼다. 별도의 에이전트 하네스를 제공하지 않고 스킬, 명령줄 도구, 컴포넌트를 `codex`에 직접 얹는다. 기본 런타임에 없는 구조화된 워크플로, 코딩 원칙, 멀티 모델 오케스트레이션을 이 방식으로 추가한다.
 
 ## 주요 기능
 
@@ -39,7 +39,7 @@ IDLE ── P ── A ── B ── C ── D ── IDLE
        └────┴────┴──── I (Interview, context preserved)
 ```
 
-**Multi-Model Subagents** — 역할 기반 디스패치(explorer / reviewer / executor / architect)를 제공하며 역할마다 모델과 프롬프트를 따로 지정할 수 있다. 설정은 세션이 끝나도 유지되며 spawn-wrapper 훅이 자동으로 적용한다. 로컬 GUI(Vite + React)에서 설정을 시각적으로 관리할 수 있고, opencodex를 감지하면 프로바이더 링크 바도 표시한다. (대시보드는 지금은 리포 체크아웃에서 빌드해 쓰고, 후속 릴리스에 번들한다.)
+**Multi-Model Subagents** — 역할 기반 디스패치(explorer / reviewer / executor / architect)를 제공하며 역할마다 모델과 프롬프트를 따로 지정할 수 있다. 설정은 세션이 끝나도 유지되며 메인 에이전트가 `cxc subagents get <role>`로 읽어 스폰할 때마다 전달한다. 로컬 GUI(Vite + React)에서 설정을 시각적으로 관리할 수 있고, opencodex를 감지하면 프로바이더 링크 바도 표시한다. (대시보드는 지금은 리포 체크아웃에서 빌드해 쓰고, 후속 릴리스에 번들한다.)
 
 Architect는 정식 P 단계마다 설계를 제안하고 메인의 실행 계획이 설계와 맞는지 확인한다. 메인이 실행 계획과 최종 결정을 맡고, 독립 reviewer가 A 감사를 맡는다. 같은 계획에서는 문맥을 재사용하며, 기록된 설계 결정이 바뀔 때만 다시 확인한다. 이는 에이전트가 따르는 지침이며 런타임 강제 검사가 아니다. [계획 흐름](plugins/codexclaw/skills/pabcd/references/phase-plan.md)을 참고한다.
 
@@ -60,7 +60,7 @@ codex plugin marketplace add https://github.com/lidge-jun/codexclaw
 codex plugin add codexclaw@codexclaw
 ```
 
-설치 후 Codex를 재시작하고 뜨는 승인 창에서 31개 훅을 승인하면 된다(업그레이드 후에도 다시 승인 — 콘텐츠 해시 신뢰 모델). 채팅에서 바로 쓸 수 있고, 터미널 표면도 같이 배송된다 — 페이로드에 자체 `cxc` 디스패처가 들어 있어 에이전트의 `cxc orchestrate` 명령이 모든 설치에서 동작한다:
+설치 후 Codex를 재시작한다. codexclaw는 [수명 주기 훅을 등록하지 않으므로](https://lidge-jun.github.io/codexclaw/reference/hooks/) 승인할 것이 없다. 채팅에서 바로 쓸 수 있고, 터미널 표면도 같이 배송된다 — 페이로드에 자체 `cxc` 디스패처가 들어 있어 에이전트의 `cxc orchestrate` 명령이 모든 설치에서 동작한다:
 
 - `orchestrate status` — PABCD 상태 머신 확인
 - "Interview me first, then draft a diff-level plan."
@@ -74,11 +74,11 @@ codex plugin marketplace upgrade codexclaw   # 업데이트
 codex plugin remove codexclaw@codexclaw      # 제거
 ```
 
-업그레이드 후에는 Codex가 훅을 **Modified**로 표시한다. 다시 승인해야 활성화된다.
+업그레이드한 뒤에는 Codex를 재시작한다.
 0.1.1 이상으로 업그레이드하면 페이로드 CLI(`bin/cxc.mjs`)가 함께 배송된다. 기존 설치는 업그레이드(또는 재설치)해야 새 최상위 디렉터리를 받는다.
-그다음 새 스레드를 연다. 스킬, 훅, CLI는 세션이 시작될 때 읽힌다. `cxc --version`이 실행 중인 빌드를 출력한다. 스킬은 설치된 훅보다 새 기기에서 올 수 있으므로(다른 기기에서 시작한 GOAT 스레드) 설치된 CLI에 없는 동사를 스킬이 부를 수 있다. `cxc loop pr-record`는 0.2.43 이상이 필요하고, 0.2.42 완료 게이트는 그 기록을 읽지 않는다. 그 호스트를 업그레이드한다. 0.2.43 이후 빌드는 자신보다 새 동사나 기록을 만나면 버전과 이 명령을 함께 알려 준다.
+그다음 새 스레드를 연다. 스킬과 CLI는 세션이 시작될 때 읽힌다. `cxc --version`이 실행 중인 빌드를 출력한다. 스킬은 설치된 CLI보다 새 기기에서 올 수 있으므로(다른 기기에서 시작한 GOAT 스레드) 설치된 CLI에 없는 동사를 스킬이 부를 수 있다. `cxc loop pr-record`는 0.2.43 이상이 필요하고, 0.2.42 완료 게이트는 그 기록을 읽지 않는다. 그 호스트를 업그레이드한다. 0.2.43 이후 빌드는 자신보다 새 동사나 기록을 만나면 버전과 이 명령을 함께 알려 준다.
 
-CLI는 두 층이다. 모든 설치에 페이로드 디스패처가 들어 있어 PATH 설정이 필요 없다. `cxc`가 PATH에 없으면 세션 시작 배너가 정확한 실행 명령을 알려준다:
+CLI는 두 층이다. 모든 설치에 페이로드 디스패처가 들어 있어 PATH 설정이 필요 없다. `cxc`가 PATH에 없으면 이렇게 실행한다:
 
 ```bash
 node "<plugin-root>/bin/cxc.mjs" orchestrate status --session <id>
@@ -126,19 +126,13 @@ symlink가 하나라도 남아 있으면 캐시 디렉터리를 통째로 지우
 | 명령 | 하는 일 |
 |---|---|
 | `scripts/dev-install.sh` | 컴포넌트 빌드, 마켓플레이스가 어긋났으면 다시 지정, 남은 symlink 제거, 재설치, 옛 버전 디렉터리 정리, doctor 실행 |
-| `scripts/dev-install.sh --no-build` | `npm run build` 없이 나머지만. 스킬·훅·문서만 고쳤을 때 |
+| `scripts/dev-install.sh --no-build` | `npm run build` 없이 나머지만. 스킬·문서만 고쳤을 때 |
 | `scripts/dev-install.sh --status` | 소스, 매니페스트 버전, 마켓플레이스 루트, 캐시 루트, symlink 개수를 보여주고 아무것도 바꾸지 않는다 |
 
 ### 업데이트 루프
 
-편집 -> `scripts/dev-install.sh` -> **새 Codex 스레드 열기**. 스킬과 훅, MCP 도구는 세션이 시작할 때
+편집 -> `scripts/dev-install.sh` -> **새 Codex 스레드 열기**. 스킬과 MCP 도구는 세션이 시작할 때
 읽히기 때문에 지금 있는 스레드에는 변경이 반영되지 않는다.
-
-훅 신뢰 해시는 훅이 실행하는 파일이 아니라 훅 **선언**을 대상으로 한다. 이벤트, matcher, command,
-timeout, async, 상태 메시지가 그 대상이다. 그래서 `hooks/*.json`의 matcher나 command를 고치면
-신뢰가 깨져 Codex가 **Modified**로 표시하고 다시 승인할 때까지 그 훅은 돌지 않는다. 반대로 훅이
-호출하는 컴포넌트 `dist/`를 다시 빌드하면 바이트는 많이 바뀌어도 신뢰는 유지된다. 어느 쪽인지는
-`cxc doctor`의 `hook-trust` 줄로 확인한다. codexclaw가 신뢰 상태를 직접 쓰는 일은 없다.
 
 ### 설치 검증
 
@@ -149,7 +143,6 @@ CACHE=~/.codex/plugins/cache/codexclaw/codexclaw
 diff -rq plugins/codexclaw "$CACHE/$VER"   # 설치본이 체크아웃과 같은지
 find "$CACHE" -type l | wc -l              # 0이어야 한다 — symlink가 남지 않았는지
 node "$CACHE/$VER/bin/cxc.mjs" doctor       # overall: PASS 여야 한다
-                                            # hook-trust만 FAIL이면 훅 재승인이 남은 것
 ```
 
 배포 트랙으로 돌아가려면 로컬 마켓플레이스를 지우고 git URL을 다시 등록한다.
@@ -171,20 +164,11 @@ plugins/codexclaw/
 │   ├── dev/                     canonical parent — work classifier, routing, verification gate
 │   ├── dev-*/                   12 surface routers (architecture → uiux-design)
 │   ├── pabcd/                   PABCD workflow phases + attestation
-│   ├── loop/                    durable goalplan + Stop-continuation contract
+│   ├── loop/                    durable goalplan + completion check
 │   ├── interview/               IPABCD requirements discovery
 │   ├── search/                  web search + evidence routing ladder
 │   ├── recall/                  past-session + memory store search
 │   └── repo-map/                tree-sitter + PageRank structure map
-│
-├── hooks/                       31 active hooks across the session lifecycle
-│   ├── session-start-*          provider bridge, PABCD bootstrap, map affordance, recall context
-│   ├── user-prompt-submit-*     PABCD trigger detection, recall intent
-│   ├── pre-tool-use-*           skill attach, goal guards, patch lint, interview guard
-│   ├── post-tool-use-*          interview capture, render observation
-│   ├── stop-*                   PABCD continuation under active goals
-│   ├── subagent-stop-*          evidence verification for worker dispatches
-│   └── post-compact-*           cursor reinject, recall context, bg-terminal affordance
 │
 ├── components/                  8 isolated feature modules (src + dist)
 │   ├── pabcd-state/             FSM engine, session files, orchestrate CLI, attest gates
@@ -237,7 +221,7 @@ cxc skill show <id>                       # load a discovered skill
 cxc help                                  # command reference
 ```
 
-PATH에 `cxc`가 없는 마켓플레이스 설치에서는 같은 명령을 `node "<plugin-root>/bin/cxc.mjs" <verb>`로 실행한다. 정확한 경로는 세션 시작 배너가 알려준다.
+PATH에 `cxc`가 없는 마켓플레이스 설치에서는 같은 명령을 `node "<plugin-root>/bin/cxc.mjs" <verb>`로 실행한다.
 
 ## 생태계
 

@@ -66,4 +66,4 @@ the reasoning that produced it.
 | Before another question round or recording readiness evidence | [Ledger grounding](references/ledger-grounding.md) (INTERVIEW-GROUND-01) |
 | Vague domain, catalog discovery, configurator or option-set design | [Catalog and configurator](references/catalog-configurator.md) |
 | Rescan, loop classification, proceed/pause decision or I → P transition | [Readiness and closeout](references/readiness-closeout.md) |
-| Runtime hooks, goal firewall or authorized Mind dispatch | [Runtime status](references/runtime-status.md); before Mind dispatch read [Mind dispatch](references/mind-dispatch.md) completely |
+| Recording rounds, questions during a goal or authorized Mind dispatch | [Runtime status](references/runtime-status.md); before Mind dispatch read [Mind dispatch](references/mind-dispatch.md) completely |

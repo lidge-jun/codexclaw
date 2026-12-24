@@ -21,26 +21,10 @@ A search whose window reaches trimmed sessions says so; `--scan` reads the raw
 rollouts and finds them. `--status` and `cxc memory status` show the size on disk
 against the budget; `--compact` evicts down to the budget immediately.
 
-Nobody has to search for the budget to hold. SessionStart launches one detached
-background pass per 12 hours (stamp `recall/index-v3.sqlite.maintenance.json`, lock
-`recall/index-v3.sqlite.maintenance.lock`) when an index exists; it waits 30 seconds, refreshes,
-evicts and compacts, then records the before/after sizes. A machine where no
-session starts does no memory work. `CODEXCLAW_RECALL_MAINTENANCE=off` disables it.
+Every refreshing search and `cxc chat index` enforces the budget. Nothing trims an index that
+nobody searches, and no recall context appears in a session on its own: run `cxc chat search`
+or `cxc memory search` when history matters.
 Long messages keep a head+tail window (three quarters head, one quarter tail), so a
 tool's final error line survives the cap. `cxc memory status` and `cxc doctor`
 (`memory-footprint`) report the whole `~/.codexclaw` footprint by area and warn
 above 100 MiB.
-
-## Automatic session-start injection
-
-Separate from these commands, the SessionStart hook injects a short CWD-scoped
-list of recent sessions, including the start that follows a compaction. That
-list rotates: a session already injected several times is pushed back so a
-start sees something it has not seen yet. Counts live in the same rebuildable
-sidecar, so deleting the index also resets the rotation to plain newest-first.
-
-The rotation applies to the automatic injection ALONE. `cxc chat search` and
-`cxc memory search` never consult it: the same query returns the same ranking
-however many times you run it. After compaction the same hook re-fires with
-`source=compact` and a smaller block plus a recovery pointer; the PostCompact
-recall handler itself emits nothing.

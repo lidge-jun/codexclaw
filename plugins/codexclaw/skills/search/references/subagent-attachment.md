@@ -10,30 +10,24 @@ the spawn message.
 PABCD A-gate audit/reviewer dispatches are in scope too: a plan auditor must
 verify references and external/current claims, so the audit dispatch packet
 explicitly names `$codexclaw:cxc-search` alongside
-`$codexclaw:cxc-dev-code-reviewer` (AUDIT-LOOP-01). The spawn wrapper's
-`ROLE_BASE_SKILLS.reviewer` resolves the same pair when that builder is used.
+`$codexclaw:cxc-dev-code-reviewer` (AUDIT-LOOP-01).
 
-The shared payload form is a **link-form mention in the spawn message**. On V1 the
-child's first turn parses the mention and injects the full SKILL.md body. When a
-V2-shaped spawn message reaches the codexclaw hook as plaintext (non-encrypted
-provider/proxy paths), the hook recognizes the same mention and inlines the full body.
-Plaintext V2 without an inlined body receives a `[CXC-SKILL-AFFORDANCE]` block
-asking the child to self-load mentions from `<skillsDir>/<folder>/SKILL.md`.
-Native ChatGPT-backend V2 sends ciphertext with a Fernet envelope. The hook
-preserves structurally recognized ciphertext byte-for-byte and tells the caller
-that hook-added skill text, scope instructions and prompt overrides were omitted;
-it cannot attach the plaintext affordance to encrypted task bytes. Native recursion
-checks and separate model/effort routing still apply. If the path is not link-safe, use the plugin-native
-`$codexclaw:cxc-search` fallback instead:
+The dispatcher attaches the skill. Nothing adds skill text to a child later, and a child
+without the attachment does not get it.
+
+Put a **link-form mention with the full `SKILL.md` path in the spawn message**. On V1 the
+child's first turn parses the mention and injects the full SKILL.md body. A V2 mention is
+not expanded, so also tell the child to read that path first. If the path is not link-safe,
+use the plugin-native `$codexclaw:cxc-search` mention and write the path as plain text:
 
 ```text
 message: "[$cxc-search](skill://<this skill's SKILL.md absolute path>)
+Read that file completely before you start.
 TASK: <lane / query family>"
 ```
 
 On the v1 surface the structured `items` channel is equivalent and slightly
-stronger (exact selection, no parse step) — use it when routing through the
-spawn-wrapper builder:
+stronger (exact selection, no parse step):
 
 ```text
 items: [
@@ -42,9 +36,7 @@ items: [
 ]
 ```
 
-(v2 `deny_unknown_fields` rejects `items`; plaintext V2 paths use the recognized
-mention plus the hook-inlined body. The always-on spawn-attach hook never adds
-`cxc-search` when the dispatcher omits it.)
+V2 rejects `items`. Use the message form there.
 
 Do not write a long inline TOOLS block in either path — the skill already says
 "web_search for discovery, then open the source; snippets lie; the page is the

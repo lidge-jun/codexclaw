@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml"><img src="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tests-2%2C688-brightgreen" alt="2,688 tests">
+  <img src="https://img.shields.io/badge/tests-2%2C689-brightgreen" alt="2,689 tests">
   <img src="https://img.shields.io/badge/skills-30-blue" alt="30 skills">
   <img src="https://img.shields.io/badge/hooks-0-blue" alt="0 hooks">
   <a href="https://lidge-jun.github.io/codexclaw/"><img src="https://img.shields.io/badge/docs-codexclaw-black" alt="Documentation"></a>
@@ -24,7 +24,7 @@
 
 ---
 
-codexclaw 将 Codex 运行时转变为规范化的开发环境。它不提供独立的代理框架，而是直接在 `codex` 上叠加 skills、hooks 和 components，为基础运行时补充结构化工作流、编码规范和多模型编排能力。
+codexclaw 将 Codex 运行时转变为规范化的开发环境。它不提供独立的代理框架，而是直接在 `codex` 上叠加 skills、命令行工具和 components，为基础运行时补充结构化工作流、编码规范和多模型编排能力。
 
 ## 功能
 
@@ -39,7 +39,7 @@ IDLE ── P ── A ── B ── C ── D ── IDLE
        └────┴────┴──── I (Interview, context preserved)
 ```
 
-**Multi-Model Subagents** — 基于角色的调度机制（explorer / reviewer / executor / architect），支持按角色覆盖模型和提示词。配置会跨会话持久保存，并通过 spawn-wrapper hook 自动应用。本地 GUI（Vite + React）提供可视化配置；检测到 opencodex 时，还会显示 provider 快捷链接栏。（仪表盘目前需从仓库检出构建，后续版本将随插件打包。）
+**Multi-Model Subagents** — 基于角色的调度机制（explorer / reviewer / executor / architect），支持按角色覆盖模型和提示词。配置会跨会话持久保存，主代理用 `cxc subagents get <role>` 读取，并在每次派生时传入。本地 GUI（Vite + React）提供可视化配置；检测到 opencodex 时，还会显示 provider 快捷链接栏。（仪表盘目前需从仓库检出构建，后续版本将随插件打包。）
 
 Architect 在每个正式 P 阶段提出设计，并检查主代理的执行计划是否与设计一致。主代理负责执行计划和最终决策，独立 reviewer 负责 A 审核。同一计划复用上下文，仅在已记录的设计决策发生变化时重新检查。这是代理遵循的指导，不是运行时强制检查。参见[规划流程](plugins/codexclaw/skills/pabcd/references/phase-plan.md)。
 
@@ -60,7 +60,7 @@ codex plugin marketplace add https://github.com/lidge-jun/codexclaw
 codex plugin add codexclaw@codexclaw
 ```
 
-然后重启 Codex，并在弹出的审批中批准 31 个 hooks（升级后需再次批准——内容哈希信任模型）。既可以直接在聊天中使用，终端界面也随包提供——payload 自带 `cxc` 调度器，代理的 `cxc orchestrate` 命令在任何安装方式下都能运行：
+然后重启 Codex。codexclaw [不注册任何生命周期 hook](https://lidge-jun.github.io/codexclaw/reference/hooks/)，因此无需批准。既可以直接在聊天中使用，终端界面也随包提供——payload 自带 `cxc` 调度器，代理的 `cxc orchestrate` 命令在任何安装方式下都能运行：
 
 - `orchestrate status` — 查看 PABCD 状态机
 - "Interview me first, then draft a diff-level plan."
@@ -74,11 +74,11 @@ codex plugin marketplace upgrade codexclaw   # 更新
 codex plugin remove codexclaw@codexclaw      # 卸载
 ```
 
-升级后 Codex 会将 hooks 标记为 **Modified**，需要重新批准才能激活。
+升级后请重启 Codex。
 升级到 0.1.1 及以上版本会同时提供 payload CLI（`bin/cxc.mjs`）；已有安装需升级（或重新添加）才能获得新的顶层目录。
-然后打开新线程：skills、hooks 和 CLI 在会话启动时加载。`cxc --version` 打印正在运行的版本。skills 可能来自比已安装 hooks 更新的机器（在其他机器上启动的 GOAT 线程），因此 skill 可能调用已安装 CLI 没有的动词：`cxc loop pr-record` 需要 0.2.43 及以上，0.2.42 的完成门禁会忽略它写入的记录。请升级该主机；0.2.43 之后的版本遇到比自身更新的动词或记录时，会给出自身版本和此命令。
+然后打开新线程：skills 和 CLI 在会话启动时加载。`cxc --version` 打印正在运行的版本。skills 可能来自比已安装 CLI 更新的机器（在其他机器上启动的 GOAT 线程），因此 skill 可能调用已安装 CLI 没有的动词：`cxc loop pr-record` 需要 0.2.43 及以上，0.2.42 的完成门禁会忽略它写入的记录。请升级该主机；0.2.43 之后的版本遇到比自身更新的动词或记录时，会给出自身版本和此命令。
 
-CLI 分两层。每个安装都自带 payload 调度器，无需配置 PATH；当 `cxc` 不在 PATH 上时，会话启动横幅会给出准确的调用命令：
+CLI 分两层。每个安装都自带 payload 调度器，无需配置 PATH；当 `cxc` 不在 PATH 上时，这样运行：
 
 ```bash
 node "<plugin-root>/bin/cxc.mjs" orchestrate status --session <id>
@@ -125,19 +125,13 @@ manifest 版本号。
 | 命令 | 作用 |
 |---|---|
 | `scripts/dev-install.sh` | 构建组件、必要时重新指向 marketplace、清除残留 symlink、重新安装、清理旧版本目录、运行 doctor |
-| `scripts/dev-install.sh --no-build` | 同上但跳过 `npm run build`，适用于仅修改 skills、hooks 或文档 |
+| `scripts/dev-install.sh --no-build` | 同上但跳过 `npm run build`，适用于仅修改 skills 或文档 |
 | `scripts/dev-install.sh --status` | 报告源、manifest 版本、marketplace 根、缓存根与 symlink 数量，不做任何改动 |
 
 ### 更新循环
 
-修改 -> `scripts/dev-install.sh` -> **打开新的 Codex 线程**。skills、hooks 与 MCP 工具在会话启动时读取，
+修改 -> `scripts/dev-install.sh` -> **打开新的 Codex 线程**。skills 与 MCP 工具在会话启动时读取，
 因此当前线程不会拾取这些改动。
-
-hook 信任的哈希覆盖的是 hook **声明**——事件、matcher、command、timeout、async 与状态消息——而不是
-hook 所运行的文件。因此修改 `hooks/*.json` 中的 matcher 或 command 会破坏信任，Codex 将其标记为
-**Modified**，在你重新批准之前该 hook 不会运行；而重新构建 hook 所调用的组件 `dist/` 即便改动大量
-字节，信任依然保持。`cxc doctor` 的 `hook-trust` 一行会告诉你属于哪种情况。codexclaw 从不自行
-写入信任状态。
 
 ### 验证安装
 
@@ -148,7 +142,6 @@ CACHE=~/.codex/plugins/cache/codexclaw/codexclaw
 diff -rq plugins/codexclaw "$CACHE/$VER"   # 安装的 payload 与检出一致
 find "$CACHE" -type l | wc -l              # 预期为 0 —— 没有 symlink 残留
 node "$CACHE/$VER/bin/cxc.mjs" doctor       # 预期：overall: PASS
-                                            # 仅 hook-trust 为 FAIL 表示 hooks 待重新批准
 ```
 
 若要回到发布轨道，移除本地 marketplace 并重新添加 git URL：
@@ -170,20 +163,11 @@ plugins/codexclaw/
 │   ├── dev/                     canonical parent — work classifier, routing, verification gate
 │   ├── dev-*/                   12 surface routers (architecture → uiux-design)
 │   ├── pabcd/                   PABCD workflow phases + attestation
-│   ├── loop/                    durable goalplan + Stop-continuation contract
+│   ├── loop/                    durable goalplan + completion check
 │   ├── interview/               IPABCD requirements discovery
 │   ├── search/                  web search + evidence routing ladder
 │   ├── recall/                  past-session + memory store search
 │   └── repo-map/                tree-sitter + PageRank structure map
-│
-├── hooks/                       31 active hooks across the session lifecycle
-│   ├── session-start-*          provider bridge, PABCD bootstrap, map affordance, recall context
-│   ├── user-prompt-submit-*     PABCD trigger detection, recall intent
-│   ├── pre-tool-use-*           skill attach, goal guards, patch lint, interview guard
-│   ├── post-tool-use-*          interview capture, render observation
-│   ├── stop-*                   PABCD continuation under active goals
-│   ├── subagent-stop-*          evidence verification for worker dispatches
-│   └── post-compact-*           cursor reinject, recall context, bg-terminal affordance
 │
 ├── components/                  8 isolated feature modules (src + dist)
 │   ├── pabcd-state/             FSM engine, session files, orchestrate CLI, attest gates
@@ -236,7 +220,7 @@ cxc skill show <id>                       # load a discovered skill
 cxc help                                  # command reference
 ```
 
-在没有 PATH 级 `cxc` 的 marketplace 安装中，同样的命令通过 `node "<plugin-root>/bin/cxc.mjs" <verb>` 运行——会话启动横幅会给出准确路径。
+在没有 PATH 级 `cxc` 的 marketplace 安装中，同样的命令通过 `node "<plugin-root>/bin/cxc.mjs" <verb>` 运行。
 
 ## 生态系统
 

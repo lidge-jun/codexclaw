@@ -61,6 +61,13 @@ test("R4: the shared validator accepts only an empty object without a hooks fold
   }
 });
 
+test("R5: skills and agent files promise no removed command or guard", () => {
+  const stale = /hooks retrust|config interview|memory allow-write|cxc bg o(n|ff)\b|spawn-attach hook|WORKTREE-GUARD-0|SHELL-SUBST-01/;
+  const files = ["skills", "agents"].flatMap((dir) => filesUnder(join(pluginRoot, dir)));
+  assert.ok(files.length > 100, "the scan must see the skills");
+  assert.deepEqual(files.filter((file) => stale.test(readFileSync(file, "utf8"))).map((file) => relative(pluginRoot, file)), []);
+});
+
 // Every command the 31 hook files of 0.2.48 registered. Remove with the early exits, one
 // release after the hooks.
 const OLD_COMMANDS = {
