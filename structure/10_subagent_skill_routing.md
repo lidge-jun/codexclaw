@@ -6,7 +6,13 @@ aliases: [L14 Design, subagent skill routing, cxc skill attachment]
 
 # L14 — Subagent Skill Routing + Loop/Goal Handoff (Design SOT)
 
-Status: DESIGN + SHIPPED — **spawn surface status 260710: V1 is codexclaw's default; the model catalog pins sol/terra to V2 and luna to V1, while `features.multi_agent_v2` selects V2 only for fallback models. The surface pins on the first turn.** V2 requires task_name+message and rejects `items`; production builders emit `fork_turns:"none"` plus resolvable message mentions. Historical shape below documents the v1-era evolution. (E5 dispatch builder shipped in L15; lazygap_impl 020 added `INTENT_ROLE`/`routeDispatch` and the E3 spawn PreToolUse hook. When the spawn message is plaintext, the hook normalizes recognized mentions and inlines full SKILL.md bodies on V2-shaped spawns. Native ChatGPT-backend V2 presents ciphertext; the hook checks the Fernet envelope structure and preserves recognized ciphertext byte-for-byte, disclosing omitted hook text to the caller. Only plaintext V2 receives the leaf guard and self-load affordance; metadata-based recursion denial and separate model+effort routing remain active. It never invents role baselines or missing surfaces. The old `CODEXCLAW_SPAWN_ATTACH=v1` opt-in is gone; V1 `items` remains a manual, strongest channel.) · 2026-07-10
+Status: HISTORICAL since 2026-12-25. The spawn hook, `spawn-wrapper.ts`, `INTENT_ROLE`, `SURFACE_SKILL` and the Stop-driven
+loop described below were removed with the lifecycle hooks (`devlog/_plan/261224_hookless_loop/030_remove_hooks.md`). Nothing
+attaches a skill, a leaf guard or saved settings to a spawn now. The main agent writes the complete packet under
+DISPATCH-PACKET-01 in `plugins/codexclaw/skills/pabcd/references/delegation.md`. On V2 the packet names the full `SKILL.md`
+path. The rest of this file is the design record up to that date.
+
+Status on 2026-07-10: DESIGN + SHIPPED — **spawn surface status 260710: V1 is codexclaw's default; the model catalog pins sol/terra to V2 and luna to V1, while `features.multi_agent_v2` selects V2 only for fallback models. The surface pins on the first turn.** V2 requires task_name+message and rejects `items`; production builders emit `fork_turns:"none"` plus resolvable message mentions. Historical shape below documents the v1-era evolution. (E5 dispatch builder shipped in L15; lazygap_impl 020 added `INTENT_ROLE`/`routeDispatch` and the E3 spawn PreToolUse hook. When the spawn message is plaintext, the hook normalizes recognized mentions and inlines full SKILL.md bodies on V2-shaped spawns. Native ChatGPT-backend V2 presents ciphertext; the hook checks the Fernet envelope structure and preserves recognized ciphertext byte-for-byte, disclosing omitted hook text to the caller. Only plaintext V2 receives the leaf guard and self-load affordance; metadata-based recursion denial and separate model+effort routing remain active. It never invents role baselines or missing surfaces. The old `CODEXCLAW_SPAWN_ATTACH=v1` opt-in is gone; V1 `items` remains a manual, strongest channel.) · 2026-07-10
 
 > This is the design source of truth for the L14 hardening track. The defect
 > diagnosis with file:line evidence lives in
@@ -152,8 +158,10 @@ For architect, an exposed native type remains authoritative. A schema without
 dev/dev-architecture skills and explicit read-only constraints. It needs no
 exception approval or registration and makes no native sandbox claim. A typed
 schema missing architect still requires authorized native setup; no explorer or
-reviewer alias is substituted. Both routes retain same-architect plan reflection
-and an independent reviewer. The canonical rules live in
+reviewer alias is substituted. An architect is consulted only under ARCHITECT-SCOPE-01, after
+the research, and reflects on the plan only when main changed one of its decisions. An
+independent reviewer is always required. The canonical rules live in
+`plugins/codexclaw/skills/pabcd/references/phase-plan.md` and
 `plugins/codexclaw/skills/pabcd/references/delegation.md`.
 
 Resolved: the production role prompt, skill mentions, and task stay in `message` as one

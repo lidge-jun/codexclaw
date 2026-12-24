@@ -31,7 +31,9 @@ function check(name, fn) {
 }
 
 export function runCli(args, opts = {}) {
-  return spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", timeout: 60_000, ...opts });
+  // The probes use terminal sessions; an agent's own thread id would refuse them.
+  const { CODEX_THREAD_ID: _thread, ...env } = process.env;
+  return spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", timeout: 60_000, env, ...opts });
 }
 
 // wp05: the bundle must not be character-shredded and must not leak the username.
@@ -73,17 +75,6 @@ export function checkAttestFile() {
   }
 }
 
-// wp08: the bench must run at all (it hard-coded /tmp).
-export function checkHookBench() {
-  const bench = fileURLToPath(new URL("./hook-bench.mjs", import.meta.url));
-  const res = spawnSync(process.execPath, [bench, "--iterations", "1", "--json"], {
-    encoding: "utf8",
-    timeout: 180_000,
-  });
-  if (res.status !== 0) return `exit ${res.status}: ${(res.stderr || "").slice(0, 200)}`;
-  return null;
-}
-
 // wp07: the doctor must classify the filesystem rather than guess.
 export function checkDoctorWsl() {
   const res = runCli(["doctor"]);
@@ -105,7 +96,6 @@ export function checks() {
     ["scouting-bundle", checkScoutingBundle],
     ["map-ladder", checkMapLadder],
     ["attest-file", checkAttestFile],
-    ["hook-bench", checkHookBench],
     ["doctor-wsl", checkDoctorWsl],
     ["orchestrate-status", checkOrchestrateStatus],
   ];

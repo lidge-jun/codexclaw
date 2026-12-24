@@ -61,9 +61,8 @@ export const SUPPORTED_MAX_SCHEMA_VERSION = 3;
  * Deliberately NOT `SUPPORTED_MAX_SCHEMA_VERSION`: those two constants answer
  * different questions. The max is what this build can READ; this is what a fresh
  * plan should CLAIM. Defaulting to the max enrolled every new plan in the
- * schemaVersion >= 2 final-gate requirement, and no shipped verb opens a
- * `final_gate` review round to satisfy it — `review-round open` hardcodes
- * `purpose: "plan_audit"` and never parses a lane — so every new plan validated
+ *  * schemaVersion >= 2 final-gate requirement, and no command records that gate, so
+ * every new plan validated
  * with a reason its owner could not discharge and `update_goal complete` stayed
  * denied. v1's rules are the ones a user can actually finish (260830).
  */
@@ -170,6 +169,8 @@ export const DEFAULT_NEW_SCHEMA_VERSION = 1;
  * What a round is for. A plan audit and a final code gate cannot stand in for
  * each other, so each purpose carries its own cursor.
  */
+
+
 
 
 
@@ -1165,36 +1166,6 @@ function unmetTaskDependencyIds(phase                   , task              )   
 }
 
 /**
- * Direct unmet-dependency reasons, independent of whether other work is ready.
- * This is derived data and never mutates the plan or appends a ledger row.
- */
-export function dependencyWaitReasons(plan          )           {
-  const reasons           = [];
-  for (const wp of remainingWorkPhases(plan)) {
-    const unmetPhaseDependencies = unmetPhaseDependencyIds(plan, wp);
-    if (unmetPhaseDependencies.length > 0) {
-      reasons.push(dependencyWaitReason(
-        `work-phase ${wp.id}`,
-        unmetPhaseDependencies.map((id) => describePhaseDependency(plan, id)),
-      ));
-    }
-    const decisionIds = openDecisionIdsForPhase(plan, wp);
-    if (decisionIds.length > 0) reasons.push(`work-phase ${wp.id} awaits decision ${decisionIds.join(", ")}`);
-    if (wp.status !== "pending" && wp.status !== "in_progress") continue;
-    for (const task of wp.tasks.filter((candidate) => candidate.status === "pending")) {
-      const unmetTaskDependencies = unmetTaskDependencyIds(wp, task);
-      if (unmetTaskDependencies.length > 0) {
-        reasons.push(dependencyWaitReason(
-          `task ${wp.id}/${task.id}`,
-          unmetTaskDependencies.map((id) => describeTaskDependency(wp, id)),
-        ));
-      }
-    }
-  }
-  return reasons;
-}
-
-/**
  * Derived runtime diagnosis only. It never mutates a phase/task and is never
  * appended to the historical ledger by itself.
  */
@@ -1284,12 +1255,6 @@ export function decisionWait(plan          )                      {
       .filter((criterion) => !waitingPhases.some((phase) => phase.criteriaIds.includes(criterion.id)))
       .map((criterion) => criterion.id),
   };
-}
-
-/** IDLE can yield only when actual open user decisions account for all remaining work. */
-export function remainingWorkAwaitsDecisions(plan          )          {
-  const wait = decisionWait(plan);
-  return wait !== null && wait.unlinkedCriterionIds.length === 0;
 }
 
 /**
@@ -1615,8 +1580,8 @@ export function goalplanDefinitionIntegrityReasons(plan          )           {
   }
   for (const phase of plan.workPhases) {
     // 감사 라운드 1 BLOCKER 1: 같은 참조를 여러 번 쓴 dependsOn이 같은 사유를 반복하면
-    // goal-gate의 slice(0, 4)가 한 문장으로 네 칸을 채워 다른 진단을 가린다. wp2 reviver는
-    // 중복 원소를 거부하지 않으므로(goalplan.ts:466-475) 여기서 첫 등장 순서를 지켜 줄인다.
+    // 다른 진단이 묻힌다. wp2 reviver는
+    // 중복 원소를 거부하지 않으므로 여기서 첫 등장 순서를 지켜 줄인다.
     for (const dependencyId of new Set(phase.dependsOn ?? [])) {
       if (dependencyId === phase.id) reasons.push(`work phase ${phase.id} depends on itself`);
       else if (!phaseIds.has(dependencyId)) {
@@ -1648,7 +1613,7 @@ export function goalplanDefinitionIntegrityReasons(plan          )           {
     // these two rules version-independent so the new v1 default would not lose
     // them, and that recommendation was tried and REVERTED: v1/v2 plans are
     // deliberately exempt because they were written before the rule existed
-    // (`goalplan-integrity.test.ts:163`, `goal-gate.test.ts:394`). Applying it
+    // (`goalplan-integrity.test.ts`). Applying it
     // retroactively made an existing v1 plan with a legacy done task suddenly
     // un-completable — the exact class of surprise blocker this unit removes.
     // The coverage the default path gives up is bounded: `complete-task` always
@@ -1722,8 +1687,7 @@ export function goalplanDependencyCompletionReasons(plan          )           {
  * Everything the v2 checks need that a pure function cannot reach: the current
  * tree state and the evidence receipts. Passed in rather than imported so the
  * validator stays testable and so its IO failures surface as reasons instead of
- * exceptions — an exception would land in goal-gate's outer catch, which fails
- * open on purpose for unexpected errors and would silently open the gate.
+ * exceptions.
  */
 
 
@@ -1751,7 +1715,7 @@ export function computeQaRequired(plan          )          {
 
 /**
  * Quality gate (E8): validates a goalplan for goal completion (called by
- * GOAL-COMPLETE-GATE-01 in goal-gate.ts, NOT during D-close).
+ * `cxc loop finish`, NOT during D-close).
  *
  * GOAL-COMPLETE-GATE-01 (260709): an EMPTY plan (no work phases AND no criteria) FAILS.
  * `isGoalplanComplete` is vacuously true for `loop init`-only artifacts, which let the
@@ -1771,8 +1735,7 @@ export function validateGoalplan(plan          , ctx                        )   
     };
   }
   // Structure before progress: a plan whose references are broken cannot be judged
-  // on its completion state, and goal-gate shows only the first four reasons
-  // (goal-gate.ts slice(0, 4)) - so the repairable ones come first.
+  // on its completion state, so the repairable reasons come first.
   reasons.push(
     ...goalplanDefinitionIntegrityReasons(plan),
     ...goalplanDependencyCompletionReasons(plan),
@@ -1898,12 +1861,7 @@ function finalGateReasons(plan          , ctx                        )          
   }
   const gate = plan.finalGate;
   if (!gate) {
-    // No verb in this build opens a `final_gate` round: `review-round open`
-    // hardcodes `purpose: "plan_audit"` (review-round-cli.ts) and its parser has
-    // no `--lane`. The old text named `--lane final_gate` anyway, so a reader who
-    // followed it opened a plan_audit round that roundReasons below then refused
-    // for being a plan audit — one dead end pointing at another. Say the true
-    // state and name the escape that exists (260830).
+    // No command records a final gate, so name the fact instead of a way that fails.
     out.push(
       `schemaVersion ${version} requires an approved finalGate, and no command in ` +
         "this build opens a final-gate review round - either record the gate " +
@@ -2228,7 +2186,7 @@ export function closeFixedWorkPhase(
  */
 /**
  * §53: what a resume should do when the fixed target is gone from the plan but the
- * marker still names a successor. Shared by the CLI and the chat path, because a
+ * marker still names a successor. Kept here, because a
  * decision this subtle drifted between the two the moment it lived in one of them.
  *
  * The gates mirror closeFixedWorkPhase(): a phase that is blocked, superseded, or

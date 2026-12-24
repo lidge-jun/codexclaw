@@ -16,7 +16,6 @@ import {
   type Goalplan,
 } from "../src/goalplan.ts";
 import { captureSourceIdentity } from "../src/source-identity.ts";
-import { RENDER_OBS_FILE } from "../src/render-observations.ts";
 import { defaultInterview, DIMENSIONS } from "../src/interview.ts";
 
 const expectedTaskFields = [
@@ -72,7 +71,6 @@ test("wp3: explicit agent CLI enters P/I; adjacent work edges remain gated", () 
         session: "wp3-cli-entry", cwd, json: false });
       assert.equal(result.code, 0, result.output);
       assert.equal(readState(cwd, "wp3-cli-entry").phase, phase);
-      assert.equal(readState(cwd, "wp3-cli-entry").orchestrationActive, true);
       const rows = ledgerLines(cwd);
       assert.equal(rows.length, 1);
       assert.equal(rows[0].from, "IDLE");
@@ -211,7 +209,7 @@ test("#31: win32 help shows the file form; posix help keeps the inline examples"
   assert.match(linux, /--attest <json> \| --attest-file <path>/);
 });
 
-test("orchestrate help exits 0 and does not mutate state, ledger, or render ledger", () => {
+test("orchestrate help exits 0 and does not mutate state or ledger", () => {
   const empty = freshCwd();
   try {
     const parsed = parseOrchestrateCliArgs(["--help"], empty);
@@ -221,7 +219,6 @@ test("orchestrate help exits 0 and does not mutate state, ledger, or render ledg
     assert.match(r.output, /cxc orchestrate/);
     assert.equal(existsSync(join(empty, STATE_DIR, SESSIONS_SUBDIR)), false);
     assert.equal(existsSync(join(empty, STATE_DIR, LEDGER_FILE)), false);
-    assert.equal(existsSync(join(empty, STATE_DIR, RENDER_OBS_FILE)), false);
   } finally { rmSync(empty, { recursive: true, force: true }); }
 
   const existing = freshCwd();
@@ -229,17 +226,13 @@ test("orchestrate help exits 0 and does not mutate state, ledger, or render ledg
     seedSession(existing, "s1", "P");
     const statePath = join(existing, STATE_DIR, SESSIONS_SUBDIR, "s1.json");
     const ledgerPath = join(existing, STATE_DIR, LEDGER_FILE);
-    const renderPath = join(existing, STATE_DIR, RENDER_OBS_FILE);
     writeFileSync(ledgerPath, "{\"x\":1}\n");
-    writeFileSync(renderPath, "{\"kind\":\"artifact-modified\"}\n");
     const beforeState = readFileSync(statePath, "utf8");
     const beforeLedger = readFileSync(ledgerPath, "utf8");
-    const beforeRender = readFileSync(renderPath, "utf8");
     const r = runOrchestrateCli({ help: true, cwd: existing });
     assert.equal(r.code, 0);
     assert.equal(readFileSync(statePath, "utf8"), beforeState);
     assert.equal(readFileSync(ledgerPath, "utf8"), beforeLedger);
-    assert.equal(readFileSync(renderPath, "utf8"), beforeRender);
   } finally { rmSync(existing, { recursive: true, force: true }); }
 });
 
@@ -273,7 +266,7 @@ test("AGENT-GATED: P->A WITH valid --attest advances + ledger reason 'cli'", () 
   try {
     seedSession(cwd, "s2", "P");
     const planUnit = seedPlanUnit(cwd);
-    const r = runOrchestrateCli({ verb: "A", attest: { from: "P", to: "A", did: "audited", planUnit }, session: "s2", cwd, json: false });
+    const r = runOrchestrateCli({ verb: "A", attest: { from: "P", to: "A", did: "audited", planUnit, research: { size: "skip", reason: "test fixture, no outside facts" } }, session: "s2", cwd, json: false });
     assert.equal(r.code, 0);
     assert.equal(readState(cwd, "s2").phase, "A");
     const led = ledgerLines(cwd);
@@ -297,9 +290,31 @@ test("PLAN-GATE: P->A without planUnit is refused; with a seeded unit it advance
     assert.match(ghost.output, /does not exist/);
     // seeded unit passes
     const planUnit = seedPlanUnit(cwd);
-    const ok = runOrchestrateCli({ verb: "A", attest: { from: "P", to: "A", did: "audited", planUnit }, session: "sg", cwd, json: false });
+    const ok = runOrchestrateCli({ verb: "A", attest: { from: "P", to: "A", did: "audited", planUnit, research: { size: "skip", reason: "test fixture, no outside facts" } }, session: "sg", cwd, json: false });
     assert.equal(ok.code, 0, ok.output);
     assert.equal(readState(cwd, "sg").phase, "A");
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test("RESEARCH-GATE-01: a refused P->A changes nothing; an accepted one records the research entry", () => {
+  const cwd = freshCwd();
+  try {
+    seedSession(cwd, "sr", "P");
+    const planUnit = seedPlanUnit(cwd);
+    const go = (research?: { size: string; reason?: string; record?: string }) =>
+      runOrchestrateCli({ verb: "A", attest: { from: "P", to: "A", did: "wrote the plan", planUnit, ...(research ? { research } : {}) }, session: "sr", cwd, json: false });
+    const before = readFileSync(join(cwd, STATE_DIR, "sessions", "sr.json"), "utf8");
+    const bare = go();
+    assert.equal(bare.code, 1);
+    assert.match(bare.output, /P -> A requires "research"/);
+    assert.equal(go({ size: "standard", record: "001_research.md" }).code, 1);
+    assert.equal(readFileSync(join(cwd, STATE_DIR, "sessions", "sr.json"), "utf8"), before);
+    assert.deepEqual(ledgerLines(cwd), []);
+    const research = { size: "skip", reason: "follows src/client.ts:42" };
+    const ok = go(research);
+    assert.equal(ok.code, 0, ok.output);
+    assert.equal(readState(cwd, "sr").phase, "A");
+    assert.deepEqual(ledgerLines(cwd).at(-1)?.research, research);
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
 
@@ -384,7 +399,6 @@ test("G1: C->D with passing attest CLOSES to IDLE (D is not a resting state)", (
     assert.match(r.output, /→ IDLE/);
     const st = readState(cwd, "s3c");
     assert.equal(st.phase, "IDLE", "CLI D must close the cycle to IDLE, not rest at D");
-    assert.equal(st.orchestrationActive, false, "closed cycle must not stay orchestration-active");
     // exactly one ledger row for the close, recorded as a C->IDLE 'done' (no double row).
     const led = ledgerLines(cwd);
     const last = led.at(-1);
@@ -412,7 +426,7 @@ test("G2: explicit --session targeting an EXISTING file still works", () => {
   try {
     seedSession(cwd, "real-sess", "P");
     const planUnit = seedPlanUnit(cwd);
-    const r = runOrchestrateCli({ verb: "A", attest: { from: "P", to: "A", did: "audited", planUnit }, session: "real-sess", cwd, json: false });
+    const r = runOrchestrateCli({ verb: "A", attest: { from: "P", to: "A", did: "audited", planUnit, research: { size: "skip", reason: "test fixture, no outside facts" } }, session: "real-sess", cwd, json: false });
     assert.equal(r.code, 0);
     assert.equal(readState(cwd, "real-sess").phase, "A");
   } finally { rmSync(cwd, { recursive: true, force: true }); }
@@ -482,7 +496,7 @@ test("G3: mutating verb WITHOUT --session refuses even when sessions exist (fork
     assert.equal(readState(cwd, "victim").phase, "P");
     // Explicit --session still works.
     const planUnit = seedPlanUnit(cwd);
-    const ok = runOrchestrateCli({ verb: "A", attest: { from: "P", to: "A", did: "owner audit", planUnit }, cwd, json: false, session: "victim" });
+    const ok = runOrchestrateCli({ verb: "A", attest: { from: "P", to: "A", did: "owner audit", planUnit, research: { size: "skip", reason: "test fixture, no outside facts" } }, cwd, json: false, session: "victim" });
     assert.equal(ok.code, 0);
     assert.equal(readState(cwd, "victim").phase, "A");
   } finally { rmSync(cwd, { recursive: true, force: true }); }
@@ -1387,7 +1401,7 @@ test("all-done close writes its PABCD row inside the first lock and takes no fin
   ];
   plan.activeWorkPhaseId = null;
   writeGoalplan(cwd, plan);
-  writeState(cwd, { ...defaultState(id), phase: "C", slug, orchestrationActive: true, checkEpoch: "c-all-done" });
+  writeState(cwd, { ...defaultState(id), phase: "C", slug, checkEpoch: "c-all-done" });
   // CHECK-BINDING-01 runs before the all-done branch (orchestrate-cli.ts:600-607), so
   // without a receipt this test would refuse at the gate and never reach its subject.
   seedReceipt(cwd, id, "c-all-done");
@@ -2268,7 +2282,7 @@ test("all-done close survives a failure right after its state write", () => {
   plan.workPhases = [{ id: "wp-1", title: "first", status: "done", tasks: [], criteriaIds: [] }];
   plan.activeWorkPhaseId = null;
   writeGoalplan(cwd, plan);
-  writeState(cwd, { ...defaultState(id), phase: "C", slug, orchestrationActive: true, checkEpoch: "c-all-done" });
+  writeState(cwd, { ...defaultState(id), phase: "C", slug, checkEpoch: "c-all-done" });
   seedReceipt(cwd, id, "c-all-done");
 
   assert.throws(
@@ -2600,62 +2614,37 @@ test("CLI D-close rejects an invalid v3 dependency plan before every write", () 
   assert.equal(existsSync(pabcdPath) ? readFileSync(pabcdPath, "utf8") : "", before.pabcd);
   assert.equal(existsSync(goalplanLedgerPath) ? readFileSync(goalplanLedgerPath, "utf8") : "", before.goalplan);
 });
-test("P-to-A continues when stale-round housekeeping cannot acquire the common lock", () => {
-  const cwd = freshCwd();
-  try {
-    const id = "housekeeping-lock";
-    const slug = "housekeeping-lock-plan";
-    const planUnit = seedPlanUnit(cwd);
-    const plan = buildGoalplan({ objective: "housekeeping lock plan" });
-    plan.slug = slug;
-    plan.workPhases = [
-      { id: "wp1", title: "one", status: "in_progress", tasks: [], criteriaIds: [] },
-    ];
-    plan.activeWorkPhaseId = "wp1";
-    plan.reviewRounds = [
-      {
-        roundId: "r1",
-        purpose: "plan_audit",
-        planPath: planUnit,
-        planSha256: "a".repeat(64),
-        status: "in_flight",
-        lane: { launchId: "r1-launch" },
-        openedAt: "2026-08-28T00:00:00.000Z",
-        ownerSessionId: id,
-        workPhaseId: "wp1",
-        planUnit,
-        planEpoch: "e-old",
-      },
-    ];
-    plan.activePlanAuditRoundId = "r1";
-    writeGoalplan(cwd, plan);
-    writeState(cwd, { ...defaultState(id), phase: "P", slug });
-    const lock = join(cwd, STATE_DIR, "goalplans", slug, ".goalplan.lock");
-    mkdirSync(lock, { recursive: false });
-    writeFileSync(join(lock, "owner.json"), `${JSON.stringify({ pid: 4242 })}\n`);
-
-    const result = runOrchestrateCli({
-      verb: "A",
-      attest: {
-        from: "P",
-        to: "A",
-        did: "audited the plan",
-        planUnit,
-        workPhaseId: "wp1",
-      },
-      session: id,
-      cwd,
-      json: false,
-    });
-
-    assert.equal(result.code, 0, result.output);
-    assert.equal(readState(cwd, id).phase, "A");
-    assert.equal(ledgerLines(cwd).at(-1)?.to, "A");
-    const stored = JSON.parse(readFileSync(goalplanPath(cwd, slug), "utf8"));
-    assert.equal(stored.reviewRounds[0].status, "in_flight");
-    assert.equal(existsSync(lock), true);
-  } finally {
-    rmSync(cwd, { recursive: true, force: true });
+test("A>B advances on the attest when the plan never held a review round, and when an old plan still holds a failed one", () => {
+  for (const withRound of [false, true]) {
+    const cwd = freshCwd();
+    try {
+      const id = "attest-decides";
+      const planUnit = seedPlanUnit(cwd);
+      const plan = buildGoalplan({ objective: "attest decides" });
+      plan.workPhases = [{ id: "wp1", title: "one", status: "in_progress", tasks: [], criteriaIds: [] }];
+      plan.activeWorkPhaseId = "wp1";
+      if (withRound) {
+        plan.reviewRounds = [{
+          roundId: "r1", purpose: "plan_audit", planPath: planUnit, planSha256: "a".repeat(64),
+          status: "changes_requested", lane: { launchId: "r1-launch", verdict: "fail" },
+          openedAt: "2026-08-28T00:00:00.000Z", ownerSessionId: id, workPhaseId: "wp1", planUnit, planEpoch: "e-1",
+          planFiles: [{ path: planUnit + "/000_plan.md", sha256: "b".repeat(64) }],
+        }];
+        plan.activePlanAuditRoundId = "r1";
+      }
+      writeGoalplan(cwd, plan);
+      writeState(cwd, { ...defaultState(id), phase: "A", slug: plan.slug, planUnit });
+      const result = runOrchestrateCli({
+        verb: "B", session: id, cwd, json: false,
+        attest: { from: "A", to: "B", did: "re-audited the amended plan", auditOutput: "VERDICT: PASS", auditVerdict: "pass", workPhaseId: "wp1" },
+      });
+      assert.equal(result.code, 0, result.output);
+      assert.equal(readState(cwd, id).phase, "B");
+      // The round itself is history and survives the rewrite.
+      assert.equal(readGoalplan(cwd, plan.slug)!.reviewRounds?.length ?? 0, withRound ? 1 : 0);
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
   }
 });
 
@@ -2684,7 +2673,7 @@ test("wp7 preservation: CLI D-close keeps dependsOn and outcome", () => {
   assert.deepEqual(taskFields(saved), expectedTaskFields);
 });
 
-test("260914: P entry echoes architect consultation; other verbs do not", () => {
+test("P entry says research comes before the plan; other verbs do not", () => {
   const cwd = freshCwd(); // not a repo: captureSourceIdentity is "unavailable", so B>C is not delta-gated
   try {
     const id = "wp3-hint";
@@ -2695,22 +2684,22 @@ test("260914: P entry echoes architect consultation; other verbs do not", () => 
     assert.equal(toP.code, 0, toP.output);
     assert.equal(readState(cwd, id).phase, "P");
     assert.doesNotMatch(toP.output, /implementation ownership|main implements by default/);
-    assert.match(toP.output, /architect proposal -> main executable plan -> same-architect reflection before A/);
+    assert.match(toP.output, /research before the plan\. .*P -> A needs "research" in the attest/);
 
     // status is read-only and must not echo the pointer while parked at P.
     const statusAtP = runOrchestrateCli({ verb: "status", attest: null, session: id, cwd, json: false });
     assert.equal(statusAtP.code, 0, statusAtP.output);
     assert.equal(readState(cwd, id).phase, "P");
     assert.doesNotMatch(statusAtP.output, /implementation ownership/);
-    assert.doesNotMatch(statusAtP.output, /architect/i);
+    assert.doesNotMatch(statusAtP.output, /research before the plan|architect/i);
 
     // P -> A does not carry the pointer.
     const planUnit = seedPlanUnit(cwd);
-    const toA = runOrchestrateCli({ verb: "A", attest: { from: "P", to: "A", did: "audited", planUnit }, session: id, cwd, json: false });
+    const toA = runOrchestrateCli({ verb: "A", attest: { from: "P", to: "A", did: "audited", planUnit, research: { size: "skip", reason: "test fixture, no outside facts" } }, session: id, cwd, json: false });
     assert.equal(toA.code, 0, toA.output);
     assert.equal(readState(cwd, id).phase, "A");
     assert.doesNotMatch(toA.output, /implementation ownership/);
-    assert.doesNotMatch(toA.output, /architect/i);
+    assert.doesNotMatch(toA.output, /research before the plan|architect/i);
 
     // A -> B keeps the original output without an ownership or architect hint.
     const toB = runOrchestrateCli({
@@ -2721,32 +2710,32 @@ test("260914: P entry echoes architect consultation; other verbs do not", () => 
     assert.equal(toB.code, 0, toB.output);
     assert.equal(readState(cwd, id).phase, "B");
     assert.doesNotMatch(toB.output, /implementation ownership|main implements by default/);
-    assert.doesNotMatch(toB.output, /architect/i);
+    assert.doesNotMatch(toB.output, /research before the plan|architect/i);
 
     // status at B stays clean too.
     const statusAtB = runOrchestrateCli({ verb: "status", attest: null, session: id, cwd, json: false });
     assert.equal(statusAtB.code, 0, statusAtB.output);
     assert.equal(readState(cwd, id).phase, "B");
     assert.doesNotMatch(statusAtB.output, /implementation ownership/);
-    assert.doesNotMatch(statusAtB.output, /architect/i);
+    assert.doesNotMatch(statusAtB.output, /research before the plan|architect/i);
 
     // B -> C does not carry the pointer.
     const toC = runOrchestrateCli({ verb: "C", attest: { from: "B", to: "C", did: "implemented the slice" }, session: id, cwd, json: false });
     assert.equal(toC.code, 0, toC.output);
     assert.equal(readState(cwd, id).phase, "C");
     assert.doesNotMatch(toC.output, /implementation ownership/);
-    assert.doesNotMatch(toC.output, /architect/i);
+    assert.doesNotMatch(toC.output, /research before the plan|architect/i);
 
     // C -> D closes to IDLE and does not carry the pointer.
     const toD = runOrchestrateCli({ verb: "D", attest: { from: "C", to: "D", did: "checks passed", checkOutput: "tests 1 pass 1", exitCode: 0 }, session: id, cwd, json: false });
     assert.equal(toD.code, 0, toD.output);
     assert.equal(readState(cwd, id).phase, "IDLE");
     assert.doesNotMatch(toD.output, /implementation ownership/);
-    assert.doesNotMatch(toD.output, /architect/i);
+    assert.doesNotMatch(toD.output, /research before the plan|architect/i);
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
 
-test("260914: I->P agent override echoes architect consultation", () => {
+test("I->P agent override says research comes before the plan", () => {
   const cwd = freshCwd();
   try {
     // Same unready-interview fixture as the override tests above (line ~615).
@@ -2762,6 +2751,6 @@ test("260914: I->P agent override echoes architect consultation", () => {
     assert.equal(readState(cwd, "s1").phase, "P");
     assert.match(r.output, /agent override/);
     assert.doesNotMatch(r.output, /implementation ownership|main implements by default/);
-    assert.match(r.output, /architect proposal -> main executable plan -> same-architect reflection before A/);
+    assert.match(r.output, /research before the plan\. .*P -> A needs "research" in the attest/);
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });

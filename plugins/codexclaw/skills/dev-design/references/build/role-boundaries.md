@@ -1,7 +1,7 @@
 # Build role boundaries (build and audit modes)
 
 > **Build mode** implements a chosen direction. For typography/color/layout direction, UX
-> decision gates, product personalities or vague visual briefs, run direction mode first
+> decision gates or vague visual briefs, run direction mode first
 > ([direction roles](../direction/role-boundaries.md)); build mode does not re-decide them.
 > Visible words come from copy mode. Rendered anti-slop tell detection and enforcement
 > lives in build and audit modes; concept/taste judgment lives in direction mode.

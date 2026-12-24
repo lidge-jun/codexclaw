@@ -10,13 +10,20 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseScanCliArgs, runScanCli, type ScanCliArgs } from "../src/scan-cli.ts";
 import { readInterviewEvents, readState } from "../src/state.ts";
 import { evaluateInterviewGate } from "../src/interview.ts";
-import { captureInterviewAnswers } from "../src/interview-ledger.ts";
+import { readQaEvents, recordTypedQa } from "../src/interview-ledger.ts";
+
+/** One interview round: the questions, and the answers by question id. */
+function round(cwd: string, sessionId: string, questions: Array<{ id: string; question: string }>, answers: Record<string, string> = {}): void {
+  const result = recordTypedQa(cwd, sessionId, questions.map((q) => ({ questionId: q.id, text: q.question })),
+    Object.entries(answers).map(([questionId, text]) => ({ questionId, text })));
+  assert.equal(result.ok, true);
+}
 
 function freshCwd(): string {
   return mkdtempSync(join(tmpdir(), "codexclaw-scancli-"));
@@ -221,24 +228,14 @@ test("scan record: --known/--unknown accumulate and survive a value containing =
   }
 });
 
-test("scan record: --derive folds CAPTURED ANSWERS into dimensions (the WP2->WP3 seam)", () => {
+test("scan record: --derive folds RECORDED ANSWERS into dimensions (the WP2->WP3 seam)", () => {
   const cwd = freshCwd();
   try {
-    // A real interview round lands in the ledger via the WP2 capture path,
-    // including the JSON-string transport that used to drop every answer.
-    captureInterviewAnswers({
-      cwd,
-      sessionId: "s-derive",
-      turnId: "t1",
-      toolInput: JSON.stringify({
-        questions: [
-          { id: "q_goal", question: "What is the core outcome?" },
-          { id: "q_success", question: "How will we verify it?" },
-        ],
-      }),
-      // Only q_goal is answered; q_success stays open.
-      toolResponse: JSON.stringify({ answers: { q_goal: { answers: ["ship the reader"] } } }),
-    });
+    // Only q_goal is answered; q_success stays open.
+    round(cwd, "s-derive", [
+      { id: "q_goal", question: "What is the core outcome?" },
+      { id: "q_success", question: "How will we verify it?" },
+    ], { q_goal: "ship the reader" });
 
     run(cwd, [
       "record", "--session", "s-derive", "--derive",
@@ -264,11 +261,7 @@ test("scan record: --derive folds CAPTURED ANSWERS into dimensions (the WP2->WP3
 test("scan record: --derive never hands out max, and an explicit --dim wins", () => {
   const cwd = freshCwd();
   try {
-    captureInterviewAnswers({
-      cwd, sessionId: "s-max", turnId: "t1",
-      toolInput: { questions: [{ id: "q1", question: "Q?" }] },
-      toolResponse: { answers: { q1: { answers: ["A"] } } },
-    });
+    round(cwd, "s-max", [{ id: "q1", question: "Q?" }], { q1: "A" });
     run(cwd, ["record", "--session", "s-max", "--derive", "--map", "q1=goal"]);
     // "max" satisfies readiness with no ledger backing, so a heuristic must never
     // grant it. Derivation tops out at "high", which the I->P gate then checks
@@ -312,19 +305,14 @@ test("scan record: no dimension flags leaves the tracker exactly as before", () 
 test("scan record: a prototype-named questionId cannot crash the derivation", () => {
   const cwd = freshCwd();
   try {
-    // parseQuestions applies no id filter, so a payload can legitimately carry
-    // these. On a plain object literal `map["toString"]` resolves to an inherited
+    // No id filter is applied, so a caller can legitimately pass these. On a plain object literal `map["toString"]` resolves to an inherited
     // function, defeating the unmapped-skip and throwing mid-write -- which left
     // a scan_completed ledger row with no matching state write (counter drift).
-    captureInterviewAnswers({
-      cwd, sessionId: "s-proto", turnId: "t1",
-      toolInput: { questions: [
-        { id: "toString", question: "hostile id?" },
-        { id: "hasOwnProperty", question: "another?" },
-        { id: "q_real", question: "legit?" },
-      ] },
-      toolResponse: { answers: { q_real: { answers: ["fine"] } } },
-    });
+    round(cwd, "s-proto", [
+      { id: "toString", question: "hostile id?" },
+      { id: "hasOwnProperty", question: "another?" },
+      { id: "q_real", question: "legit?" },
+    ], { q_real: "fine" });
     const res = run(cwd, ["record", "--session", "s-proto", "--derive", "--map", "q_real=goal"]);
     assert.equal(res.code, 0, res.output);
     const tracker = readState(cwd, "s-proto").interview;
@@ -359,22 +347,14 @@ test("scan parse: --confidence rejects a numeric prefix like 0.5abc", () => {
 test("scan record: answering a question retires its own gap", () => {
   const cwd = freshCwd();
   try {
-    captureInterviewAnswers({
-      cwd, sessionId: "s-retire", turnId: "t1",
-      toolInput: { questions: [{ id: "q1", question: "What is the goal?" }] },
-      toolResponse: {},
-    });
+    round(cwd, "s-retire", [{ id: "q1", question: "What is the goal?" }]);
     run(cwd, ["record", "--session", "s-retire", "--derive", "--map", "q1=goal"]);
     let goal = readState(cwd, "s-retire").interview?.dimensions.goal;
     assert.deepEqual(goal?.unknown, ["What is the goal?"], "asked but unanswered is an open gap");
     assert.equal(goal?.level, "mid");
 
     // Same question, now answered in a later turn.
-    captureInterviewAnswers({
-      cwd, sessionId: "s-retire", turnId: "t2",
-      toolInput: { questions: [{ id: "q1", question: "What is the goal?" }] },
-      toolResponse: { answers: { q1: { answers: ["ship it"] } } },
-    });
+    round(cwd, "s-retire", [{ id: "q1", question: "What is the goal?" }], { q1: "ship it" });
     run(cwd, ["record", "--session", "s-retire", "--derive", "--map", "q1=goal"]);
     goal = readState(cwd, "s-retire").interview?.dimensions.goal;
     assert.deepEqual(goal?.known, ["ship it"]);
@@ -388,13 +368,7 @@ test("scan record: answering a question retires its own gap", () => {
 test("scan record: answers to the same id across turns accumulate", () => {
   const cwd = freshCwd();
   try {
-    for (const [turn, answer] of [["t1", "first"], ["t2", "second"]] as const) {
-      captureInterviewAnswers({
-        cwd, sessionId: "s-merge", turnId: turn,
-        toolInput: { questions: [{ id: "q1", question: "Q?" }] },
-        toolResponse: { answers: { q1: { answers: [answer] } } },
-      });
-    }
+    for (const answer of ["first", "second"]) round(cwd, "s-merge", [{ id: "q1", question: "Q?" }], { q1: answer });
     run(cwd, ["record", "--session", "s-merge", "--derive", "--map", "q1=goal"]);
     assert.deepEqual(readState(cwd, "s-merge").interview?.dimensions.goal.known, ["first", "second"]);
   } finally {
@@ -406,13 +380,7 @@ test("scan record: re-deriving is idempotent past the array cap", () => {
   const cwd = freshCwd();
   try {
     const questions = Array.from({ length: 60 }, (_, i) => ({ id: `q${i}`, question: `Q${i}?` }));
-    const answers: Record<string, { answers: string[] }> = {};
-    for (let i = 0; i < 60; i += 1) answers[`q${i}`] = { answers: [`fact-${i}`] };
-    captureInterviewAnswers({
-      cwd, sessionId: "s-cap", turnId: "t1",
-      toolInput: { questions },
-      toolResponse: { answers },
-    });
+    round(cwd, "s-cap", questions, Object.fromEntries(questions.map((q, i) => [q.id, `fact-${i}`])));
     const argv = ["record", "--session", "s-cap", "--derive", ...questions.flatMap((q) => ["--map", `${q.id}=goal`])];
     run(cwd, argv);
     const pass1 = readState(cwd, "s-cap").interview?.dimensions.goal.known ?? [];
@@ -466,11 +434,7 @@ test("scan record: a --dim assertion survives later unrelated scans", () => {
 test("scan record: --derive without --map warns instead of reporting a silent no-op", () => {
   const cwd = freshCwd();
   try {
-    captureInterviewAnswers({
-      cwd, sessionId: "s-warn", turnId: "t1",
-      toolInput: { questions: [{ id: "q1", question: "Q?" }] },
-      toolResponse: { answers: { q1: { answers: ["A"] } } },
-    });
+    round(cwd, "s-warn", [{ id: "q1", question: "Q?" }], { q1: "A" });
     // Every question is skipped when unmapped, so this writes an empty tracker.
     // Exiting 0 with no signal is the original blank-slate bug wearing a passing
     // command; the operator has to be told.
@@ -488,6 +452,70 @@ test("scan record: --derive without --map warns instead of reporting a silent no
     assert.match(ok.output, /derived=1/);
     assert.doesNotMatch(ok.output, /WARNING/);
   } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+// ── typed questions and answers (no hook) ────────────────────────────────────
+
+test("scan parse: --asked and --answer need an id and text, and keep = in the text", () => {
+  for (const flag of ["--asked", "--answer"]) {
+    for (const value of ["noseparator", "=text", "q1=", "q1=  "]) {
+      assert.ok("error" in parseScanCliArgs(["record", "--session", "s", flag, value], "/tmp"), flag + " " + value);
+    }
+  }
+  const parsed = parseScanCliArgs(["record", "--session", "s", "--asked", "q1=a=b?"], "/tmp");
+  assert.ok(!("error" in parsed));
+  assert.deepEqual(parsed.asked, [{ questionId: "q1", text: "a=b?" }]);
+});
+
+test("scan record: an async question stays an open gap until its answer arrives", () => {
+  const cwd = freshCwd();
+  try {
+    const goal = () => readState(cwd, "s-async").interview?.dimensions.goal;
+    assert.equal(run(cwd, ["record", "--session", "s-async", "--asked", "fmt=Which export format?", "--derive", "--map", "fmt=goal"]).code, 0);
+    assert.equal(goal()?.level, "mid");
+    assert.deepEqual(goal()?.unknown, ["Which export format?"]);
+
+    const answered = run(cwd, ["record", "--session", "s-async", "--answer", "fmt=CSV", "--derive", "--map", "fmt=goal"]);
+    assert.match(answered.output, /^answer: cli-[0-9a-f]{12}:fmt:answer_recorded$/m);
+    assert.equal(goal()?.level, "high");
+    assert.deepEqual(goal()?.unknown, []);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test("scan record: an answer without its question is refused and nothing is written", () => {
+  const cwd = freshCwd();
+  try {
+    const res = run(cwd, ["record", "--session", "s-orphan", "--answer", "fmt=CSV"]);
+    assert.equal(res.code, 1);
+    assert.match(res.output, /no such question; add --asked fmt=/);
+    assert.equal(existsSync(join(cwd, ".codexclaw", "interviews")), false);
+    assert.equal(existsSync(join(cwd, ".codexclaw", "sessions")), false);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test("scan record: repeating a command adds no Q/A row, a corrected answer adds one", () => {
+  const cwd = freshCwd();
+  try {
+    const argv = ["record", "--session", "s-rep", "--asked", "fmt=Which?", "--answer", "fmt=CSV"];
+    run(cwd, argv);
+    run(cwd, argv);
+    assert.equal(readQaEvents(cwd, "s-rep").length, 2);
+    run(cwd, ["record", "--session", "s-rep", "--answer", "fmt=JSON"]);
+    assert.deepEqual(readQaEvents(cwd, "s-rep").flatMap((e) => e.answers ?? []), ["CSV", "JSON"]);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test("scan record: state mode none refuses to record instead of dropping the answer", () => {
+  const cwd = freshCwd();
+  const previous = process.env.CODEXCLAW_STATE_MODE;
+  process.env.CODEXCLAW_STATE_MODE = "none";
+  try {
+    const res = run(cwd, ["record", "--session", "s-none", "--asked", "fmt=Which?"]);
+    assert.equal(res.code, 1, res.output);
+  } finally {
+    if (previous === undefined) delete process.env.CODEXCLAW_STATE_MODE; else process.env.CODEXCLAW_STATE_MODE = previous;
     rmSync(cwd, { recursive: true, force: true });
   }
 });

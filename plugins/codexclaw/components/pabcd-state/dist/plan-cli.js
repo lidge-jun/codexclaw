@@ -1,5 +1,5 @@
 /**
- * plan-cli.ts — `cxc plan init <slug> [--phases N] [--cwd <path>]` (260714 wp2).
+ * plan-cli.ts — `cxc plan init (<slug> | --slug <slug>) [--phases N] [--cwd <path>]` (260714 wp2).
  *
  * Scaffolds the devlog/_plan/YYMMDD_slug/ implementation unit that the P>A
  * plan-gate (plan-gate.ts) verifies: 000_plan.md plus one decade doc per
@@ -83,6 +83,7 @@ export function parsePlanCliArgs(argv          , cwd        )                   
   let slug = "";
   let phases = 1;
   let outCwd = cwd;
+  let dateFlag                = null;
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--phases") {
@@ -90,6 +91,13 @@ export function parsePlanCliArgs(argv          , cwd        )                   
       if (!Number.isInteger(n) || n < 1 || n > 9) return { error: "--phases expects an integer 1-9" };
       phases = n;
     } else if (a === "--cwd") outCwd = argv[++i] ?? cwd;
+    else if (a === "--slug") {
+      if (slug !== "") return { error: "plan init takes one slug" };
+      slug = argv[++i] ?? "";
+    } else if (a === "--date") {
+      dateFlag = argv[++i] ?? "";
+      if (!/^\d{6}$/.test(dateFlag)) return { error: "--date expects YYMMDD" };
+    }
     else if (!a.startsWith("--") && slug === "") slug = a;
   }
   if (slug === "") return { error: "plan init requires a <slug> argument" };
@@ -98,7 +106,7 @@ export function parsePlanCliArgs(argv          , cwd        )                   
   if (derived === "") {
     return { error: `plan init: '${slug}' has no usable slug once its date prefix is removed` };
   }
-  return { verb: "init", slug: derived, phases, cwd: outCwd, date };
+  return { verb: "init", slug: derived, phases, cwd: outCwd, date: dateFlag ?? date };
 }
 
 const HEADER_NOTE =
@@ -161,7 +169,7 @@ export function runPlanCli(args             )                {
         "cxc plan — scaffold a devlog plan unit (DIFFLEVEL-ROADMAP-01)",
         "",
         "Usage:",
-        "  cxc plan init --slug <slug> [--phases <n>] [--date <YYMMDD>] [--cwd <path>]",
+        "  cxc plan init (<slug> | --slug <slug>) [--phases <n>] [--date <YYMMDD>] [--cwd <path>]",
         "  cxc plan --help",
         "",
         "Notes:",
@@ -169,6 +177,7 @@ export function runPlanCli(args             )                {
         "  (010, 020, ...) per phase. <devlog> is `cxc devlog path`: devlog/ in the checkout",
         "  in repo mode, the external project devlog otherwise. P>A requires such a unit to",
         "  exist on disk with numbered docs — a chat-message plan does not satisfy Plan.",
+        "  P>A also requires a research entry: a skip reason, or a record such as 001_research.md.",
         "  --date is for callers that already carry their own prefix; omit it to stamp today.",
         "  init refuses to overwrite an existing unit.",
       ].join("\n"),
@@ -215,7 +224,7 @@ export function runPlanCli(args             )                {
     output:
       (notices.length > 0 ? `${notices.join("\n")}\n` : "") +
       `plan init: scaffolded ${shown} (000_plan.md + ${args.phases} phase doc(s)).\n` +
-      `Write every doc to diff-level BEFORE P -> A; the P>A gate requires planUnit to carry numbered docs.` +
+      `Write every doc to diff-level BEFORE P -> A; the P>A gate requires planUnit to carry numbered docs and a research entry.` +
       (shown === unitDir ? `\nplanUnit for P -> A: ${unitDir}` : ""),
     code: 0,
   };

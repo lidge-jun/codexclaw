@@ -96,7 +96,7 @@ test("every SOFT_FEATURES member has an impact statement", () => {
 
 test("the warning names the impact, the exit code, and both recovery commands", () => {
   const out = renderSoftFailureWarning(SOFT, { priorEnabled: false, enabledByCodexclaw: false, enableFailed: true, failure: { exitCode: 2, message: "unknown feature key" } });
-  assert.match(out, /경고/);
+  assert.match(out, /warning: could not enable/);
   assert.match(out, /exit 2/);
   assert.match(out, /request_user_input/);
   assert.match(out, /unknown feature key/);
@@ -107,10 +107,17 @@ test("the warning names the impact, the exit code, and both recovery commands", 
 test("the warning survives a missing record and an unknown key", () => {
   // No FlagRecord at all: still a complete, actionable message.
   const out = renderSoftFailureWarning(SOFT, undefined);
-  assert.match(out, /경고/);
+  assert.match(out, /warning: could not enable/);
   assert.doesNotMatch(out, /exit/);
   assert.match(out, new RegExp(`codex features enable ${SOFT}`));
   // A key with no impact entry falls back instead of printing undefined.
   const unknown = renderSoftFailureWarning("some_future_flag", undefined);
   assert.doesNotMatch(unknown, /undefined/);
+});
+
+test("what enable prints is in English", async () => {
+  const { CONFIG_MANAGED_KEYS } = await import("../src/managed-keys.ts");
+  const texts = [renderSoftFailureWarning(SOFT, undefined), renderSoftFailureWarning("some_future_flag", undefined),
+    ...CONFIG_MANAGED_KEYS.map((entry) => entry.caution)];
+  for (const text of texts) assert.doesNotMatch(text, /[가-힣]/);
 });

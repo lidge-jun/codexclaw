@@ -100,7 +100,7 @@ async function validate() {
   if (PLACEHOLDER_RE.test(manifestText)) errors.push(`placeholder marker in ${manifestPath}`);
   const manifest = JSON.parse(manifestText);
 
-  // hook + mcp targets: delegate to the shared validator that doctor also uses.
+  // no lifecycle hook + mcp targets: delegate to the shared validator that doctor also uses.
   // Imported from source (.ts) rather than dist/ on purpose — calling dist here
   // would make the build depend on its own output. Node 24 strips types natively,
   // so no flag is needed. Kind is ignored: every issue is just a build error.

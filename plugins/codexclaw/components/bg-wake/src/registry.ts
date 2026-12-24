@@ -1,5 +1,5 @@
 /**
- * registry.ts — record shape, daemon-free status reconciliation, and wake selection.
+ * registry.ts — record shape, daemon-free status reconciliation, and undelivered-result selection.
  *
  * There is no watcher process. `bg run` spawns a shell that writes <id>.exit when the
  * command finishes; readers reconcile from that file plus PID liveness. See contract
@@ -11,8 +11,6 @@ import {
   appendLedger,
   mtimeMs,
   atomicWrite,
-  disabledPath,
-  enabledAtPath,
   exitPath,
   listRecordIds,
   readJsonOrNull,
@@ -39,8 +37,8 @@ export type BgRecord = {
   deliveredAt: string | null;
 };
 
-/** Max completions handed over in one wake (000_plan "꺼 둔 동안 쌓인 완료 처리"). */
-export const WAKE_BATCH_LIMIT = 5;
+/** Max completions handed over in one drain. */
+export const DRAIN_BATCH_LIMIT = 5;
 
 /** How long a half-written exit file is tolerated before the job is called failed. */
 export const PENDING_EXIT_GRACE_MS = 15_000;
@@ -103,6 +101,13 @@ function readExitCode(cwd: string, id: string): ExitRead {
   return { state: "known", code: n };
 }
 
+function recordExit(rec: BgRecord, code: number, now: string): BgRecord {
+  const next: BgRecord = { ...rec, status: code === 0 ? "complete" : "failed", exitCode: code, endedAt: rec.endedAt ?? now };
+  writeRecord(next);
+  appendLedger(rec.cwd, { event: "completed", id: rec.id, exitCode: code });
+  return next;
+}
+
 /**
  * Bring a record up to date and persist the correction. Returns the reconciled record.
  * Ordering matters: the exit file is authoritative, because a recycled PID can look alive.
@@ -110,13 +115,7 @@ function readExitCode(cwd: string, id: string): ExitRead {
 export function reconcile(rec: BgRecord, now: string = new Date().toISOString()): BgRecord {
   if (rec.status !== "running") return rec;
   const exit = readExitCode(rec.cwd, rec.id);
-  if (exit.state === "known") {
-    const code = exit.code ?? 0;
-    const next: BgRecord = { ...rec, status: code === 0 ? "complete" : "failed", exitCode: code, endedAt: rec.endedAt ?? now };
-    writeRecord(next);
-    appendLedger(rec.cwd, { event: "completed", id: rec.id, exitCode: code });
-    return next;
-  }
+  if (exit.state === "known") return recordExit(rec, exit.code ?? 0, now);
   // The shell got as far as creating the exit file, so its code is on the way. Staying
   // "running" for one more poll is far better than freezing a wrong verdict: once a
   // record leaves running we never look at the exit file again.
@@ -143,6 +142,11 @@ export function reconcile(rec: BgRecord, now: string = new Date().toISOString())
     const tokenMatches = rec.startToken === null || processStartToken(rec.pid) === rec.startToken;
     if (alive && tokenMatches) return rec;
   }
+  // The shell may have written its code and ended after the read above. It is gone now,
+  // so a second read is final. Without it a finished job is recorded as failed for good.
+  const last = readExitCode(rec.cwd, rec.id);
+  if (last.state === "known") return recordExit(rec, last.code ?? 0, now);
+  if (last.state === "pending" && exit.state === "absent") return rec;
   // Dead, or a different process now owns that PID: the shell went away without writing
   // an exit file, so the outcome is unknown and the honest status is failed.
   const next: BgRecord = { ...rec, status: "failed", exitCode: null, endedAt: now };
@@ -160,58 +164,39 @@ export function listRecords(cwd: string): BgRecord[] {
   return out;
 }
 
-export type DisabledState = { disabled: boolean; since: string | null };
-
-export function disabledState(cwd: string): DisabledState {
-  const raw = readTextOrNull(disabledPath(cwd));
-  if (raw === null) return { disabled: false, since: null };
-  const t = raw.trim();
-  return { disabled: true, since: t.length > 0 ? t : null };
-}
-
-/** Env kill switch. Only reaches sessions started after it was exported (000_plan 제1원칙). */
-export function envDisabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  const v = (env.CXC_BGWAKE ?? "").trim().toLowerCase();
-  return v === "0" || v === "off" || v === "false" || v === "no";
-}
-
-export function wakeSuppressed(cwd: string, env: NodeJS.ProcessEnv = process.env): boolean {
-  return envDisabled(env) || disabledState(cwd).disabled;
-}
-
-function enabledAt(cwd: string): string | null {
-  const raw = readTextOrNull(enabledAtPath(cwd));
-  const t = (raw ?? "").trim();
-  return t.length > 0 ? t : null;
-}
-
 export function isTerminal(status: BgStatus): boolean {
   return status === "complete" || status === "failed" || status === "cancelled";
 }
 
+const isWaiting = (rec: BgRecord): boolean => isTerminal(rec.status) && rec.deliveredAt === null;
+const belongsTo = (rec: BgRecord, sessionId: string): boolean => rec.sessionId === sessionId || rec.adoptedBy === sessionId;
+
+function byEndTime(a: BgRecord, b: BgRecord): number {
+  return String(a.endedAt ?? "").localeCompare(String(b.endedAt ?? ""));
+}
+
 /**
- * The five wake conditions from contract 010 "웨이크 대상 판정", in order.
- * Records are NOT mutated here; the caller stamps deliveredAt once it has emitted them.
+ * Finished, undelivered jobs of this session, oldest first. Records are NOT mutated here;
+ * the caller stamps deliveredAt.
  */
-export function selectWake(cwd: string, sessionId: string | null, limit: number = WAKE_BATCH_LIMIT): BgRecord[] {
-  const gate = enabledAt(cwd);
-  const eligible = listRecords(cwd).filter((rec) => {
-    if (!isTerminal(rec.status)) return false;
-    if (rec.deliveredAt !== null) return false;
-    if (sessionId === null) return false;
-    if (rec.sessionId !== sessionId && rec.adoptedBy !== sessionId) return false;
-    // '<=' not '<': a job that finishes in the same millisecond as 'bg on' finished
-    // during the off window, and a one-millisecond race should not turn into a wake.
-    if (gate !== null && rec.endedAt !== null && rec.endedAt <= gate) return false;
-    return true;
-  });
-  eligible.sort((a, b) => String(a.endedAt ?? "").localeCompare(String(b.endedAt ?? "")));
-  return eligible.slice(0, Math.max(0, limit));
+export function selectUndelivered(cwd: string, sessionId: string | null, limit: number = DRAIN_BATCH_LIMIT): BgRecord[] {
+  if (sessionId === null) return [];
+  const eligible = listRecords(cwd).filter((rec) => isWaiting(rec) && belongsTo(rec, sessionId));
+  return eligible.sort(byEndTime).slice(0, Math.max(0, limit));
+}
+
+/**
+ * Finished, undelivered jobs that are not this session's, oldest first. Their session may
+ * still be alive, and nothing in a record tells, so callers may only count them unless the
+ * user or agent asked to adopt.
+ */
+export function selectFromOthers(cwd: string, sessionId: string): BgRecord[] {
+  return listRecords(cwd).filter((rec) => isWaiting(rec) && !belongsTo(rec, sessionId)).sort(byEndTime);
 }
 
 /**
  * Stamps each record independently. If one write fails the others still land, and the
- * failed one simply stays undelivered so a later wake picks it up — a re-wake is much
+ * failed one simply stays undelivered so a later drain returns it again, which is much
  * cheaper than a silently dropped completion.
  */
 export function markDelivered(records: BgRecord[], now: string = new Date().toISOString()): BgRecord[] {
@@ -229,34 +214,17 @@ export function markDelivered(records: BgRecord[], now: string = new Date().toIS
 }
 
 /**
- * Adoption (contract 010 "인수 규칙"): after a restart the registering session is gone,
- * so undelivered completions would never wake anyone. Hand them to the live session.
- * Adoption is not delivery — a later Stop/UserPromptSubmit still does that.
+ * Adoption (contract 010 "인수 규칙"): when the registering session is gone, nobody would
+ * collect its results. Only an explicit request may hand them to another session.
+ * Adoption is not delivery.
  */
-export function adoptOrphans(cwd: string, sessionId: string | null, now: string = new Date().toISOString()): BgRecord[] {
-  if (sessionId === null) return [];
-  const adopted: BgRecord[] = [];
-  for (const rec of listRecords(cwd)) {
-    if (!isTerminal(rec.status)) continue;
-    if (rec.deliveredAt !== null) continue;
-    if (rec.sessionId === sessionId || rec.adoptedBy === sessionId) continue;
+export function adopt(records: BgRecord[], sessionId: string, now: string = new Date().toISOString()): BgRecord[] {
+  return records.map((rec) => {
     const next: BgRecord = { ...rec, adoptedBy: sessionId };
     writeRecord(next);
-    appendLedger(cwd, { event: "adopted", id: rec.id, sessionId, at: now });
-    adopted.push(next);
-  }
-  return adopted;
-}
-
-/**
- * Counts PARSEABLE records owned by this session, not .json files. A directory holding
- * unreadable junk, or only another session's jobs, should stay quiet rather than
- * advertise a registry this session cannot act on.
- */
-export function hasAnyTask(cwd: string, sessionId: string | null = null): boolean {
-  const records = listRecords(cwd);
-  if (sessionId === null) return records.length > 0;
-  return records.some((r) => r.sessionId === sessionId || r.adoptedBy === sessionId);
+    appendLedger(rec.cwd, { event: "adopted", id: rec.id, sessionId, at: now });
+    return next;
+  });
 }
 
 export function durationLabel(rec: BgRecord): string {

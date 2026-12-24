@@ -7,14 +7,12 @@ import { join } from "node:path";
 import { runDoctor, rollup, renderDoctor } from "../src/doctor.ts";
 import { runInstalledRootCheck } from "../src/doctor.ts";
 import { checkWslResidency } from "../src/doctor.ts";
-import { identityHash } from "../src/hook-trust.ts";
 import { runReset, parseResetScope } from "../src/reset.ts";
 import { main } from "../src/cli.ts";
 
 // STALE-ROOT-01 (260818) — `codex plugin add` keeps one version directory per
 // plugin, so a reinstall DELETES the path a running session still resolves
-// `${PLUGIN_ROOT}` to. Every hook in that session then dies with "Cannot find
-// module" and reports nothing. Doctor is the only place that can notice.
+// `${PLUGIN_ROOT}` to, and nothing reports it. Doctor is the only place that can notice.
 function payloadAt(version: string): string {
   const root = mkdtempSync(join(tmpdir(), "cxc-payload-"));
   mkdirSync(join(root, ".codex-plugin"), { recursive: true });
@@ -50,25 +48,14 @@ test("install-root: an uninstalled plugin warns rather than failing", () => {
 
 // ---- doctor ---------------------------------------------------------------
 
-function makePluginRoot(opts: { hooks?: string[]; skills?: string[]; brokenSkill?: boolean; roles?: string[] } = {}): string {
+function makePluginRoot(opts: { skills?: string[]; brokenSkill?: boolean; roles?: string[] } = {}): string {
   const root = mkdtempSync(join(tmpdir(), "cxc-doctor-"));
   mkdirSync(join(root, ".codex-plugin"), { recursive: true });
-  const hooks = opts.hooks ?? ["./hooks/a.json"];
   writeFileSync(
     join(root, ".codex-plugin", "plugin.json"),
-    JSON.stringify({ name: "test", version: "0.0.1", hooks, mcpServers: "./.mcp.json" }),
+    JSON.stringify({ name: "test", version: "0.0.1", hooks: {}, mcpServers: "./.mcp.json" }),
   );
   writeFileSync(join(root, ".mcp.json"), JSON.stringify({ mcpServers: { test: { command: "node" } } }));
-  for (const h of hooks) {
-    const p = join(root, h);
-    mkdirSync(join(p, ".."), { recursive: true });
-    // A REAL handler, not `{}`. An empty hook file has nothing to hash, and
-    // hook-trust now reports "nothing was verified" as WARN instead of laundering
-    // an empty result set into PASS (STALE-ROOT-01 companion).
-    writeFileSync(p, JSON.stringify({
-      hooks: { Stop: [{ hooks: [{ type: "command", command: "node stub.js" }] }] },
-    }));
-  }
   for (const s of opts.skills ?? ["dev"]) {
     mkdirSync(join(root, "skills", s, "agents"), { recursive: true });
     writeFileSync(join(root, "skills", s, "SKILL.md"), "---\nname: x\n---\n");
@@ -92,18 +79,9 @@ test("rollup: FAIL > WARN > PASS", () => {
   assert.equal(rollup([{ name: "a", severity: "PASS", evidence: "" }]), "PASS");
 });
 
-test("doctor: trusted healthy payload still WARNs when invocation is unverified", () => {
+test("doctor: a healthy payload without any hook passes every check", () => {
   const root = makePluginRoot();
   const codexHome = mkdtempSync(join(tmpdir(), "cxc-doctor-home-"));
-  // The fixture hook must be TRUSTED for a healthy report: hook-trust hashes real
-  // handlers now, and an unhashable/untrusted one is no longer silently a PASS.
-  const trusted = identityHash("Stop", undefined, { type: "command", command: "node stub.js" });
-  writeFileSync(
-    join(codexHome, "config.toml"),
-    '[plugins."test@fixture"]\nenabled = true\n\n'
-      + '[hooks.state."test@fixture:hooks/a.json:stop:0:0"]\n'
-      + `trusted_hash = "${trusted}"\n`,
-  );
   // A healthy machine has this payload actually installed (STALE-ROOT-01); without
   // a matching install root the honest answer is WARN, not PASS.
   mkdirSync(join(codexHome, "plugins", "cache", "fixture", "test", "0.0.1"), { recursive: true });
@@ -114,7 +92,7 @@ test("doctor: trusted healthy payload still WARNs when invocation is unverified"
     if (cmd === "codex" && args?.[0] === "features") {
       return {
         status: 0,
-        stdout: ["multi_agent  stable  true", "goals  stable  true", "hooks  stable  true", "default_mode_request_user_input  under-development  true"].join("\n"),
+        stdout: ["multi_agent  stable  true", "goals  stable  true", "hooks  stable  false", "default_mode_request_user_input  under-development  true"].join("\n"),
         stderr: "",
       };
     }
@@ -125,29 +103,31 @@ test("doctor: trusted healthy payload still WARNs when invocation is unverified"
   // would depend on which side of the platform boundary the tests were started.
   const report = runDoctor(root, agRunner, {
     codexHome,
-    pluginKey: "test@fixture",
-    sessionId: "doctor-fixture-unobserved",
+    // Without this the result would depend on the developer's own recall index.
+    codexclawHome: mkdtempSync(join(tmpdir(), "cxc-doctor-store-")),
     wslDeps: { platform: "linux", env: {}, procVersion: null },
   });
   assert.equal(
     report.overall,
-    "WARN",
+    "PASS",
     report.checks.filter((c) => c.severity !== "PASS").map((c) => `${c.severity} ${c.name}: ${c.evidence}`).join(" | "),
   );
   for (const c of report.checks) assert.ok(c.evidence.length > 0, `check ${c.name} has no evidence`);
-  assert.equal(report.checks.find(c => c.name === "hook-execution")?.severity, "WARN");
-  assert.equal(rollup(report.checks.filter(c => c.name !== "hook-execution")), "PASS");
-  assert.match(renderDoctor(report), /overall: WARN/);
+  assert.deepEqual(report.checks.filter((c) => /manifest|hook/.test(c.name)).map((c) => [c.name, c.severity, c.evidence]), [
+    ["manifest", "PASS", "plugin.json parsed"],
+    ["hooks", "PASS", "no lifecycle hooks registered"],
+  ]);
+  assert.equal(report.checks.find(c => c.name === "recall-index")?.severity, "PASS");
+  assert.match(renderDoctor(report), /overall: PASS/);
 });
 
-test("doctor: missing hook file -> FAIL on hooks", () => {
-  const root = makePluginRoot({ hooks: ["./hooks/present.json"] });
-  // add a manifest hook that points at a missing file
-  writeFileSync(join(root, ".codex-plugin", "plugin.json"), JSON.stringify({ hooks: ["./hooks/present.json", "./hooks/ghost.json"] }));
+test("doctor: a registered hook -> FAIL on hooks", () => {
+  const root = makePluginRoot();
+  writeFileSync(join(root, ".codex-plugin", "plugin.json"), JSON.stringify({ hooks: ["./hooks/a.json"] }));
   const report = runDoctor(root);
   const hooks = report.checks.find((c) => c.name === "hooks");
   assert.equal(hooks?.severity, "FAIL");
-  assert.match(hooks?.evidence ?? "", /ghost\.json/);
+  assert.match(hooks?.evidence ?? "", /"hooks": \{\}/);
   assert.equal(report.overall, "FAIL");
 });
 
@@ -268,13 +248,12 @@ test("usage string lists only doctor and reset", async () => {
 test("doctor report includes schemaVersion 1", () => {
   const root = makePluginRoot();
   const codexHome = mkdtempSync(join(tmpdir(), "cxc-doctor-schema-"));
-  writeFileSync(join(codexHome, "config.toml"), '[plugins."test@fixture"]\nenabled = true\n');
   const agRunner = (() => ({
     status: 0,
     stdout: "ast-grep binary: /stub/sg\n  version: ast-grep 0.44.0\n",
     stderr: "",
   })) as unknown as typeof import("node:child_process").spawnSync;
-  const report = runDoctor(root, agRunner, { codexHome, pluginKey: "test@fixture" });
+  const report = runDoctor(root, agRunner, { codexHome });
   assert.equal(report.schemaVersion, 1);
   assert.ok(typeof report.overall === "string");
   assert.ok(Array.isArray(report.checks));
@@ -316,6 +295,7 @@ test("doctor repair field appears in rendered output for non-PASS checks", () =>
   const sessDir = join(root, ".codexclaw", "sessions");
   mkdirSync(sessDir, { recursive: true });
   writeFileSync(join(sessDir, "corrupt.json"), "NOT JSON");
+  writeFileSync(join(sessDir, "good.json"), "{}");
   // Override process.cwd to point at root
   const origCwd = process.cwd;
   process.cwd = () => root;
@@ -323,7 +303,9 @@ test("doctor repair field appears in rendered output for non-PASS checks", () =>
     const report = runDoctor(root);
     const pabcdCheck = report.checks.find(c => c.name === "pabcd-state");
     assert.equal(pabcdCheck?.severity, "WARN");
-    assert.ok(pabcdCheck?.repair);
+    assert.ok(pabcdCheck?.repair?.includes(join(sessDir, "corrupt.json")), pabcdCheck?.repair);
+    assert.match(pabcdCheck!.repair!, /corrupt\.json\.corrupt/);
+    assert.doesNotMatch(pabcdCheck!.repair!, /cxc reset|good\.json/);
     const rendered = renderDoctor(report);
     assert.match(rendered, /repair:/);
   } finally {

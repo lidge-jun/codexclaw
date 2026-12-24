@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hover menu</title>
+<style>body { margin: 0; font: 16px/1.5 system-ui; } header { padding: 16px 32px; } nav ul { display: flex; gap: 24px; list-style: none; margin: 0; padding: 0; } nav li { position: relative; }
+nav li ul { display: block; position: absolute; top: 100%; left: 0; min-width: 180px; background: #fff; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
+nav li ul ul { top: 0; left: 100%; }
+nav li:hover > ul, nav li:focus-within > ul { opacity: 1; visibility: visible; }
+.skip { position: absolute; opacity: 0; } .skip:focus { opacity: 1; }
+main { padding: 200px 32px; min-height: 1200px; }</style></head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header><nav><ul>
+<li><a href="#a">Products</a><ul><li><a href="#b">Forms</a></li><li><a href="#c">Reports</a><ul><li><a href="#d">Weekly report</a></li></ul></li></ul></li>
+<li><a href="#e">Company</a><ul><li><a href="#f">About the team</a></li></ul></li>
+</ul></nav></header>
+<main id="main"><h1>Hover and focus menu</h1><p>The menus open on hover and on keyboard focus.</p></main></body></html>

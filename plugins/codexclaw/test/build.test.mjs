@@ -1,13 +1,12 @@
 // codexclaw build aggregation tests (node:test, .mjs — runs on Node 24).
 // Proves: build is idempotent, every manifest-referenced dist entry exists post-build,
-// .ts import specifiers were rewritten to .js, and a compiled hook runs end-to-end.
+// .ts import specifiers were rewritten to .js, and the compiled MCP server answers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { readFileSync, readdirSync, statSync, existsSync, rmSync, mkdtempSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { tmpdir } from "node:os";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pluginRoot = resolve(here, "..");
@@ -45,15 +44,6 @@ test("build is idempotent (run twice -> byte-identical dist)", () => {
 
 test("every manifest-referenced dist + skill path exists post-build", () => {
   runBuild();
-  const manifest = JSON.parse(readFileSync(join(pluginRoot, ".codex-plugin", "plugin.json"), "utf8"));
-  // hooks[*] reference compiled cli.js entries via ${PLUGIN_ROOT}; resolve each hook json's command.
-  for (const rel of manifest.hooks) {
-    const hookJson = JSON.parse(readFileSync(join(pluginRoot, rel), "utf8"));
-    const flat = JSON.stringify(hookJson);
-    const m = flat.match(/components\/[^"\\]+?\/dist\/[A-Za-z0-9._-]+\.js/);
-    assert.ok(m, `hook ${rel} references a component dist entry`);
-    assert.ok(existsSync(join(pluginRoot, m[0])), `missing compiled entry ${m[0]}`);
-  }
   // .mcp.json server entry
   const mcp = JSON.parse(readFileSync(join(pluginRoot, ".mcp.json"), "utf8"));
   const args = mcp.mcpServers.codexclaw.args.join(" ");
@@ -81,39 +71,6 @@ test("compiled dist rewrote .ts import specifiers to .js", () => {
         `${c}/dist/${f} still has a .ts specifier`,
       );
     }
-  }
-});
-
-test("compiled pabcd-state explicit I request emits advice and dedup without phase entry", () => {
-  runBuild();
-  const cli = join(pluginRoot, "components", "pabcd-state", "dist", "cli.js");
-  const tmp = mkdtempSync(join(tmpdir(), "ccx-build-"));
-  const home = mkdtempSync(join(tmpdir(), "ccx-build-goals-"));
-  try {
-    const payload = JSON.stringify({
-      hook_event_name: "UserPromptSubmit", prompt: "Use cxc-pabcd to start Interview phase for this feature",
-      cwd: tmp, session_id: "s-build-test", turn_id: "t1",
-    });
-    const res = spawnSync("node", [cli, "hook", "user-prompt-submit"], {
-      input: payload, encoding: "utf8",
-      env: { ...process.env, CODEX_HOME: home, CODEX_SQLITE_HOME: home },
-    });
-    assert.equal(res.status, 0, res.stderr);
-    const ctx = JSON.parse(res.stdout).hookSpecificOutput.additionalContext;
-    assert.match(ctx, /codexclaw: INTERVIEW/);
-    assert.match(ctx, /PHASE UNCHANGED/);
-    assert.match(ctx, /IPABCD: IDLE \(IDLE\)/);
-    const stateFile = join(tmp, ".codexclaw", "sessions", "s-build-test.json");
-    assert.ok(existsSync(stateFile), "turn dedup state must still be written");
-    const state = JSON.parse(readFileSync(stateFile, "utf8"));
-    assert.equal(state.phase, "IDLE");
-    assert.equal(state.orchestrationActive, false);
-    assert.equal(state.lastInjectedPhase, null);
-    assert.deepEqual(state.injectedTurns, ["t1"]);
-    assert.equal(existsSync(join(tmp, ".codexclaw", "ledger.jsonl")), false);
-  } finally {
-    rmSync(tmp, { recursive: true, force: true });
-    rmSync(home, { recursive: true, force: true });
   }
 });
 

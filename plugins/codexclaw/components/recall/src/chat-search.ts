@@ -80,7 +80,7 @@ export type ChatSearchOptions = {
   order?: ChatOrder;
   /** clock override for deterministic recency scoring in tests. */
   nowMs?: number;
-  /** sidecar index location override (tests); defaults to ~/.codexclaw/recall/index.sqlite. */
+  /** sidecar index location override (tests); defaults to ~/.codexclaw/recall/index-v<schema>.sqlite. */
   indexPath?: string;
   /**
    * How to read a directory's git origin (default: `git -C <cwd> config --get
@@ -220,6 +220,17 @@ function searchViaIndex(
   }
 
   try {
+    // Set for --no-refresh and for a failed read-write open. An empty index would
+    // answer "no hits" for history that exists, so hand over to the raw scan.
+    if (readOnly) {
+      const files = Number((db.prepare("SELECT COUNT(*) AS n FROM files").get() as { n: number }).n);
+      const sources = files === 0 ? listRolloutFiles(shared.home, 0).length : 0;
+      if (sources > 0) {
+        throw new Error(
+          `index is empty although ${sources} session files exist; cxc chat index fills it${roWarning ? `; ${roWarning}` : ""}`,
+        );
+      }
+    }
     let refreshed = 0;
     if (!opts.noRefresh && !readOnly) {
       const empty =

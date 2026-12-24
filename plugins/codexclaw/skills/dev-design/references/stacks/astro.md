@@ -5,7 +5,7 @@ Applies to: Astro 5.x
 When to read: Building or modifying Astro projects
 Canonical owner: build mode
 
-Read `core/aesthetics.md` + `core/anti-slop.md` first.
+Read [aesthetics](../build/aesthetics.md) before building and [anti-slop](../build/anti-slop.md) after the first capture.
 
 ## 1. Islands Architecture
 

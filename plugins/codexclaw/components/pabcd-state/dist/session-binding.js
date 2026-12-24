@@ -2,6 +2,7 @@ import { lstatSync, readdirSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
+import { quotePath } from "./cwd-flag.js";
 
 const nodeRequire = createRequire(import.meta.url);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -34,25 +35,19 @@ function canonical(path        )         {
   return realpathSync.native(path);
 }
 
-/** CLI-only corroboration. Never use as a hook's identity resolver: subagent
- * hook session_id is the root ID, unlike the child's native CODEX_THREAD_ID.
+/**
+ * The verified native thread and its own directory: database row present, not archived,
+ * root source. Says nothing about the directory a command runs in.
+ *
  * Protects accidental cross-session writes, not hostile same-user DB/env edits.
  */
-export function resolveNativeSession(cwd        , env                    = process.env)                      {
+export function resolveNativeThread(env                    = process.env)                      {
   const sessionId = env.CODEX_THREAD_ID;
   if (sessionId === undefined) {
     return { ok: false, error: "CODEX_THREAD_ID is absent. Run this command inside the native Codex session." };
   }
   if (sessionId.length !== 36 || !UUID.test(sessionId)) {
     return { ok: false, error: "CODEX_THREAD_ID must be an unmodified native UUID." };
-  }
-
-  let canonicalCwd        ;
-  try {
-    canonicalCwd = canonical(cwd);
-    if (!lstatSync(canonicalCwd).isDirectory()) throw new Error();
-  } catch {
-    return { ok: false, error: "Cannot resolve the working directory. Run from the native session's directory." };
   }
 
   let dbPath        ;
@@ -91,14 +86,13 @@ export function resolveNativeSession(cwd        , env                    = proce
       if (typeof row.cwd !== "string" || !isAbsolute(row.cwd)) {
         return { ok: false, error: "Native session has an invalid working directory." };
       }
+      let nativeCwd        ;
       try {
-        if (canonical(row.cwd) !== canonicalCwd) {
-          return { ok: false, error: "Working directory does not match the native session. Run from its exact directory." };
-        }
+        nativeCwd = canonical(row.cwd);
       } catch {
         return { ok: false, error: "Cannot resolve the native session's working directory." };
       }
-      return { ok: true, sessionId, cwd: canonicalCwd, dbPath };
+      return { ok: true, sessionId, cwd: nativeCwd, dbPath };
     } finally {
       db.close();
     }
@@ -107,4 +101,24 @@ export function resolveNativeSession(cwd        , env                    = proce
     // never try an older database after the newest schema/open/query fails.
     return { ok: false, error: "Cannot read the newest native state database or its threads schema. Check database access and Node SQLite support." };
   }
+}
+
+/** The native thread, accepted only from its own exact directory. */
+export function resolveNativeSession(cwd        , env                    = process.env)                      {
+  const thread = resolveNativeThread(env);
+  if (!thread.ok) return thread;
+  let canonicalCwd        ;
+  try {
+    canonicalCwd = canonical(cwd);
+    if (!lstatSync(canonicalCwd).isDirectory()) throw new Error();
+  } catch {
+    return { ok: false, error: "Cannot resolve the working directory. Run from the native session's directory." };
+  }
+  if (canonicalCwd !== thread.cwd) return { ok: false, error: wrongDirectory(thread.cwd) };
+  return thread;
+}
+
+/** Names the directory to use: the common case is an agent standing in a linked worktree. */
+export function wrongDirectory(nativeCwd        )         {
+  return `Working directory does not match the native session. Run from ${quotePath(nativeCwd)} or pass --cwd ${quotePath(nativeCwd)}.`;
 }

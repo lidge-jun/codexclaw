@@ -1,7 +1,6 @@
 // Inventory source-of-truth generator: set-based drift detection.
 //
-// The old gate compared cardinality only, so an equal-count manifest substitution
-// passed a green gate. Each fixture below drives one drift class and asserts the
+// Each fixture below drives one drift class and asserts the
 // specific violation text, so a check that silently stops observing fails here.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -66,7 +65,8 @@ test("inventory stores identities, never a commit sha or test count", () => {
   assert.ok(!/"(commit|sha|measuredCommit|measuredAt)"/.test(serialized));
   assert.equal(inv.skillCount, undefined);
   assert.equal(inv.hookCount, undefined);
-  assert.ok(inv.skills.length > 0 && inv.hooks.length > 0 && inv.components.length > 0);
+  assert.ok(inv.skills.length > 0 && inv.components.length > 0);
+  assert.deepEqual(inv.hooks, []);
 });
 
 test("inventory lists every shipped skill script exactly once", () => {
@@ -97,62 +97,17 @@ test("inventory lists every shipped skill script exactly once", () => {
   }
 });
 
-test("hook file on disk but absent from the manifest is a violation", () => {
+test("a registered hook, an array and a hooks folder are violations", () => {
   const { dir, plugin } = scratch();
   try {
-    cpSync(
-      join(plugin, "hooks", "stop-checking-pabcd-continuation.json"),
-      join(plugin, "hooks", "zz-drift-fixture.json"),
-    );
-    const { ok, violations } = checkSets(plugin, dir);
-    assert.equal(ok, false);
-    assert.ok(
-      violations.some((v) => v.includes("not declared in manifest: zz-drift-fixture.json")),
-      violations.join(" | "),
-    );
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test("manifest declaring a missing hook file is a violation", () => {
-  const { dir, plugin } = scratch();
-  try {
-    patchManifest(plugin, (j) => j.hooks.push("./hooks/nonexistent-ghost.json"));
-    const { ok, violations } = checkSets(plugin, dir);
-    assert.equal(ok, false);
-    assert.ok(
-      violations.some((v) => v.includes("missing on disk: nonexistent-ghost.json")),
-      violations.join(" | "),
-    );
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test("equal-count manifest substitution is caught (the cardinality gate missed it)", () => {
-  const { dir, plugin } = scratch();
-  try {
-    const before = JSON.parse(readFileSync(manifestPath(plugin), "utf8")).hooks.length;
-    patchManifest(plugin, (j) => {
-      const i = j.hooks.indexOf("./hooks/stop-checking-pabcd-continuation.json");
-      j.hooks[i] = "./hooks/session-start-bootstrapping-pabcd-state.json";
-    });
-    const after = JSON.parse(readFileSync(manifestPath(plugin), "utf8")).hooks.length;
-    assert.equal(after, before, "fixture must keep the count identical to be meaningful");
-
-    const { ok, violations } = checkSets(plugin, dir);
-    assert.equal(ok, false, "equal-count substitution must not pass");
-    assert.ok(
-      violations.some((v) => v.startsWith("duplicate manifest hook entries:")),
-      violations.join(" | "),
-    );
-    assert.ok(
-      violations.some((v) =>
-        v.includes("not declared in manifest: stop-checking-pabcd-continuation.json"),
-      ),
-      violations.join(" | "),
-    );
+    for (const hooks of [[], ["./hooks/a.json"], { Stop: [] }, undefined]) {
+      patchManifest(plugin, (j) => { j.hooks = hooks; });
+      assert.deepEqual(checkSets(plugin, dir).violations, ['plugin.json must declare "hooks": {}'], JSON.stringify(hooks));
+    }
+    patchManifest(plugin, (j) => { j.hooks = {}; });
+    assert.equal(checkSets(plugin, dir).ok, true);
+    mkdirSync(join(plugin, "hooks"));
+    assert.deepEqual(checkSets(plugin, dir).violations, ["hooks/ must not exist in the payload"]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -181,7 +136,7 @@ test("applyBlocks rewrites a stale badge and reports the drifted file", () => {
   const { dir } = scratch();
   try {
     const p = join(dir, "README.md");
-    writeFileSync(p, readFileSync(p, "utf8").replace(/badge\/hooks-\d+-/, "badge/hooks-0-"));
+    writeFileSync(p, readFileSync(p, "utf8").replace(/badge\/hooks-\d+-/, "badge/hooks-31-"));
     const inv = collectInventory(pluginRoot, dir);
     const drifted = applyBlocks(inv, { write: false, repoRoot: dir });
     assert.deepEqual(drifted, ["README.md"]);

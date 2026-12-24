@@ -47,6 +47,10 @@ export function parseSubagentsArgs(argv          )                      {
 
 function parseProjectArgs(argv          )                      {
   const sub = argv[0];
+  const flag = sub === "get" || sub === "reset" ? argv.find((a) => a.startsWith("--")) : undefined;
+  if (flag !== undefined) return { action: "help", error: `${sub}: unknown flag '${flag}'` };
+  const extra = sub === undefined || sub === "list" || sub === "trust-token" ? argv[1] : sub === "get" ? argv[2] : undefined;
+  if (extra !== undefined) return { action: "help", error: `${sub}: unexpected argument '${extra}'` };
   if (sub === undefined || sub === "list") return { action: "list" };
   if (sub === "help" || sub === "--help" || sub === "-h") return { action: "help" };
   if (sub === "trust-token") return { action: "trust-token" };
@@ -196,6 +200,10 @@ const isDirect = (() => {
 if (isDirect) {
   const [, , verb, ...rest] = process.argv;
   if (verb !== "subagents") {
+    process.stdout.write(`${HELP}\n`);
+    process.exit(0);
+  }
+  if (rest.some((a) => a === "--help" || a === "-h")) {
     process.stdout.write(`${HELP}\n`);
     process.exit(0);
   }

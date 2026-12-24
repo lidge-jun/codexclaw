@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { detectOcx, parseOcxStatus, renderStatusLine } from "../src/detect.ts";
-import { runBridge, runSessionStartHook } from "../src/cli.ts";
+import { runBridge } from "../src/cli.ts";
 import { commandInvocation, resolveWindowsCommand } from "../src/win-exec.ts";
 
 const STATUS_JSON = JSON.stringify({
@@ -16,24 +16,7 @@ const STATUS_JSON = JSON.stringify({
   defaultProvider: "openai",
 });
 
-test("SessionStart is silent for native and readable provider status", (t) => {
-  let stdout = "";
-  t.mock.method(process.stdout, "write", (chunk: string | Uint8Array) => {
-    stdout += String(chunk);
-    return true;
-  });
-  assert.equal(runSessionStartHook({ which: () => null }), 0);
-  assert.equal(stdout, "");
-  for (const running of [true, false]) {
-    const deps = { which: () => "/x/ocx", runStatus: () => ({
-      status: 0, stdout: JSON.stringify({ proxy: { running } }),
-    }) };
-    assert.equal(runSessionStartHook(deps), 0);
-    assert.equal(stdout, "");
-  }
-});
-
-test("SessionStart errors emit a short doctor pointer and always exit zero", (t) => {
+test("detect reports a broken ocx in the line and always exits zero", (t) => {
   let stdout = "";
   t.mock.method(process.stdout, "write", (chunk: string | Uint8Array) => {
     stdout += String(chunk);
@@ -47,16 +30,8 @@ test("SessionStart errors emit a short doctor pointer and always exit zero", (t)
     () => { throw new Error("spawn EACCES"); },
   ]) {
     stdout = "";
-    assert.equal(runSessionStartHook({ which: () => "/x/ocx", runStatus }), 0);
-    const parsed = JSON.parse(stdout);
-    assert.equal(parsed.hookSpecificOutput.hookEventName, "SessionStart");
-    assert.equal("decision" in parsed, false);
-    const context = parsed.hookSpecificOutput.additionalContext;
-    assert.match(context, /\[codexclaw provider\]/);
-    assert.match(context, /ocx.*error/);
-    assert.match(context, /cxc doctor/);
-    assert.doesNotMatch(context, /"mode":"native"|"mode":"provider"/);
-    assert.ok(Buffer.byteLength(context) <= 100);
+    assert.equal(runBridge({ which: () => "/x/ocx", runStatus }), 0);
+    assert.equal(JSON.parse(stdout).mode, "error");
   }
 });
 
@@ -198,7 +173,7 @@ test("win32 .cmd routes through ComSpec with verbatim args; .exe does not", () =
   assert.deepEqual(posix.args, ["status"]);
 });
 
-// SHARED-HELPER-01: provider-bridge carries its own copy so a SessionStart hook
+// SHARED-HELPER-01: provider-bridge carries its own copy so detection
 // never depends on another component having been built. The cost is drift, which
 // this test converts into a loud failure.
 test("provider-bridge win-exec.ts is byte-identical to the cxc-ops original", () => {

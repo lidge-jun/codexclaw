@@ -87,7 +87,7 @@ function boundInit(f: ReturnType<typeof splitCwd>) {
 function driveToC(f: ReturnType<typeof splitCwd>) {
   const unit = planUnit(f.cwd);
   assert.equal(enter(f.cwd, "P").code, 0);
-  const toA = edge(f.cwd, "A", { planUnit: unit });
+  const toA = edge(f.cwd, "A", { planUnit: unit, research: { size: "skip", reason: "test fixture, no outside facts" } });
   assert.equal(toA.code, 0, toA.output);
   const toB = edge(f.cwd, "B", { auditOutput: "VERDICT: PASS", auditVerdict: "pass" });
   assert.equal(toB.code, 0, toB.output);

@@ -19,8 +19,8 @@ technology choices that the project already settles.
   (the I -> P gate on the agent CLI path): every dimension counted at `high` must trace to a
   question that was asked, answered, and attributed with `--map`. `max` needs no ledger backing
   because no writer can produce it.
-- The practical consequence: `--known` alone never opens I -> P. Ask the question, let the
-  `PostToolUse` hook capture the answer, then `cxc scan record --derive --map <qid>=<dimension>`.
+- The practical consequence: `--known` alone never opens I -> P. Ask the question, then
+  `cxc scan record --asked <qid>=<question> --answer <qid>=<reply> --derive --map <qid>=<dimension>`.
 - Treat readiness as a coverage claim on top of that: each dimension has concrete knowns, no
   unresolved unknown changes scope, and every contradiction has exited into an answer or a
   recorded assumption. Before claiming I -> P readiness, summarize in two groups: confirmed
@@ -29,8 +29,8 @@ technology choices that the project already settles.
 
 ## Closeout fork (INTERVIEW-FORK-01)
 
-In non-goal HITL Interview only (under an active goal the Interview is suppressed and
-`request_user_input` is hard-denied — see [Goal firewall](runtime-status.md#runtime-status-shipped)), after a scan round do not drift forward
+In non-goal HITL Interview only (do not run an Interview under an active goal, see
+[Runtime status](runtime-status.md#runtime-status-shipped)), after a scan round do not drift forward
 silently. Show the two-group summary from INTERVIEW-SCAN-01, then present a numbered choice and
 let the user pick: `1. Proceed to Plan` ·
 `2. Keep interviewing` · `3. Record assumptions and pause`. Do not offer a question BUDGET
@@ -44,6 +44,5 @@ equivalent ledger transparency (`from`/`to` are coerced before the override is
 read, so `{"override":true}` alone is refused — ATTEST-SHAPE-01).
 `proceed` means "advance to Plan", not permission to implement; the evolving
 plan/devlog stay draft interview artifacts until then.
-A chosen `proceed` executes as a real transition — `cxc orchestrate P --session <id>` (or the
-chat free-pass `orchestrate p`) — never as narration alone: a "moving to Plan" sentence without
+A chosen `proceed` executes as a real transition — `cxc orchestrate P` — never as narration alone: a "moving to Plan" sentence without
 the persisted I->P edge is not Plan entry (ORCH-MANDATE-01, canonical in `cxc-loop`).

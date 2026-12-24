@@ -152,7 +152,16 @@ function renderRows(rows: ScoredRow[], json: boolean): string {
 
 export async function main(argv: string[], fetchText: FetchText = realFetch): Promise<number> {
   const cmd = argv[0];
+  if (argv.some((a) => a === "--help" || a === "-h")) {
+    process.stdout.write(`${USAGE}\n`);
+    return 0;
+  }
   const flags = parseFlags(argv.slice(1));
+  const unknown = flags.rest.find((a) => a.startsWith("--"));
+  if (unknown !== undefined) {
+    process.stderr.write(`skill-search: unknown flag or missing value: ${unknown}\n${USAGE}\n`);
+    return 1;
+  }
 
   if (cmd === "search") {
     const query = flags.rest.join(" ").trim();

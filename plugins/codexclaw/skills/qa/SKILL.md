@@ -10,8 +10,7 @@ metadata:
 Prove a built surface works by DRIVING it, not by inferring from green tests.
 No scenario closes on a status string; it closes on a captured artifact from a
 real surface, an adversarial pass, and a teardown receipt. Everything in this
-skill is E7 discipline (agent-followed, not hook-enforced); the one shipped E2
-touchpoint is noted in [§7](references/scope-and-binding.md#7-binding-to-pabcd-c).
+skill is E7 discipline (agent-followed). The binding to PABCD is in [§7](references/scope-and-binding.md#7-binding-to-pabcd-c).
 
 Completion proof: [dev verification gate](../dev/SKILL.md#3-verification-before-completion-strict) (FAMILY-PROOF-01).
 Every PASS points at a non-empty artifact you (or

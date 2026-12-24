@@ -6,22 +6,18 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { setRole } from "../src/store.ts";
-import { sessionFallbackNotice } from "../src/fallback-dispatch-cli.ts";
-import { renderDispatchCard } from "../src/dispatch-card.ts";
 const cli = resolve(dirname(fileURLToPath(import.meta.url)), "../src/fallback-dispatch-cli.ts");
 
-test("real CLI persists route, survives separate processes, and emits startup protocol", () => {
+test("real CLI persists route, and survives separate processes", () => {
   const cwd = mkdtempSync(join(tmpdir(), "cxc-dispatch-cli-"));
   const { CODEX_THREAD_ID: _nativeSession, ...inherited } = process.env;
   const env = { ...inherited, CODEXCLAW_HOME: join(cwd, "global") };
   setRole(cwd, "executor", { mode: "model", model: "xai/grok-4.6", fallback: { model: "cursor/grok-4.6", effort: "low" } }, "project", env);
-  const call = (input: unknown, args: string[] = []) => {
-    const child = spawnSync(process.execPath, [cli, ...args], { cwd, env, input: JSON.stringify(input), encoding: "utf8" });
+  const call = (input: unknown) => {
+    const child = spawnSync(process.execPath, [cli], { cwd, env, input: JSON.stringify(input), encoding: "utf8" });
     assert.equal(child.status, 0, child.stdout + child.stderr);
     return child.stdout ? JSON.parse(child.stdout) : null;
   };
-  assert.match(call({ cwd }, ["hook", "session-start"]).hookSpecificOutput.additionalContext, /executor/);
-  assert.equal(call({ cwd, agent_id: "child" }, ["hook", "session-start"]), null);
   const base = { sessionId: "fixture", dispatchId: "one" };
   const first = call({ ...base, action: "start", role: "executor" });
   const claim = call({ ...base, action: "claim", attemptId: first.attemptId });
@@ -75,38 +71,8 @@ test("real CLI recovers confirmed task failures across separate processes", () =
   assert.equal(raw.attempts[0].taskFailure.kind, "unusable_output");
 });
 
-test("malformed startup payload is silent, malformed dispatch input is visible", () => {
-  const hook = spawnSync(process.execPath, [cli, "hook", "session-start"], { input: "", encoding: "utf8" });
-  assert.equal(hook.status, 0); assert.equal(hook.stdout, "");
+test("malformed dispatch input is visible", () => {
   const command = spawnSync(process.execPath, [cli], { input: "", encoding: "utf8" });
   assert.equal(command.status, 1); assert.ok(JSON.parse(command.stdout).error);
 });
 
-test("session card appears without fallback and repeats for each startup", () => {
-  const cwd = mkdtempSync(join(tmpdir(), "cxc-card-no-fallback-"));
-  const first = JSON.parse(sessionFallbackNotice(cwd)).hookSpecificOutput;
-  const second = JSON.parse(sessionFallbackNotice(cwd)).hookSpecificOutput;
-  assert.equal(first.hookEventName, "SessionStart");
-  assert.equal(first.additionalContext, renderDispatchCard());
-  assert.deepEqual(second, first);
-  const child = spawnSync(process.execPath, [cli, "hook", "session-start"], { cwd, input: JSON.stringify({ cwd, agent_id: "child" }), encoding: "utf8" });
-  assert.equal(child.status, 0);
-  assert.equal(child.stdout, "");
-});
-
-test("managed protocol precedes card and combined context is bounded", () => {
-  const cwd = mkdtempSync(join(tmpdir(), "cxc-card-fallback-"));
-  setRole(cwd, "executor", { fallback: { model: "provider/fallback", effort: "low" } }, "project");
-  const context: string = JSON.parse(sessionFallbackNotice(cwd)).hookSpecificOutput.additionalContext;
-  const prefix = context.split("\n")[0];
-  assert.ok(context.startsWith("[codexclaw]"));
-  assert.match(prefix, /executor/);
-  assert.match(prefix, /\$codexclaw:cxc-pabcd delegation\.md#configured-first-fallback/);
-  assert.match(prefix, /action=spawn/);
-  assert.doesNotMatch(prefix, /outcome|executionState|taskFailure/);
-  assert.ok(Buffer.byteLength(prefix) <= 300);
-  assert.equal(context.slice(prefix.length + 1), renderDispatchCard());
-  assert.ok(context.length <= 4096);
-  assert.ok(renderDispatchCard().length <= 450);
-  assert.throws(() => sessionFallbackNotice(cwd, () => "x".repeat(4097)), /SessionStart dispatch context exceeds 4096 characters/);
-});

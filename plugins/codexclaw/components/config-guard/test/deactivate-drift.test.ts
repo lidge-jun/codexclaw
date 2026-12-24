@@ -28,7 +28,6 @@ function makeRunner(opts: { throwOnList?: boolean } = {}) {
         stdout: [
           "multi_agent  stable  false",
           "goals  stable  false",
-          "hooks  stable  false",
           "default_mode_request_user_input  under-development  false",
         ].join("\n"),
         stderr: "",

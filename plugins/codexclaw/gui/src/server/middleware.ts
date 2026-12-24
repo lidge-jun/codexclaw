@@ -33,9 +33,9 @@ import {
 /**
  * Resolve the PROJECT root whose `.codexclaw/` this dashboard manages. The vite dev
  * server runs from `plugins/codexclaw/gui/`, so bare `process.cwd()` would silently
- * read/write `gui/.codexclaw/` — a store no spawn-time hook ever looks at (the hook
- * resolves against the codex session cwd). Resolution order: CODEXCLAW_ROOT override,
- * else the nearest ancestor with `.git/` (the real project boundary — hook-state
+ * read/write `gui/.codexclaw/` — a store no codex session ever looks at (sessions
+ * use the project directory). Resolution order: CODEXCLAW_ROOT override,
+ * else the nearest ancestor with `.git/` (the real project boundary: session-state
  * `.codexclaw/` dirs can appear at incidental depths, e.g. plugins/codexclaw/, and
  * must not capture the walk), else the nearest ancestor with `.codexclaw/`, else the
  * start dir.

@@ -6,14 +6,13 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { run } from "../src/cli.ts";
-import { listRecords, readRecord, selectWake } from "../src/registry.ts";
+import { listRecords, readRecord } from "../src/registry.ts";
 import { buildShell, buildWindowsHelper } from "../src/spawn.ts";
-import { disabledPath } from "../src/store.ts";
 
 function workspace(): string {
   return mkdtempSync(join(tmpdir(), "bgcli-"));
@@ -64,6 +63,16 @@ test("cancel of a missing id is not an error", () => {
   assert.equal(res.code, 0);
 });
 
+test("help and an unknown flag leave a running job alone", (t) => {
+  if (process.platform === "win32") return t.skip("posix shell path");
+  const cwd = workspace();
+  const id = run(["run", "--", "sleep", "30"], cwd).out.trim();
+  t.after(() => run(["cancel", id], cwd));
+  assert.match(run(["cancel", id, "--help"], cwd).out, /cxc bg cancel/);
+  assert.equal(run(["cancel", id, "--force"], cwd).code, 1);
+  assert.equal(readRecord(cwd, id)?.status, "running");
+});
+
 test("cancel does not overwrite an already finished job", async (t) => {
   if (process.platform === "win32") return t.skip("posix shell path");
   const cwd = workspace();
@@ -72,60 +81,6 @@ test("cancel does not overwrite an already finished job", async (t) => {
   await settle(cwd, id);
   run(["cancel", id], cwd);
   assert.equal(readRecord(cwd, id)?.status, "complete", "a finished job keeps its real outcome");
-});
-
-test("on is idempotent and does not move the gate forward", async (t) => {
-  if (process.platform === "win32") return t.skip("posix shell path");
-  const cwd = workspace();
-  process.env.CODEX_THREAD_ID = "S1";
-  const id = run(["run", "--", "sh", "-c", "exit 0"], cwd).out.trim();
-  await settle(cwd, id);
-  assert.equal(selectWake(cwd, "S1").length, 1);
-  const again = run(["on"], cwd);
-  assert.match(again.out, /이미 ON/);
-  assert.equal(selectWake(cwd, "S1").length, 1, "a redundant 'on' must not swallow a pending completion");
-});
-
-test("off then on gates only what finished while off", async (t) => {
-  if (process.platform === "win32") return t.skip("posix shell path");
-  const cwd = workspace();
-  process.env.CODEX_THREAD_ID = "S1";
-  run(["off"], cwd);
-  assert.ok(existsSync(disabledPath(cwd)));
-  const id = run(["run", "--", "sh", "-c", "exit 0"], cwd).out.trim();
-  await settle(cwd, id);
-  run(["on"], cwd);
-  assert.equal(selectWake(cwd, "S1").length, 0, "finished during the off window");
-});
-
-test("drain works even while the wake is switched off", async (t) => {
-  if (process.platform === "win32") return t.skip("posix shell path");
-  const cwd = workspace();
-  process.env.CODEX_THREAD_ID = "S1";
-  const id = run(["run", "--", "sh", "-c", "exit 0"], cwd).out.trim();
-  await settle(cwd, id);
-  run(["off"], cwd);
-  const drained = run(["drain", "--session", "S1"], cwd);
-  assert.match(drained.out, new RegExp(id));
-  assert.notEqual(readRecord(cwd, id)?.deliveredAt, null);
-});
-
-test("drain without --session refuses", () => {
-  const cwd = workspace();
-  const res = run(["drain"], cwd);
-  assert.equal(res.code, 1);
-});
-
-test("status reports the switch and the count", () => {
-  const cwd = workspace();
-  assert.match(run(["status"], cwd).out, /wake: ON/);
-  run(["off"], cwd);
-  assert.match(run(["status"], cwd).out, /wake: OFF/);
-});
-
-test("removal prints all eight steps", () => {
-  const out = run(["removal"], workspace()).out;
-  for (let i = 1; i <= 8; i += 1) assert.match(out, new RegExp("^" + i + "\\.", "m"));
 });
 
 test("the windows path spawns node directly, with no cmd quoting in between", () => {
@@ -208,21 +163,6 @@ test("a half-written exit file keeps the job running instead of failing it", asy
   assert.equal(reconcile(rec).status, "running");
 });
 
-test("a hook payload without session_id falls back to CODEX_THREAD_ID", async () => {
-  const { handleStop } = await import("../src/hook.ts");
-  const { writeRecord } = await import("../src/registry.ts");
-  const { ensureDir } = await import("../src/store.ts");
-  const cwd = workspace();
-  ensureDir(cwd);
-  writeRecord({
-    id: "envwake", sessionId: "S7", adoptedBy: null, cwd, command: ["x"], note: null,
-    pid: null, startToken: null, status: "complete", exitCode: 0,
-    startedAt: "2026-09-09T00:00:00.000Z", endedAt: "2026-09-09T00:01:00.000Z", deliveredAt: null,
-  });
-  const out = handleStop({ cwd }, cwd, { CODEX_THREAD_ID: "S7" } as NodeJS.ProcessEnv);
-  assert.match(out, /envwake/);
-});
-
 test("run -- exit N still records the code (subshell, not a brace group)", async (t) => {
   if (process.platform === "win32") return t.skip("posix shell path");
   const { readRecord } = await import("../src/registry.ts");
@@ -257,4 +197,21 @@ test("a stale half-written exit file with no pid eventually fails instead of han
   const old = (Date.now() - PENDING_EXIT_GRACE_MS - 5000) / 1000;
   utimesSync(p, old, old);
   assert.equal(reconcile(rec).status, "failed", "no pid must not mean 'running forever'");
+});
+
+test("the retired switch verbs exit 1, print one line and write nothing", () => {
+  for (const verb of ["on", "off", "status", "removal"]) {
+    const cwd = workspace();
+    const { out, code } = run([verb], cwd);
+    assert.equal(code, 1);
+    assert.match(out, new RegExp("^cxc bg " + verb + " was removed.*$"));
+    assert.deepEqual(readdirSync(cwd), []);
+  }
+});
+
+test("help and messages are in English", () => {
+  const cwd = workspace();
+  for (const argv of [["--help"], ["list"], ["get", "none"], ["cancel", "none"], ["run"]]) {
+    assert.doesNotMatch(run(argv, cwd).out, /[가-힣]/, argv.join(" "));
+  }
 });

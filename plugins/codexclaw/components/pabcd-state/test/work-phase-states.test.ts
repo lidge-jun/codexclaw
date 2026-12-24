@@ -19,9 +19,8 @@ import {
   resumeAbsentTarget,
   goalplanDefinitionIntegrityReasons,
   readGoalplanDetailed,
-  remainingWorkAwaitsDecisions,
+  decisionWait,
   dependencyDeadlock,
-  dependencyWaitReasons,
   effectiveActiveWorkPhaseId,
   goalplanDir,
   nextOpenTask,
@@ -276,62 +275,6 @@ test("wp4: runnable empty phase is closable and is not reported as a deadlock", 
   assert.equal(dependencyDeadlock(p), null);
 });
 
-test("wp4: dependency wait reasons survive when other work is ready", () => {
-  const p = plan([phase("build", "in_progress", {
-    dependsOn: [],
-    tasks: [
-      { id: "t-ready", title: "ready", status: "pending", dependsOn: [] },
-      { id: "t-upstream", title: "upstream", status: "pending", dependsOn: [] },
-      { id: "t-waiting", title: "waiting", status: "pending", dependsOn: ["t-upstream"] },
-    ],
-  })], { schemaVersion: 3, activeWorkPhaseId: "build" });
-
-  assert.equal(nextOpenTask(p)?.task.id, "t-ready");
-  assert.equal(dependencyDeadlock(p), null);
-  assert.deepEqual(dependencyWaitReasons(p), [
-    "task build/t-waiting waits for task build/t-upstream (pending)",
-  ]);
-});
-
-test("wp4: dependency wait reasons are empty when every dependency is done", () => {
-  const p = plan([
-    phase("foundation", "done", { dependsOn: [], tasks: [] }),
-    phase("build", "in_progress", {
-      dependsOn: ["foundation"],
-      tasks: [
-        {
-          id: "t-upstream",
-          title: "upstream",
-          status: "done",
-          dependsOn: [],
-          outcome: "upstream completed",
-        },
-        { id: "t-dependent", title: "dependent", status: "pending", dependsOn: ["t-upstream"] },
-      ],
-    }),
-  ], { schemaVersion: 3, activeWorkPhaseId: "build" });
-
-  assert.deepEqual(dependencyWaitReasons(p), []);
-});
-
-test("wp4: dependency wait reasons include phase and task waits", () => {
-  const p = plan([
-    phase("vendor", "blocked", { blockedReason: "release pending", dependsOn: [], tasks: [] }),
-    phase("build", "pending", {
-      dependsOn: ["vendor"],
-      tasks: [
-        { id: "t-upstream", title: "upstream", status: "pending", dependsOn: [] },
-        { id: "t-dependent", title: "dependent", status: "pending", dependsOn: ["t-upstream"] },
-      ],
-    }),
-  ], { schemaVersion: 3, activeWorkPhaseId: null });
-
-  assert.deepEqual(dependencyWaitReasons(p), [
-    "work-phase build waits for work-phase vendor (blocked)",
-    "task build/t-dependent waits for task build/t-upstream (pending)",
-  ]);
-});
-
 test("open decision excludes linked phase from cursor close and successor selection", () => {
   const p = plan([
     phase("linked", "in_progress", { awaitsDecision: ["dec-1"] }),
@@ -345,13 +288,6 @@ test("open decision excludes linked phase from cursor close and successor select
     assert.equal(advanced.plan.workPhases[1].status, "done");
     assert.match(dependencyDeadlock(advanced.plan)?.reasons.join(" ") ?? "", /linked awaits decision dec-1/);
   }
-});
-
-test("decision wait reasons appear beside ready independent work", () => {
-  const p = plan([phase("free", "pending"), phase("linked", "pending", { awaitsDecision: ["dec-1"] })],
-    { decisions: [{ id: "dec-1", question: "Choose", status: "open", askedAt: "2026-09-28T00:00:00.000Z" }] });
-  assert.equal(dependencyDeadlock(p), null);
-  assert.match(dependencyWaitReasons(p).join(" "), /work-phase linked awaits decision dec-1/);
 });
 
 test("legacy plan round trips without decision fields", () => {
@@ -435,6 +371,9 @@ test("duplicate decision id blocks successor and absent-target recovery in eithe
   }
 });
 
+/** What `loop status` calls a wait: nothing but open user decisions is left. */
+const remainingWorkAwaitsDecisions = (p: Goalplan): boolean => decisionWait(p)?.unlinkedCriterionIds.length === 0;
+
 test("remaining work awaits decisions only for actual open answers and covered criteria", () => {
   const d = { id: "dec-1", question: "Choose", status: "open" as const, askedAt: "2026-09-28T00:00:00.000Z" };
   const root = phase("root", "in_progress", { awaitsDecision: ["dec-1"], criteriaIds: ["c-1"] });
@@ -448,7 +387,7 @@ test("remaining work awaits decisions only for actual open answers and covered c
 });
 
 
-test("IDLE release refuses a plan with broken references", () => {
+test("a decision wait refuses a plan with broken references", () => {
   const d = { id: "dec-1", question: "Choose", status: "open" as const, askedAt: "2026-09-28T00:00:00.000Z" };
   const waiting = phase("root", "in_progress", { awaitsDecision: ["dec-1"] });
   const base = plan([waiting], { decisions: [d] });
@@ -467,14 +406,14 @@ test("decide refuses an ambiguous decision id and leaves the plan unchanged", ()
 });
 
 
-test("IDLE release refuses a plan whose done phase depends on unfinished work", () => {
+test("a decision wait refuses a plan whose done phase depends on unfinished work", () => {
   const d = { id: "dec-1", question: "Choose", status: "open" as const, askedAt: "2026-09-28T00:00:00.000Z" };
   const p = plan([phase("root", "pending", { awaitsDecision: ["dec-1"] }), phase("child", "done", { dependsOn: ["root"] })], { decisions: [d] });
   assert.equal(remainingWorkAwaitsDecisions(p), false);
 });
 
 
-test("IDLE release refuses invalid superseded phases and other structural breaks", () => {
+test("a decision wait refuses invalid superseded phases and other structural breaks", () => {
   const d = { id: "dec-1", question: "Choose", status: "open" as const, askedAt: "2026-09-28T00:00:00.000Z" };
   const waiting = phase("root", "pending", { awaitsDecision: ["dec-1"] });
   assert.equal(remainingWorkAwaitsDecisions(plan([waiting, phase("old", "superseded", { supersededBy: "ghost" })], { decisions: [d] })), false);

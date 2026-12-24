@@ -2,7 +2,7 @@
  * fixtures.test.ts — L21.3 packaging smoke validators (test-support absorb).
  *
  * JSON-shape validators for the real codexclaw plugin payload: package metadata,
- * hook json files, MCP config, and the plugin manifest. These are the codexclaw
+ * MCP config, and the plugin manifest. These are the codexclaw
  * packaging smoke tests reused from omo test-support.
  */
 import { test } from "node:test";
@@ -23,20 +23,7 @@ test("fixture: plugin manifest has the required shape", () => {
   const m = readJson(join(pluginRoot, ".codex-plugin", "plugin.json")) as Record<string, unknown>;
   assert.equal(typeof m.name, "string");
   assert.equal(typeof m.version, "string");
-  assert.ok(Array.isArray(m.hooks), "hooks must be an array");
-  assert.ok((m.hooks as unknown[]).every((h) => typeof h === "string"), "every hook ref is a string path");
-});
-
-test("fixture: every manifest hook json parses and declares a hook event", () => {
-  const m = readJson(join(pluginRoot, ".codex-plugin", "plugin.json")) as { hooks: string[] };
-  for (const ref of m.hooks) {
-    const p = join(pluginRoot, ref);
-    assert.ok(existsSync(p), `hook file missing: ${ref}`);
-    const j = readJson(p) as { hooks?: Record<string, unknown> };
-    assert.ok(j.hooks && typeof j.hooks === "object", `${ref} has no hooks object`);
-    const events = Object.keys(j.hooks);
-    assert.ok(events.length > 0, `${ref} declares no hook event`);
-  }
+  assert.deepEqual(m.hooks, {});
 });
 
 test("fixture: .mcp.json parses and each server has a command", () => {

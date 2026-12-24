@@ -16,6 +16,11 @@ aliases: [Contradiction Register, codexclaw drift register, structure truth tabl
 > row means making the surfaces agree, then deleting the row or marking it RESOLVED in
 > the same change.
 
+> **Dated record.** The rows below describe the code at the date they name. On 2026-12-25 all lifecycle hooks, `hook.ts`,
+> `goal-gate.ts`, `minds.ts` and `spawn-wrapper.ts` were removed
+> (`devlog/_plan/261224_hookless_loop/030_remove_hooks.md`), so rows that cite them (A1-A6, A7, C1-C3, C7, C8, C11) are closed
+> history. The `checkCounts` gate in C7 is replaced by the inventory check, which requires `"hooks": {}`.
+
 Severity legend: **HIGH** = false capability or false-DONE that misleads execution ·
 **MED** = stale/contradictory status across surfaces · **LOW** = count/label drift.
 

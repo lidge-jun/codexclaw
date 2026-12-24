@@ -13,8 +13,7 @@ import {
 } from "../src/state-root.ts";
 import { ensureCodexclawDir, ensureDurableDir, PRIVATE_GITIGNORE_TEXT } from "../src/codexclaw-dir.ts";
 import { appendLedger, LEDGER_FILE } from "../src/state.ts";
-import { hasValidReceipt } from "../src/subagent-evidence.ts";
-import { writeInterviewPolicy } from "../src/interview-policy.ts";
+import { hasValidReceipt } from "../src/evidence-path.ts";
 import { buildGoalplan, GoalplanExistsError, readGoalplan, writeGoalplan } from "../src/goalplan.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -167,8 +166,6 @@ test("local/external hide codexclaw files via info/exclude (idempotent); repo mo
   assert.equal(exclude.split("\n").filter((l) => l === "/.codexclaw/").length, 1);
   assert.ok(exclude.includes("/codexclaw.json"));
   assert.equal(readFileSync(join(foreign, ".codexclaw", ".gitignore"), "utf8"), PRIVATE_GITIGNORE_TEXT);
-  writeInterviewPolicy(foreign, "always");
-  assert.equal(existsSync(join(foreign, "codexclaw.json")), false);
   assert.equal(git(foreign, "status", "--porcelain"), "");
 
   const local = repo(null);
@@ -191,22 +188,6 @@ test("mode none: durable writes are refused or skipped, never created", () => {
   assert.equal(existsSync(resolveStateRoot(dir).durableDir), false);
   assert.equal(existsSync(join(dir, ".codexclaw", LEDGER_FILE)), false);
   assert.equal(hasValidReceipt(dir, join(dir, ".codexclaw", "evidence", "r.json")), false);
-});
-
-test("mode none: hook entry points exit 0", () => {
-  const dir = repo("https://github.com/acme/app.git");
-  const env = { ...process.env, CODEXCLAW_STATE_MODE: "none", CODEX_HOME: join(scratch, "codex"), CODEX_SQLITE_HOME: join(scratch, "codex") };
-  const events: Array<[string, Record<string, unknown>]> = [
-    ["session-start", { hook_event_name: "SessionStart", session_id: "sess-none", cwd: dir, source: "startup" }],
-    ["user-prompt-submit", { hook_event_name: "UserPromptSubmit", session_id: "sess-none", cwd: dir, prompt: "orchestrate P" }],
-    ["subagent-stop", { hook_event_name: "SubagentStop", session_id: "sess-none", cwd: dir, agent_type: "worker", agent_id: "a1", last_assistant_message: "done" }],
-    ["stop", { hook_event_name: "Stop", session_id: "sess-none", cwd: dir, stop_hook_active: false }],
-  ];
-  for (const [event, payload] of events) {
-    const r = spawnSync(process.execPath, [CLI, "hook", event], { input: JSON.stringify(payload), env, encoding: "utf8", cwd: dir });
-    assert.equal(r.status, 0, event + ": " + r.stderr);
-  }
-  assert.equal(existsSync(join(dir, ".codexclaw", LEDGER_FILE)), false);
 });
 
 test("evidence guard follows the external root and keeps rejecting symlinks and the legacy dir", () => {

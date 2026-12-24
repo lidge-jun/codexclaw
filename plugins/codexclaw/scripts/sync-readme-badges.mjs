@@ -5,7 +5,7 @@
  *
  * Badge sources:
  *   skills  -> count of SKILL.md-containing dirs under plugins/codexclaw/skills/
- *   hooks   -> plugin.json hooks array length
+ *   hooks   -> number of keys in the plugin.json hooks object
  *
  * Usage:
  *   node plugins/codexclaw/scripts/sync-readme-badges.mjs          # check (exit 1 on drift)
@@ -33,7 +33,7 @@ export function countHooks() {
   const manifest = JSON.parse(
     readFileSync(join(PLUGIN_ROOT, ".codex-plugin", "plugin.json"), "utf8"),
   );
-  return manifest.hooks.length;
+  return Object.keys(manifest.hooks).length;
 }
 
 function replaceBadge(body, kind, newCount) {

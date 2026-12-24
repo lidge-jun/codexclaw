@@ -15,7 +15,7 @@ Codexclaw writes two kinds of project state. Volatile runtime state always stays
 | `repo` | `<cwd>/.codexclaw/` | `<cwd>/devlog/` | historical layout; `.codexclaw/rules/*.md` stay committable |
 | `local` | `<cwd>/.codexclaw/` | `<cwd>/devlog/` | `.codexclaw/`, `codexclaw.json` and `devlog/` listed in `<git common dir>/info/exclude` |
 | `external` | `<base>/<projectId>/state/` | `<base>/<projectId>/devlog/` | checkout keeps only volatile state, hidden through `info/exclude` |
-| `none` | disabled | disabled | durable writes skipped or refused with a message; hooks keep running |
+| `none` | disabled | disabled | durable writes skipped or refused with a message; read-only commands keep working |
 
 Precedence uses explicit non-auto values: `CODEXCLAW_STATE_MODE` > config `state.projects["host/owner/repo"]` > config `state.mode` > auto (`CODEXCLAW_STATE_MODE=auto` falls through to the config). Auto: not a git checkout → `repo`; git checkout without a usable normalized origin → `local` (no owner, no stable cross-machine id); origin owner on `state.ownerAllowlist` (default `lidge-jun`, `goat-si`, `lidge-ai`; bare names mean github.com, `host/owner` otherwise) → `repo`; any other owner → `external`.
 
@@ -35,7 +35,7 @@ SOURCE-DELTA-01 then reads the plan unit too, when the unit bound at P>A is a di
 
 ## Project id
 
-The origin URL is normalized to `host/owner/repo` (scp, ssh, https; credentials, port, query, fragment and `.git` dropped; lower-cased). Project ids join the sanitized origin segments with `__` (each segment limited to 40 characters), followed by `-` and 32 hex characters of the SHA-256 of the normalized origin key. Every worktree reads the same shared git config, so all worktrees of one repository share one directory, and deleting a worktree leaves it in place. `project.json` records the origin; a directory recorded for another origin is never shared. Without a usable origin, git checkouts use `local__<name>-<32-hex hash of the real common git directory>` and non-git directories `path__<name>-<32-hex hash of the real cwd>`. The git config is parsed from disk (no subprocess on hook paths); `include`, `includeIf` and `insteadOf` are not followed, and `cxc state path` shows the origin key that was read.
+The origin URL is normalized to `host/owner/repo` (scp, ssh, https; credentials, port, query, fragment and `.git` dropped; lower-cased). Project ids join the sanitized origin segments with `__` (each segment limited to 40 characters), followed by `-` and 32 hex characters of the SHA-256 of the normalized origin key. Every worktree reads the same shared git config, so all worktrees of one repository share one directory, and deleting a worktree leaves it in place. `project.json` records the origin; a directory recorded for another origin is never shared. Without a usable origin, git checkouts use `local__<name>-<32-hex hash of the real common git directory>` and non-git directories `path__<name>-<32-hex hash of the real cwd>`. The git config is parsed from disk (no subprocess); `include`, `includeIf` and `insteadOf` are not followed, and `cxc state path` shows the origin key that was read.
 
 ## Durable vs volatile
 

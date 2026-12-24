@@ -204,7 +204,7 @@ function runConfigGuard(args) {
   return typeof res.status === "number" ? res.status : 1;
 }
 
-/** Delegate to the compiled cxc-ops CLI (doctor/reset/hooks); returns its exit code. */
+/** Delegate to the compiled cxc-ops CLI (doctor/reset); returns its exit code. */
 function runCxcOps(args) {
   const res = spawnSync(process.execPath, [cxcOpsCli, ...args], { stdio: "inherit" });
   return typeof res.status === "number" ? res.status : 1;
@@ -242,19 +242,18 @@ function runMessengerBridge(args) {
   return typeof res.status === "number" ? res.status : 1;
 }
 
-/** Delegate to the compiled bg-wake CLI (background task registry + completion wake). */
+/** Delegate to the compiled bg-wake CLI (background task registry). */
 function runBgWake(args) {
   // providerBridgeCli ends in .../components/provider-bridge/dist/cli.js, so two levels
-  // up is components/. One was missing here and every root "cxc bg" call — including
-  // the off switch — failed to spawn.
+  // up is components/. One was missing here and every root "cxc bg" call failed to spawn.
   const cli = join(dirname(providerBridgeCli), "..", "..", "bg-wake", "dist", "cli.js");
   const res = spawnSync(process.execPath, [cli, ...args], { stdio: "inherit" });
   return res.status ?? 1;
 }
 
 /** Delegate to the compiled provider-bridge CLI in detect mode (read-only status). */
-function runProvider() {
-  const res = spawnSync(process.execPath, [providerBridgeCli, "detect"], { stdio: "inherit" });
+function runProvider(args) {
+  const res = spawnSync(process.execPath, [providerBridgeCli, "detect", ...args], { stdio: "inherit" });
   return typeof res.status === "number" ? res.status : 1;
 }
 
@@ -271,20 +270,18 @@ const TOP_LEVEL_HELP = [
   "  status                         show declared feature-flag state",
   "  doctor                         run plugin health checks",
   "  reset                          remove scoped .codexclaw state/generated files",
-  "  hooks retrust                  re-trust plugin hook hashes after editing hook JSONs",
   "",
   "PABCD / loop:",
   "  session current|bind           verify native identity or recover missing FSM state",
   "  orchestrate <verb>             drive IPABCD state (try: cxc orchestrate --help)",
   "  freeze                         freeze the interview plan and show goal handoff",
   "  loop <verb>                     manage the full project-local goalplan verb set",
+  "  loop status | loop finish       where the loop stands and what is next / is it complete",
   "  goalplan <verb>                 deprecated alias for loop <verb>",
   "  plan init <slug> [--phases N]   scaffold a plan unit under the resolved devlog (cxc devlog path)",
   "  state path|sync|migrate         where durable state lives; sync/migrate the external root",
   "  devlog path                     print the resolved devlog directory",
   "  receipt test -- <command>       produce the test receipt a bound C>D requires",
-  "  evidence resolve               settle an unverified subagent verdict (needs --receipt)",
-  "  review-round open|show|abort    the opt-in A-gate plan-audit round",
   "  scan record|show                record interview coverage and contradiction scans",
   "  metric                         record/show objective metrics",
   "  divergence                     record divergence mode and candidate archive state",
@@ -293,23 +290,23 @@ const TOP_LEVEL_HELP = [
   "  map [dir]                      generate a ranked repo structure map",
   "  chat search \"query\"             search Codex chat history",
   "  memory search \"query\"           search Codex memories",
-  "  memory allow-write --session <id> grant one cwd-scoped memory write",
   "  skill search|show              search and display dormant skills",
   "",
   "Operations:",
   "  subagents                      read/write per-role subagent model+prompt config",
   "  provider                       show read-only opencodex provider status",
-  "  bg run|list|get|off            background tasks + completion wake (cxc bg removal to uninstall)",
+  "  bg run|list|get|cancel|drain   background tasks; drain collects this session's results",
   "  serve                          run the bridge server",
   "  service                        install/uninstall/status the serve daemon",
   "  gui                            launch the web dashboard",
   "",
   "Agent notes:",
-  "  Mutating PABCD commands require the current session id: cxc orchestrate P --session <id>",
+  "  Inside Codex omit --session; PABCD commands verify the session and create its state.",
+  "  In a plain terminal pass --session cli to a PABCD command.",
   "  Every --attest object names the edge it advances: {\"from\":\"<phase>\",\"to\":\"<phase>\",\"did\":\"...\"}",
   "  plus that edge's keys. Run cxc orchestrate --help for the per-edge examples.",
   "  Use --json only on subcommands that document it, such as orchestrate status --json.",
-  "  For command-specific help, start with: cxc orchestrate --help or cxc map --help.",
+  "  Every command takes --help or -h, prints its usage and changes nothing.",
 ].join("\n");
 
 function renderTopLevelHelp() {
@@ -385,7 +382,8 @@ function runRepoMap(args) {
   let hasVenv = existsSync(venvPython);
 
   // Opt-in one-time venv bootstrap (network): CODEXCLAW_MAP_BOOTSTRAP=1.
-  if (!hasVenv && process.env.CODEXCLAW_MAP_BOOTSTRAP === "1" && !process.env.CODEXCLAW_PYTHON) {
+  const help = args.some((a) => a === "--help" || a === "-h");
+  if (!help && !hasVenv && process.env.CODEXCLAW_MAP_BOOTSTRAP === "1" && !process.env.CODEXCLAW_PYTHON) {
     const venvDir = dirname(dirname(venvPython));
     console.error(`codexclaw map: bootstrapping venv at ${venvDir} (one-time)...`);
     // Same Store-stub reason as the ladder below: bare python3 exits 9009 here.
@@ -403,8 +401,8 @@ function runRepoMap(args) {
     }
   }
 
-  const uvRes = spawnSync("uv", ["--version"], { stdio: "ignore" });
-  const hasUv = !uvRes.error && uvRes.status === 0;
+  const uvRes = help ? null : spawnSync("uv", ["--version"], { stdio: "ignore" });
+  const hasUv = uvRes !== null && !uvRes.error && uvRes.status === 0;
   const sel = selectRepoMapCommand(args, process.env, { scriptPath, reqsPath, venvPython, hasUv, hasVenv });
   const inv = commandInvocation(sel.cmd, sel.args);
   const res = spawnSync(inv.file, inv.args, { stdio: "inherit", ...inv.options });
@@ -477,17 +475,11 @@ if (isMain) switch (cmd) {
     process.exit(runConfigGuard(["status", ...process.argv.slice(3)]));
     break;
   case "config":
-    // `config interview` is owned by pabcd-state (it owns codexclaw.json); the managed
-    // ~/.codex/config.toml keys are owned by config-guard.
-    process.exit(
-      process.argv[3] === "interview"
-        ? runPabcdState(process.argv.slice(2))
-        : runConfigGuard(process.argv.slice(2)),
-    );
+    // The managed ~/.codex/config.toml keys are owned by config-guard.
+    process.exit(runConfigGuard(process.argv.slice(2)));
     break;
   case "doctor":
   case "reset":
-  case "hooks":
     process.exit(runCxcOps(process.argv.slice(2)));
     break;
   case "session":
@@ -537,17 +529,6 @@ if (isMain) switch (cmd) {
     // Runs a command and records the observed exit for the C>D gate (075).
     process.exit(runPabcdState(process.argv.slice(2)));
     break;
-  case "evidence":
-    // pabcd-state CLI expects argv as [kind, ...rest]; kind === "evidence".
-    // Settles an unresolved subagent verification verdict (EVIDENCE-TERMINAL-01).
-    process.exit(runPabcdState(process.argv.slice(2)));
-    break;
-  case "review-round":
-    // pabcd-state CLI expects argv as [kind, ...rest]; kind === "review-round".
-    // Opens and inspects plan-audit rounds for the A>B binding gate (060). There is
-    // no close verb: the SubagentStop observer writes the verdict.
-    process.exit(runPabcdState(process.argv.slice(2)));
-    break;
   case "scan":
     // pabcd-state CLI expects argv as [kind, ...rest]; kind === "scan".
     // Records an interview contradiction-scan round (H4, 260724): ledger event +
@@ -560,6 +541,13 @@ if (isMain) switch (cmd) {
     process.exit(runMessengerBridge(process.argv.slice(2)));
     break;
   case "gui": {
+    const guiArgs = process.argv.slice(3);
+    if (guiArgs.length > 0) {
+      const help = guiArgs.some((a) => a === "--help" || a === "-h");
+      if (!help) console.error("codexclaw gui: unexpected argument '" + guiArgs[0] + "'");
+      console.log("Usage: cxc gui\n  Starts the local dashboard with Vite. It takes no flags.");
+      process.exit(help ? 0 : 1);
+    }
     const guiDir = join(here, "..", "plugins", "codexclaw", "gui");
     // npm workspaces hoist deps to the repo root, so check either location.
     const guiVite = join(guiDir, "node_modules", "vite");
@@ -590,14 +578,7 @@ if (isMain) switch (cmd) {
   case "chat":
   case "memory":
     // recall CLI expects argv as [kind, "search", ...rest]; read-only over ~/.codex.
-    // `memory allow-write` is the exception: it records the MEMORY-WRITE-GATE-01 grant
-    // in pabcd-state's session file, which owns that state and reads it in the hook.
-    // Same owner-based split as `config interview` above.
-    process.exit(
-      cmd === "memory" && process.argv[3] === "allow-write"
-        ? runPabcdState(process.argv.slice(2))
-        : runRecall(process.argv.slice(2)),
-    );
+    process.exit(runRecall(process.argv.slice(2)));
     break;
   case "skill":
     // skill-search CLI: remote dormant-skill search/show (jaw/hermes/clawhub/gh).
@@ -612,7 +593,7 @@ if (isMain) switch (cmd) {
     process.exit(runRepoMap(process.argv.slice(3)));
     break;
   case "provider":
-    process.exit(runProvider());
+    process.exit(runProvider(process.argv.slice(3)));
     break;
   case "bg":
     process.exit(runBgWake(process.argv.slice(3)));

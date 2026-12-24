@@ -301,19 +301,6 @@ export function resetRole(cwd        , role          , scope              = "pro
   return readConfig(cwd, scope, env);
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 /** True only when Git says the project-local config is part of the checkout. */
 export function isTrackedProjectConfig(cwd        )          {
   try {
@@ -351,23 +338,4 @@ export function projectConfigTrustToken(cwd        )                {
   } catch {
     return null;
   }
-}
-
-/** Resolve how a role should be spawned given the current config. */
-export function resolveSpawnConfig(
-  cwd        ,
-  role          ,
-  env                    = process.env,
-)                  {
-  const settings = readSettings(cwd, "project", env);
-  const cfg = settings.roles[role];
-  const usesMainModel = cfg.mode === "default";
-  return {
-    role,
-    model: usesMainModel ? null : cfg.model,
-    usesMainModel,
-    effort: cfg.effort,
-    promptOverride: cfg.promptOverride,
-    ...(settings.trustWarning ? { trustWarning: settings.trustWarning } : {}),
-  };
 }

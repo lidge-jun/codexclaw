@@ -20,9 +20,9 @@ function usage()                      {
     code: 1,
     output: [
       "divergence: expected one of:",
-      "  divergence mode --session <id> on|off [--cwd <owner-root>] [--collapse P|D] [--reason <text>] [--json]",
-      "  divergence candidate add --session <id> [--cwd <owner-root>] --kind strong-1|add-1|alternative --title <text> --rationale <text> --source <url> [--source <url>...] [--status proposed|built|checked|kept|discarded] [--change-class parameter-tweak|branch-toggle|state-space-redesign|evaluator-change] [--killed-at-phase P|A|B|C|D] [--worktree <path>] [--json]",
-      "  divergence candidate list --session <id> [--cwd <owner-root>] [--json]",
+      "  divergence mode on|off [--session <id>] [--cwd <owner-root>] [--collapse P|D] [--reason <text>] [--json]",
+      "  divergence candidate add [--session <id>] [--cwd <owner-root>] --kind strong-1|add-1|alternative --title <text> --rationale <text> --source <url> [--source <url>...] [--status proposed|built|checked|kept|discarded] [--change-class parameter-tweak|branch-toggle|state-space-redesign|evaluator-change] [--killed-at-phase P|A|B|C|D] [--worktree <path>] [--json]",
+      "  divergence candidate list [--session <id>] [--cwd <owner-root>] [--json]",
     ].join("\n"),
   };
 }
@@ -74,16 +74,17 @@ export function renderDivergenceHelp()         {
     "cxc divergence — record the deliberate divergence mode and its candidates",
     "",
     "Usage:",
-    "  cxc divergence mode on --session <id> --collapse P|D --reason <why> [--json]",
-    "  cxc divergence mode off --session <id> --reason <why> [--json]",
-    "  cxc divergence candidate add --session <id> --kind strong-1|add-1|alternative",
+    "  cxc divergence mode on [--session <id>] --collapse P|D --reason <why> [--json]",
+    "  cxc divergence mode off [--session <id>] --reason <why> [--json]",
+    "  cxc divergence candidate add [--session <id>] --kind strong-1|add-1|alternative",
     "      --change-class parameter-tweak|branch-toggle|state-space-redesign|evaluator-change",
     "      --title <text> --rationale <text> --source <url> [--source <url>]...",
     "      [--killed-at-phase P|A|B|C|D] [--json]",
-    "  cxc divergence candidate list --session <id> [--json]",
+    "  cxc divergence candidate list [--session <id>] [--json]",
     "  cxc divergence --help",
     "",
     "Notes:",
+    "  Omit --session inside Codex.",
     "  Collapse EARLY at P for satisfy-spec work; collapse LATE at D for",
     "  maximize-metric work where the local metric can deceive (cxc-loop).",
     "  Turn divergence off once the plateau is broken — it is a mode, not a state.",
@@ -101,7 +102,7 @@ export function runDivergenceCli(argv          , cwd        )                   
     return { code: 0, output: renderDivergenceHelp() };
   }
   const sessionId = readSession(argv);
-  if (!sessionId) return { code: 1, output: "divergence: --session <id> is required" };
+  if (!sessionId) return { code: 1, output: "divergence: --session <id> is required outside a Codex session" };
 
   if (topic === "mode") {
     const state = verb === "on" ? true : verb === "off" ? false : null;

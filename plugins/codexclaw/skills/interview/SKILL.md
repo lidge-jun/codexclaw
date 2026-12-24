@@ -9,14 +9,16 @@ metadata:
 
 Use this skill for Interview work within the user's scope. Loading it or receiving
 a natural-language I hint does not enter the phase. Actual entry uses an explicit
-user command or authorized `cxc orchestrate I --session <id>` with the current
-SessionStart binding. No-FSM requests remain advisory without a transition.
+user request or authorized `cxc orchestrate I`. No-FSM requests remain advisory without a transition.
 
 ## Contract
 
-- Interview questions use synchronous `request_user_input`, subject to the host's
-  rules. Do not use `request_user_input_async` or a legacy async variant for
-  Interview rounds: this workflow needs returned answers and ledger-backed readiness.
+- Interview questions prefer synchronous `request_user_input`, subject to the host's
+  rules, because the next question often depends on the answer. Use
+  `request_user_input_async` when the synchronous tool is not exposed.
+- Record every round with `cxc scan record --asked <id>=<question> --answer <id>=<reply>`
+  ([ledger grounding](references/ledger-grounding.md)). An asynchronous question is recorded
+  with `--asked` alone after the host accepts it, and with `--answer` when the reply arrives.
   General mid-work questions follow [Async user questions](../dev/references/async-questions.md).
 - The main session owns questions, user answers, tracker updates, and devlog
   records.
@@ -52,7 +54,7 @@ SessionStart binding. No-FSM requests remain advisory without a transition.
 
 Emit a short status block immediately before `request_user_input`: what is now known, which
 dimension is weakest and why it is the current bottleneck, and what the answer will change.
-The runtime cannot force this — hooks only inject text — so it is the main session's job.
+Nothing at runtime forces this, so it is the main session's job.
 Without it a well-grounded question still reads as context-blind, because the user cannot see
 the reasoning that produced it.
 
@@ -64,4 +66,4 @@ the reasoning that produced it.
 | Before another question round or recording readiness evidence | [Ledger grounding](references/ledger-grounding.md) (INTERVIEW-GROUND-01) |
 | Vague domain, catalog discovery, configurator or option-set design | [Catalog and configurator](references/catalog-configurator.md) |
 | Rescan, loop classification, proceed/pause decision or I → P transition | [Readiness and closeout](references/readiness-closeout.md) |
-| Runtime hooks, goal firewall or authorized Mind dispatch | [Runtime status](references/runtime-status.md); before Mind dispatch read [Mind dispatch](references/mind-dispatch.md) completely |
+| Recording rounds, questions during a goal or authorized Mind dispatch | [Runtime status](references/runtime-status.md); before Mind dispatch read [Mind dispatch](references/mind-dispatch.md) completely |

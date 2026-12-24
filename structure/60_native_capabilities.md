@@ -17,7 +17,8 @@ is owned by `plugins/codexclaw/skills/dev/references/browser-routing.md`.
 
 
 Status: VERIFIED against live probes plus the codex-rs snapshot on 2026-07-10, including
-V1/V2 schema, lifecycle, catalog-selection, and hook-name paths. Re-verify on Codex
+V1/V2 schema, lifecycle and catalog-selection paths. Statements about codexclaw's own
+behavior were updated on 2026-12-25, when its lifecycle hooks were removed. Re-verify on Codex
 upgrades — deferred-tool routing and plugin sets drift per release.
 
 > Purpose: codexclaw's skills historically leaned on shell + external CLIs and
@@ -41,9 +42,7 @@ V1 uses the deferred `multi_agent_v1.*` namespace (`spawn_agent` / `send_input` 
 `wait_agent` / `resume_agent` / `close_agent`) behind `tool_search`. V2 exposes the
 flat collab set directly: `spawn_agent` (task_name + message required, `fork_turns`,
 `items` rejected), `send_message`, `followup_task`, `wait_agent`, `interrupt_agent`,
-`list_agents`. Native V2 may reach hooks as `collaborationspawn_agent` (the
-`collaboration` namespace concatenated without punctuation); the spawn-hook matcher
-covers that name plus `spawn_agent` and collaboration variants.
+`list_agents`.
 
 **Lifecycle equivalents:** reuse a reviewer with V2 `followup_task(task_name)` or V1
 `send_input(agent_id)`. V2 `wait_agent` is a no-content mailbox; V1 `wait_agent`
@@ -52,24 +51,10 @@ returns final status plus content. V1 has `close_agent` + `resume_agent`; V2 has
 `max_concurrent_threads_per_session` (default 4, including the root).
 
 **Skill and routing channels:** V1 parses message mentions natively and also accepts the
-stronger manual `items` channel. On plaintext V2 provider/proxy paths, the codexclaw
-spawn hook normalizes mentions and inlines recognized SKILL.md bodies. Native
-ChatGPT-backend V2 gives the hook encrypted `message` ciphertext, so both operations are
-no-ops there. When no body can be inlined, the hook appends a plaintext
-`[CXC-SKILL-AFFORDANCE]` block telling the child to self-load any `$cxc-<folder>` /
-`$codexclaw:cxc-<folder>` mention from `<skillsDir>/<folder>/SKILL.md`; fork inheritance
-remains a secondary channel. The hook also reliably applies D1/D2 leaf guards and injects
-configured role model/effort on native V2 when the spawn is not a full-history fork.
-
-### Hook trust
-
-Codex pins each hook identity hash as `hooks.state.<key>.trusted_hash` in
-`~/.codex/config.toml` and silently skips a hook whose current hash differs. Any edit,
-commit, or merge that changes a hook identity therefore disables that hook for all new
-sessions until retrusted. Contributors must run `cxc doctor` after every change touching
-`plugins/codexclaw/hooks/*.json`; when it reports a drifted or untrusted hook, run
-`cxc hooks retrust` to create a timestamped config backup and atomically record recomputed
-hashes under the algorithm safety-pin, then rerun `cxc doctor`.
+stronger manual `items` channel. V2 does not expand a mention, so the packet names the
+full `SKILL.md` path and the child reads it. codexclaw changes no spawn call: the main
+agent passes saved model and effort, the prompt override, the write scope and the leaf
+instruction (DISPATCH-PACKET-01 in `pabcd/references/delegation.md`).
 
 **Forbidden configuration:** do not set `hide_spawn_agent_metadata=false`. Modifying
 the reserved `collaboration.spawn_agent` schema by declaring modified tools can make
@@ -79,10 +64,9 @@ so the correct pattern is prompt-side: include those arguments anyway. Use `fork
 `"none"` or an integer string for overrides to apply; omitted/`"all"` is a full-history
 fork and rejects overrides.
 
-Recursion risk + defenses (260709): V2 has no upstream depth limit, so codexclaw's
-spawn hook enforces D1 denial and the `[CXC-LEAF-GUARD]` block on both surfaces (opt-in
-`CXC-SUBSPAWN-ALLOWED`). Role-TOML leaf constraints and the pabcd-state central
-subagent hook-quiet guard keep FSM/goal hooks root-only.
+Recursion risk: V2 has no upstream depth limit. The packet and the role TOMLs tell the
+child that it is a leaf. This is guidance. The former D1 denial and leaf-guard block ended
+with the hooks on 2026-12-25.
 
 Known accepted risk: upstream encrypted-schema HTTP 400 (openai/codex#26753) —
 live smoke on the switch day booted v2 sessions and listed the v2 toolset cleanly;
@@ -128,17 +112,11 @@ Astra-only, not proof of a permanent restriction across all hosts. Grok leaf age
 also lacked the tool, but the root-only condition makes that an inconclusive model
 comparison. Check the live callable schema; prose cannot enable an absent tool.
 
-CodexClaw's `goal-gate.ts:135` and `hook.ts:1843` match only synchronous
-`request_user_input`; Interview capture expects IDs and returned answers. These
-paths do not establish async capture, readiness evidence or async-name enforcement.
-The common cxc-ops SessionStart announces the async policy. PostCompact queues a
-workspace/session hint; the next root UserPromptSubmit emits it once. Child events
-neither enqueue nor consume a parent's marker. This does not promise same-turn/Stop
-recovery before another prompt. Explicit state reset removes pending markers.
-This is prompt guidance: permission decisions and model catalogs remain unchanged,
-and it does not establish end-to-end user-reply delivery. Interview's skill explicitly
-keeps its synchronous transport. The blocking goal-denial message names this
-distinction so it is not mistaken for a ban on all user questions.
+Interview answers are recorded with `cxc scan record --asked/--answer`, and questions inside a
+loop with `cxc loop ask` and `cxc loop decide`. Both work with either question tool, because the
+agent types the reply. Nothing captures an answer or reminds the agent of an open question on
+its own. `cxc loop status` lists open loop questions. The record does not prove that the user
+said it. Interview's skill keeps its synchronous transport.
 Research provenance: `devlog/_fin/260906_async_questions/001_research.md`.
 
 ## 2.2 Independent Desktop tasks (2026-09-05 observation)
@@ -156,8 +134,8 @@ The current host catalog is authoritative; absence is a supported condition.
 
 Creation/fork/management remains separately authorized; do not use it as a fallback
 for absent peer tools. No new transport or automatic subscription is added.
-The source of a tool-origin message is not user authority, and UserPromptSubmit-only
-logic may miss this input path. The skill is guidance, not a runtime wake/stop gate.
+The source of a tool-origin message is not user authority. The skill is guidance, not a
+runtime wake/stop gate.
 
 ## 2.3 Native execution selection (2026-09-06)
 
@@ -221,7 +199,7 @@ Flag states below come from the same 2026-07-02 `codex features list` run (codex
 | Surface | Evidence | Status |
 |---|---|---|
 | `spawn_agents_on_csv` + `report_agent_job_result` (CSV batch fan-out, ≤64 workers) | codex-rs snapshot `tools/handlers/agent_jobs.rs`; absent from live tool_search | gated behind `enable_fanout` (under development, false). Mention as future only. |
-| Fork provenance in SessionStart | codex-rs `core/src/session/session.rs:1221-1226` maps `InitialHistory::Forked(_)` -> `SessionStartSource::Startup`; hook `source` enum is `startup\|resume\|clear\|compact` only (`hooks/src/schema.rs:786-788`); `forked_from_thread_id` stays internal (`thread_manager.rs:590`) | NATIVE GAP: a plugin hook cannot distinguish /fork from fresh startup. Mitigation shipped as G3 (SessionStart session-id binding + explicit `--session` on mutating orchestrate verbs). Upstream ask: add `"fork"` source or `forked_from` field. |
+| Fork provenance in SessionStart | codex-rs `core/src/session/session.rs:1221-1226` maps `InitialHistory::Forked(_)` -> `SessionStartSource::Startup`; hook `source` enum is `startup\|resume\|clear\|compact` only (`hooks/src/schema.rs:786-788`); `forked_from_thread_id` stays internal (`thread_manager.rs:590`) | Historical (2026-07). codexclaw no longer listens to SessionStart. State-changing commands verify `CODEX_THREAD_ID` against the thread database instead. |
 | `multi_agent_v2` | feature flag is the fallback selector; model catalog pins sol/terra=V2 and luna=V1 | V1 is codexclaw's default, but catalog-selected V2 is live; changes apply to new sessions because the surface pins on first turn |
 | `memories` | experimental, false | off |
 | `standalone_web_search` | under development, false | hosted `web_search` is the live path |
@@ -231,7 +209,7 @@ Flag states below come from the same 2026-07-02 `codex features list` run (codex
 | Skill | Gap (before) | Patch |
 |---|---|---|
 | `cxc-search` | routes ALL browsing through agbrowse CLI; native browser/CDP tools never named | Browse-Use Ladder with the 5-tier routing above (WP-N2) |
-| `pabcd-state` AGBROWSE directive | "Browser Use / Computer Use" named as vague fallbacks | name the exact plugin tools + ladder (WP-N2) |
+| `pabcd-state` AGBROWSE directive (removed 2026-12-25) | "Browser Use / Computer Use" named as vague fallbacks | name the exact plugin tools + ladder (WP-N2) |
 | `cxc-dev-testing` | no UI/E2E QA protocol; C-phase evidence is command-output-only | computer-use QA protocol + screenshot/view_image evidence (WP-N3) |
 | `cxc-pabcd` / `cxc-dev` | "dispatch spawn_agent" assumes tool visibility | tool_search discovery step + V1 lifecycle (send_input/resume/close) or catalog/flag-selected V2 lifecycle (followup_task/interrupt/list_agents) |
 | `cxc-lunasearch` / `cxc-search` (Tier 3) | serial-ish lane guidance | `multi_tool_use.parallel` + wait_agent multi-target patterns (WP-N4) |
@@ -245,5 +223,4 @@ Flag states below come from the same 2026-07-02 `codex features list` run (codex
 - Every "use X" instruction names the exact tool id (e.g. `chrome:control-chrome`),
   not a marketing phrase.
 - Flag-gated surfaces are marked as such wherever mentioned.
-- E-level honesty (structure/40): all of this is E7 prose + E4 directives — no hook
-  can force a tool call. Wording must say "use", never "enforced".
+- E-level honesty (structure/40): all of this is E7 prose. Nothing can force a tool call. Wording must say "use", never "enforced".

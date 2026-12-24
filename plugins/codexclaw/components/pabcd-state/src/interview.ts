@@ -13,8 +13,7 @@
  *  - T3: malformed/lossy data reconstructs FAIL-CLOSED — invalid dimension level
  *    -> "low", invalid confidence -> 0, legacy/invalid assumptions -> recorded:false,
  *    so corrupted data can never become a ready tracker.
- *  - T6: round/edit ids are carried so later loops have a replay horizon beyond
- *    the 50-turn injection cap.
+ *  - T6: round/edit ids are carried so later loops can replay the interview.
  */
 
 export const DIMENSIONS = ["goal", "constraint", "success", "ontology"] as const;
@@ -331,7 +330,7 @@ export function evaluateInterviewGate(
   if (unbacked.length > 0) {
     warnings.push(
       `${unbacked.join(", ")} reached "high" without an answered question in the interview ledger — ` +
-        `ask and record one per dimension (\`cxc scan record --derive --map <questionId>=<dimension>\`), ` +
+        `ask and record one per dimension (\`cxc scan record --asked <questionId>=<question> --answer <questionId>=<reply> --derive --map <questionId>=<dimension>\`), ` +
         `or assert the level deliberately`,
     );
   }

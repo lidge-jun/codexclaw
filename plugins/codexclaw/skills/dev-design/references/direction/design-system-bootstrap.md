@@ -10,13 +10,12 @@ When starting a new project or establishing a design system, use this token arch
   --space-4: 16px; --space-6: 24px; --space-8: 32px; --space-12: 48px; --space-16: 64px;
 
   /* Radius */
-  --radius-none: 0; --radius-sm: 4px; --radius-md: 8px;
-  --radius-lg: 12px; --radius-xl: 16px; --radius-full: 9999px;
+  --radius-sm: <from the design record>; --radius-md: <from the design record>;
+  --radius-lg: <from the design record>; --radius-full: 9999px;
 
   /* Elevation */
-  --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
-  --shadow-md: 0 2px 4px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
-  --shadow-lg: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+  --shadow-sm: <from the design record>; --shadow-md: <from the design record>;
+  --shadow-lg: <from the design record>;
 
   /* Timing — canonical values in Motion Tokens below */
   --duration-fast: 150ms; --duration-normal: 250ms; --duration-slow: 400ms;
@@ -24,8 +23,8 @@ When starting a new project or establishing a design system, use this token arch
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   /* Typography */
-  --font-sans: 'Geist', system-ui, -apple-system, sans-serif;  /* Never default to Inter — see SKILL.md font rules */
-  --font-mono: 'Geist Mono', 'SF Mono', monospace;
+  --font-sans: <from the design record>, system-ui, sans-serif;
+  --font-mono: <from the design record>, monospace;
   --text-xs: 0.75rem; --text-sm: 0.875rem; --text-base: 1rem;
   --text-lg: 1.125rem; --text-xl: 1.25rem; --text-2xl: 1.5rem; --text-3xl: 2rem;
 }

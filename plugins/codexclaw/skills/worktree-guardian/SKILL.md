@@ -26,8 +26,7 @@ name the branch in place and tell the user to rename the thread in the app.
 ## 2. Managed-worktree facts (WG-FACTS-01)
 
 - Root: `$CODEX_HOME/worktrees` (default `~/.codex/worktrees`); the app setting can
-  move it (Settings → Worktrees) — codexclaw detection then needs
-  `CODEXCLAW_WORKTREE_ROOTS` (WG-LIMIT-01).
+  move it (Settings → Worktrees).
 - Managed worktrees are per-chat disposable; the app retains the latest N (15 by
   default) and **auto-deletes the worktree when the chat is archived** (a snapshot
   is kept for restore). Commit early.
@@ -45,10 +44,13 @@ its own worktree. See [Dispatch surfaces](../pabcd/references/dispatch-surfaces.
 ## 3. Never-list (WG-NEVER-01)
 
 - Never `git worktree remove` or `rm -rf` the session's OWN worktree, slot dir, or
-  any ancestor of cwd — not even to "start clean". codexclaw's PreToolUse guard
-  (WORKTREE-GUARD-03) denies it; do not try to bypass the deny.
+  any ancestor of cwd — not even to "start clean". Nothing blocks the command, so
+  check the path yourself before every deletion.
 - Never copy the work elsewhere and delete the original — that loses the app
   binding and any uncommitted state you missed.
+- Never run a git write (commit, merge, rebase, reset, switch, push) in another worktree
+  of the repository than the one the session is bound to. Name the target with
+  `git -C <source> ...`.
 - Never delete another slot under `~/.codex/worktrees` without the user explicitly
   naming that path — another live session may be bound to it.
 
@@ -75,36 +77,9 @@ session's cwd (next command: ENOENT) and app rebinding is undocumented — don't
 Automated or bulk cleanup of other worktrees follows `cxc-dev-devops`
 `references/local-gc.md` (DEVOPS-LOCAL-GC-01); the never-list above still wins.
 
-## 5. Defense-in-depth limits (WG-LIMIT-01)
+## 5. AGENTS.md snippet (WG-AGENTS-01)
 
-- The PreToolUse guard matches literal paths. Pure variable/glob indirection that
-  never mentions the slot path is out of scope — treat the deny as a seatbelt, not
-  a sandbox.
-- Detection covers the default root + `CODEX_HOME` + `CODEXCLAW_WORKTREE_ROOTS`
-  (path.delimiter-separated). A custom app-side root needs that env.
-
-## 6. Hook interplay (WG-HOOK-01)
-
-- WORKTREE-GUARD-01 (SessionStart): identity block when cwd is managed.
-- WORKTREE-GUARD-02 (UserPromptSubmit): this guidance, once per session, on
-  rename intent.
-- WORKTREE-GUARD-03 (PreToolUse, `^Bash$`): deterministic deny of self-worktree
-  deletion — applies to subagent turns too. The deny is intentional; follow §4
-  instead of routing around it.
-- WORKTREE-GUARD-04 (same PreToolUse hook): when the session bound a source
-  worktree with `cxc session source`, git writes (commit, cherry-pick, merge,
-  rebase, reset, checkout/switch, am, revert, push, pull, branch -D/-f/-m) whose
-  repository is another worktree of the same repo are denied. Hooks receive only
-  the command text, never exec_command's `workdir`, so write
-  `git -C <source> ...` or `cd <source> && ...`. `--abort`/`--quit` stay allowed.
-- SHELL-SUBST-01 (same hook): a backtick or `$(...)` that the shell will execute
-  and that runs a git write or `gh pr merge/close`, `gh issue close` is denied
-  with or without a binding; other backticks inside double quotes get an
-  advisory. Pass generated text through apply_patch, files, or `<<'EOF'`.
-
-## 7. AGENTS.md snippet (WG-AGENTS-01)
-
-For repos where codexclaw hooks are not installed:
+For repos used by agents without this skill:
 
 ```md
 ## Worktree safety

@@ -16,7 +16,7 @@ import {
   getMultiAgentSurface,
   postMultiAgentSurface,
 } from "../src/server/handlers.ts";
-import { resolveSpawnConfig } from "../../components/subagent-config/src/store.ts";
+import { readConfig } from "../../components/subagent-config/src/store.ts";
 import type { CodexRunner } from "../../components/config-guard/src/features.ts";
 
 function tmp(): string {
@@ -39,7 +39,7 @@ test("AC1: POST reviewer model persists to subagents.json and GET reflects it", 
 test("AC2: prompt override persists and spawn-time reader returns it", () => {
   const cwd = tmp();
   postSubagents(cwd, { role: "executor", promptOverride: "Be terse." });
-  const spawn = resolveSpawnConfig(cwd, "executor");
+  const spawn = readConfig(cwd).roles["executor"];
   assert.equal(spawn.promptOverride, "Be terse.");
 });
 

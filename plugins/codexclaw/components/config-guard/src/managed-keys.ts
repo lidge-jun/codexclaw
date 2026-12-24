@@ -9,7 +9,7 @@
  *
  * 260829 정정 — 불변식의 범위를 좁힌다. 초고는 근거를 "사용자가 소유한 부수효과 있는
  * 스위치를 절대 대신 켜지 않는다"로 적었는데, 그 서술은 실제 동작과 모순이다. `cxc enable`
- * 은 [features] boolean 네 개를 켜고, SessionStart self-heal 도 그중 소프트 플래그를 켠다.
+ * 은 [features] boolean 세 개를 켠다.
  * 두 어휘를 가르는 기준은 TOML 테이블 이름이 아니라 이것이다 — codexclaw 없이도 의미가
  * 있는 스위치인가.
  *
@@ -29,21 +29,18 @@
  * 근거. 260829 가 이 키를 막은 이유는 "지우더라도 남는 결과"였고, 남는 결과의 실체는 딱
  * 하나 — 모델이 제멋대로 부른 `memories.add_ad_hoc_note` 가 만든 노트 파일이다. 그 파일은
  * `~/.codex/memories/extensions/ad_hoc/notes/` 에 남아 이후 모든 세션의 메모리 요약에
- * 들어간다. 그래서 아래 caution 이 "명시 요청 없는 쓰기를 막는 장치를 먼저 확인하라"를
- * 전제조건으로 못박았다. wp1-A 가 그 장치를 만들었다 —
- * pabcd-state/src/memory-write-gate.ts 의 PreToolUse 게이트는 사용자가 그 턴에 실제로
- * 요청했다는 근거(remember 관용구, 또는 `cxc memory allow-write`)가 없으면 메모리 쓰기를
- * 거부하고, 도구 호출과 memories 경로를 향한 일반 파일 쓰기 양쪽을 모두 덮는다. 전제조건이
- * 충족됐으므로 caution 이 요구하던 확인이 끝났고, 남는 것은 읽기 도구 세 개와 게이트가
- * 지키는 쓰기 도구 하나다.
+ * 들어간다. 260909 는 요청 없는 메모리 쓰기를 거부하던 PreToolUse 게이트를 근거로 이 키를
+ * 켰다. 그 게이트는 261224 에서 삭제됐다(아래).
  *
- * 반론과 답. codexclaw 를 지우면 게이트는 사라지는데 키는 config.toml 에 남을 수 있다 —
- * 즉 "게이트 있으니 켜도 된다"가 게이트 없는 상태를 만들어낼 수 있다. 답은 매니페스트
- * 원복이다. 설치가 켠 키는 activate.ts 가 `tableKeys` 에 설치 이전 값과 함께 기록하고,
- * deactivate.ts:129-157 이 그 값으로 되돌린다(없던 키는 줄째로 지운다). 게이트와 키는 같은
- * `cxc disable` 로 함께 사라진다. 정직한 한계: 원복은 `cxc disable` 을 거쳐야 하고,
- * 플러그인 디렉터리를 그냥 지우면 키만 남는다. 그건 이 목록의 모든 항목과 [features] 플래그
- * 네 개가 이미 공유하는 한계이지 이 키가 새로 만든 위험이 아니다.
+ * 원복. 설치가 켠 키는 activate.ts 가 `tableKeys` 에 설치 이전 값과 함께 기록하고,
+ * deactivate.ts 가 그 값으로 되돌린다(없던 키는 줄째로 지운다). 원복은 `cxc disable` 을 거쳐야
+ * 하고, 플러그인 디렉터리를 그냥 지우면 키만 남는다. 그건 이 목록의 모든 항목과 [features]
+ * 플래그가 이미 공유하는 한계다.
+ *
+ * 261224 — codexclaw 는 이제 lifecycle hook 을 등록하지 않으므로 요청 없는 메모리 쓰기를 막는
+ * 장치가 없다. 남은 것은 명시 요청이 있을 때만 쓰라는
+ * 스킬 지침과 선택적인 사용자 권한 프로필이다. autoEnable 값은 그대로 두었고 소유자가 다시
+ * 판단할 항목이다. caution 이 이 상태를 사용자에게 알린다.
  */
 
 export interface ManagedKey {
@@ -68,10 +65,10 @@ export const CONFIG_MANAGED_KEYS: readonly ManagedKey[] = [
     key: "dedicated_tools",
     autoEnable: true,
     caution:
-      "memories/{list,read,search,add_ad_hoc_note} 네 도구가 열립니다. " +
-      "add_ad_hoc_note는 메모리에 새 노트를 만드는 쓰기 경로이지만, " +
-      "codexclaw 의 PreToolUse 메모리 쓰기 게이트가 명시 요청 없는 쓰기를 거부합니다. " +
-      "설치가 이 키를 켜고, 'cxc disable' 이 설치 이전 값으로 되돌립니다.",
+      "This opens four tools, memories/{list,read,search,add_ad_hoc_note}. " +
+      "add_ad_hoc_note writes new notes to memory, and codexclaw does not block a write nobody asked for. " +
+      "Only the skill instructions require an explicit request. " +
+      "Installation turns this key on, and 'cxc disable' restores the earlier value.",
   },
 ];
 

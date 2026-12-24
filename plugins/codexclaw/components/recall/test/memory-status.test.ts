@@ -10,12 +10,8 @@ import {
   collectMemoryStatus,
   classifyMemoryError,
   formatMemoryStatus,
-  memoryStatusNotice,
   type MemoryStatus,
 } from "../src/memory-status.ts";
-import { handleSessionStart } from "../src/hook.ts";
-import { buildCwdContextResult } from "../src/hook.ts";
-import { memoryPipelineNotice } from "../src/cli.ts";
 
 function makeHome(rows: Array<Record<string, unknown>> | null, opts: { columns?: string[] } = {}): string {
   const home = mkdtempSync(join(tmpdir(), "cxc-memstatus-"));
@@ -75,9 +71,6 @@ for (const scenario of observationCases) {
       const status = collectMemoryStatus(home);
       assert.equal(status.state, scenario.state);
       assertObservationLimits(status);
-      if (scenario.name === "success" || scenario.name === "empty") {
-        assert.equal(memoryStatusNotice(status, 2100), "", "unknown observations must not create a startup warning");
-      }
       if (scenario.name === "quota") assert.deepEqual(status.exhaustedByCause, { capacity: 1 });
 
       const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
@@ -95,12 +88,11 @@ for (const scenario of observationCases) {
           assert.equal(output.state, scenario.state);
           assertObservationLimits(output);
           // The CLI adds the recall index size metric next to the host snapshot.
-          const { recallIndex, footprint, lastMaintenance, ...snapshot } = output;
+          const { recallIndex, footprint, ...snapshot } = output;
           assert.deepEqual(snapshot, status);
           assert.equal(typeof recallIndex.diskBytes, "number");
           assert.equal(typeof recallIndex.budgetBytes, "number");
           assert.equal(typeof footprint.totalBytes, "number");
-          assert.ok(lastMaintenance === null || typeof lastMaintenance.at === "string");
         } else {
           assert.match(child.stdout, /observation: jobs-db; effective extraction route: unknown; startup guard decision: unknown/);
           assert.match(child.stdout, /job history does not establish the current route or guard decision/);
@@ -132,8 +124,6 @@ test("#187: a healthy store reports per-kind counts and the newest success", () 
       ["memory_consolidate_global/done=1", "memory_stage1/done=2"],
     );
     assert.match(status.storePath ?? "", /memories_1\.sqlite$/);
-    // A healthy pipeline says nothing at SessionStart.
-    assert.equal(memoryStatusNotice(status, 2100), "");
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
@@ -151,13 +141,12 @@ test("#187: only retry_remaining=0 errors count as exhausted, bucketed by cause"
     assert.deepEqual(status.exhaustedByCause, { "context-window": 1, capacity: 1 });
     assert.match(formatMemoryStatus(status), /exhausted \(host will not retry\): 2/);
     assert.equal(status.exhaustedRecent, 2);
-    assert.match(memoryStatusNotice(status, 12), /2 job\(s\) exhausted their retries in the last 7 days/);
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
 });
 
-test("a standing exhausted pile stays out of SessionStart but stays visible in status", () => {
+test("a standing exhausted pile is split into recent and inert in the status", () => {
   const day = 86_400;
   const now = 200 * day;
   const rows = [];
@@ -173,24 +162,9 @@ test("a standing exhausted pile stays out of SessionStart but stays visible in s
     assert.equal(status.exhausted, 298);
     assert.equal(status.exhaustedRecent, 3);
     assert.equal(status.exhaustedInert, 295);
-    assert.match(memoryStatusNotice(status, now), /3 job\(s\) exhausted their retries in the last 7 days/);
-    assert.doesNotMatch(memoryStatusNotice(status, now), /298/);
     const text = formatMemoryStatus(status, now);
     assert.match(text, /exhausted \(host will not retry\): 298/);
     assert.match(text, /inert \(stage-1, finished over 90 days ago\): 295/);
-  } finally {
-    rmSync(home, { recursive: true, force: true });
-  }
-});
-
-test("an old pile alone produces no SessionStart notice", () => {
-  const now = 200 * 86_400;
-  const home = makeHome([
-    { kind: "memory_stage1", job_key: "old", status: "error", finished_at: now - 120 * 86_400, retry_remaining: 0, last_error: "context window exceeded" },
-    { kind: "memory_stage1", job_key: "ok", status: "done", finished_at: now - 3600, retry_remaining: 3, last_error: null },
-  ]);
-  try {
-    assert.equal(memoryStatusNotice(collectMemoryStatus(home, now), now), "");
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
@@ -202,8 +176,6 @@ test("#187: a missing store is unavailable, not an empty pipeline", () => {
     const status = collectMemoryStatus(home);
     assert.equal(status.state, "unavailable");
     assert.equal(status.storePath, null);
-    // Unavailable must stay silent rather than claim the project has no memories.
-    assert.equal(memoryStatusNotice(status), "");
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
@@ -216,7 +188,6 @@ test("#187: an unfamiliar schema reports unsupported instead of guessing", () =>
     assert.equal(status.state, "unsupported");
     assert.match(status.detail, /missing column\(s\)/);
     assert.match(status.detail, /retry_remaining/);
-    assert.match(memoryStatusNotice(status), /unsupported store schema/);
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
@@ -234,19 +205,6 @@ test("#187: a corrupt store file is unavailable, never a throw", () => {
   }
 });
 
-test("#185: staleness is reported only past the budget, and says how stale", () => {
-  const home = makeHome([
-    { kind: "memory_stage1", job_key: "a", status: "done", finished_at: 1000, retry_remaining: 3, last_error: null },
-  ]);
-  try {
-    const status = collectMemoryStatus(home);
-    assert.equal(memoryStatusNotice(status, 1000 + 3600), "", "fresh enough to stay silent");
-    assert.match(memoryStatusNotice(status, 1000 + 172800 + 1), /last successful extraction/);
-  } finally {
-    rmSync(home, { recursive: true, force: true });
-  }
-});
-
 test("#187: error classification is coarse and falls through rather than asserting a cause", () => {
   assert.equal(classifyMemoryError("context window exceeded"), "context-window");
   assert.equal(classifyMemoryError("input context length is too long"), "context-window");
@@ -259,49 +217,3 @@ test("#187: error classification is coarse and falls through rather than asserti
   assert.equal(classifyMemoryError(""), "unknown");
 });
 
-test("#185: SessionStart carries the notice when supplied and stays unchanged when empty", () => {
-  const withNotice = handleSessionStart("idx", undefined, undefined, {
-    memoryNotice: "memory pipeline: 52 job(s) exhausted their retries (cxc memory status)",
-    dedicatedTools: false,
-  });
-  assert.match(withNotice, /52 job\(s\) exhausted their retries/);
-
-  const silent = handleSessionStart("idx", undefined, undefined, { memoryNotice: "", dedicatedTools: false });
-  assert.doesNotMatch(silent, /memory pipeline/);
-
-  // The SessionStart contract requires the briefing to end on the recall pointer, so
-  // the warning must precede the session notice rather than trail it.
-  const idxWarn = withNotice.indexOf("memory pipeline");
-  const idxRecall = withNotice.lastIndexOf("recall");
-  assert.ok(idxWarn < idxRecall, "the memory warning must not displace the trailing recall pointer");
-});
-
-test("#185: memoryPipelineNotice is fail-soft on a home with no store", () => {
-  const home = mkdtempSync(join(tmpdir(), "cxc-memnotice-"));
-  try {
-    assert.equal(memoryPipelineNotice(home), "");
-  } finally {
-    rmSync(home, { recursive: true, force: true });
-  }
-});
-
-test("#190: an empty project and a broken index are different outcomes", () => {
-  const empty = buildCwdContextResult("/nonexistent/project/path", {
-    searchChat: () => ({ hits: [], scanned: 0, truncated: false }) as never,
-    listCwdSessions: () => [],
-  } as never);
-  assert.equal(empty.outcome, "empty");
-  assert.equal(empty.text, "");
-
-  const broken = buildCwdContextResult("/nonexistent/project/path", {
-    searchChat: () => {
-      throw new Error("index is corrupt");
-    },
-    listCwdSessions: () => {
-      throw new Error("index is corrupt");
-    },
-  } as never);
-  assert.equal(broken.outcome, "unavailable");
-  assert.match(broken.detail, /index is corrupt/);
-  assert.equal(broken.text, "", "an unavailable index still injects no recall block");
-});

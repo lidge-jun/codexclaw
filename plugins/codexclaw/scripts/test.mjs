@@ -65,12 +65,16 @@ export function splitArgs(argv) {
   return { patterns, shard };
 }
 
-/** 261020: an operator's CODEXCLAW_STATE_ROOT/MODE/PLANS_DIR must not steer fixtures into real state. */
+/**
+ * 261020: an operator's CODEXCLAW_STATE_ROOT/MODE/PLANS_DIR must not steer fixtures into real state.
+ * CODEX_THREAD_ID is set when an agent runs the suite; cxc would refuse every fixture session for it.
+ */
 export function withoutStateEnv(env) {
   const out = { ...env };
   delete out.CODEXCLAW_STATE_ROOT;
   delete out.CODEXCLAW_STATE_MODE;
   delete out.CODEXCLAW_PLANS_DIR;
+  delete out.CODEX_THREAD_ID;
   return out;
 }
 

@@ -1,175 +1,95 @@
 ---
-title: Hooks
-description: codexclaw's 29 hook files and 30 event handlers — events, matchers, and commands.
+title: No lifecycle hooks
+description: codexclaw registers no Codex lifecycle hook. What that means and which protections ended.
 ---
 
-codexclaw registers 29 hook files with 30 event handlers in its plugin manifest.
-The compact-affordance file handles both PostCompact and UserPromptSubmit. Each handler runs a compiled component CLI
-under `node`. All commands resolve `${PLUGIN_ROOT}` to the installed plugin directory.
-The removed hook JSON files live under `hooks/_deprecated/` from the 2026-07-05 hook diet.
+codexclaw registers no lifecycle hook. Its plugin manifest declares `"hooks": {}` and the payload has no `hooks/` folder,
+so Codex starts no codexclaw process for a command, an edit, a prompt, a session start, a stop or a subagent exit. There is
+nothing to trust or approve after an install or upgrade.
 
-**Subagent turn guard (2026-07-09):** every `pabcd-state` turn-level hook no-ops when the
-stdin payload carries `agent_id`/`agent_type` — codex-rs stamps these into hook inputs for
-thread-spawned subagent turns and reuses the parent session id, so without the guard a child
-turn would read/write the parent's PABCD state and receive root-only directives
-(`request_user_input` is root-thread-only in codex-rs). `SubagentStop` is the intentional
-child-scoped surface and stays exempt; the automation ownership guard also runs before the child early exit; the spawn-attach hook only enriches spawn messages
-and is also unaffected.
+The workflow runs through skills, the `cxc` command and the native Codex goal. `cxc loop status` prints the current
+position and the next command, and `cxc loop finish` prints `LOOP DONE` only for a complete plan.
 
-## Hook table
+## Protections that ended
 
-| Hook file | Event | Matcher | Command | statusMessage | Timeout |
-|---|---|---|---|---|---|
-| `session-start-ensuring-provider-bridge.json` | `SessionStart` | — | `node "${PLUGIN_ROOT}/components/provider-bridge/dist/cli.js" hook session-start` | `(codexclaw) Detecting provider bridge` | 20 s |
-| `session-start-bootstrapping-pabcd-state.json` | `SessionStart` | — | `node "${PLUGIN_ROOT}/components/pabcd-state/dist/cli.js" hook session-start` | `(codexclaw) Bootstrapping PABCD session state` | 15 s |
-| `session-start-healing-declared-features.json` | `SessionStart` | — | `node "${PLUGIN_ROOT}/components/config-guard/dist/cli.js" hook session-start` | `(codexclaw) Ensuring declared codex features` | 20 s |
-| `session-start-announcing-map-affordance.json` | `SessionStart` | — | `node "${PLUGIN_ROOT}/components/cxc-ops/dist/cli.js" hook session-start` | `(codexclaw) Announcing cxc map affordance` | 10 s |
-| `user-prompt-submit-checking-pabcd-trigger.json` | `UserPromptSubmit` | — | `node "${PLUGIN_ROOT}/components/pabcd-state/dist/cli.js" hook user-prompt-submit` | `(codexclaw) Checking PABCD trigger` | 15 s |
-| `stop-checking-pabcd-continuation.json` | `Stop` | — | `node "${PLUGIN_ROOT}/components/pabcd-state/dist/cli.js" hook stop` | `(codexclaw) Checking PABCD continuation` | 15 s |
-| `pre-tool-use-guarding-goal-budget.json` | `PreToolUse` | `^create_goal$` | `node "${PLUGIN_ROOT}/components/pabcd-state/dist/cli.js" hook pre-tool-use` | `(codexclaw) Guarding goal budget` | 15 s |
-| `pre-tool-use-guarding-interview-in-goal.json` | `PreToolUse` | `^request_user_input$` | `node "${PLUGIN_ROOT}/components/pabcd-state/dist/cli.js" hook pre-tool-use` | `(codexclaw) Denying interview/user-input in goal mode` | 15 s |
-| `pre-tool-use-guarding-goal-complete.json` | `PreToolUse` | `^update_goal$` | `node "${PLUGIN_ROOT}/components/pabcd-state/dist/cli.js" hook pre-tool-use` | `(codexclaw) Gating lazy goal completion (E8)` | 15 s |
-| `post-tool-use-capturing-interview-answers.json` | `PostToolUse` | `^request_user_input$` | `node "${PLUGIN_ROOT}/components/pabcd-state/dist/cli.js" hook post-tool-use` | `(codexclaw) Capturing interview answer` | 15 s |
-| `subagent-stop-verifying-evidence.json` | `SubagentStop` | `^worker$` | `node "${PLUGIN_ROOT}/components/pabcd-state/dist/cli.js" hook subagent-stop` | `(codexclaw) Verifying subagent evidence` | 10 s |
-| `subagent-stop-observing-review.json` | `SubagentStop` | `.*` | `node "${PLUGIN_ROOT}/components/pabcd-state/dist/cli.js" hook subagent-stop-review` | `(codexclaw) Recording review verdict` | 10 s |
-| `pre-tool-use-attaching-skills.json` | `PreToolUse` | `^(collaboration[._]?)?spawn_agent$` | `node "${PLUGIN_ROOT}/components/subagent-config/dist/spawn-attach-hook.js" hook pre-tool-use` | `(codexclaw) Attaching skills to spawn` | 10 s |
-| `session-start-announcing-subagent-fallback.json` | `SessionStart` | — | `node "${PLUGIN_ROOT}/components/subagent-config/dist/fallback-dispatch-cli.js" hook session-start` | `(codexclaw) Loading subagent fallback protocol` | 10 s |
-| `post-compact-resetting-reinject-cursor.json` | `PostCompact` | — | `node "${PLUGIN_ROOT}/components/pabcd-state/dist/cli.js" hook post-compact` | `(codexclaw) Recovering PABCD state after compaction` | 10 s |
-| `pre-tool-use-linting-apply-patch.json` | `PreToolUse` | `^(apply_patch\|Write\|Edit)$` | `node "${PLUGIN_ROOT}/components/pabcd-state/dist/cli.js" hook pre-tool-use-edit` | `(codexclaw) Checking structured edit` | 10 s |
-| `post-tool-use-tracking-render-observations.json` | `PostToolUse` | `^(view_image\|browser:control-in-app-browser\|chrome:control-chrome\|computer-use:computer-use\|apply_patch)$` | `node "${PLUGIN_ROOT}/components/pabcd-state/dist/cli.js" hook post-tool-use-render-observation` | `(codexclaw) Tracking render observation` | 10 s |
-| `session-start-injecting-recall-context.json` | `SessionStart` | — | `node "${PLUGIN_ROOT}/components/recall/dist/cli.js" hook session-start` | `(codexclaw) Injecting recall context` | 10 s |
-| `post-compact-injecting-recall-context.json` | `PostCompact` | — | `node "${PLUGIN_ROOT}/components/recall/dist/cli.js" hook post-compact` | `(codexclaw) Recovering recall context after compaction` | 10 s |
-| `post-compact-injecting-bg-terminal-affordance.json` | `PostCompact` | — | `node "${PLUGIN_ROOT}/components/cxc-ops/dist/cli.js" hook post-compact` | `(codexclaw) Queuing compact affordance recovery` | 10 s |
-| `post-compact-injecting-bg-terminal-affordance.json` | `UserPromptSubmit` | — | `node "${PLUGIN_ROOT}/components/cxc-ops/dist/cli.js" hook user-prompt-submit` | `(codexclaw) Restoring queued compact affordances` | 10 s |
-| `user-prompt-submit-detecting-recall-intent.json` | `UserPromptSubmit` | — | `node "${PLUGIN_ROOT}/components/recall/dist/cli.js" hook user-prompt-submit` | `(codexclaw) Checking recall intent` | 5 s |
-| `session-start-detecting-managed-worktree.json` | `SessionStart` | — | `node "${PLUGIN_ROOT}/components/pabcd-state/dist/cli.js" hook worktree-guard` | `(codexclaw) Checking managed-worktree identity` | 10 s |
-| `user-prompt-submit-guiding-worktree-rename.json` | `UserPromptSubmit` | — | `node "${PLUGIN_ROOT}/components/pabcd-state/dist/cli.js" hook worktree-guard` | `(codexclaw) Checking worktree rename intent` | 10 s |
-| `pre-tool-use-guarding-managed-worktree-deletion.json` | `PreToolUse` | `^Bash$` | `node "${PLUGIN_ROOT}/components/pabcd-state/dist/cli.js" hook worktree-guard-pretool` | `(codexclaw) Guarding managed worktree` | 10 s |
-| `pre-tool-use-guarding-automation-ownership.json` | `PreToolUse` | automation_update native aliases | `node "${PLUGIN_ROOT}/components/pabcd-state/dist/cli.js" hook pre-tool-use-automation-ownership` | `(codexclaw) Checking automation ownership` | 10 s |
-| `pre-tool-use-guarding-memory-write.json` | `PreToolUse` | `^(memories[._]?add_ad_hoc_note\|apply_patch\|Write\|Edit\|Bash)$` | `node "${PLUGIN_ROOT}/components/pabcd-state/dist/cli.js" hook pre-tool-use-memory-write` | `(codexclaw) Guarding memory write` | 10 s |
-| `stop-waking-on-background-completion.json` | `Stop` | — | `node "${PLUGIN_ROOT}/components/bg-wake/dist/cli.js" hook stop` | `(codexclaw) Checking background task completions` | 10 s |
-| `user-prompt-submit-delivering-background-completions.json` | `UserPromptSubmit` | — | `node "${PLUGIN_ROOT}/components/bg-wake/dist/cli.js" hook user-prompt-submit` | `(codexclaw) Delivering background completions` | 10 s |
-| `session-start-adopting-background-completions.json` | `SessionStart` | — | `node "${PLUGIN_ROOT}/components/bg-wake/dist/cli.js" hook session-start` | `(codexclaw) Adopting background completions` | 10 s |
+Earlier versions used hooks to block or change some actions. These blocks are gone.
 
-## What each hook does
+| Protection that ends | What remains | Automatic block left |
+|---|---|---|
+| Memory-write blocking | Skill text says to write memory only on request. See the optional profile below | None |
+| Managed-worktree deletion blocking | Never-list in worktree-guardian. Codex itself refuses some `rm -f` forms when approval is `never` | Partial, from Codex |
+| Git writes outside the bound worktree | The CLI checks the session and source binding when a phase changes | None at the time of the write |
+| Risky shell substitution denial and advice | DEV-SHELL-TEXT-01 in the dev skill | None |
+| Automation ownership | "Read the owner first" in `waiting.md` | None |
+| Goal-budget denial | `durable-goalplan.md` says to create the goal without `token_budget` unless the user asked for one | None |
+| Interview denial during a goal | Interview and loop skill text | None from codexclaw |
+| Goal completion denial | `cxc loop finish` and the `LOOP DONE` condition | None. `update_goal` can be called without it |
+| Patch comment lint | Review and the repository's own lint | None |
+| Subagent recursion denial | "You are a leaf" in the packet and agent files | Only the host's own limits |
+| Automatic approval for agent-created threads | The user picks Full Access in the composer | Not applicable. `agentCreatedThreadAutoAllow` has no effect |
+| Worker evidence checks | The main agent reruns the check through `cxc receipt test` and names the child's evidence path in the C>D `did` | The C>D receipt check. A skipped look at the child's work is not detected |
+| Stop caps, 3 per phase and 24 per turn | Codex's own limits and LOOP-DOOM-01 | None from codexclaw. Turns without progress are not capped |
+| Chat `orchestrate` command | The agent runs the CLI on the user's request and supplies the attestation | The normal phase checks. The ledger says `actor:"agent"` |
+| Reviewer verdict tied to the plan digest | The A>B attestation carries the verdict | A>B refuses a declared fail. A verdict that was misreported or predates a plan edit is not detected |
+| Interview answers captured by a hook | The agent records them with `cxc scan record --asked/--answer` | I>P needs a record. It does not prove that the user said it |
+| Saved subagent settings applied to every spawn | The main agent reads them and passes model, effort and prompt | None. A forgotten setting means the child inherits the session's model |
+| Denial of a spawn marked as the final gate when a test or QA receipt is missing or stale | The main agent checks the receipts before it dispatches the reviewer. `cxc loop finish` checks them again for a plan with `schemaVersion` 2 or later | None at the spawn. `cxc loop finish` refuses such a plan while a required receipt is missing or belongs to another source state |
+| Denial of a managed dispatch that forks the full history or carries an invalid marker | `delegation.md` says to use a fresh context and the marker that `claim` returned | None at the spawn. `cxc subagents dispatch` still refuses a wrong attempt id and hands out each attempt once |
 
-### Session lifecycle
+## Other changes
 
-- **provider-bridge / session-start** — detects `ocx` status (detect-only) at session start.
-- **pabcd-bootstrap / session-start** — creates or resumes the per-session PABCD state file
-  without clobbering existing state.
-- **map-affordance / session-start** — announces `cxc map` availability through the `cxc-ops`
-  CLI at session start.
-- **recall-context / session-start** — injects recent past-session and memory context at
-  session start, scoped to the current working directory. Sessions are listed from
-  the sidecar index by `cwd`, each shown by its opening user message plus a
-  rollout-summary line when one exists. The block is labelled with the date of the
-  newest session and wrapped as untrusted data. When `source` is `compact` the
-  block is capped to fewer sessions and this hook also carries the post-compaction
-  recovery directive, since `PostCompact` itself cannot.
+- Skill text is no longer copied into messages to V2 subagents. The packet names the `SKILL.md` path instead.
+- Recall context, the interview prompt and the worktree notice no longer appear on their own.
+- A finished background job does not wake the agent. The result waits until the session that started it runs
+  `cxc bg drain`. Finished jobs of other sessions in the same folder appear as a count with the command that takes them.
+  Only `cxc bg drain --adopt` takes them, and it marks them `(adopted)`.
+- An optional feature flag is no longer switched on by itself after a marketplace install. `cxc doctor` reports it.
+- An index that nobody searches is no longer trimmed in the background.
+- `CODEXCLAW_PABCD=off`, `pabcd.enabled`, the interview policy and `CODEXCLAW_RECALL_MAINTENANCE` have no effect.
 
-### Prompt & orchestration
+## After an upgrade
 
-- **pabcd-trigger / user-prompt-submit** — parses the orchestrate grammar from the submitted
-  prompt and injects the matching phase directive.
-- **recall-intent / user-prompt-submit** — detects past-session recall phrasing and routes to
-  the disk-artifact search before the agent asks the user.
-- **pabcd-continuation / stop** — under an active goal with an in-flight cycle, blocks Stop to
-  keep the loop advancing, bounded by the continuation guards.
+Restart Codex. A session that was open during the upgrade keeps its old hook list until then. The old hook commands exit
+without doing anything. If Codex already removed the old version folder, that session reports a missing file instead.
 
-### Pre-tool guards
+Old trust entries under `[hooks.state]` in `config.toml` have no effect. codexclaw does not edit them.
 
-- **goal-budget / pre-tool-use (`create_goal`)** — guards goal creation against the goal budget.
-- **interview-in-goal / pre-tool-use (`request_user_input`)** — denies interactive interview
-  prompts while a goal is active, so an autonomous goal does not stall on a question.
-- **goal-complete / pre-tool-use (`update_goal`)** — gates lazy goal completion (E8): a goal
-  cannot close while its bound goalplan has undone work or unproven criteria.
-- **skill-attach / pre-tool-use (`spawn_agent`)** — normalizes known broken/bare cxc
-  mentions already present in spawn messages; it never adds omitted role or surface skills.
-- **edit-lint / pre-tool-use (`apply_patch|Write|Edit`)** — lints structured edits before they
-  apply.
-- **memory-write / pre-tool-use (`memories[._]?add_ad_hoc_note|apply_patch|Write|Edit|Bash`)** —
-  denies an unauthorized write into the Codex memories directory. The shell leg classifies by
-  write destination (`>`, `>>`, `>|`, `tee`, `sed -i`, `cp`/`mv` target, `perl -i`/`ruby -i`),
-  not by a memories path string in the command body, so `sed -n` reads, `2>/dev/null` stderr
-  redirects, and heredoc bodies that mention the memories path are allowed. Fail-open on crash.
-  Early warning, not enforcement: subshells, variable expansions, and `python -c` writers are
-  residual bypasses.
+## Optional user protection
 
-### Post-tool capture
+codexclaw does not install any of this. The examples come from reading the Codex 0.180.0 source and were not run. Test them
+in a disposable folder first.
 
-- **interview-capture / post-tool-use (`request_user_input`)** — captures interview Q/A answers
-  into the interview ledger.
-- **render-observation / post-tool-use (`view_image|browser:control-in-app-browser|chrome:control-chrome|computer-use:computer-use|apply_patch`)** —
-  tracks render observations for visual and surface-driving QA evidence.
+A permission profile is the stronger option. The operating system enforces it for child processes and `apply_patch`:
 
-### Subagent & compaction
+```toml
+approval_policy = "never"
+default_permissions = "almost-full"
 
-- **evidence-verify / subagent-stop (`worker`)** — verifies subagent evidence bundles on
-  completion. The retry budget is TERMINAL: after `MAX_ATTEMPTS` blocks the child is
-  released with an unresolved verdict recorded against the session, and
-  `GOAL-COMPLETE-GATE-01` denies `update_goal {status:"complete"}` until it is settled
-  with `cxc evidence resolve --receipt <path>`. Blocking forever was not a safeguard: a
-  read-only child cannot write the receipt, so re-prompting it only hid the outcome from
-  the parent. Read-only lanes should dispatch as `explorer`, which is never gated.
-- **reinject-cursor / post-compact** — recovers PABCD state and re-injection cursor after context
-  compaction.
-- **recall-context / post-compact** — registered but intentionally silent: it emits
-  no output and changes no recall context; the CLI may record invocation metadata. The PostCompact output wire accepts only the
-  universal fields, so an event-specific envelope is rejected and the run is
-  recorded as failed. The recovery text is delivered by the SessionStart handler,
-  which the runtime re-fires with `source` `compact` after a compaction.
-  The table's `statusMessage` is the registration string from the hook JSON; the
-  handler's stdout is the empty string.
-- **bg-terminal-affordance / post-compact** — queues a workspace/session-scoped
-  recovery marker and emits no event-specific context. PostCompact cannot carry
-  this guidance directly on hosts accepting only universal output fields.
-- **bg-terminal-affordance / user-prompt-submit** — consumes that marker once on
-  the next root prompt and emits background-terminal, loop, stack and async-question
-  guidance through UserPromptSubmit. Either child stamp prevents enqueue/consume;
-  explicit `reset --state` clears pending markers. No prompt means no same-turn/Stop
-  recovery guarantee. This is hint delivery, not permission or forced tool use.
+[permissions.almost-full.filesystem]
+":root" = "write"
+"/Users/you/.codex/memories" = "read"
+"/Users/you/.codex/worktrees/keep-this-one" = "read"
+"/Users/you/.ssh" = "deny"
 
-## Trust
+[permissions.almost-full.network]
+enabled = true
+```
 
-Hooks run only after you trust them in Codex. See
-[Installation → Hook trust](/codexclaw/getting-started/installation/).
+- It is ignored when `sandbox_mode` is set anywhere, or with `--sandbox` or `--yolo`.
+- With only `read` entries, an `allow` rule can remove the sandbox. At least one `deny` entry prevents that.
+- It adds a sandbox wrapper process to each command and can break some tools. MCP servers and browsers are outside it.
+- A `read` worktree also blocks normal work there. Use it for worktrees that must be kept.
 
-## Missing session binding
+A rule in `~/.codex/rules/` is cheaper and only catches simple mistakes:
 
-An ordinary Codex fork has its own native thread ID. A missing SessionStart
-message or missing `.codexclaw/sessions/<id>.json` must not be repaired by copying
-an ID from inherited chat history or by choosing the newest session file.
+```python
+prefix_rule(
+  pattern = ["git", "worktree", "remove"],
+  decision = "forbidden",
+  justification = "Ask before removing a worktree.",
+)
+```
 
-From the current Codex terminal tool, run `cxc session current --json`. It reads
-native `CODEX_THREAD_ID`, corroborates the exact ID and cwd against Codex's local
-thread database, and reports whether FSM state exists. Run `cxc session bind`
-explicitly in that verified cwd to create missing IDLE state. Existing state is
-preserved; malformed state, subagent identity, mismatched cwd and unavailable
-native metadata fail with a diagnostic. Do not assign `CODEX_THREAD_ID` yourself.
-
-Binding repairs state only. `hooksVerified: false` means it does not establish that
-SessionStart, prompt or Stop hooks ran. Check `cxc doctor` from the installed payload
-for installation/trust issues; compare its version to a PATH-level development CLI.
-A running process may retain old plugin paths after an update. Refresh/restart that
-process when appropriate; successful installation alone is not live hook proof.
-
-Implicit `orchestrate status` uses the verified native identity when present and
-never falls back after a native validation failure. Explicit missing state reports
-an error with `phase: null`, rather than inventing IDLE. Plain terminals without
-native identity retain their read-only latest-file compatibility fallback.
-
-Emitted hints prefer the emitting plugin's dispatcher for commands it supports,
-so an old development `cxc` on PATH cannot capture new recovery commands. Repo-only
-`map`/`gui` keep their PATH routing; explicit `CODEXCLAW_CXC` overrides still win.
-For direct commands from static docs, use `node "<pluginRoot>/bin/cxc.mjs"` when
-the PATH CLI is older than the installed plugin.
-
-
-## Invocation evidence and automation ownership
-
-`cxc doctor` reports hook invocation observations separately from stored trust. Instrumented entrypoints record bounded metadata per session, actor and component/event, with payload digests. Missing, stale or mismatched records remain unverified. A record means the entrypoint ran, not that every registered hook fired or a policy succeeded. Direct CLI replay and same-user file edits can produce records, so these are diagnostics rather than authenticated host attestations.
-
-`pre-tool-use-guarding-automation-ownership.json` invokes the PABCD CLI's `pre-tool-use-automation-ownership` handler (10 second timeout) for matching `automation_update` tools. It permits read-only views. Heartbeat mutation requires the stored `target_thread_id` to match the calling task; children, unknown owners and foreign retargets are denied. Creation can target the current task. Standalone cron ownership is not inferred.
-
-This safeguard depends on actual hook delivery and trust. Code Mode inner calls without hooks, app UI, direct file writes and an ownership change after inspection remain outside its protection. Native atomic ownership checks are still required to close that host defect. Before changing an automation, read its exact `automation.toml`, confirm the task association and use a task-specific name. Prefer a supported in-place update; never treat a numeric suffix as proof of a duplicate.
+- It compares literal leading words and does not understand paths.
+- Redirections, variables, `sh -c` and input to an open shell can bypass it. `apply_patch` never consults it.
+- One syntax error disables all user and project rules.

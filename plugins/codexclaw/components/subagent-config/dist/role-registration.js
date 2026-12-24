@@ -1,4 +1,4 @@
-/** Explicit native role registration. Never invoked by hooks or dispatch. */
+/** Explicit native role registration. Never invoked by dispatch. */
 import { closeSync, constants, fstatSync, linkSync, lstatSync, mkdirSync, openSync, readFileSync, renameSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";

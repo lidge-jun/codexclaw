@@ -463,9 +463,9 @@ test("help lists repeated dependency syntax and required outcome", () => {
   assert.match(help, /cxc loop show \(--slug <slug> \| --objective <text> \| --session <id>\)/);
   assert.match(help, /cxc loop validate \(--slug <slug> \| --objective <text> \| --session <id>\)/);
   assert.match(help, /cxc loop ready \(--slug <slug> \| --objective <text> \| --session <id>\)/);
-  assert.match(help, /cxc loop steer --session <id> --batch-json/);
-  assert.match(help, /cxc loop add-work-phase --session <id> --id <id>/);
-  assert.match(help, /cxc loop add-criterion --session <id> --criterion <text>/);
+  assert.match(help, /cxc loop steer \[--session <id>\] --batch-json/);
+  assert.match(help, /cxc loop add-work-phase \[--session <id>\] --id <id>/);
+  assert.match(help, /cxc loop add-criterion \[--session <id>\] --criterion <text>/);
   assert.match(help, /add-criterion .*\[--surface logic\|web\|tui\|desktop\]/);
   assert.match(help, /\[--depends-on <id>\]\.\.\./);
   assert.match(help, /ready .*--json/);
@@ -492,7 +492,7 @@ test("help lists repeated dependency syntax and required outcome", () => {
   // unknown-verb 거부 문구가 새 동사 넷을 포함하고 기존 여섯을 순서대로 남긴다.
   // 다음 verb 추가가 이 문구를 다시 빠뜨리면 여기서 RED가 난다.
   const unknownVerb = parseGoalplanCliArgs(["redy"], "/tmp") as { error: string };
-  assert.ok(unknownVerb.error.startsWith("unknown loop verb 'redy' (expected init|show|validate|steer|add-criterion|add-work-phase|ready|add-task|complete-task|meet-criterion|ask|decide|link-criterion|pr-record); run cxc loop --help"), unknownVerb.error);
+  assert.ok(unknownVerb.error.startsWith("unknown loop verb 'redy' (expected init|show|validate|steer|add-criterion|add-work-phase|ready|add-task|complete-task|meet-criterion|ask|decide|link-criterion|cycle-work-phase|pr-record|finish|status); run cxc loop --help"), unknownVerb.error);
 });
 
 test("add-criterion takes --surface desktop, refuses unknown or valueless surfaces, and init refuses --surface", () => {
@@ -744,8 +744,8 @@ test("ask and decide enforce per-verb flags before writing", () => {
   ]) assert.equal("error" in parseGoalplanCliArgs(argv, cwd), true, argv.join(" "));
   assert.equal(planText(cwd, plan.slug), before);
   assert.equal(ledgerText(cwd, plan.slug), ledger);
-  assert.match(renderGoalplanHelp(), /ask --session <id> --id <id> --question <text>/);
-  assert.match(renderGoalplanHelp(), /decide --session <id> --id <id> --answer <text>/);
+  assert.match(renderGoalplanHelp(), /ask \[--session <id>\] --id <id> --question <text>/);
+  assert.match(renderGoalplanHelp(), /decide \[--session <id>\] --id <id> --answer <text>/);
 });
 
 test("decide is idempotent only for the same answer", () => {

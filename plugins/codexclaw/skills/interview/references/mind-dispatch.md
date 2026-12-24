@@ -18,8 +18,7 @@ and actual-returned-handle rules apply; this is still Interview, not an A gate.
   to the label. Do not invent arguments, IDs or native role enforcement.
 - Use a NON-full-history task: V2 fork_turns:"none" only where exposed; V1 omit
   fork_context (or use supported false). A full-history fork rejects model/effort
-  overrides upstream and skips the .codexclaw/subagents.json role-config injection;
-  do not use it to transport a Mind snapshot.
+  overrides upstream; do not use it to transport a Mind snapshot.
 - Select lowest-scoring dimensions, with concurrent cap 3. Preserve the five
   existing lenses: contrarian, socratic, ontologist, evaluator and simplifier.
   Pack the lens prompt plus current scores, knowns, open assumptions and draft
@@ -30,17 +29,15 @@ and actual-returned-handle rules apply; this is still Interview, not an A gate.
 
 ## Role configuration and results
 
-Mind lenses intend the explorer role, but role-config injection depends on payload,
-fork eligibility and keyword inference. A snapshot containing review/검증/검토 can
-select reviewer defaults instead. That is not harmless when a fixed model/effort
-was requested; inspect actual settings rather than assuming the intended profile.
+Mind lenses use the explorer role. Saved role settings are not applied for you. Read them with
+`cxc subagents get explorer` and pass model and effort yourself. When a fixed model or effort was
+requested, inspect the actual settings instead of assuming the intended profile.
 
 For an explicitly authorized persistent configuration change, the existing command
 is `cxc subagents set explorer --effort <low|medium|high|xhigh>`. For a single task,
 prefer supported per-dispatch reasoning_effort. Without a fixed user constraint,
 small lens work may use less reasoning than the parent; this is a cost heuristic,
-not permission to change shared settings. Omitted fields may receive role defaults
-or inherit the parent, depending on the actual native/hook path.
+not permission to change shared settings. Omitted fields inherit the parent.
 
 Use returned handles with the live wait/follow-up/retirement tools. Retain actual
 contradiction results and their evidence; malformed or missing results are not a

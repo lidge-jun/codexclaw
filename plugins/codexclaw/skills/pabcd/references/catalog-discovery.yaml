@@ -25,14 +25,11 @@ axis_order:
   - {stage: 3, axis: ops,      label_ko: "운영/자동화",    derived: true}
   - {stage: 3, axis: cost,     label_ko: "비용/복잡도",    derived: true}
 
-# Design methodology wiring (from dev-design). Step 1 = Product-Personality Selection.
+# Design methodology wiring (from dev-design). The interview supplies input to it.
 design_methodology:
-  primary: product_personality_selection
-  ref: "skills/dev-design/SKILL.md"
-  followups:
-    - step: korean_request_translation  # dev-design §3 — map Korean adjectives to design tokens
-    - step: reference_discovery         # dev-design §1 Step 6 — anchor with existing product visuals
-    - step: design_read                 # dev-design §2 — full Design Read for production-ready dials
+  primary: direction_process
+  ref: "skills/dev-design/references/direction/direction-process.md"
+  note: "Answers below are user preferences and constraints. They do not choose the structure."
 
 # ============================================================================
 # STAGE 1 — DESIGN (6 dials, leading). Each is `required` and carries structured
@@ -49,9 +46,9 @@ entries:
       en: "The first impression and emotional temperature when the app opens — like a cozy cafe vs a glass office vs a luxury showroom."
     examples: {ko: "Toss(친근), Stripe(세련)", en: "Toss (friendly), Stripe (refined)"}
     question_options:
-      - {value: friendly,  label_ko: "친근하고 따뜻한",  tradeoff_ko: "접근성↑ 신뢰감은 별도 장치 필요", implies_token: "warm palette / rounded"}
-      - {value: refined,   label_ko: "세련되고 프리미엄", tradeoff_ko: "고급감↑ 캐주얼한 친밀감은↓",      implies_token: "muted palette / sharp"}
-      - {value: mystical,  label_ko: "신비롭고 몰입적",  tradeoff_ko: "테마 몰입↑ 정보 명료성 주의",     implies_token: "dark cosmic palette"}
+      - {value: friendly,  label_ko: "친근하고 따뜻한",  tradeoff_ko: "접근성↑ 신뢰감은 별도 장치 필요"}
+      - {value: refined,   label_ko: "세련되고 프리미엄", tradeoff_ko: "고급감↑ 캐주얼한 친밀감은↓"}
+      - {value: mystical,  label_ko: "신비롭고 몰입적",  tradeoff_ko: "테마 몰입↑ 정보 명료성 주의"}
     token_hint: "personality/palette branch"
 
   - id: design.lightness
@@ -64,8 +61,8 @@ entries:
       en: "The base tone — light is a paper book in daylight; dark is a neon sign at night, immersive and focused."
     examples: {ko: "Notion(라이트), Linear(다크)", en: "Notion (light), Linear (dark)"}
     question_options:
-      - {value: light, label_ko: "밝은 모드", tradeoff_ko: "가독성·정돈감↑", implies_token: "bg-white / text-gray-900"}
-      - {value: dark,  label_ko: "어두운 모드", tradeoff_ko: "몰입·피로도↓, 대비 설계 필요", implies_token: "bg-gray-950 / text-gray-100"}
+      - {value: light, label_ko: "밝은 모드", tradeoff_ko: "가독성·정돈감↑"}
+      - {value: dark,  label_ko: "어두운 모드", tradeoff_ko: "몰입·피로도↓, 대비 설계 필요"}
     token_hint: "theme lightness"
 
   - id: design.density
@@ -78,8 +75,8 @@ entries:
       en: "How much fits on one screen — spacious like a museum vs dense like a cockpit."
     examples: {ko: "Apple(여유), GitHub(빽빽)", en: "Apple (spacious), GitHub (dense)"}
     question_options:
-      - {value: spacious, label_ko: "여유롭게",  tradeoff_ko: "초보 친화↑ 스크롤↑", implies_token: "py-8 / gap-8 (D1-D3)"}
-      - {value: dense,    label_ko: "정보 밀집", tradeoff_ko: "숙련자 효율↑ 첫인상 복잡", implies_token: "py-1 / gap-1 (D4-D8)"}
+      - {value: spacious, label_ko: "여유롭게",  tradeoff_ko: "초보 친화↑ 스크롤↑"}
+      - {value: dense,    label_ko: "정보 밀집", tradeoff_ko: "숙련자 효율↑ 첫인상 복잡"}
     token_hint: "visual density scale"
 
   - id: design.shape
@@ -92,8 +89,8 @@ entries:
       en: "Corner roundness — sharp reads structural/precise, soft reads friendly/casual."
     examples: {ko: "Toss(둥긂), Vercel(각짐)", en: "Toss (rounded), Vercel (sharp)"}
     question_options:
-      - {value: rounded, label_ko: "둥근 형태", tradeoff_ko: "친근함↑", implies_token: "rounded-2xl (16px+)"}
-      - {value: sharp,   label_ko: "각진 형태", tradeoff_ko: "정밀·기술감↑", implies_token: "rounded-none/md (0-6px)"}
+      - {value: rounded, label_ko: "둥근 형태", tradeoff_ko: "친근함↑"}
+      - {value: sharp,   label_ko: "각진 형태", tradeoff_ko: "정밀·기술감↑"}
     token_hint: "border radius"
 
   - id: design.typography
@@ -106,8 +103,8 @@ entries:
       en: "Typeface character — serif adds literary depth (watch mobile legibility); sans is reliably legible."
     examples: {ko: "Stripe(우아), Notion(가독)", en: "Stripe (elegant), Notion (legible)"}
     question_options:
-      - {value: serif, label_ko: "명조/서예체", tradeoff_ko: "감성·깊이↑ 좁은 화면 가독성 주의", implies_token: "Serif display"}
-      - {value: sans,  label_ko: "고딕체",      tradeoff_ko: "가독성 안정↑ 전통미↓",           implies_token: "Pretendard/sans"}
+      - {value: serif, label_ko: "명조/서예체", tradeoff_ko: "감성·깊이↑ 좁은 화면 가독성 주의"}
+      - {value: sans,  label_ko: "고딕체",      tradeoff_ko: "가독성 안정↑ 전통미↓"}
     token_hint: "font family"
 
   - id: design.motion
@@ -120,8 +117,8 @@ entries:
       en: "Motion feel — soft spring reads premium; instant reads fast and clear."
     examples: {ko: "Apple(스프링), Linear(즉시)", en: "Apple (spring), Linear (instant)"}
     question_options:
-      - {value: spring,  label_ko: "부드러운 스프링", tradeoff_ko: "고급감↑ 체감 속도↓", implies_token: "spring easing"}
-      - {value: instant, label_ko: "즉각 반응",       tradeoff_ko: "속도·명료성↑ 감성↓", implies_token: "instant/linear"}
+      - {value: spring,  label_ko: "부드러운 스프링", tradeoff_ko: "고급감↑ 체감 속도↓"}
+      - {value: instant, label_ko: "즉각 반응",       tradeoff_ko: "속도·명료성↑ 감성↓"}
     token_hint: "motion tempo"
 
   # ==========================================================================

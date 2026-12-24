@@ -39,7 +39,7 @@ convergence-only loop locks onto the first approach and symptom-patches it forev
 
 ## The two structural roots (file:line)
 
-1. **No objective-delta memory.** `state.ts:18` persists phase/flags/Stop-counters
+1. **No objective-delta memory.** `state.ts:18` persisted phase/flags/Stop-counters (at the time of this diagnosis)
    only; the ledger (`state.ts:36`) stores phase transitions + evidence strings,
    never a metric delta. So the loop literally cannot know it has plateaued.
 2. **C->D is bound to command-shape, not objective-truth.** `attest.ts:98` gates on
@@ -76,9 +76,9 @@ failure mode being diagnosed. Split by what can actually be enforced:
   (the operator types the latest submission score; codexclaw cannot read a remote
   judge, so operator-entry is the only honest binding — auto-judge-gating is
   impossible and must NOT be claimed).
-- A **stagnation sensor**: after N work-phases with no metric improvement, the Stop
-  hook injects a "step-back / diversify / re-interview" directive instead of
-  releasing into another same-basin cycle.
+- A **stagnation sensor**: after N work-phases with no metric improvement, `cxc loop status`
+  prints a `plateau` line that asks for a re-plan with at least two different approaches.
+  (Until 2026-12-25 a Stop hook injected this.)
 
 **E7 prose (guidance only — label it honestly, do not call it enforcement):**
 - A `dev-*` methodology overlay (working name `dev-emergent` or

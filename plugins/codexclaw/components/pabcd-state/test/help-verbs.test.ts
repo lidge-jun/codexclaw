@@ -26,6 +26,8 @@ for (const token of ["help", "--help", "-h"]) {
     assert.match(r.output, /--session <id>/);
     assert.match(r.output, /--batch-json/);
     assert.match(r.output, /idempotencyKey/);
+    assert.match(r.output, /cxc loop finish/);
+    assert.match(r.output, /cxc loop status/);
   });
 
   test(`receipt ${token} prints usage and exits 0`, () => {
@@ -80,7 +82,6 @@ test("scan record without --cwd still resolves against the process cwd", () => {
 // 260825 wp1 — #47 finished. These five verbs still rejected `--help` (or, worse,
 // silently ran) long after the original fix landed for loop/receipt/scan.
 // ---------------------------------------------------------------------------
-import { parseReviewRoundCliArgs, runReviewRoundCli } from "../src/review-round-cli.ts";
 import { parsePlanCliArgs, runPlanCli } from "../src/plan-cli.ts";
 import { runMetricCli } from "../src/metric-cli.ts";
 import { runDivergenceCli } from "../src/divergence-cli.ts";
@@ -90,16 +91,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 for (const token of ["help", "--help", "-h"]) {
-  test(`review-round ${token} prints usage and exits 0`, () => {
-    const args = parseReviewRoundCliArgs([token], CWD);
-    assert.ok(!("error" in args), `${token} must not be an unknown verb`);
-    const r = runReviewRoundCli(args as never);
-    assert.equal(r.code, 0);
-    assert.match(r.output, /Usage:/);
-    assert.match(r.output, /open --session/);
-    assert.match(r.output, /abort --session/);
-  });
-
   test(`plan ${token} prints usage and exits 0`, () => {
     const args = parsePlanCliArgs([token], CWD);
     assert.ok(!("error" in args), `${token} must not be an unknown verb`);
@@ -135,62 +126,4 @@ test("freeze --help prints usage and writes nothing", () => {
   const out = runFreeze(args);
   assert.match(out, /Usage:/);
   assert.equal(existsSync(join(cwd, ".codexclaw", "interview", "freeze.json")), false);
-});
-
-import { parseMemoryCliArgs } from "../src/memory-cli.ts";
-import { spawnSync } from "node:child_process";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { STATE_DIR, SESSIONS_SUBDIR } from "../src/state.ts";
-
-const MEMORY_SESSION = "019f9d73-4c28-7723-ab52-346aca1d9bcb";
-
-function memoryRepoRoot(): string {
-  return resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
-}
-
-for (const token of ["--help", "-h"]) {
-  test("memory allow-write " + token + " prints usage and does not require --session", () => {
-    const parsed = parseMemoryCliArgs(["allow-write", token], CWD);
-    assert.ok("help" in parsed, token + " must be help, got " + JSON.stringify(parsed));
-  });
-}
-
-test("memory allow-write --session <id> --help is help, not a grant", () => {
-  const parsed = parseMemoryCliArgs(["allow-write", "--session", MEMORY_SESSION, "--help"], CWD);
-  assert.ok("help" in parsed, "expected help, got " + JSON.stringify(parsed));
-});
-
-test("memory allow-write --help on both real entrypoints writes no grant", () => {
-  const root = memoryRepoRoot();
-  const entries = [
-    join(root, "bin", "codexclaw.mjs"),
-    join(root, "plugins", "codexclaw", "bin", "cxc.mjs"),
-  ];
-  for (const entry of entries) {
-    for (const argv of [
-      ["memory", "allow-write", "--help"],
-      ["memory", "allow-write", "-h"],
-      ["memory", "allow-write", "--session", MEMORY_SESSION, "--help"],
-    ]) {
-      const cwd = mkdtempSync(join(tmpdir(), "cxc-mem-help-"));
-      const res = spawnSync(process.execPath, [entry, ...argv], { cwd, encoding: "utf8" });
-      assert.equal(res.status, 0, entry + " " + argv.join(" ") + " exited " + res.status + ": " + res.stderr);
-      assert.match(res.stdout, /Usage:/);
-      assert.equal(existsSync(join(cwd, STATE_DIR, SESSIONS_SUBDIR, MEMORY_SESSION + ".json")), false);
-    }
-  }
-});
-
-test("root --help lists memory allow-write on both entrypoints", () => {
-  const root = memoryRepoRoot();
-  const entries = [
-    join(root, "bin", "codexclaw.mjs"),
-    join(root, "plugins", "codexclaw", "bin", "cxc.mjs"),
-  ];
-  for (const entry of entries) {
-    const res = spawnSync(process.execPath, [entry, "--help"], { encoding: "utf8" });
-    assert.equal(res.status, 0, entry + " --help exited " + res.status + ": " + res.stderr);
-    assert.match(res.stdout, /memory allow-write/);
-  }
 });

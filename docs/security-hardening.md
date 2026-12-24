@@ -3,6 +3,10 @@
 This document records the trust and resource boundaries shared by the local GUI,
 PABCD state, recall, subagent configuration, and messenger bridge.
 
+codexclaw registers no lifecycle hook since 2026-12-25. It cannot block a command, an edit,
+a spawn or a memory write. What it can refuse is listed in
+[`structure/40_enforcement_methods.md`](../structure/40_enforcement_methods.md).
+
 ## Data flow and ownership
 
 - The browser talks only to the loopback `cxc serve` or Vite development API.
@@ -12,35 +16,29 @@ PABCD state, recall, subagent configuration, and messenger bridge.
   mode; see `structure/80_state_layout.md`). A slug is an
   identifier, not a path: separators, dot segments, stored/requested mismatches,
   and symlinked state roots are rejected.
-- Automatic recall is project-scoped. Cross-project search remains available
-  only through an explicit `cxc chat search` command. Injected history is wrapped
-  in an `untrusted-recall-data` block and must never be interpreted as policy.
+- No recall context is injected into a session. `cxc chat search` and `cxc memory
+  search` run on request and can reach other projects. Their results are untrusted
+  data and must never be interpreted as policy.
 - `.codexclaw/subagents.json` is intended as operator-local state. If Git tracks
-  it, spawn-time model, effort, and prompt overrides are ignored unless the
+  it, its model, effort, and prompt overrides are ignored unless the
   operator reviews it, runs `cxc subagents trust-token`, and exports the printed
   value. The value binds the canonical repository path and exact config digest,
   so it cannot silently trust another checkout or later edits. Ignored project
   overrides fall back to operator-owned global roles, then the original session.
-  The settings API and spawn hook share this resolver; the dashboard reports the
-  warning and effective source. Global subagent defaults are stored separately at
+  The settings API, the CLI and MCP share this resolver, and the dashboard reports the
+  warning and effective source. The main agent passes the resolved values to a spawn. Global subagent defaults are stored separately at
   `$CODEXCLAW_HOME/subagents.json` (default `~/.codexclaw/subagents.json`).
   Live model discovery invokes only the read-only OCX model command with bounded
   execution/output and keeps its shared cache under CXC home. It does not write
   Codex or OCX preferences.
   Global writes use the same local HTTP guards and cannot select a request-supplied
   filesystem path. Neither scope writes native Codex `config.toml` or agent files.
-- Recursive delegation is authorized with a parent-minted, project/session-bound,
-  single-use capability. Public marker text is only a request from a root
-  dispatcher; it is never authority when supplied by a child. Worker evidence
-  verification likewise ignores child-authored exemption text. After its retry
-  budget it is fail-closed on the VERDICT and bounded on the CONTROL FLOW: the
-  child is released with an unresolved record, and `update_goal {status:"complete"}`
-  is denied until that record is settled with a valid receipt
-  (`cxc evidence resolve --receipt <path>`, which has no override flag). Blocking a
-  child forever was not the safety property — a read-only child cannot write the
-  receipt, so re-prompting it only hid the outcome from the parent. `status:"blocked"`
-  remains the honest escape hatch, and unreadable verification state denies rather
-  than reads as clean.
+- Subagents are told that they are leaves. codexclaw does not deny a child's own spawn;
+  only the host's limits do. A child's report is unverified until the main agent opens the
+  evidence and reruns the decisive check through `cxc receipt test`.
+- State-changing PABCD commands verify `CODEX_THREAD_ID` against Codex's read-only thread
+  database and refuse another session's id, subagents and archived threads. A process with
+  the same user rights can still edit the state files directly.
 - Telegram callback authorization binds chat, named agent, binding, and forum
   topic. Approval IDs are random across restarts; Discord output disables all
   automatic mention parsing.
@@ -50,7 +48,6 @@ PABCD state, recall, subagent configuration, and messenger bridge.
 | Resource | Boundary |
 | --- | --- |
 | Local API body | 1,000,000 bytes |
-| Enforcement hook stdin | 4 MiB; oversized PreToolUse/SubagentStop fails closed |
 | Codex JSONL event / final reply | 8 MiB each; oversized records are dropped and reported, retained output is capped exactly |
 | Telegram/Discord attachment | 25 MiB declared and streamed bytes |
 | Attachments handled per message | 4 |
@@ -67,7 +64,36 @@ so descendants do not outlive a cancelled turn even if the direct child exits
 while a grandchild keeps an inherited pipe open. Startup reconciles crash-stale
 `running` jobs to terminal errors before retention pruning.
 
+## Protections that ended with the hooks
+
+The complete list, with what remains for each item, is on the public page
+[No lifecycle hooks](../docs-site/src/content/docs/reference/hooks.md). The ones with
+security relevance:
+
+| Ended | What remains | Known gap |
+| --- | --- | --- |
+| Memory-write blocking | Skill text, optional permission profile | `cxc enable` still turns on the native memory write tool |
+| Managed-worktree deletion blocking | Never-list in `cxc-worktree-guardian`. Codex refuses some `rm -f` forms when approval is `never` | `git worktree remove` runs |
+| Git writes outside the bound worktree | The source binding is checked when a phase changes | The write itself is not seen |
+| Risky shell substitution denial | DEV-SHELL-TEXT-01 | No check |
+| Subagent recursion denial | The leaf instruction | No check |
+| Early goal completion denial | `cxc loop finish` | `update_goal` works without it |
+
+A user who wants an operating-system boundary can set a Codex permission profile, and a rule in
+`~/.codex/rules/` catches simple mistakes. The public page has both examples and their gaps:
+
+- A permission profile is ignored when `sandbox_mode` is set anywhere, or with `--sandbox` or
+  `--yolo`. MCP servers and browsers are outside it.
+- A rule compares literal leading words. Variables, redirections, `sh -c` and input to an open
+  shell bypass it, and `apply_patch` never consults it.
+
+The examples come from reading the Codex 0.180.0 source and were not run. codexclaw installs
+neither of them.
+
 ## Decision log
+
+Entries describe the design at their time. Parts about hooks and the recursion capability ended
+on 2026-12-25.
 
 [Decision Log]
 - 목적과 의도: 로컬 자동화 기능을 유지하면서 브라우저, 저장 상태, 과거 대화, 메신저 콜백 사이의 신뢰 경계를 명시한다.
@@ -100,6 +126,5 @@ test/build gate. Dependency changes must also leave `npm audit` at zero known
 vulnerabilities. Security tests cover cross-origin mutation, traversal and
 symlink state, schema downgrade, cross-project recall, cross-topic callbacks,
 restart-stale approvals, and tracked project prompt overrides.
-Additional tests cover one-use recursion grants, evidence-marker spoofing,
-uncooperative download timeouts, partial writes, slow-log backpressure,
+Additional tests cover session verification, the empty hook declaration, uncooperative download timeouts, partial writes, slow-log backpressure,
 oversized JSONL framing, stale running jobs, and descendant process cleanup.

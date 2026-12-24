@@ -20,7 +20,7 @@ Before choosing component libraries, read the core references that match the sur
 Prefer proven behavior primitives for complex interactive components:
 
 - Radix / Headless UI for dialog, popover, menu, tabs, combobox-like behavior
-- The project dropdown design layer (`references/core/dropdown-layer.md`
+- The project dropdown design layer (`references/build/dropdown-layer.md`
   FE-DROPDOWN-LAYER-01) supplies the SKIN over these primitives; the skin never
   replaces the primitive
 - shadcn/ui as source code scaffolding, not as a final visual design
@@ -197,7 +197,7 @@ Before importing ANY 3rd party library:
 
 ## Icons
 
-Use the icon system selected by the existing design system or Design Read. Follow
+Use the icon system selected by the existing design system or the design record. Follow
 direction mode Icon Strategy and build mode FE-ICON-01; this stack reference
 must not replace Iconoir, Hugeicons, Lucide, or another approved library with a fixed pair.
 Use the actual library's supported weight/stroke API consistently.
@@ -267,4 +267,4 @@ test('dialog is accessible', () => {
 - Contain layouts: `max-w-[1400px] mx-auto` or `max-w-7xl`
 - **NEVER** `h-screen` for full-height. ALWAYS `min-h-[100dvh]`
 - **NEVER** `w-[calc(33%-1rem)]`. ALWAYS CSS Grid
-- DESIGN_VARIANCE levels 4-10: aggressive single-column fallback on `< 768px`
+- Multi-column layouts fall back to a single column on `< 768px`

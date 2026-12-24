@@ -24,27 +24,16 @@ The table's write scopes are task constraints; the logical V1 route does not
 select a native sandbox. Report a gap if native isolation is explicitly required.
 
 When the host exposes a native `reviewer`, use it. On legacy explorer-only
-read-only transport, prepend `CXC-ROLE: reviewer` before `TASK:` to select reviewer
-settings. An explicit explorer without that header keeps explorer settings even
-when its task mentions review or verification. Task vocabulary is not a role choice.
+read-only transport, prepend `CXC-ROLE: reviewer` before `TASK:` so the child
+knows its role, and pass the reviewer settings yourself. Task vocabulary is not a role choice.
 
-For native `items`, the hook preserves text whitespace (apart from explicit control
-tokens), attachment contents and order. Skill bodies are deduplicated across all
-text items and appended once to the last text item only when the complete projected
-text, including hook prefixes, fits the 256 KiB character limit. Otherwise no new
-skill body is attached. Existing caller text is not truncated to meet that limit.
-Ignored-config warnings and ordinary scope guards remain stable on reapplication.
-
-Managed dispatch requires its marker as the first line of the first text item (or
-the message). Later task text, quoted logs and attachments carry no dispatch authority.
-On reapplication, exact hook prefixes and the configured role prompt may precede the
-marker; the ledger role must match that prompt. Coordinator prefix recognition keeps
-managed routing, while recursion grants retain their existing lifecycle.
+Managed dispatch puts its marker on the first line of the message or first text item.
+Later task text, quoted logs and attachments carry no dispatch authority.
 
 ## Optional native executor registration
 
 Plugin directories are not Codex configuration layers, so installing the plugin alone
-cannot register these TOML files as live roles. Unregistered installs automatically dispatch executor tasks as built-in `worker`. With the CLI installed, run:
+cannot register these TOML files as live roles. Without registration, dispatch executor tasks as built-in `worker`. With the CLI installed, run:
 
 ```sh
 cxc subagents register executor
@@ -66,12 +55,9 @@ For marketplace-only installs without `cxc` on PATH, ask in Codex chat:
 
 Start a new Codex session after registration and verify the live spawn schema exposes
 `executor`. File presence cannot prove that an already-running session loaded the role.
-Registration never runs from a spawn hook. Missing registrations use `worker`; both
+Registration never runs on its own. Missing registrations use `worker`; both
 names select `roles.executor` and require exit evidence. The shipped prompt remains
 inline so the legacy path retains the same instructions.
-
-After upgrading the SubagentStop matcher, re-approve Modified hooks using Codex's normal
-hook approval UI and check `cxc doctor`. A passing unit test does not prove hook delivery.
 
 Fresh V2 call example (use only fields the live tool exposes):
 
@@ -107,27 +93,15 @@ replaces the inline template, not the registered native developer instructions.
 
 ## Model / prompt override status
 
-The shipped TOML `model = "default"` is a plugin sentinel, not a native model name. The `.codexclaw/subagents.json`
-store, MCP/GUI roundtrip, and `resolveSpawnConfig(cwd, role)` resolver are shipped; S8/S10
-tests prove persistence and resolver behavior. The store also carries a per-role `effort`
-override (codex wire values low/medium/high/xhigh; null = inherit).
+The shipped TOML `model = "default"` is a plugin sentinel, not a native model name. Per-role model,
+effort (low/medium/high/xhigh, null = inherit), `fallback` and `promptOverride` live in the settings
+store that the GUI, `cxc subagents` and the MCP tools share.
 
-On both V1 and V2, the spawn hook independently injects configured role `model` and
-`reasoning_effort` values when the caller omits them and the spawn is not a full-history
-fork. Otherwise each omitted field inherits from the parent. Full-history means V1
-`fork_context:true` or V2 `fork_turns` omitted/`"all"`.
-
-Production wrapper (L9.1, shipped): `components/subagent-config/src/spawn-wrapper.ts` consumes
-`resolveSpawnConfig()` at spawn time. `resolveSpawnPayload(cwd, role, task, agentsDir)` reads the
-per-role store config plus this file's `developer_instructions`, then builds the concrete
-`spawn_agent` payload (v2): `agent_type` from `ROLE_AGENT_TYPE`, `task_name` from `taskNameForRole`, `fork_turns:"none"`, the role prompt injected inline in
-`message` (a `promptOverride` replaces this TOML body). The hook adds omitted configured
-model/effort fields under the non-full-fork rule above. Model selection is owned by the
-store resolver, not the TOML `model` sentinel.
-
-These helpers emit a V2-shaped payload; do not pass the entire object to V1.
-V1 callers compose only fields supported by their live tool, using message mentions
-or the existing `buildSpawnItems` helper for the structured channel.
+Nothing applies these settings to a spawn. Before spawning, the main agent reads them with
+`cxc subagents get <role>` or `subagents_get`, passes `model` and `reasoning_effort` itself when they are
+set and the spawn is not a full-history fork, and puts `promptOverride` at the top of the task
+([packet rules](../skills/pabcd/references/delegation.md#before-every-spawn)). An omitted field inherits
+from the parent. Full-history means V1 `fork_context:true` or V2 `fork_turns` omitted/`"all"`.
 
 Architect inherits the same per-role settings rules; no provider model is hardcoded.
 Its prompt source does not install a native role. Formal P consultation, same-plan
@@ -151,5 +125,5 @@ update lock fails closed for inspection. Start a fresh Codex session and verify
 `architect` appears in the live spawn schema before calling it. A file on disk is
 not proof of role discovery. A typed schema missing architect must be reported;
 never substitute explorer or reviewer. V1 schemas without `agent_type` use the
-logical route above and do not need registration. Builders and hooks never
-register roles themselves.
+logical route above and do not need registration. Dispatch never
+registers roles itself.

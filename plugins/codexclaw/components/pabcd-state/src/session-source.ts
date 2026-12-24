@@ -2,8 +2,9 @@ import { ensureCodexclawDir } from "./codexclaw-dir.ts";
 /** Immutable per-session source binding; native state/identity never moves. */
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { closeSync, constants, fstatSync, linkSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from "node:fs";
+import { closeSync, constants, existsSync, fstatSync, linkSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, sep } from "node:path";
+import { quotePath } from "./cwd-flag.ts";
 import { isCanonicalSessionId, readState } from "./state.ts";
 
 interface SourceBinding {
@@ -109,6 +110,46 @@ function readBinding(cwd: string, sessionId: string): SourceBinding | null {
     throw new Error("Source binding has invalid identity or paths.");
   }
   return b as unknown as SourceBinding;
+}
+
+/**
+ * What to do when the bound source cannot be used, or null when it can. A deleted linked
+ * worktree is recreated at the same path from its own Git records, which also restores
+ * the identity the binding pins.
+ */
+export function sourceRepair(cwd: string, sessionId: string): { problem: string; next: string } | null {
+  try {
+    resolveSessionSource(cwd, sessionId);
+    return null;
+  } catch (err) {
+    const problem = err instanceof Error ? err.message : String(err);
+    let binding: SourceBinding | null;
+    try { binding = readBinding(cwd, sessionId); }
+    catch { return { problem, next: `restore ${join(cwd, ".codexclaw", "sources", `${sessionId}.json`)}` }; }
+    const root = binding?.sourceRoot ?? readState(cwd, sessionId).boundSourceRoot;
+    if (!root) return { problem, next: "restore the source binding" };
+    const bind = `from ${quotePath(cwd)} run cxc session source ${quotePath(root)}`;
+    if (existsSync(root)) {
+      return { problem, next: binding ? `restore the original worktree at ${quotePath(root)}` : bind };
+    }
+    const gone = `the bound source worktree ${quotePath(root)} is gone`;
+    if (!binding) return { problem: gone, next: `recreate it, then ${bind}` };
+    if (binding.gitDir === binding.commonDir || !existsSync(binding.commonDir)) {
+      return { problem: gone, next: `restore the repository at ${quotePath(root)}` };
+    }
+    let head = "<branch>";
+    const registered = existsSync(binding.gitDir);
+    try {
+      const raw = readFileSync(join(binding.gitDir, "HEAD"), "utf8").trim();
+      const branch = /^ref: refs\/heads\/(.+)$/.exec(raw)?.[1];
+      head = branch ? quotePath(branch) : `--detach ${raw}`;
+    } catch { /* Git already forgot the worktree; the user names the branch */ }
+    // --force only replaces the leftover record of the missing directory.
+    return {
+      problem: gone,
+      next: `git --git-dir=${quotePath(binding.commonDir)} worktree add ${registered ? "--force " : ""}${quotePath(root)} ${head}`,
+    };
+  }
 }
 
 /** No binding keeps legacy behavior; a broken binding never falls back to cwd. */

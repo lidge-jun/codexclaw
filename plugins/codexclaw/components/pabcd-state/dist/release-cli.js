@@ -20,6 +20,7 @@ import { ensureCodexclawDir } from "./codexclaw-dir.js";
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { wantsHelp } from "./argv-check.js";
 import { renameWithRetry } from "./atomic-write.js";
 
 import {
@@ -379,6 +380,7 @@ function runClassify(argv          )                   {
 
 export function runReleaseCli(argv          , cwd        )                   {
   const verb = argv[0];
+  if (wantsHelp(argv) || verb === "help") return { code: 0, output: "Usage of cxc release\n" + usage().output };
   switch (verb) {
     case "init":
       return runInit(argv, cwd);

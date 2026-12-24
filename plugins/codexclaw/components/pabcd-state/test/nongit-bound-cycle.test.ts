@@ -70,7 +70,7 @@ test("an unbound cycle in the same non-git workspace still closes D to IDLE", t 
   const toP = cxc(cwd, ["orchestrate", "P", "--session", TERM]);
   assert.equal(toP.status, 0, toP.stdout + toP.stderr);
   const toA = cxc(cwd, ["orchestrate", "A", "--session", TERM, ...attest(cwd, {
-    from: "P", to: "A", did: "wrote the probe plan", planUnit: unit.replaceAll("\\", "/"),
+    from: "P", to: "A", did: "wrote the probe plan", planUnit: unit.replaceAll("\\", "/"), research: { size: "skip", reason: "test fixture, no outside facts" },
   })]);
   assert.equal(toA.status, 0, toA.stdout + toA.stderr);
   const toB = cxc(cwd, ["orchestrate", "B", "--session", TERM, ...attest(cwd, {
@@ -101,7 +101,7 @@ test("no git fatal line reaches user output on any transition", t => {
 
   const runs = [
     cxc(cwd, ["orchestrate", "P", "--session", TERM]),
-    cxc(cwd, ["orchestrate", "A", "--session", TERM, ...attest(cwd, { from: "P", to: "A", did: "plan", planUnit: unit.replaceAll("\\", "/") })]),
+    cxc(cwd, ["orchestrate", "A", "--session", TERM, ...attest(cwd, { from: "P", to: "A", did: "plan", planUnit: unit.replaceAll("\\", "/"), research: { size: "skip", reason: "test fixture, no outside facts" } })]),
     cxc(cwd, ["orchestrate", "B", "--session", TERM, ...attest(cwd, { from: "A", to: "B", did: "audit", auditOutput: "VERDICT: PASS", auditVerdict: "pass" })]),
     cxc(cwd, ["orchestrate", "C", "--session", TERM, ...attest(cwd, { from: "B", to: "C", did: "build" })]),
   ];

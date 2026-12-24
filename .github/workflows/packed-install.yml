@@ -5,8 +5,7 @@ name: Packed install lifecycle
 # `codex` install/upgrade/uninstall cycle succeeds against an immutable ref.
 #
 # Lane split follows what each lane can honestly claim: the artifact job needs no
-# `codex` binary, the install job genuinely does (hook re-trust shells out to
-# `codex features list`). Neither lane uses continue-on-error — a lane that cannot
+# `codex` binary, the install job genuinely does (it runs `codex plugin add` and doctor). Neither lane uses continue-on-error — a lane that cannot
 # fail is not evidence.
 
 on:
@@ -115,7 +114,7 @@ jobs:
       # cxc-resolve.ts both say the payload dispatcher is addressed by path. Asserting
       # the absence up front is what proves the steps below exercise the INSTALLED
       # payload rather than this checkout.
-      - name: Install, retrust, upgrade, and remove against an immutable ref
+      - name: Install, upgrade, and remove against an immutable ref
         shell: bash
         env:
           HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
@@ -154,8 +153,6 @@ jobs:
           install_and_resolve head
           HEAD_VERSION="$PLUGIN_VERSION"
 
-          node "$PLUGIN_ROOT/bin/cxc.mjs" hooks retrust --key codexclaw@codexclaw \
-            --codex-home "$CODEX_HOME" --bootstrap-ok
           # doctor exits nonzero when ANY check is not PASS, including the two
           # deprecated skills that always report incomplete. Those say nothing about
           # install health, so assert the checks that do.
@@ -163,7 +160,7 @@ jobs:
           node -e '
             const r = require(process.argv[1]);
             const by = Object.fromEntries(r.checks.map((c) => [c.name, c]));
-            for (const name of ["manifest", "hooks", "hook-trust"]) {
+            for (const name of ["manifest", "hooks"]) {
               const c = by[name];
               if (!c) { console.error("doctor is missing the " + name + " check"); process.exit(1); }
               if (c.severity === "FAIL") { console.error(name + " FAIL: " + c.evidence); process.exit(1); }
@@ -190,9 +187,6 @@ jobs:
           [ "$PLUGIN_VERSION" != "$OLD_VERSION" ] || { echo "upgrade no-op: still $OLD_VERSION"; exit 1; }
           [ "$PLUGIN_VERSION" = "$HEAD_VERSION" ] || { echo "unexpected version $PLUGIN_VERSION"; exit 1; }
 
-          node "$PLUGIN_ROOT/bin/cxc.mjs" hooks retrust --key codexclaw@codexclaw \
-            --codex-home "$CODEX_HOME" --bootstrap-ok
-
           codex plugin remove codexclaw@codexclaw
           codex plugin marketplace remove codexclaw
 
@@ -202,4 +196,4 @@ jobs:
             find "$PLUGIN_ROOT" -maxdepth 2 | head -20
             exit 1
           fi
-          echo "lifecycle OK: install -> retrust -> doctor -> downgrade -> upgrade -> remove, no residue"
+          echo "lifecycle OK: install -> doctor -> downgrade -> upgrade -> remove, no residue"

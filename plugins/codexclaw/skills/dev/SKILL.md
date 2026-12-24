@@ -72,7 +72,7 @@ Read active SKILL.md fully; references only when applicable. Resolve a skill's r
 
 ### Subagent Skill Injection (DEV-SKILL-INJECT-01)
 
-Attach dev+surface skills explicitly; search tasks also attach search and its policy. Use resolvable links or supported mentions/v1 items; hooks never infer omissions. Mappings: [ownership](references/skill-ownership.md); triggers: `agents/openai.yaml`.
+Attach dev+surface skills explicitly; search tasks also attach search and its policy. Use resolvable links or supported mentions/v1 items; nothing infers omissions. Mappings: [ownership](references/skill-ownership.md); triggers: `agents/openai.yaml`.
 
 ### Discovery delegation
 
@@ -129,7 +129,7 @@ C2+ supplied logs record change/reason/proof. C0/C1 follow §0.1; discovered log
 - Destruction (ESCALATE): explicit approval for file deletion/table drops/state resets/cache clearing.
 - DEV-GIT-COMMIT-01 (DEFAULT): locally commit each complete implementation step; do not accumulate a feature uncommitted.
 - DEV-GIT-PUSH-01 (ESCALATE): explicit current-session approval for remote pushes, force pushes, remote branch creation and tags. Local commits are autonomous; completion grants no push permission.
-- DEV-SHELL-TEXT-01 (STRICT): generated prose/replacements use apply_patch/files/quoted-delimiter heredocs/--body-file, never double-quoted shell or sh -c payloads. Use `git -C <source>`; hooks cannot see workdir. SHELL-SUBST-01/WORKTREE-GUARD-04 are narrow safeguards.
+- DEV-SHELL-TEXT-01 (STRICT): generated prose/replacements use apply_patch/files/quoted-delimiter heredocs/--body-file, never double-quoted shell or sh -c payloads. Use `git -C <source>`. Nothing blocks a mistake.
 - DEV-PRIVACY-01 (STRICT): no raw client/personal transcripts, documents/figures, named private conversations or credentials in repo evidence/fixtures/samples. Store outside checkout; devlog records filename/date/summary. Codexclaw plans and evidence follow `cxc state path` (outside the checkout in external mode). Before first branch push, list identifying company/product/people/distinctive-number terms and search the push range (DEFAULT). Fix hits by rewriting unpushed commits, never follow-up commits that retain exposed history.
 - Dependent delivery follows [stacked PRs](references/stacked-prs.md) (DEV-STACK-01, DEV-STACK-02, DEV-STACK-04, DEV-STACK-OPT-IN-01); retain its merge/native-selection grants.
 

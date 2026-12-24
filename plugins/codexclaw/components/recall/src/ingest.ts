@@ -63,10 +63,9 @@ export type IngestResult = {
 export interface IngestOptions {
   /** Size budget; null disables it. Defaults to resolveIndexBudget(). */
   budget?: IndexBudget | null;
-  nowMs?: number;
 }
 
-/** Bound for SessionStart / search freshness walks. `--status` passes no budget. */
+/** Bound for search freshness walks. `--status` passes no budget. */
 export type FreshnessBudget = {
   maxStats: number;
   maxMs: number;
@@ -222,7 +221,7 @@ export function ingest(home: string, db: RwDb, days = 0, opts: IngestOptions = {
   // fingerprint, so the newest work would stay unsearchable until it changed again.
   // Runs before the files table is read, so admission sees the evicted rows.
   let preEvicted = 0;
-  if (budget !== null) preEvicted = evictToBudget(db, budget, opts.nowMs).evictedFiles;
+  if (budget !== null) preEvicted = evictToBudget(db, budget).evictedFiles;
   // Before the skip check below: an unchanged file is never re-read, so rows
   // written by an older CLI would keep repo_key NULL forever otherwise. This
   // is an UPDATE over ~13k file rows joined to the threads table — it never
@@ -378,7 +377,7 @@ export function ingest(home: string, db: RwDb, days = 0, opts: IngestOptions = {
   const changed = result.ingested + result.appended + result.pruned + result.evicted > 0;
   if (budget !== null) {
     // One cheap measurement when nothing changed; real work only above budget.
-    result.evicted += evictToBudget(db, budget, opts.nowMs).evictedFiles;
+    result.evicted += evictToBudget(db, budget).evictedFiles;
   }
   if (changed) {
     db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('last_ingest_at', ?)").run(

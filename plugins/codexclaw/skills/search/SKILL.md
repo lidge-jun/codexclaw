@@ -37,6 +37,9 @@ Korean Intent Guard (which picks web vs docs vs repo):
   Tier 3 ([Deep research](references/deep-research.md)); ordinary latest/current lookups never
   auto-escalate to a subagent swarm.
 
+Research for a plan is sized by the PABCD [research gate](../pabcd/references/research-gate.md). Its deep size
+stays within Tier 1 and 2 and does not start Tier 3.
+
 ## Target routing
 
 Classify external/public/current information, official-doc behavior, or this repository's code/logs/config before choosing tools; system comprehension routes to `cxc-dev-debugging`.

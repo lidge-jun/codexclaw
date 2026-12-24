@@ -19,10 +19,10 @@ function usage(): MetricCliResult {
     code: 1,
     output: [
       "metric: expected one of:",
-      "  metric record --session <id> --name <metric> --value <number> [--source operator-entered|evaluate.sh] [--work-phase <id>] [--json]",
-      "  metric ingest --session <id> [--source evaluate.sh] [--work-phase <id>] [--json]  # reads METRIC name=value lines from stdin",
-      "  metric show --session <id> [--json]",
-      "  metric kind --session <id> [satisfy|maximize] [--json]",
+      "  metric record [--session <id>] --name <metric> --value <number> [--source operator-entered|evaluate.sh] [--work-phase <id>] [--json]",
+      "  metric ingest [--session <id>] [--source evaluate.sh] [--work-phase <id>] [--json]  # reads METRIC name=value lines from stdin",
+      "  metric show [--session <id>] [--json]",
+      "  metric kind [--session <id>] [satisfy|maximize] [--json]",
     ].join("\n"),
   };
 }
@@ -39,7 +39,7 @@ function hasFlag(argv: string[], name: string): boolean {
 
 function positionalArgs(argv: string[]): string[] {
   const out: string[] = [];
-  const flagsWithValues = new Set(["--session", "-s", "--name", "--value", "--source", "--work-phase"]);
+  const flagsWithValues = new Set(["--session", "-s", "--name", "--value", "--source", "--work-phase", "--cwd"]);
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (flagsWithValues.has(arg)) {
@@ -74,22 +74,24 @@ export function renderMetricHelp(): string {
     "cxc metric — session-scoped objective metrics for maximize-goal loops",
     "",
     "Usage:",
-    "  cxc metric record --session <id> --name <metric> --value <number> [--source operator-entered|evaluate.sh] [--work-phase <id>] [--json]",
-    "  cxc metric ingest --session <id> --source evaluate.sh [--json]   (reads stdin)",
-    "  cxc metric show --session <id> [--json]",
-    "  cxc metric kind --session <id> [--set satisfy|maximize] [--json]",
-    "  cxc metric parse-line --session <id>                             (reads stdin)",
+    "  cxc metric record [--session <id>] --name <metric> --value <number> [--source operator-entered|evaluate.sh] [--work-phase <id>] [--json]",
+    "  cxc metric ingest [--session <id>] --source evaluate.sh [--json]   (reads stdin)",
+    "  cxc metric show [--session <id>] [--json]",
+    "  cxc metric kind [--session <id>] [--set satisfy|maximize] [--json]",
+    "  cxc metric parse-line [--session <id>]                             (reads stdin)",
     "  cxc metric --help",
     "",
     "Notes:",
-    "  Two non-improving rows on the same metric switch the Stop block to",
-    "  \"step back and re-plan with divergence\" (cxc-loop objective plateau).",
+    "  Omit --session inside Codex. Every verb takes --cwd <path>.",
+    "  Two non-improving rows on the same metric add a plateau line to",
+    "  cxc loop status: re-plan with at least two different approaches.",
     "  --source records HOW the number was obtained; an operator-entered value and",
     "  an evaluate.sh value are not interchangeable evidence.",
   ].join("\n");
 }
 
-export function runMetricCli(argv: string[], cwd: string, stdin = ""): MetricCliResult {
+export function runMetricCli(argv: string[], invokedFrom: string, stdin = ""): MetricCliResult {
+  const cwd = readFlag(argv, "--cwd") ?? invokedFrom;
   const verb = argv[0] ?? "";
   const json = hasFlag(argv, "--json");
   // 260825 wp1: --help used to be rejected with "--session <id> is required",
@@ -98,7 +100,7 @@ export function runMetricCli(argv: string[], cwd: string, stdin = ""): MetricCli
     return { code: 0, output: renderMetricHelp() };
   }
   const sessionId = readSession(argv);
-  if (!sessionId) return { code: 1, output: "metric: --session <id> is required" };
+  if (!sessionId) return { code: 1, output: "metric: --session <id> is required outside a Codex session" };
 
   if (verb === "record") {
     const metricName = readFlag(argv, "--name");

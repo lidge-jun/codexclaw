@@ -161,7 +161,6 @@ export const RECEIPT_POLICY                                            = {
   "platform-ci": {},
   // MLB 1.0 tracks: not required before the 1.0 line.
   "activation-baseline": { requiredFrom: "1.0.0" },
-  "hook-benchmark": { requiredFrom: "1.0.0" },
   "doctor-lifecycle": { requiredFrom: "1.0.0" },
   "capability-lock": { requiredFrom: "1.0.0" },
   "dispatch-contracts": { requiredFrom: "1.0.0" },
@@ -387,7 +386,6 @@ export function isReleaseReady(
 /** The required receipts for MLB 1.0. */
 export const MLB_1_0_RECEIPTS                    = [
   { name: "activation-baseline", source: "#11 + #18", status: "missing", requiredFrom: "1.0.0" },
-  { name: "hook-benchmark", source: "#13", status: "missing", requiredFrom: "1.0.0" },
   { name: "doctor-lifecycle", source: "#15", status: "missing", requiredFrom: "1.0.0" },
   { name: "capability-lock", source: "#16", status: "missing", requiredFrom: "1.0.0" },
   { name: "dispatch-contracts", source: "#17", status: "missing", requiredFrom: "1.0.0" },

@@ -2,7 +2,7 @@
  * project-root.test.ts — the dashboard API must operate on the PROJECT root's
  * .codexclaw/, not the vite dev-server cwd (plugins/codexclaw/gui/). Regression
  * for the bug where GUI saves landed in gui/.codexclaw/subagents.json, which no
- * spawn-time hook ever reads.
+ * codex session ever reads.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -48,10 +48,10 @@ test("a dir that itself has .codexclaw resolves to itself", () => {
   assert.equal(resolveProjectRoot(root, {} as NodeJS.ProcessEnv), root);
 });
 
-test(".git outranks an intermediate .codexclaw (hook-state dirs at incidental depths)", () => {
+test(".git outranks an intermediate .codexclaw (session-state dirs at incidental depths)", () => {
   const root = tmp();
   mkdirSync(join(root, ".git"));
-  // an incidental hook-state dir between the start and the repo root
+  // an incidental session-state dir between the start and the repo root
   const mid = join(root, "plugins", "codexclaw");
   mkdirSync(join(mid, ".codexclaw"), { recursive: true });
   const nested = join(mid, "gui");

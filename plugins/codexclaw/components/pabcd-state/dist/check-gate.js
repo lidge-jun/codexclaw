@@ -11,6 +11,7 @@
  * edge that needs them.
  */
 import { parseSourceBoundReceipt, isReceiptError } from "./source-receipt.js";
+import { withCwd } from "./cwd-flag.js";
 import { compareSource } from "./source-identity.js";
 import { captureSessionSourceIdentity } from "./session-source-identity.js";
 
@@ -29,17 +30,18 @@ export function validateCheckReceipt(
   sessionId        ,
   receiptPath                    ,
   cwd        ,
+  cwdFlag         ,
 )                  {
   const refuse = (why        )                  => ({
     ok: false,
-    reason: `${why} (CHECK-BINDING-01). Produce one with: cxc receipt test --session <id> -- <command>, then pass its path as testReceiptPath.`,
+    reason: `${why} (CHECK-BINDING-01). Produce one with: ${withCwd("cxc receipt test -- <command>", cwdFlag)}, then pass its path as testReceiptPath.`,
   });
 
   if (!receiptPath) return refuse('C -> D on a goalplan-bound session requires "testReceiptPath"');
   if (!state.checkEpoch) {
     return {
       ok: false,
-      reason: "this check cycle predates CHECK-BINDING-01, so no receipt can bind to it. Step back with `cxc orchestrate B` and re-enter `cxc orchestrate C` to mint a binding.",
+      reason: `this check cycle predates CHECK-BINDING-01, so no receipt can bind to it. Step back with \`${withCwd("cxc orchestrate B", cwdFlag)}\` and re-enter \`${withCwd("cxc orchestrate C", cwdFlag)}\` to mint a binding.`,
     };
   }
 
