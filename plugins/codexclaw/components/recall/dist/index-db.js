@@ -231,9 +231,23 @@ export function openIndex(path        )       {
 const SQLITE_CORRUPT = 11;
 const SQLITE_NOTADB = 26;
 
+/** Primary SQLite result code of an error, or null when it did not come from SQLite. */
+export function sqlitePrimaryCode(err         )                {
+  const code = (err                                )?.errcode;
+  // node:sqlite reports extended codes; the low byte is the primary one.
+  return typeof code === "number" ? code & 0xff : null;
+}
+
+/** Only a damaged file is fixed by a rebuild; a locked or read-only one is healthy. */
+export function isDamagedFileCode(code               )          {
+  return code === SQLITE_CORRUPT || code === SQLITE_NOTADB;
+}
+
 /**
  * Delete the index outright (cxc chat index --rebuild); the next open starts empty.
- * Refuses a newer schema, and reports a busy or unreadable file instead of deleting it.
+ * Refuses a newer schema, and rethrows any read error other than a damaged file
+ * instead of deleting. This does not detect other users of the index: under WAL a
+ * read succeeds while another process reads or writes, and the file is then replaced.
  */
 export function resetIndex(path        )       {
   let hits           = [];
@@ -245,9 +259,7 @@ export function resetIndex(path        )       {
       if (relation === "newer") throw new IndexSchemaError(path, relation, found);
       hits = readAllHitCounts(db);
     } catch (err) {
-      // node:sqlite reports extended codes; the low byte is the primary one.
-      const code = ((err                        ).errcode ?? 0) & 0xff;
-      if (code !== SQLITE_CORRUPT && code !== SQLITE_NOTADB) throw err;
+      if (!isDamagedFileCode(sqlitePrimaryCode(err))) throw err;
     } finally {
       db.close();
     }

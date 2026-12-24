@@ -23,7 +23,7 @@
  *    budget, so an idle machine does no index work at all.
  */
 import { existsSync } from "node:fs";
-import { indexDiskBytes, indexStatus, openIndexReadOnly, readSchema, usedDbBytes } from "./index-db.js";
+import { indexDiskBytes, indexStatus, isDamagedFileCode, openIndexReadOnly, readSchema, sqlitePrimaryCode, usedDbBytes } from "./index-db.js";
 import { listRolloutFiles } from "./rollout.js";
 
 
@@ -165,9 +165,18 @@ export function recallIndexHealth(path        , budget              = resolveInd
 
 
 
+
+
+
+
+
+
 /** Content check for doctor: opens the index read-only and never creates it. */
 export function inspectRecallIndex(path        , home        )                        {
-  const base = { path, sourceFiles: listRolloutFiles(home, 0).length, files: 0, msgs: 0, lastIngestAt: null, detail: "" };
+  const base = {
+    path, sourceFiles: listRolloutFiles(home, 0).length, files: 0, msgs: 0, filesWithMessages: 0,
+    lastIngestAt: null, detail: "", sqliteCode: null, damaged: false,
+  };
   if (!existsSync(path)) return { ...base, state: "absent" };
   try {
     const db = openIndexReadOnly(path);
@@ -178,12 +187,19 @@ export function inspectRecallIndex(path        , home        )                  
         return { ...base, state: "schema", detail: `${schema.relation} schema ${schema.found ?? "(none)"}` };
       }
       const s = indexStatus(db, path);
-      return { ...base, state: s.msgs === 0 ? "empty" : "ready", files: s.files, msgs: s.msgs, lastIngestAt: s.lastIngestAt };
+      const filesWithMessages = Number(
+        (db.prepare("SELECT COUNT(*) AS n FROM files WHERE last_ord > 0 OR evicted = 1").get()                 ).n,
+      );
+      return { ...base, state: s.msgs === 0 ? "empty" : "ready", files: s.files, msgs: s.msgs, filesWithMessages, lastIngestAt: s.lastIngestAt };
     } finally {
       db.close();
     }
   } catch (err) {
-    return { ...base, state: "unreadable", detail: err instanceof Error ? err.message : String(err) };
+    const sqliteCode = sqlitePrimaryCode(err);
+    return {
+      ...base, state: "unreadable", detail: err instanceof Error ? err.message : String(err),
+      sqliteCode, damaged: isDamagedFileCode(sqliteCode),
+    };
   }
 }
 

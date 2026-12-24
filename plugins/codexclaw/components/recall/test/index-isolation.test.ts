@@ -10,7 +10,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -363,7 +363,13 @@ test("doctor recall-index reports each state with a repair that fits it", withRo
   expect(store((idx) => writeForeignIndex(idx, "99")), home, "WARN", /has newer schema 99; left unchanged$/, "update codexclaw");
   expect(store((idx) => writeForeignIndex(idx, "2")), home, "WARN", /has older schema 2; left unchanged$/, "cxc chat index --rebuild");
   expect(store((idx) => writeForeignIndex(idx, null)), home, "WARN", /has unrecognized schema \(none\); left unchanged$/, "cxc chat index --rebuild");
-  expect(store((idx) => writeFileSync(idx, "not a database ".repeat(100))), home, "WARN", /not a database/, "cxc chat index --rebuild");
+  expect(store((idx) => writeFileSync(idx, "not a database ".repeat(100))), home, "WARN", /not a database \(SQLite code 26\)$/, "cxc chat index --rebuild");
+  expect(store((idx) => {
+    empty(idx);
+    const bytes = readFileSync(idx);
+    bytes.fill(0xff, 100, 4096); // page 1 after the file header: the schema table itself
+    writeFileSync(idx, bytes);
+  }), home, "WARN", /cannot be read: .* \(SQLite code 11\)$/, "cxc chat index --rebuild");
   const ready = store((idx) => fill(idx, home));
   expect(ready, home, "PASS", /^4 sessions, \d+ messages, last ingest \d{4}-/);
 
@@ -376,4 +382,79 @@ test("doctor recall-index reports each state with a repair that fits it", withRo
     assert.equal(sha256(legacyIndexPath(dir)), before);
   }
   assert.equal(checkRecallIndex(absent, home, null).severity, "PASS");
+}));
+
+const RETRY = "check access to the file and its directory, then retry: cxc doctor";
+
+/** A store with a filled, healthy index, and the path of that index. */
+function filledStore(root: string): { home: string; store: string; idx: string } {
+  const home = join(root, "codex");
+  mkdirSync(home);
+  buildCodexHome(home);
+  const store = join(root, "store");
+  const idx = indexPath({ CODEXCLAW_HOME: store });
+  fill(idx, home);
+  return { home, store, idx };
+}
+
+test("doctor does not recommend a rebuild for a locked index", withRoot((root) => {
+  const { home, store, idx } = filledStore(root);
+  const holder = new DatabaseSync(idx);
+  try {
+    holder.exec("PRAGMA journal_mode = DELETE");
+    holder.exec("BEGIN EXCLUSIVE");
+    const check = checkRecallIndex(store, home);
+    assert.equal(check.severity, "WARN", check.evidence);
+    assert.match(check.evidence, /cannot be read: database is locked \(SQLite code 5\)$/);
+    assert.equal(check.repair, RETRY);
+    holder.exec("ROLLBACK");
+  } finally {
+    holder.close();
+  }
+  assert.equal(checkRecallIndex(store, home).severity, "PASS", "the index was healthy all along");
+}));
+
+// Windows ignores directory modes, and root bypasses them.
+const NO_MODES = process.platform === "win32" || process.getuid?.() === 0;
+
+test("doctor does not recommend a rebuild for a read-only or forbidden index", {
+  skip: NO_MODES ? "file modes are not enforced here" : false,
+}, withRoot((root) => {
+  const { home, store, idx } = filledStore(root);
+  const dir = dirname(idx);
+  const expectRetry = (evidence: RegExp) => {
+    const check = checkRecallIndex(store, home);
+    assert.equal(check.severity, "WARN", check.evidence);
+    assert.match(check.evidence, evidence);
+    assert.equal(check.repair, RETRY);
+  };
+  try {
+    chmodSync(dir, 0o500); // WAL needs to create its -shm file next to the index
+    expectRetry(/cannot be read: .*readonly database \(SQLite code 8\)$/);
+    chmodSync(dir, 0o700);
+    chmodSync(idx, 0o000);
+    expectRetry(/cannot be read: unable to open database file \(SQLite code 14\)$/);
+  } finally {
+    chmodSync(dir, 0o700);
+    chmodSync(idx, 0o600);
+  }
+  assert.equal(checkRecallIndex(store, home).severity, "PASS", "the index was healthy all along");
+}));
+
+test("doctor accepts sessions that contain no messages", withRoot((root) => {
+  const home = join(root, "codex");
+  const day = join(home, "sessions", "2026", "01", "02");
+  mkdirSync(day, { recursive: true });
+  const id = "0199aaaa-0000-7000-8000-000000000001";
+  writeFileSync(
+    join(day, "rollout-2026-01-02T01-00-00-" + id + ".jsonl"),
+    JSON.stringify({ timestamp: "2026-01-02T01:00:00.000Z", type: "session_meta", payload: { id, cwd: "/proj/alpha" } }) + "\n",
+  );
+  const store = join(root, "store");
+  const idx = indexPath({ CODEXCLAW_HOME: store });
+  fill(idx, home);
+  assert.deepEqual(counts(idx), { schema: INDEX_SCHEMA_VERSION, files: 1, msgs: 0 });
+  const check = checkRecallIndex(store, home);
+  assert.equal(check.severity, "PASS", check.evidence);
+  assert.equal(check.evidence, "1 sessions indexed, none contains messages");
 }));

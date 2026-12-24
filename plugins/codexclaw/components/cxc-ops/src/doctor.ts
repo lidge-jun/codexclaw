@@ -39,8 +39,11 @@ type RecallIndexInspection = {
   sourceFiles: number;
   files: number;
   msgs: number;
+  filesWithMessages: number;
   lastIngestAt: string | null;
   detail: string;
+  sqliteCode: number | null;
+  damaged: boolean;
 };
 type BudgetModule = {
   resolveIndexBudget: (env?: Record<string, string | undefined>) => { maxBytes: number };
@@ -154,13 +157,19 @@ export function checkRecallIndex(
           : pass(`not built yet: ${r.sourceFiles} session files available; the first cxc chat search builds ${r.path}`);
       case "empty":
         if (r.sourceFiles === 0) return pass("unused: index exists, no Codex sessions to index");
+        // Sessions without any message leave nothing to index, and a rebuild would not change that.
+        if (r.files > 0 && r.filesWithMessages === 0) return pass(`${r.files} sessions indexed, none contains messages`);
         // Ingest skips unchanged files it already lists, so only a rebuild refills these.
         if (r.files > 0) return warn(`index lists ${r.files} sessions but holds no messages`, rebuild);
         return warn(`index is empty although ${r.sourceFiles} session files exist (last ingest ${r.lastIngestAt ?? "never"})`, "cxc chat index");
       case "schema":
         return warn(`${r.path} has ${r.detail}; left unchanged`, r.detail.startsWith("newer") ? "update codexclaw" : rebuild);
       case "unreadable":
-        return warn(`${r.path} cannot be read: ${r.detail}`, rebuild);
+        return warn(
+          `${r.path} cannot be read: ${r.detail}${r.sqliteCode === null ? "" : ` (SQLite code ${r.sqliteCode})`}`,
+          // A locked, read-only or forbidden file can be healthy; a rebuild would discard it.
+          r.damaged ? rebuild : "check access to the file and its directory, then retry: cxc doctor",
+        );
       case "ready":
         return pass(`${r.files} sessions, ${r.msgs} messages, last ingest ${r.lastIngestAt ?? "never"}`);
     }

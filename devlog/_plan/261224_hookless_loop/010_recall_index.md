@@ -164,7 +164,8 @@ export function openIndex(path: string): RwDb {
 ```
 
 **`resetIndex`, lines 265-276.** Check before deleting. SQLite codes 11 (corrupt) and 26 (not a database) are the only
-read failures that allow a rebuild. A busy file is reported to the user.
+read failures that allow a rebuild. Any other read error is reported to the user. This does not detect other processes
+using the index: under write-ahead logging a read succeeds while another process writes, and the file is then replaced.
 
 ```ts
 let hits: HitRow[] = [];
@@ -241,11 +242,17 @@ export interface RecallIndexInspection {
   files: number;
   msgs: number;
   lastIngestAt: string | null;
+  filesWithMessages: number; // file rows with last_ord > 0 or evicted = 1
   detail: string; // schema relation and version, or the SQLite error
+  sqliteCode: number | null; // primary SQLite code of a failed read
+  damaged: boolean; // that code is 11 or 26
 }
 
 export function inspectRecallIndex(path: string, home: string): RecallIndexInspection {
-  const base = { path, sourceFiles: listRolloutFiles(home, 0).length, files: 0, msgs: 0, lastIngestAt: null, detail: "" };
+  const base = {
+    path, sourceFiles: listRolloutFiles(home, 0).length, files: 0, msgs: 0, filesWithMessages: 0,
+    lastIngestAt: null, detail: "", sqliteCode: null, damaged: false,
+  };
   if (!existsSync(path)) return { ...base, state: "absent" };
   try {
     const db = openIndexReadOnly(path);
@@ -256,10 +263,17 @@ export function inspectRecallIndex(path: string, home: string): RecallIndexInspe
         return { ...base, state: "schema", detail: `${schema.relation} schema ${schema.found ?? "(none)"}` };
       }
       const s = indexStatus(db, path);
-      return { ...base, state: s.msgs === 0 ? "empty" : "ready", files: s.files, msgs: s.msgs, lastIngestAt: s.lastIngestAt };
+      const filesWithMessages = Number(
+        (db.prepare("SELECT COUNT(*) AS n FROM files WHERE last_ord > 0 OR evicted = 1").get() as { n: number }).n,
+      );
+      return { ...base, state: s.msgs === 0 ? "empty" : "ready", files: s.files, msgs: s.msgs, filesWithMessages, lastIngestAt: s.lastIngestAt };
     } finally { db.close(); }
   } catch (err) {
-    return { ...base, state: "unreadable", detail: err instanceof Error ? err.message : String(err) };
+    const sqliteCode = sqlitePrimaryCode(err);
+    return {
+      ...base, state: "unreadable", detail: err instanceof Error ? err.message : String(err),
+      sqliteCode, damaged: isDamagedFileCode(sqliteCode),
+    };
   }
 }
 ```
@@ -277,10 +291,12 @@ same optional way. A payload without recall reports PASS with "recall component 
 | No file, N session files | PASS | `not built yet: N session files available; the first cxc chat search builds <path>` | none |
 | No messages, no session files | PASS | `unused: index exists, no Codex sessions to index` | none |
 | No messages, no file rows, N session files | WARN | `index is empty although N session files exist (last ingest <time or never>)` | `cxc chat index` |
-| No messages, F file rows, N session files | WARN | `index lists F sessions but holds no messages` | `cxc chat index --rebuild` |
+| No messages, F file rows, some had messages or were evicted | WARN | `index lists F sessions but holds no messages` | `cxc chat index --rebuild` |
+| No messages, F file rows, none ever had messages | PASS | `F sessions indexed, none contains messages` | none |
 | Newer schema | WARN | `<path> has newer schema 4; left unchanged` | `update codexclaw` |
 | Older or unrecognized schema | WARN | same form | `cxc chat index --rebuild` |
-| Unreadable | WARN | SQLite error | `cxc chat index --rebuild` |
+| Unreadable, SQLite code 11 or 26 (damaged) | WARN | SQLite error and primary code | `cxc chat index --rebuild` |
+| Unreadable, any other error (locked, read-only, no permission) | WARN | SQLite error and primary code | `check access to the file and its directory, then retry: cxc doctor` |
 | Messages present | PASS | `F sessions, M messages, last ingest <time>` | none |
 
 The fifth row needs a rebuild because ingest skips a file whose size and time have not changed (`ingest.ts:293`). A
