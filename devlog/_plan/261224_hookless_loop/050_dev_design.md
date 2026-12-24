@@ -696,3 +696,9 @@ The downstream paragraph in `README.md:264` and its translations stays correct.
 - **New surfaces take longer.** Critique rounds and a second agent cost time and tokens. The comparison records how much.
 - **Owner copy register is unchanged.** It still prefers certain Korean headline shapes on owner surfaces, which can make
   those headlines alike.
+
+## Diagnostic after the last revision (2026-12-25, commit 57996322)
+
+One extra build per brief, outside the comparison. Both builders asked a fresh agent for the habit layout. The landing page still
+came out as text left, picture right and three facts below on desktop. The app screen again used table, map and side panel. So the
+process improves product fit and clarity, as the blind votes show, but it has not been shown to produce a new page structure. This stays open.
