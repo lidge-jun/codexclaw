@@ -38,6 +38,14 @@ limitation; never assume automatic resumption. Deleting a wake removes only the
 trigger, neither completes a goal nor authorizes reinstating it. Muting
 notifications leaves monitoring active; a scheduled run grants no merge authority.
 
+A job started with `cxc bg run` wakes nobody when it ends. Run `cxc bg drain` at the
+start of a goal turn to collect this session's finished results. Jobs of other sessions in
+the same directory, including subagents, appear only as a count with the command that takes
+them. Use `--adopt` only for your own subagent's job or when that session is known to be
+over, because a live session would lose its result. It takes every waiting job, up to the
+batch limit, so check `cxc bg list` first. In a linked worktree add `--cwd <directory that
+holds the session state>`.
+
 ## Progress, stagnation, failure, unobservable (LOOP-WAIT-EVIDENCE-01, DEFAULT)
 
 Wait count and elapsed time are not the retirement signal; evidence is. Before
@@ -107,9 +115,3 @@ being operated on. A shared repository name, numeric suffix, nearby timestamp or
 list position does not establish ownership or a duplicate. Use a task-specific
 name and retain the confirmed ID. Prefer supported in-place updates; do not
 assume an older delete-and-recreate workaround is still necessary.
-
-Codexclaw's automation hook can deny foreign or unknown ownership on matching
-native tool calls when the hook is loaded and trusted. Inner Code Mode calls
-without hook delivery, app UI, direct file writes and host-side races remain
-outside that safeguard. Read-only views stay available. An observation record
-shows invocation only; it does not prove the mutation guard was effective.

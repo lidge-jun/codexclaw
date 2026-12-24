@@ -39,7 +39,7 @@ import { expandQueryWords } from "./synonyms.ts";
 import { splitLines } from "./text-lines.ts";
 // Type-only: erased by the type-stripping build, so memory search still ships
 // with no runtime edge to chat-search.ts. The function itself arrives through
-// MemorySearchOptions.searchChat (the RecallContextDeps pattern in hook.ts).
+// MemorySearchOptions.searchChat.
 import type { searchChat } from "./chat-search.ts";
 
 export type ChatSearchFn = typeof searchChat;

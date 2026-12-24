@@ -41,7 +41,7 @@ never primitives; hardcoded colors in component CSS are a review finding
   --primary-foreground: oklch(0.18 0 0);
   --accent: oklch(0.70 0.18 260);
 }
-/* --primary stays ink unless the brief names a brand primary (FE-COLOR-RESTRAINT-01) */
+/* --primary stays ink unless the brief or the design record gives it one meaning (FE-COLOR-RESTRAINT-01) */
 .button-primary {
   --button-bg: var(--primary);
   --button-bg-hover: color-mix(in oklch, var(--primary) 88%, var(--background));
@@ -136,11 +136,11 @@ glyph on a transparent or neutral ground. Default, hover, pressed, selected, dis
 focus states stay distinguishable in light, dark and forced-colors modes; test the real
 foreground/background pairs of each state, not just the presence of a rule.
 
-**Brand-colored primary (the only hue exception).** Allowed only when the brief explicitly
-names a brand-colored action. Then exactly one filled primary in the active view, color on the
-fill only, label and glyph white or ink, no gradient or glow, every other control neutral.
-Logo color alone is not authorization. No row of rival colored actions; no colored chips used
-as actions.
+**Colored primary (the only hue exception).** Allowed when the brief names a brand-colored action, or
+when the design record gives that color one meaning and the action carries it. Write that reason in
+the `brand-primary` comment that `ui-lint` reads. Then exactly one filled primary in the active view,
+color on the fill only, label and glyph white or ink, no gradient or glow, every other control
+neutral. A logo color alone is not a reason. No row of rival colored actions.
 
 **Destructive.** Name the consequence in the label ("Delete 3 files") and always offer a safe
 exit. Use the danger hue only where loss is unexpected or not the person's explicit choice

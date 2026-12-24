@@ -6,12 +6,12 @@ This reference owns the detailed DIVERGE-TIER-01 cost tiers and operational rule
 
 PABCD is convergence-first. Activate divergence deliberately during HITL I/P when intent
 is open, the approach is uncertain, the objective is maximize/deceptive, or the user asks
-to compare alternatives. In goal mode, non-improving maximize metrics may prompt it via
-the Stop hook. Pause semantics remain: hooks neither build candidates nor move phases.
+to compare alternatives. In goal mode, the `plateau` line of `cxc loop status` reports
+non-improving maximize metrics. Pause semantics remain: nothing builds candidates or moves phases for you.
 
 When divergence is ON:
 
-- Record mode explicitly: `cxc divergence mode --session <id> on --collapse P|D --reason <why>`.
+- Record mode explicitly: `cxc divergence mode on --collapse P|D --reason <why>`.
 - Select the cost tier under DIVERGE-TIER-01: Tier 0 inline concepts, Tier 1 conceptual
   candidate docs (default), or Tier 2 isolated executable races only for load-bearing
   conflicts that paper analysis cannot resolve.
@@ -20,7 +20,7 @@ When divergence is ON:
   candidates in isolated worktrees, run the same `evaluate.sh`, then keep/discard by
   the recorded metric.
 - After the plateau is broken or a candidate is kept/discarded, turn divergence off:
-  `cxc divergence mode --session <id> off --reason resolved`, then return to the
+  `cxc divergence mode off --reason resolved`, then return to the
   normal N=1 loop.
 
 ## Tier Selection
@@ -76,15 +76,15 @@ metric.
 
 For maximize goals, build or validate `evaluate.sh` before candidate implementation. It
 must be deterministic, use fixed seeds or folds, and emit `METRIC name=value`; ingest
-results with `cxc metric ingest --session <id>`.
+results with `cxc metric ingest`.
 
 If local metrics improve while holdout or true metrics stall or fall, treat that as an
 overfitting stop signal and re-plan before keeping the candidate.
 
 ## Control Boundary
 
-This is E7 doctrine plus project-local evidence. The only shipped E2 lever is the
-goal-mode Stop hook's plateau block; HITL divergence entry is human- or agent-selected.
+This is E7 doctrine plus project-local evidence. The plateau signal is the
+`plateau` line of `cxc loop status`, seen only when that command runs. Divergence entry is human- or agent-selected.
 Worktree creation, harness execution, and candidate races are agent-executed work, not
 background automation. `.codexclaw/divergence/` files are durable evidence, not an
 automatic control source; active mode alone cannot move phases or build candidates.

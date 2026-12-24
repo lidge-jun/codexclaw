@@ -54,11 +54,6 @@ import { splitLines } from "./text-lines.js";
 
 
 
-
-
-
-
-
 const DIVERGENCE_DIR = "divergence";
 const CANDIDATES_FILE = "candidates.jsonl";
 
@@ -246,17 +241,4 @@ export function readDivergenceCandidates(cwd        , sessionId         )       
     }
   }
   return out;
-}
-
-export function discardStreak(candidates                       )                {
-  const sorted = [...candidates].sort((a, b) => a.ts.localeCompare(b.ts));
-  const latest = sorted[sorted.length - 1];
-  if (!latest || latest.status !== "discarded" || !latest.changeClass) return { changeClass: null, length: 0 };
-  let length = 0;
-  for (let i = sorted.length - 1; i >= 0; i--) {
-    const candidate = sorted[i];
-    if (candidate.status !== "discarded" || candidate.changeClass !== latest.changeClass) break;
-    length++;
-  }
-  return { changeClass: latest.changeClass, length };
 }

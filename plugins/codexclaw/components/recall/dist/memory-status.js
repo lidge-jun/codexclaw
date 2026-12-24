@@ -97,8 +97,8 @@ function unsupported(storePath               , detail        )               {
   };
 }
 
-/** SessionStart only reports exhaustion this recent; older piles live in `cxc memory status`. */
-export const EXHAUSTED_NOTICE_WINDOW_SECONDS = 7 * 86_400;
+/** What counts as recent exhaustion in the status report. */
+export const RECENT_EXHAUSTION_SECONDS = 7 * 86_400;
 const INERT_AGE_SECONDS = 90 * 86_400;
 
 /** Collect the snapshot. Never throws: an unreadable store is a reported state. */
@@ -168,7 +168,7 @@ export function collectMemoryStatus(home        , now = Math.floor(Date.now() / 
       exhaustedByCause[cause] = (exhaustedByCause[cause] ?? 0) + 1;
       const finished = row.finished_at === null || row.finished_at === undefined ? null : Number(row.finished_at);
       // A row with no finish time cannot be dated, so it is treated as recent.
-      if (finished === null || now - finished <= EXHAUSTED_NOTICE_WINDOW_SECONDS) exhaustedRecent += 1;
+      if (finished === null || now - finished <= RECENT_EXHAUSTION_SECONDS) exhaustedRecent += 1;
       if (finished !== null && String(row.kind) === "memory_stage1" && now - finished > INERT_AGE_SECONDS) exhaustedInert += 1;
     }
 
@@ -232,29 +232,4 @@ export function formatMemoryStatus(status              , now = Math.floor(Date.n
     }
   }
   return lines.join("\n") + "\n";
-}
-
-/**
- * One bounded line for SessionStart, or "" when there is nothing worth saying.
- * Silence on a healthy pipeline is the point (issue #185): a banner that always fires
- * is a banner nobody reads.
- *
- * Exhaustion is reported only for jobs that finished inside the notice window. A
- * standing pile (298 rows on one machine) repeated the same count into every session
- * without anything changing; it stays visible in `cxc memory status`.
- */
-export function memoryStatusNotice(status              , now = Math.floor(Date.now() / 1000), staleAfterSeconds = 172800)         {
-  if (status.state === "unsupported") {
-    return "memory pipeline: unsupported store schema — " + status.detail;
-  }
-  if (status.state === "unavailable") return "";
-  const parts           = [];
-  if (status.lastSuccessAt === null) {
-    if (status.jobs.length > 0) parts.push("no successful extraction recorded yet");
-  } else if (now - status.lastSuccessAt > staleAfterSeconds) {
-    parts.push("last successful extraction " + ageLabel(status.lastSuccessAt, now));
-  }
-  if (status.exhaustedRecent > 0) parts.push(status.exhaustedRecent + " job(s) exhausted their retries in the last 7 days");
-  if (parts.length === 0) return "";
-  return "memory pipeline: " + parts.join("; ") + " (cxc memory status)";
 }

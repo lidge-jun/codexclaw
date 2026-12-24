@@ -1,7 +1,7 @@
 # Vanilla Stack — HTML + CSS + JS (No Framework)
 
 Rules for building production-quality frontends without React/Vue/etc.
-Read `core/aesthetics.md` + `core/anti-slop.md` first.
+Read [aesthetics](../build/aesthetics.md) before building and [anti-slop](../build/anti-slop.md) after the first capture.
 
 ---
 

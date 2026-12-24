@@ -3,11 +3,11 @@ title: Skills
 description: How codexclaw skills load — the implicit set, on-demand skills, the four naming forms, and the dev-* routing table.
 ---
 
-codexclaw ships its discipline as skills. Eight are implicit-visible; the rest load on demand.
+codexclaw ships its discipline as skills. Seven are implicit-visible; the rest load on demand.
 
 ## Implicit vs on-demand
 
-- **Eight skills are implicit.** The shipped implicit set is `dev`, `search`, `interview`,
+- **Seven skills are implicit.** The shipped implicit set is `dev`, `search`, `interview`,
   `pabcd`, `recall`, `loop`, and `dev-design`. `cxc-dev` remains the coding work classifier
   ([C0-C5](/codexclaw/concepts/work-classes/)); the others expose current lookup,
   interview, workflow, recall, work-loop, and design/anti-slop affordances when their triggers match.
@@ -30,26 +30,12 @@ Codex exposes the same skill under several forms. Docs and prompts may use any o
 
 ## Subagent attachment (resolvable mentions in the spawn message)
 
-Skill attachment intent travels through the spawn **message**. Prefer link-form
-`[$cxc-<skill>](skill://<abs SKILL.md path>)`; when the path is not link-safe, use the
-plugin-native `$codexclaw:cxc-<skill>` fallback. V1 parses either form on the child's
-first turn and injects the full SKILL.md body. On plaintext V2 provider/proxy paths, the
-codexclaw spawn hook normalizes mentions and inlines recognized skill bodies. Native
-ChatGPT-backend V2 gives the hook ciphertext, so both operations are no-ops there. When
-no body can be inlined, the hook appends a plaintext `[CXC-SKILL-AFFORDANCE]` block telling
-the child to self-load any `$cxc-<folder>` / `$codexclaw:cxc-<folder>` mention from
-`<skillsDir>/<folder>/SKILL.md`; fork inheritance remains a secondary channel.
-Manual V1 callers may use the stronger structured `items` channel.
+Nothing attaches a skill to a subagent automatically. The main agent does it in the spawn message:
 
-Two layers keep this deterministic:
-
-- **Name skills explicitly** when dispatching: put the matching
-  `$codexclaw:cxc-dev-*` (and `$codexclaw:cxc-search` for research lanes) in the spawn
-  message yourself, or use their preferred link forms.
-- **The spawn-attach hook repairs plaintext mentions.** The always-on spawn PreToolUse
-  hook normalizes known broken/bare cxc mentions and performs V2 body inlining only when
-  the message reaches it as plaintext. It does not add role baselines or infer missing
-  surface skills; the dispatcher still names those.
+- On V1, link-form `[$cxc-<skill>](skill://<abs SKILL.md path>)` or `$codexclaw:cxc-<skill>` loads the full
+  skill on the child's first turn. The structured `items` channel works too.
+- On V2, a mention is plain text. The message gives the full path of each `SKILL.md` and tells the child to read it.
+- The dispatcher names every skill the child needs, including `cxc-dev` and the surface router. Nothing adds a missing one.
 
 ## dev-* routing
 
@@ -82,21 +68,20 @@ overlays:
 
 ## Shipped skill inventory
 
-codexclaw currently ships 28 skill directories:
+codexclaw ships 30 skill folders. Six are redirects from old names: `orchestrate`, `goalplan`, `skill-hub`,
+`dev-frontend`, `dev-uiux-design` and `dev-diagram-viewer`. The other 24:
 
 | Skill | Folder | Role |
 |---|---|---|
-| `cxc-dev` | `dev` | Always-on development classifier, modularity, verification, and safety. |
+| `cxc-dev` | `dev` | Development classifier, modularity, verification, and safety. |
 | `cxc-pabcd` | `pabcd` | IPABCD / PABCD workflow discipline. |
 | `cxc-interview` | `interview` | Persistent I-phase requirements discovery and contradiction tracking. |
-| `cxc-orchestrate` | `orchestrate` | Explicit phase-control surface for chat and CLI. |
-| `cxc-loop` | `loop` | Repeated PABCD work-phase continuation policy. |
-| `cxc-goalplan` | `goalplan` | Durable goalplan, checkpoints, and quality gates. |
+| `cxc-loop` | `loop` | Research-first loop until the goal is complete, with the durable goalplan and evidence. |
 | `cxc-dev-architecture` | `dev-architecture` | Module boundaries, circular deps, coupling, validation placement. |
 | `cxc-dev-backend` | `dev-backend` | API, server, database, queues, and backend operations. |
 | `cxc-dev-data` | `dev-data` | Pipelines, ETL/ELT, SQL, schema, backfills, and reports. |
 | `cxc-dev-debugging` | `dev-debugging` | Runtime root-cause debugging method. |
-| `cxc-dev-design` | `dev-design` | Design direction, UX states, copy, frontend build, WCAG 2.2 AA checks, experience and visual audits, lint. Replaced `cxc-dev-frontend` and `cxc-dev-uiux-design` (2026-11-21). |
+| `cxc-dev-design` | `dev-design` | Finding a direction from one fact of the product, UX states, copy, frontend build, WCAG 2.2 AA checks, critique rounds, audits, lint. Replaced `cxc-dev-frontend` and `cxc-dev-uiux-design` (2026-11-21). |
 | `cxc-dev-testing` | `dev-testing` | Test strategy, QA, Playwright, contracts, CI, and coverage. |
 | `cxc-qa` | `qa` | Manual surface-driving QA evidence for web, TUI, CLI, API, and desktop GUI surfaces. |
 | `cxc-dev-code-reviewer` | `dev-code-reviewer` | Review verdicts, findings, and risk assessment. |
@@ -105,14 +90,13 @@ codexclaw currently ships 28 skill directories:
 | `cxc-dev-scaffolding` | `dev-scaffolding` | Project/module scaffolding and source-of-truth docs. |
 | `cxc-search` | `search` | Current/public lookup ladder and source-proof discipline. |
 | `cxc-recall` | `recall` | Read-only past chat and memory recall before asking the user. |
-| `cxc-skill-hub` | `skill-hub` | On-demand catalog router for non-implicit capabilities. |
 | `cxc-repo-map` | `repo-map` | Tree-sitter/PageRank repository overview for unfamiliar codebase exploration. |
 | `cxc-ast-grep` | `ast-grep` | AST-aware structural search and deterministic codemods. |
 | `cxc-lunasearch` | `lunasearch` | Parallel public-web discovery lane that depends on `cxc-search`. |
-| `cxc-dev-visualizer` | `dev-visualizer` | Render and inspect Mermaid/diagram artifacts. |
+| `cxc-dev-visualizer` | `dev-visualizer` | Visual documents, reports, charts and diagrams, rendered and checked. |
 | `cxc-kwrite` | `kwrite` | Korean long-form writing and revision protocol. |
-| `cxc-remote` | `remote` | Remote host execution and workload routing. |
-| `cxc-worktree-guardian` | `worktree-guardian` | Managed-worktree identity safety and rename/delete guards. |
+| `cxc-remote` | `remote` | Telegram and Discord bridge setup. |
+| `cxc-worktree-guardian` | `worktree-guardian` | Managed-worktree identity safety: renaming in place and the never-list. Guidance only, nothing blocks a command. |
 
 :::note[chat-search retired]
 An earlier `chat-search` CLI wrapper was retired (L13). Codex thread search is a native runtime

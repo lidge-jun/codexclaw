@@ -4,12 +4,12 @@ Maintainer standard for where an instruction lives. It is never injected or prel
 
 ## The layers
 
-A layer is defined by how often the model sees the text, not by file type. Classify regions, not files: `hook.ts` holds both L0 predicates and L1 strings; a SKILL.md holds L2 frontmatter and an L3 body.
+A layer is defined by how often the model sees the text, not by file type. Classify regions, not files: `orchestrate-cli.ts` holds both L0 predicates and L1 strings; a SKILL.md holds L2 frontmatter and an L3 body.
 
 | Layer | What it is | Seen | Holds |
 |---|---|---|---|
 | L0 | Guard and state code (deny, refuse, validate) | never as text | Invariants with an observable predicate at a boundary the plugin owns |
-| L1 | Hook-injected text: SessionStart, UserPromptSubmit, compact recovery, PreToolUse reasons | every session or turn it fires | Current facts (ids, phase, paths), one applicability cue, one owner pointer |
+| L1 | Command output: `cxc loop status`, refusal reasons, `--help`. codexclaw injects no text into a session since 2026-12-25 | when the agent runs the command | Current facts (ids, phase, paths), one applicability cue, one owner pointer |
 | L2 | Skill catalog: frontmatter `description`, `agents/openai.yaml` | every turn | When to select the skill, and discriminating trigger words |
 | L3 | Selected SKILL.md body | when the skill is chosen | Scope boundary, the few rules every use of the skill needs, a condition → reference table |
 | L4 | Reference files | when a router row applies | One cohesive procedure, schema, checklist or example set |
@@ -22,7 +22,7 @@ Ask in order and stop at the first yes. A rule may get an L0 predicate plus one 
 1. Does the host already provide it? Then do not restate it.
 2. Must the forbidden action be stopped regardless of the model, and is there a sound predicate at a boundary the plugin owns? L0, with positive and negative tests. If no boundary can observe it, it stays guidance; do not call it enforcement.
 3. Is it a property of the repository (size, links, ownership)? L5.
-4. Must the model know it before it could pick any skill (a current fact, an otherwise undiscoverable owner)? L1, within budget.
+4. Must the model know it before it could pick any skill (a current fact, an otherwise undiscoverable owner)? L2, because nothing is injected before a skill is chosen.
 5. Does it decide when a skill is selected? L2.
 6. Does essentially every use of the selected skill need it? L3, one sentence or one table row.
 7. Otherwise (a branch procedure, exception, recipe, example, measured host value): one L4 file, with an L3 row naming when to read it.
@@ -39,7 +39,7 @@ Importance decides authority and proof, not exposure. "Important" is never a rea
 
 ## History stays out of instructions
 
-Incident → dated devlog evidence → general rule at its owner → regression fixture. L1-L3 carry no historical incident identifiers: past dates, past session ids, counts of observed runs, "this happened twice" stories or rebuttals of old proposals. Live facts are different and belong in L1: the current session id, phase, paths and dated recall snippets labeled as data. L4 may keep one minimal counterexample when it teaches the rule; the story stays in the devlog with a link. Measured host values (limits, timeouts) live in one L4 host envelope and in test fixtures. Recall snippets in L1 are labeled data with provenance, never rules.
+Incident → dated devlog evidence → general rule at its owner → regression fixture. L1-L3 carry no historical incident identifiers: past dates, past session ids, counts of observed runs, "this happened twice" stories or rebuttals of old proposals. Live facts are different and belong in L1: the current session id, phase and paths. L4 may keep one minimal counterexample when it teaches the rule; the story stays in the devlog with a link. Measured host values (limits, timeouts) live in one L4 host envelope and in test fixtures. Recall search results are data with provenance, never rules.
 
 ## Budgets
 
@@ -47,8 +47,7 @@ Measured in UTF-8 bytes for files and the emitted text for L1. Byte counts are d
 
 | Layer | Budget | Enforced by |
 |---|---|---|
-| L1 static | Each notice ≤ 400 chars, except the named loop-arm directive (≤ 600 B). SessionStart static total ≤ 2,400 B; one UserPromptSubmit ≤ 1,200 B summed over every co-emitting hook; unrelated prompts emit 0 B | measure-l1 aggregate scenarios through the real hook commands, plus per-component tests (wp2) |
-| L1 data | Recall excerpts keep their 1,400/800-char caps; completion rows ≤ 5 plus a retrieval pointer | existing component tests |
+| L1 | One card or reason with one next command. List at most five items and clip long titles | component tests of the command |
 | L2 | description ≤ 320 chars; short_description ≤ 100 chars | check-prompt-architecture.mjs (hard) |
 | L3 | whole SKILL.md file bytes: dev ≤ 12 KiB; loop, pabcd ≤ 8 KiB; other routers ≤ 10 KiB | check-prompt-architecture.mjs (hard, with the baseline below) |
 | L4 | target ≤ 16 KiB per topic; above 24 KiB is reported | check-prompt-architecture.mjs (report only) |

@@ -11,6 +11,7 @@
  * edge that needs them.
  */
 import { parseSourceBoundReceipt, isReceiptError } from "./source-receipt.ts";
+import { withCwd } from "./cwd-flag.ts";
 import { compareSource } from "./source-identity.ts";
 import { captureSessionSourceIdentity } from "./session-source-identity.ts";
 import type { State } from "./state.ts";
@@ -29,17 +30,18 @@ export function validateCheckReceipt(
   sessionId: string,
   receiptPath: string | undefined,
   cwd: string,
+  cwdFlag?: string,
 ): CheckGateResult {
   const refuse = (why: string): CheckGateResult => ({
     ok: false,
-    reason: `${why} (CHECK-BINDING-01). Produce one with: cxc receipt test --session <id> -- <command>, then pass its path as testReceiptPath.`,
+    reason: `${why} (CHECK-BINDING-01). Produce one with: ${withCwd("cxc receipt test -- <command>", cwdFlag)}, then pass its path as testReceiptPath.`,
   });
 
   if (!receiptPath) return refuse('C -> D on a goalplan-bound session requires "testReceiptPath"');
   if (!state.checkEpoch) {
     return {
       ok: false,
-      reason: "this check cycle predates CHECK-BINDING-01, so no receipt can bind to it. Step back with `cxc orchestrate B` and re-enter `cxc orchestrate C` to mint a binding.",
+      reason: `this check cycle predates CHECK-BINDING-01, so no receipt can bind to it. Step back with \`${withCwd("cxc orchestrate B", cwdFlag)}\` and re-enter \`${withCwd("cxc orchestrate C", cwdFlag)}\` to mint a binding.`,
     };
   }
 

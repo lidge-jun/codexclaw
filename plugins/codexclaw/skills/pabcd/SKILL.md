@@ -30,7 +30,7 @@ Read the mandatory owner before its work.
 | Phase / trigger | Work and mandatory owner |
 |---|---|
 | I | Clarify requirements: [cxc-interview](../interview/SKILL.md). Hints do not enter phases. |
-| P, including plan-only | Explore and plan without implementation: [Plan phase](references/phase-plan.md) owns consultation, dependency order (PHASE-SPLIT-01), scope and verifiers. C2+ reads [Plan output](references/plan-output.md). |
+| P, including plan-only | Explore and plan without implementation. Send research lanes first, before any architect: [Research gate](references/research-gate.md) (RESEARCH-GATE-01). [Plan phase](references/phase-plan.md) owns consultation, dependency order (PHASE-SPLIT-01), scope and verifiers. C2+ reads [Plan output](references/plan-output.md). |
 | A, if authorized | Audit, resolve/rebut blockers and re-audit to pass/justified near-pass: [Audit phase](references/phase-audit.md). |
 | B | Implement audited scope, verify and surface deviations; cxc-dev owns git (DEV-GIT-COMMIT-01, DEV-GIT-PUSH-01); declared stacks read [Stacked PRs](../dev/references/stacked-prs.md) (DEV-STACK-02). |
 | C | Fresh relevant proof and source-of-truth sync: [Check phase](references/phase-check.md). |

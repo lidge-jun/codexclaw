@@ -3,7 +3,7 @@
  *
  * path     print the resolved layout (mode, why, durable/devlog/volatile dirs, project id)
  * sync     pull/commit/push the external base when it is a private git repository, without ever
- *          replacing a file a hook writer may be using (devlog/_plan/261020_external_state_root
+ *          replacing a file another command may be using (devlog/_plan/261020_external_state_root
  *          006/007): merge happens in a throwaway linked worktree, the live tree only receives
  *          appended jsonl lines, create-only new files, and goalplan files swapped under the
  *          goalplan's own write lock; any other difference stops the sync before the branch moves.

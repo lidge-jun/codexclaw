@@ -1,0 +1,435 @@
+{
+ "about": "One entry per scenario. Each poll maps a workflow to the runs GitHub returns at that moment ([status, conclusion, created_at, event], event defaults to push), or to an error. The last poll repeats.",
+ "scenarios": [
+  {
+   "name": "both already green",
+   "polls": [
+    {
+     "ci": [
+      [
+       "completed",
+       "success"
+      ]
+     ],
+     "packed": [
+      [
+       "completed",
+       "success"
+      ]
+     ]
+    }
+   ],
+   "expect": {
+    "ok": true,
+    "ci": "success",
+    "packed": "success",
+    "polls": 1
+   }
+  },
+  {
+   "name": "dispatched seconds after the merge: runs appear, queue, run, pass",
+   "polls": [
+    {
+     "ci": [],
+     "packed": []
+    },
+    {
+     "ci": [
+      [
+       "queued",
+       null
+      ]
+     ],
+     "packed": []
+    },
+    {
+     "ci": [
+      [
+       "in_progress",
+       null
+      ]
+     ],
+     "packed": [
+      [
+       "queued",
+       null
+      ]
+     ]
+    },
+    {
+     "ci": [
+      [
+       "in_progress",
+       null
+      ]
+     ],
+     "packed": [
+      [
+       "completed",
+       "success"
+      ]
+     ]
+    },
+    {
+     "ci": [
+      [
+       "completed",
+       "success"
+      ]
+     ],
+     "packed": [
+      [
+       "completed",
+       "success"
+      ]
+     ]
+    }
+   ],
+   "expect": {
+    "ok": true,
+    "ci": "success",
+    "packed": "success",
+    "polls": 5
+   }
+  },
+  {
+   "name": "a failure stops the wait even while the other run is going",
+   "polls": [
+    {
+     "ci": [
+      [
+       "in_progress",
+       null
+      ]
+     ],
+     "packed": [
+      [
+       "in_progress",
+       null
+      ]
+     ]
+    },
+    {
+     "ci": [
+      [
+       "in_progress",
+       null
+      ]
+     ],
+     "packed": [
+      [
+       "completed",
+       "failure"
+      ]
+     ]
+    }
+   ],
+   "expect": {
+    "ok": false,
+    "ci": "in_progress",
+    "packed": "failure",
+    "polls": 2
+   }
+  },
+  {
+   "name": "a cancelled run is not a pass",
+   "polls": [
+    {
+     "ci": [
+      [
+       "completed",
+       "cancelled"
+      ]
+     ],
+     "packed": [
+      [
+       "completed",
+       "success"
+      ]
+     ]
+    }
+   ],
+   "expect": {
+    "ok": false,
+    "ci": "cancelled",
+    "packed": "success",
+    "polls": 1
+   }
+  },
+  {
+   "name": "a skipped run is not a pass",
+   "polls": [
+    {
+     "ci": [
+      [
+       "completed",
+       "skipped"
+      ]
+     ],
+     "packed": [
+      [
+       "completed",
+       "success"
+      ]
+     ]
+    }
+   ],
+   "expect": {
+    "ok": false,
+    "ci": "skipped",
+    "packed": "success",
+    "polls": 1
+   }
+  },
+  {
+   "name": "a run that is never created fails after the grace period",
+   "polls": [
+    {
+     "ci": [
+      [
+       "in_progress",
+       null
+      ]
+     ],
+     "packed": []
+    }
+   ],
+   "expect": {
+    "ok": false,
+    "ci": "in_progress",
+    "packed": "none",
+    "polls": 11
+   }
+  },
+  {
+   "name": "a run that never finishes hits the timeout",
+   "polls": [
+    {
+     "ci": [
+      [
+       "in_progress",
+       null
+      ]
+     ],
+     "packed": [
+      [
+       "completed",
+       "success"
+      ]
+     ]
+    }
+   ],
+   "expect": {
+    "ok": false,
+    "ci": "in_progress",
+    "packed": "success",
+    "polls": 151
+   }
+  },
+  {
+   "name": "the newest run decides, so an older pass cannot vouch for a run in progress",
+   "polls": [
+    {
+     "ci": [
+      [
+       "completed",
+       "success",
+       "2026-01-01T00:00:00Z"
+      ],
+      [
+       "in_progress",
+       null,
+       "2026-01-01T01:00:00Z"
+      ]
+     ],
+     "packed": [
+      [
+       "completed",
+       "success"
+      ]
+     ]
+    },
+    {
+     "ci": [
+      [
+       "completed",
+       "success",
+       "2026-01-01T00:00:00Z"
+      ],
+      [
+       "completed",
+       "failure",
+       "2026-01-01T01:00:00Z"
+      ]
+     ],
+     "packed": [
+      [
+       "completed",
+       "success"
+      ]
+     ]
+    }
+   ],
+   "expect": {
+    "ok": false,
+    "ci": "failure",
+    "packed": "success",
+    "polls": 2
+   }
+  },
+  {
+   "name": "a short API outage is retried",
+   "polls": [
+    {
+     "error": "HTTP 502"
+    },
+    {
+     "error": "HTTP 502"
+    },
+    {
+     "ci": [
+      [
+       "completed",
+       "success"
+      ]
+     ],
+     "packed": [
+      [
+       "completed",
+       "success"
+      ]
+     ]
+    }
+   ],
+   "expect": {
+    "ok": true,
+    "ci": "success",
+    "packed": "success",
+    "polls": 3
+   }
+  },
+  {
+   "name": "a lasting API outage fails",
+   "polls": [
+    {
+     "error": "HTTP 403"
+    }
+   ],
+   "expect": {
+    "ok": false,
+    "ci": "none",
+    "packed": "none",
+    "polls": 5
+   }
+  },
+  {
+   "name": "a newer pull_request pass cannot vouch for the push run in progress",
+   "polls": [
+    {
+     "ci": [
+      [
+       "in_progress",
+       null
+      ],
+      [
+       "completed",
+       "success",
+       "2026-01-01T01:00:00Z",
+       "pull_request"
+      ]
+     ],
+     "packed": [
+      [
+       "completed",
+       "success"
+      ]
+     ]
+    },
+    {
+     "ci": [
+      [
+       "completed",
+       "failure"
+      ],
+      [
+       "completed",
+       "success",
+       "2026-01-01T01:00:00Z",
+       "pull_request"
+      ]
+     ],
+     "packed": [
+      [
+       "completed",
+       "success"
+      ]
+     ]
+    }
+   ],
+   "expect": {
+    "ok": false,
+    "ci": "failure",
+    "packed": "success",
+    "polls": 2
+   }
+  },
+  {
+   "name": "a newer pull_request failure does not stop a green push run",
+   "polls": [
+    {
+     "ci": [
+      [
+       "completed",
+       "success"
+      ],
+      [
+       "completed",
+       "cancelled",
+       "2026-01-01T01:00:00Z",
+       "pull_request"
+      ]
+     ],
+     "packed": [
+      [
+       "completed",
+       "success"
+      ]
+     ]
+    }
+   ],
+   "expect": {
+    "ok": true,
+    "ci": "success",
+    "packed": "success",
+    "polls": 1
+   }
+  },
+  {
+   "name": "pull_request runs alone count as no run",
+   "polls": [
+    {
+     "ci": [
+      [
+       "completed",
+       "success",
+       "2026-01-01T00:00:00Z",
+       "pull_request"
+      ]
+     ],
+     "packed": [
+      [
+       "completed",
+       "success"
+      ]
+     ]
+    }
+   ],
+   "expect": {
+    "ok": false,
+    "ci": "none",
+    "packed": "success",
+    "polls": 11
+   }
+  }
+ ]
+}

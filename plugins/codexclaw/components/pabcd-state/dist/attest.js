@@ -54,6 +54,8 @@ export const AUDIT_VERDICTS                      = new Set(["pass", "near-pass",
 
 
 
+
+
 /**
  * Forward dev transitions that require a valid attestation to advance (L2/020).
  * Ported to full cli-jaw parity: all four forward edges P>A, A>B, B>C, C>D are
@@ -63,7 +65,7 @@ export const AUDIT_VERDICTS                      = new Set(["pass", "near-pass",
 export const GATED_TRANSITIONS                      = new Set(["P>A", "A>B", "B>C", "C>D"]);
 
 /** Obvious placeholders that do not count as a real narrative. */
-const PLACEHOLDER_DID = /^(tbd|todo|n\/?a|none|done|ok|\.+|-+)$/i;
+export const PLACEHOLDER_DID = /^(tbd|todo|n\/?a|none|done|ok|\.+|-+)$/i;
 
 
 
@@ -116,6 +118,12 @@ export function coerceAttest(obj         )                     {
   if (Array.isArray(rec.planPaths)) {
     const paths = rec.planPaths.filter((p)              => typeof p === "string").map((p) => p.trim()).filter((p) => p.length > 0);
     if (paths.length > 0) att.planPaths = paths;
+  }
+  if (rec.research && typeof rec.research === "object" && !Array.isArray(rec.research)) {
+    const research = rec.research                           ;
+    att.research = { size: typeof research.size === "string" ? research.size.trim().toLowerCase() : "" };
+    if (typeof research.reason === "string") att.research.reason = research.reason.trim();
+    if (typeof research.record === "string") att.research.record = research.record.trim();
   }
   if (typeof rec.workPhaseId === "string") att.workPhaseId = rec.workPhaseId.trim();
   if (typeof rec.testReceiptPath === "string") att.testReceiptPath = rec.testReceiptPath.trim();

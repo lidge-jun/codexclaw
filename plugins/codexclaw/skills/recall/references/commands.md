@@ -17,7 +17,7 @@ cxc memory prune [--apply] [--older-than-days N] [--json] [--home PATH]
 
 `cxc chat search` and `cxc memory search` do not write Codex session files or the
 memory store. They are not write-free against the sidecar: without `--no-refresh`,
-`cxc chat search` refreshes the sidecar index at `~/.codexclaw/recall/index.sqlite`,
+`cxc chat search` refreshes the sidecar index at `~/.codexclaw/recall/index-v3.sqlite`,
 and `cxc chat index --rebuild` deletes and re-ingests that index. Pass
 `--no-refresh` when the index must stay untouched.
 
@@ -37,8 +37,8 @@ Every snapshot carries `observationSource: "jobs-db"`, identifying the collector
 when the store is missing or unreadable. `effectiveExtractionRoute` and
 `startupGuardDecision` are always `"unknown"`: job history, including a recent success
 or a quota-classified error, cannot establish the current extraction route or startup
-guard decision. Text output states this limit too; healthy SessionStart notices stay
-silent. Provider-bridge status is not extraction-route evidence, and setting the
+guard decision. Text output states this limit too; provider-bridge
+status is not extraction-route evidence, and setting the
 threshold to zero is not a universal bypass: a present `rate_limit_reached_type` still
 blocks startup, while an absent flag permits a numeric 100% window at threshold zero.
 
@@ -51,8 +51,7 @@ retry either — it just spends quota failing again.
 `cxc memory prune` deletes exhausted stage-1 jobs that finished more than 90 days ago.
 The host never claims a thread older than its `max_rollout_age_days` (at most 90), so
 those rows can never run again; they only inflate the exhausted count. Dry run unless
-`--apply`; `--older-than-days` cannot go below 90. SessionStart mentions exhausted jobs
-only when they finished in the last 7 days; `cxc memory status` shows the whole pile,
+`--apply`; `--older-than-days` cannot go below 90. `cxc memory status` shows the whole pile,
 how much of it is recent, and how much is inert.
 - `--json` on `cxc chat index` prints index status as JSON.
 

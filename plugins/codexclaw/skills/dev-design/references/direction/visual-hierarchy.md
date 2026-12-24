@@ -2,6 +2,9 @@
 
 The arrangement of visual elements by importance so the viewer's eye follows a deliberate path: most important → supporting → peripheral. Hierarchy is created through six levers: **size, weight, color, spacing, position, density**.
 
+The design record decides the composition. The numbers and tables below are starting values for
+checking a finished page, and a chosen structure may break them.
+
 ## 1. Size Scale
 
 ```
@@ -30,8 +33,7 @@ Level 6 (legal/fine print): 0.75rem
 - Primary vs body weight difference ≥ 200 (e.g., 700 vs 400)
 - Never use weight alone to create hierarchy — pair with size
 - Display-scale exception: at display sizes, size contrast may replace weight
-  contrast; a 300-400 light headline is legal when >= 3x body size
-  (FE-HERO-LIGHT-CENTER-01). The 700-800 primary-heading row applies to
+  contrast; a 300-400 light headline is legal when >= 3x body size. The 700-800 primary-heading row applies to
   in-content headings, not display heroes.
 - Monospace/code blocks: weight 400-500 max
 
@@ -45,7 +47,7 @@ Level 4 (disabled):   var(--color-text-disabled)    — 35-40% of primary contra
 Accent:               var(--color-accent)           — reserved for focus, links in prose and the data that carries the claim
 ```
 
-- Accent color on max 1-2 elements per viewport (focus plus one data series or link); a button fill only when the brief names a brand-colored primary
+- Accent color on max 1-2 elements per viewport (focus plus one data series or link); a button fill only under the colored-primary exception (FE-COLOR-RESTRAINT-01)
 - If everything is accent-colored, nothing is — the "purple wash" anti-pattern
 - Heading color ≠ body color unless intentionally monochrome
 - Background color creates hierarchy: white surface > gray surface > dark surface for cards
@@ -109,7 +111,5 @@ Tight (label-to-input, icon-to-text):   0.25rem - 0.5rem
 
 ## 8. Cross-references
 
-- Size scale clamp values: `dev-design/references/build/aesthetics.md` §Typography
-- Section composition order: `layout-macrostructures.md`
 - Responsive transforms: `dev-design/references/build/layout-discipline.md`
 - Color tokens: `color-system.md`

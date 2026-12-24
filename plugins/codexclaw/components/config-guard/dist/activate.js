@@ -222,6 +222,10 @@ export function activate(deps              )                  {
   const priorManifest = readPriorManifest(codexHome);
 
   const flags                             = {};
+  // An older version turned on `hooks`. Keep that record so `cxc disable` can revert it.
+  for (const [key, record] of Object.entries(priorManifest?.flags ?? {})) {
+    if (!(DECLARED_FEATURES                     ).includes(key)) flags[key] = record;
+  }
   for (const key of DECLARED_FEATURES) {
     flags[key] = {
       priorEnabled: priorState.get(key) === true,
@@ -246,8 +250,8 @@ export function activate(deps              )                  {
         );
       }
       // Soft flag: activation continues, but cli.ts renders an explicit warning from
-      // the recorded failure. Failing the whole activation here would also drop skills,
-      // hooks and MCP registration over one upstream flag — worse than the warning.
+      // the recorded failure. Failing the whole activation here would also drop skills
+      // and MCP registration over one upstream flag — worse than the warning.
     }
   }
 

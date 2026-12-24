@@ -2,6 +2,9 @@
 
 Parent roadmap: #22
 
+> Dated plan. The hook items (#13, hook baselines and hook reapproval) lost their subject on 2026-12-25, when codexclaw
+> removed every lifecycle hook. See `devlog/_plan/261224_hookless_loop/`.
+
 ## Scorecard
 
 The 20–80 scale treats 50 as a major-league average, 60 as a clear plus tool, 70 as elite, and 80 as category-defining. The resolved baseline is an architectural projection, not a claim that every benchmark has already been run.

@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 
 import { detectOcx } from "../components/provider-bridge/src/detect.ts";
 import { buildCatalog, NATIVE_OPENAI_MODELS } from "../components/subagent-config/src/catalog.ts";
-import { setRole, readConfig, resolveSpawnConfig, ROLES } from "../components/subagent-config/src/store.ts";
+import { setRole, readConfig, ROLES } from "../components/subagent-config/src/store.ts";
 import { getProvider, postSubagents, getSubagents } from "../gui/src/server/handlers.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -77,15 +77,13 @@ test("S7: ocx absent -> native catalog contains the main/default models", () => 
 
 // --- S8: assign model to each role persists + spawn honors -----------------
 
-test("S8: assigning a model to explorer/reviewer/executor persists + spawn honors it", () => {
+test("S8: assigning a model to explorer/reviewer/executor persists", () => {
   const cwd = tmp();
   for (const role of ROLES) setRole(cwd, role, { mode: "model", model: `model-${role}` });
   const cfg = readConfig(cwd);
   for (const role of ROLES) {
     assert.equal(cfg.roles[role].model, `model-${role}`);
-    const spawn = resolveSpawnConfig(cwd, role);
-    assert.equal(spawn.usesMainModel, false);
-    assert.equal(spawn.model, `model-${role}`);
+    assert.equal(cfg.roles[role].mode, "model");
   }
 });
 
@@ -100,13 +98,13 @@ test("S9: link bar provider state — present -> provider+port; absent -> native
   assert.equal(absent.body.port, null);
 });
 
-// --- S10: per-role prompt override editable + applied on spawn -------------
+// --- S10: per-role prompt override editable ------------------------------
 
-test("S10: prompt override saved through GUI handler is applied on spawn", () => {
+test("S10: prompt override saved through GUI handler reaches the store", () => {
   const cwd = tmp();
   const r = postSubagents(cwd, { role: "reviewer", promptOverride: "Adversarial only." });
   assert.equal(r.status, 200);
-  assert.equal(resolveSpawnConfig(cwd, "reviewer").promptOverride, "Adversarial only.");
+  assert.equal(readConfig(cwd).roles.reviewer.promptOverride, "Adversarial only.");
   // and GET returns it
   assert.equal(getSubagents(cwd).body.roles.reviewer.promptOverride, "Adversarial only.");
 });

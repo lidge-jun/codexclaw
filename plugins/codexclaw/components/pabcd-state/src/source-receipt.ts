@@ -17,7 +17,7 @@
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, isAbsolute, relative, resolve, sep } from "node:path";
-import { hasSymlinkComponent, hasValidReceipt } from "./subagent-evidence.ts";
+import { hasSymlinkComponent, hasValidReceipt } from "./evidence-path.ts";
 import { durableLabel, evidenceDir, resolveStateRoot } from "./state-root.ts";
 import type { SourceIdentity } from "./source-identity.ts";
 

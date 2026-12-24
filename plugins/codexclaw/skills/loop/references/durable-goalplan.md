@@ -6,8 +6,9 @@ Mode selection and external permission scope remain in ../SKILL.md.
 ## HOTL Goal-Setting Rule
 
 When entering HOTL mode, the main agent MUST create a host goal with
-`create_goal` before relying on Stop-continuation. The objective should be
-detailed, concrete, and approach the host limit of 4000 characters.
+`create_goal` so that Codex continues the work. Create the goal without `token_budget`
+unless the user asked for a budget. The objective should be detailed, concrete, and
+approach the host limit of 4000 characters.
 
 The objective must include the [plan output](../../pabcd/references/plan-output.md)
 fields, with:
@@ -20,13 +21,28 @@ fields, with:
 - The expected terminal outcome and the first work-phase to run.
 
 A vague or short objective under 500 characters is a discipline violation for
-HOTL mode. After `create_goal`, run `cxc loop init --objective "<same text>"
---session <id>` to create the durable local plan bound to the session.
+HOTL mode.
+
+Append this block to the objective, where compaction does not remove it:
+
+```text
+Loop protocol:
+- At the start of every goal turn and after compaction, run cxc loop status and follow its next line. If it prints --cwd, use that --cwd on every cxc command.
+- Completion condition: cxc loop finish exits 0 and prints a line starting LOOP DONE. Do not call update_goal with status complete before that line appears.
+- If status says to wait for the user, do not repeat the question or poll.
+```
+
+It goes last because the plan's slug comes from the first 48 characters of the
+objective. A common opening would give every loop the same slug, and `loop init` would
+refuse the second one.
+
+After `create_goal`, run `cxc loop init --objective "<same text>"` to create the
+durable local plan bound to the session.
 
 After `loop init`, REGISTER the plan: fill `workPhases[]` (with tasks) and
 `criteria[]` in the goalplan file before the first work-phase. An init-only
-empty plan now FAILS `cxc loop validate` (E8), and `update_goal
-{status:"complete"}` follows the
+empty plan FAILS `cxc loop validate` (E8) and `cxc loop finish`. Finish also needs at least
+one live work-phase and one criterion. It owns the
 [completion gate](runtime-lifecycle.md#completion-gate-goal-complete-gate-01-shipped)
 (GOAL-COMPLETE-GATE-01); an unregistered plan cannot certify completion.
 
@@ -67,11 +83,10 @@ This is the on-disk shape under `<durable root>/goalplans/<slug>/goalplan.json`
   `scenario` is the `--criterion` text and `surface` is one of `logic` (default),
   `web`, `tui` or `desktop`, set by `add-criterion --surface` on a session-bound plan
   (`init` refuses `--surface`). `presented: "native"` is legal only with
-  `surface: "desktop"` and activates the soft native observation advisory.
+  `surface: "desktop"` and marks the criterion as needing native observation in Check.
   `web`, `tui` and `desktop` make the QA receipt
-  mandatory through validation on schemaVersion 2+ plans with a final gate and through
-  the final-gate spawn guard on any plan with a recorded finalGate; otherwise the value
-  is a classification. See [compatibility](#compatibility) before opening these
+  mandatory on schemaVersion 2+ plans with a final gate; otherwise the value is a
+  classification. See [compatibility](#compatibility) before opening these
   fields with an old build. `id` is auto-assigned and `status` is derived. `expectedEvidence` has no
   CLI flag on `add-criterion` — it stays `""` unless set via a steering batch op or a
   hand edit — so do not plan on passing it. `capturedEvidence` is written by
@@ -84,33 +99,45 @@ This is the on-disk shape under `<durable root>/goalplans/<slug>/goalplan.json`
 
 ### CLI surface
 
-- `cxc loop init --objective <text> [--session <id>] [--criterion <text>]... [--schema-version <n>] [--cwd <path>]` —
+Inside Codex omit `--session`: the command verifies this session and creates its state. In a
+plain terminal pass `--session <id>`.
+
+- `cxc loop init --objective <text> [--session <id>] [--criterion <text>]... [--supersede <reason>] [--schema-version 1] [--cwd <path>]` —
   creates the local artifact and binds it to the session when a session id is
   supplied; it never writes the host goal DB. Repeat `--criterion` once per
   criterion to register them at init.
+  It refuses while a cycle is open or the bound plan is unfinished. Continue that plan. Only
+  when the user gives it up, run it at IDLE with `--supersede "<reason>"`: the old plan stays on
+  disk, its ledger records the reason, and the output names it. An Interview may bind its first
+  plan before I>P. `--schema-version 2` and later are refused, because they need a final review
+  gate that no command records. A bound plan that already declares one cannot finish either, so
+  supersede it.
 - `cxc loop show (--slug <slug> | --objective <text> | --session <id>) [--cwd <path>]` — renders the current plan summary.
 - `cxc loop validate (--slug <slug> | --objective <text> | --session <id>) [--cwd <path>]` — runs the E8 quality gate; it FAILS
   unless the plan is complete and every `met` criterion carries `capturedEvidence`.
-- `cxc loop steer --session <id> --batch-json <path-or-json> [--cwd <path>]`
-- `cxc loop add-criterion --session <id> --criterion <text> [--surface logic|web|tui|desktop] [--presented native] [--cwd <path>]` —
+- `cxc loop steer [--session <id>] --batch-json <path-or-json> [--cwd <path>]`
+- `cxc loop add-criterion [--session <id>] --criterion <text> [--surface logic|web|tui|desktop] [--presented native] [--cwd <path>]` —
   registers a criterion whose scenario is the `--criterion` text. There is no `--id`:
   ids are assigned as `c-1`, `c-2`, ... (max existing `c-N` + 1, in registration
   order). A duplicate scenario text is rejected. `--presented native` requires `--surface desktop`.
-- `cxc loop add-work-phase --session <id> --id <id> --title <text> [--depends-on <id>]... [--criterion <criterion-id>]... [--cwd <path>]`
+- `cxc loop add-work-phase [--session <id>] --id <id> --title <text> [--depends-on <id>]... [--criterion <criterion-id>]... [--cwd <path>]`
 - `cxc loop ready (--slug <slug> | --objective <text> | --session <id>) [--json] [--cwd <path>]`
-- `cxc loop add-task --session <id> --work-phase <id> --id <id> --title <text> [--depends-on <task-id>]... [--cwd <path>]`
-- `cxc loop complete-task --session <id> --work-phase <id> --id <id> --outcome <text> [--cwd <path>]`
-- `cxc loop ask --session <id> --id <id> --question <text> [--recommendation <text>] [--option <text>]... [--work-phase <id>]... [--criterion <criterion-id>]... [--cwd <path>]` — record a question after sending it through the host. It never sends a message. Name each dependent phase; `--criterion` (needs `--work-phase`) adds those criteria to each named phase's `criteriaIds`.
-- `cxc loop link-criterion --session <id> --work-phase <id> --criterion <criterion-id>... [--cwd <path>]` — add existing criteria to a pending or in-progress phase's `criteriaIds`. `add-work-phase --criterion` and the steering `add-work-phase` op's `criteriaIds` do the same when the phase is created.
-- `cxc loop decide --session <id> --id <id> --answer <text> [--cwd <path>]` — record the user reply. This changes only the decision record; phase status and blockedReason stay as they were.
-- `cxc loop pr-record --session <id> --pr <url|number> [--cwd <path>]` — record a merged or green PR as this session's completion record ([runtime lifecycle](runtime-lifecycle.md#completion-gate-goal-complete-gate-01-shipped)).
-- `cxc loop meet-criterion --session <id> --id <id> --evidence <text> [--cwd <path>]` — `--id` takes
+- `cxc loop add-task [--session <id>] --work-phase <id> --id <id> --title <text> [--depends-on <task-id>]... [--cwd <path>]`
+- `cxc loop complete-task [--session <id>] --work-phase <id> --id <id> --outcome <text> [--cwd <path>]`
+- `cxc loop ask [--session <id>] --id <id> --question <text> [--recommendation <text>] [--option <text>]... [--work-phase <id>]... [--criterion <criterion-id>]... [--cwd <path>]` — record a question after sending it through the host. It never sends a message. Name each dependent phase; `--criterion` (needs `--work-phase`) adds those criteria to each named phase's `criteriaIds`.
+- `cxc loop link-criterion [--session <id>] --work-phase <id> --criterion <criterion-id>... [--cwd <path>]` — add existing criteria to a pending or in-progress phase's `criteriaIds`. `add-work-phase --criterion` and the steering `add-work-phase` op's `criteriaIds` do the same when the phase is created.
+- `cxc loop decide [--session <id>] --id <id> --answer <text> [--cwd <path>]` — record the user reply. This changes only the decision record; phase status and blockedReason stay as they were.
+- `cxc loop cycle-work-phase [--session <id>] --work-phase <id> [--cwd <path>]` — only when `loop status` shows the work-phase of a cycle opened by an older version as unknown. Ask the user which one it is, then record the answer. It never replaces a recorded one.
+- `cxc loop pr-record [--session <id>] --pr <url|number> [--cwd <path>]` — record a merged or green PR for the B>C source check. It does not count towards completion ([runtime lifecycle](runtime-lifecycle.md#completion-gate-goal-complete-gate-01-shipped)).
+- `cxc loop status [--session <id>] [--cwd <path>]` — read-only card: phase, active work-phase, unmet criteria, open questions and the next command.
+- `cxc loop finish [--session <id>] [--cwd <path>]` — prints one `LOOP DONE` line when the loop is complete, otherwise exits 1 with the reasons.
+- `cxc loop meet-criterion [--session <id>] --id <id> --evidence <text> [--cwd <path>]` — `--id` takes
   a generated `c-N` id; read it from `cxc loop show` or the goalplan file.
 - `cxc goalplan *` — deprecated alias for the same behavior during migration.
 
 The parser rejects unknown flags, stray positionals, missing values, and flags belonging to another verb before dispatch. Every value flag also accepts `--flag=value`, which is the way to pass a value that starts with `--`.
 
-`ready --json` includes `openDecisions` and `awaitingDecisions` when the plan has a decisions field; `show` displays each open question and its waiting phases. At IDLE, Stop releases when every remaining phase and unmet criterion waits on an open user decision; the goal remains active and completion is still gated. An unmet criterion waits only when a waiting phase lists it in `criteriaIds`. When every phase waits but a criterion is unlisted, the Stop block names it and prints the `link-criterion` command; link it only if the criterion truly waits on that answer.
+`ready --json` includes `openDecisions` and `awaitingDecisions` when the plan has a decisions field; `show` displays each open question and its waiting phases. At IDLE, `loop status` says to wait for the user when every remaining phase and unmet criterion waits on an open user decision. The goal remains active, so follow [Waiting on the user](runtime-lifecycle.md#waiting-on-the-user). An unmet criterion waits only when a waiting phase lists it in `criteriaIds`. When every phase waits but a criterion is unlisted, `loop status` prints the `link-criterion` command for it; link it only if the criterion truly waits on that answer.
 
 Repeat `--depends-on` once per prerequisite; comma-separated values are one id. Existing dependencies are
 not edited after creation. `complete-task` and `meet-criterion` require non-empty proof text.

@@ -1,6 +1,6 @@
 {
   "name": "codexclaw",
-  "version": "0.2.48+codex.20261121145900",
+  "version": "0.3.0+codex.20261224220000",
   "description": "cli-jaw-style dev discipline (dev skills + PABCD) and multi-model subagents for the OpenAI Codex runtime, with optional opencodex provider routing.",
   "author": {
     "name": "lidge-jun",
@@ -19,39 +19,7 @@
     "dev-skills"
   ],
   "skills": "./skills/",
-  "hooks": [
-    "./hooks/session-start-ensuring-provider-bridge.json",
-    "./hooks/session-start-bootstrapping-pabcd-state.json",
-    "./hooks/session-start-healing-declared-features.json",
-    "./hooks/session-start-announcing-map-affordance.json",
-    "./hooks/session-start-advising-agent-thread-permissions.json",
-    "./hooks/user-prompt-submit-checking-pabcd-trigger.json",
-    "./hooks/stop-checking-pabcd-continuation.json",
-    "./hooks/pre-tool-use-guarding-goal-budget.json",
-    "./hooks/permission-request-allowing-agent-thread.json",
-    "./hooks/pre-tool-use-guarding-interview-in-goal.json",
-    "./hooks/pre-tool-use-guarding-goal-complete.json",
-    "./hooks/post-tool-use-capturing-interview-answers.json",
-    "./hooks/subagent-stop-verifying-evidence.json",
-    "./hooks/subagent-stop-observing-review.json",
-    "./hooks/pre-tool-use-attaching-skills.json",
-    "./hooks/session-start-announcing-subagent-fallback.json",
-    "./hooks/post-compact-resetting-reinject-cursor.json",
-    "./hooks/pre-tool-use-linting-apply-patch.json",
-    "./hooks/post-tool-use-tracking-render-observations.json",
-    "./hooks/session-start-injecting-recall-context.json",
-    "./hooks/post-compact-injecting-recall-context.json",
-    "./hooks/post-compact-injecting-bg-terminal-affordance.json",
-    "./hooks/user-prompt-submit-detecting-recall-intent.json",
-    "./hooks/session-start-detecting-managed-worktree.json",
-    "./hooks/user-prompt-submit-guiding-worktree-rename.json",
-    "./hooks/pre-tool-use-guarding-managed-worktree-deletion.json",
-    "./hooks/pre-tool-use-guarding-memory-write.json",
-    "./hooks/stop-waking-on-background-completion.json",
-    "./hooks/user-prompt-submit-delivering-background-completions.json",
-    "./hooks/session-start-adopting-background-completions.json",
-    "./hooks/pre-tool-use-guarding-automation-ownership.json"
-  ],
+  "hooks": {},
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Codexclaw",
@@ -65,10 +33,8 @@
     "category": "Developer Tools",
     "capabilities": [
       "Skills",
-      "Hooks",
       "Workflow",
-      "Subagents",
-      "Context Injection"
+      "Subagents"
     ],
     "defaultPrompt": [
       "Plan this with codexclaw PABCD and use multi-model subagents.",

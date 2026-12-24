@@ -1,8 +1,8 @@
 # Motion Choreography — Animation Engineering Guide
 
-Rules for meaningful, performant animation. One signature moment + a small number of supporting reveals > 10 scattered effects.
+Rules for meaningful, performant animation. The design record says what motion shows. The recipes below are on-demand mechanics for a moment already chosen there.
 
-Native mechanics first (`@starting-style`, scroll-driven animations in all engines since Firefox 159, view transitions): status and guards in [platform 2026](platform-2026.md).
+Native mechanics first (`@starting-style`, scroll-driven animations in all engines since Firefox 159, view transitions): status and guards in [platform 2026](platform-2026.md). Any scroll effect: [scroll interaction](scroll-interaction.md) first (native scroll, visible base state, verb per moment).
 
 ---
 
@@ -12,22 +12,22 @@ Motion intensity must match the product surface:
 
 | Surface | Default |
 | --- | --- |
-| Finance, gov, B2B, auth, payment, security | TOOL: scroll-driven = 0 (hard); feedback/state transitions 1-4 OK |
-| Dashboards, admin, ops, developer tools | TOOL: scroll-driven = 0 (hard); feedback/state transitions 1-4 OK |
-| Consumer apps, education, community | APP: feedback + state-transition motion only; no scroll-motion floor |
-| Landing, conversion campaign, marketing, editorial, portfolio | LANDING: scroll-driven floor 2, ceiling ~4; expressive but still performant |
+| Finance, gov, B2B, auth, payment, security | TOOL: scroll-driven = 0 (hard); feedback/state transitions OK |
+| Dashboards, admin, ops, developer tools | TOOL: scroll-driven = 0 (hard); feedback/state transitions OK |
+| Consumer apps, education, community | APP: feedback + state-transition motion only |
+| Landing, conversion campaign, marketing, editorial, portfolio | LANDING: scroll-driven optional, ceiling ~4 |
 | Experiential microsite, award entry, interactive story | EXPERIENCE: continuous authored choreography only under the narrative, fallback, and reachability gates below |
 | Games / interactive art | domain-specific |
 
 ## FE-MOTION-BUCKET-01 - Motion Bucket Map (DEFAULT)
 
-Classify the surface before choosing scroll choreography. The bucket map is the
-primary gate; `MOTION_INTENSITY` is secondary.
+Classify the surface before choosing scroll choreography.
 
 - **LANDING**: landing, conversion campaign, marketing, editorial, portfolio,
   and marketing-facing pages of any product, including AI tools, education, and
-  community products. Scroll-driven motion floor = 2, ceiling ~4. The floor is
-  **1 signature + >= 1 supporting reveal = floor 2**.
+  community products. Scroll-driven motion is optional, with a ceiling of about 4
+  distinct moments. Each one shows what the design record says motion shows. If the
+  record says none, ship none.
 - **EXPERIENCE**: experiential microsites, award entries, and interactive
   stories are carved out of LANDING. Continuous authored choreography is
   allowed only when every scene advances narrative or state, a reduced-motion
@@ -36,33 +36,21 @@ primary gate; `MOTION_INTENSITY` is secondary.
   Awwwards/CSSDA narratives and the ambient/state utility behavior of Sky Clock
   and Nothing to Watch.
 - **APP**: logged-in or in-app consumer, education, and community screens.
-  Feedback + state-transition motion only; no scroll-motion floor.
+  Feedback + state-transition motion only.
 - **TOOL**: dashboards, admin, finance, gov, B2B repeated-work, developer
   consoles, auth, and payment surfaces. Scroll-driven motion = 0 (hard);
-  feedback/state transitions at levels 1-4 are preserved.
+  feedback/state transitions are preserved.
 - **Games / interactive art**: domain-specific and exempt.
 
 A "scroll motion" is one distinct choreographed scroll-driven moment, either a
 signature moment or a supporting reveal. Identical per-section fade-up
-repetition counts as one supporting moment total, not N. The floor applies to
-the base experience only; `prefers-reduced-motion` and missing `@supports`
-legitimately deliver zero motion.
+repetition counts as one supporting moment total, not N.
 
 Avoid cinematic page loads for repeated-work tools. Motion should clarify state, not slow the task.
 
-## MOTION_INTENSITY Levels
+Never use `transition-all` as a default in Tailwind or CSS all-property transitions. Enumerate the properties, usually `transform`, `opacity`, `background-color`, `border-color` and `box-shadow`, so layout, width, height, and color changes do not animate accidentally.
 
-| Level | Rules                                                                                                           |
-| :---: | --------------------------------------------------------------------------------------------------------------- |
-|  1-3  | No automatic animations. CSS `:hover` and `:active` only.                                                       |
-|  4-7  | Enumerate transition properties, usually `transform`, `opacity`, `background-color`, `border-color`, `box-shadow`. `animation-delay` cascades. |
-| 8-10  | Complex scroll-triggered reveals. Framer Motion hooks. NEVER `window.addEventListener('scroll')`.               |
-
----
-
-Never use `transition-all` as a default in Tailwind or CSS all-property transitions. Enumerate the properties so layout, width, height, and color changes do not animate accidentally.
-
-## CSS-Only Patterns (Level 4-7)
+## CSS-Only Patterns
 
 ### Staggered Reveal
 ```css
@@ -99,11 +87,11 @@ Never use `transition-all` as a default in Tailwind or CSS all-property transiti
 
 ---
 
-## Framer Motion Patterns (Level 6+)
+## Framer Motion Patterns
 
-### Spring Physics (mandatory for interactive elements)
+### Spring Physics
 ```tsx
-// Premium, weighty feel — no linear easing
+// One possible spring; tune it to what the motion shows
 const spring = { type: "spring", stiffness: 100, damping: 20 };
 ```
 
@@ -126,7 +114,7 @@ const item = {
 <motion.div layout layoutId="unique-id" />
 ```
 
-### Magnetic Hover (Level 8+)
+### Magnetic Hover
 **CRITICAL**: NEVER use `useState` for magnetic hover. Use EXCLUSIVELY:
 ```tsx
 const x = useMotionValue(0);
@@ -136,7 +124,7 @@ const y = useMotionValue(0);
 
 ---
 
-## Pointer-Proximity Motion — Icon Chips, Magnetic, Dock (Level 6+)
+## Pointer-Proximity Motion — Icon Chips, Magnetic, Dock
 
 2026-trend surface: floating icon-chip clusters that respond to the cursor —
 magnetic pull, dock-style magnification, proximity glow. Chip-as-content
@@ -190,7 +178,7 @@ cluster.addEventListener('pointerleave', () => {
 
 ---
 
-## Scroll-Driven (Level 8+, or Level 5+ when needed to satisfy the FE-MOTION-BUCKET-01 landing floor)
+## Scroll-Driven
 
 ### Scroll Progress
 ```tsx
@@ -200,48 +188,40 @@ const opacity = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
 
 ### CSS Scroll-Driven Animations (preferred for reveal/progress)
 
-The CSS scroll-driven animations module (MDN, verified 2026-07-07) animates
-along scroll progress on the compositor — it replaces scroll-listener JS
-(and most `useScroll` cases) for reveals, progress bars, and parallax:
+Contract, platform status and lint ids: [scroll interaction](scroll-interaction.md)
+(FE-SCROLL-NATIVE-01, FE-SCROLL-BASE-01, FE-SCROLL-GUARD-01). Read it before writing any
+scroll effect; the recipes below assume it.
 
 ```css
-/* Progress bar tied to document scroll */
-.progress { animation: grow linear; animation-timeline: scroll(root block); }
-@keyframes grow { from { scale: 0 1; } to { scale: 1 1; } }
-
-/* Reveal tied to the element's own viewport entry */
-.reveal-item {
-  animation: fadeUp linear both;
-  animation-timeline: view();
-  animation-range: entry 0% cover 35%;
+/* Progress bar tied to document scroll: state, may stay under reduced motion */
+@keyframes grow { from { scale: 0 1; } }
+@supports (animation-timeline: scroll()) {
+  .progress { transform-origin: 0 50%; animation: grow linear both; animation-timeline: scroll(root block); }
 }
-```
 
-- Key surface: `animation-timeline: scroll(<scroller> <axis>)` / `view(<axis>
-  <inset>)`, `animation-range(-start/-end)`, `scroll-timeline-*`,
-  `view-timeline-*`, `timeline-scope`; JS `ScrollTimeline`/`ViewTimeline`.
-- Support caveat: verify current engine support before shipping
-  (Firefox landed late); provide non-animated final states as fallback
-  (`both` fill + content visible without the animation).
-- Browser support snapshot (Can I Use, 2026-07 research): 83.66%
-  global usage; Chrome/Edge 115+, Safari/iOS Safari 26+, Firefox 155
-  partial/subfeature support. Treat as progressive enhancement.
-- Use `@supports` around scroll timelines and keep the base state usable:
-
-```css
-.reveal { opacity: 1; transform: none; }
-
+/* Reveal tied to the element's own viewport entry. Hidden values only in `from`. */
+@keyframes fadeUp { from { opacity: 0; translate: 0 16px; } }
 @supports (animation-timeline: view()) {
-  .reveal {
-    opacity: 0;
-    transform: translateY(16px);
-    animation: fadeUp linear both;
-    animation-timeline: view();
-    animation-range: entry 15% cover 40%;
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: fadeUp linear both;        /* shorthand first */
+      animation-timeline: view();           /* longhands after */
+      animation-range: entry 15% cover 40%;
+    }
   }
 }
 ```
 
+- Key surface: `animation-timeline: scroll(<scroller> <axis>)` / `view(<axis> <inset>)`,
+  `animation-range(-start/-end)`, `scroll-timeline-*`, `view-timeline-*`. Avoid
+  `timeline-scope`, range names inside `@keyframes`, and JS playback control on scroll
+  animations (uneven across engines, 2026-11).
+- Support (2026-11-22): Chrome/Edge 115+, Safari 26+, Firefox 159+ (2026-10-27), Baseline
+  Newly available. Still progressive enhancement: iOS 18, Firefox ESR, print and inactive
+  timelines show the base state, which must be the visible state.
+- Never put `opacity: 0` on `.reveal` itself (inside or outside `@supports`): print,
+  reduced motion and inactive timelines would leave the content invisible to readers,
+  crawlers and agents.
 - Scroll-linked icon-chip choreography (chips drifting/parallaxing at
   different rates while scrolling) = `view()` timelines with per-chip
   `animation-range` offsets — no JS.
@@ -253,7 +233,7 @@ document.startViewTransition(() => {
 });
 ```
 
-### Horizontal Scroll-in-Vertical (Level 8+, or Level 5+ when needed to satisfy the FE-MOTION-BUCKET-01 landing floor)
+### Horizontal Scroll-in-Vertical
 
 Domain gate: landing/campaign/editorial scrolltelling only. For tools,
 dashboards, admin, ops, and developer consoles, prefer a normal table/list or a
@@ -348,7 +328,7 @@ Reduced motion: keep the native rail scrollable, collapse fake-horizontal
 sections to a vertical stack, disable pin/scrub timelines, and make all panels
 reachable in document order.
 
-### Sticky Card Stacking (Level 7+, or Level 5+ when needed to satisfy the FE-MOTION-BUCKET-01 landing floor)
+### Sticky Card Stacking
 
 Domain gate: landing, editorial, case studies, education, onboarding. In tools,
 use it only for non-blocking summaries; never stack forms, tables, or required
@@ -381,7 +361,7 @@ Reduced motion: keep sticky positioning if it only affects placement; remove
 scale/rotation/fade flourishes and ensure each card remains readable when
 stacked.
 
-### Frame Sequence Scrolltelling (Level 8+, or Level 5+ when needed to satisfy the FE-MOTION-BUCKET-01 landing floor)
+### Frame Sequence Scrolltelling
 
 Domain gate: product launches, campaign pages, editorial explainers, and
 portfolio moments where photoreal inspection matters. Avoid in dashboards,
@@ -440,7 +420,7 @@ addEventListener('scroll', () => requestAnimationFrame(scrubSequence), { passive
 Reduced motion: show a poster image or a short non-scrubbed clip with controls;
 do not bind dozens or hundreds of frame changes to scroll.
 
-### Video currentTime Scrub (Level 7+, or Level 5+ when needed to satisfy the FE-MOTION-BUCKET-01 landing floor)
+### Video currentTime Scrub
 
 Domain gate: lightweight landing/editorial effects where exact frame accuracy
 does not matter. Use Canvas frame sequences for Apple-style product precision.
@@ -467,7 +447,7 @@ acceptable.
 Reduced motion: let the user play/pause normally, show poster-first content,
 and avoid automatic scroll-bound seeking.
 
-### Slide/Page Transitions (Level 6+)
+### Slide/Page Transitions
 
 Domain gate: presentation-like landing pages, education modules, galleries, and
 interactive stories. Avoid hard scroll snap in forms, docs, dashboards, and
@@ -494,7 +474,7 @@ should keep natural document flow instead of full-page snapping.
 Reduced motion: change `scroll-snap-type` to `y proximity` or remove snap, and
 disable View Transition animations.
 
-### Text Mask & Reveal (Level 8+, or Level 5+ when needed to satisfy the FE-MOTION-BUCKET-01 landing floor)
+### Text Mask & Reveal
 
 Domain gate: editorial, campaign, portfolio, and hero storytelling. In product
 tools, use plain readable text and reserve reveal for small onboarding moments.
@@ -534,7 +514,7 @@ properties.
 Reduced motion: render final text immediately, keep video masks static or use a
 poster, and do not scramble/split characters over time.
 
-### SVG Path Drawing (Level 7+, or Level 5+ when needed to satisfy the FE-MOTION-BUCKET-01 landing floor)
+### SVG Path Drawing
 
 Domain gate: routes, timelines, process maps, editorial diagrams, and playful
 landing moments. Avoid it for dense operational diagrams where the path itself
@@ -560,7 +540,7 @@ scroll frame.
 Reduced motion: show the completed path immediately and use labels or markers
 for meaning; never make comprehension depend on the drawing animation.
 
-### Lottie Scroll Scrub (Level 7+, or Level 5+ when needed to satisfy the FE-MOTION-BUCKET-01 landing floor)
+### Lottie Scroll Scrub
 
 Domain gate: vector explainers, icons, onboarding, and editorial diagrams. Do
 not use Lottie for photoreal product scrolltelling; use frame sequences instead.
@@ -593,7 +573,7 @@ Use Framer for UI. Use GSAP/Three.js ONLY for isolated full-page scrolltelling o
 
 ---
 
-## Cinematic Section Transitions (Level 8+, or Level 5+ when needed to satisfy the FE-MOTION-BUCKET-01 landing floor)
+## Cinematic Section Transitions
 
 Full-screen "flying" transitions where one section transforms into the next:
 zoom-through, fly-through, morph, wipe, portal. Research:
@@ -602,9 +582,7 @@ zoom-through, fly-through, morph, wipe, portal. Research:
 Domain gate: landing, campaign, editorial, and product-story surfaces only.
 Never apply cinematic section transitions to tools, dashboards, admin, auth,
 payment, or developer consoles — they hijack scroll, delay task work, and raise
-motion-sickness and accessibility risk. Motion intensity here is Level 8+, or
-Level 5+ when needed to satisfy the FE-MOTION-BUCKET-01 landing floor; do not
-ship it on repeated-work surfaces.
+motion-sickness and accessibility risk.
 
 All of these share one architecture: a **pinned full-viewport stage**, layered
 sections/images, and scroll progress mapped to a timeline. Choose the driver by
@@ -745,39 +723,10 @@ properties are hard to keep smooth under a pinned, scrubbed timeline.
 
 ---
 
-## Soft-Focus Organic Background + Capsule Label (Level 5+)
-
-The OpenAI-announcement-card grammar: an expressive soft-focus organic field
-with an opaque capsule label floating above (see aesthetics.md § Expressive vs
-Functional Layers). Prefer a REAL soft-focus photographic or generated image
-for the background; the pure-CSS fallback:
-
-```css
-.card {
-  position: relative; overflow: hidden; border-radius: 28px;
-  background:
-    radial-gradient(circle at 25% 20%, #d8efd5 0, transparent 34%),
-    radial-gradient(circle at 75% 35%, #c8dfd8 0, transparent 38%),
-    radial-gradient(circle at 45% 80%, #f2d9c8 0, transparent 42%);
-}
-.card::before { content:""; position:absolute; inset:-40px; background:inherit;
-  filter: blur(32px) saturate(1.05); transform: scale(1.08); }
-.card::after  { content:""; position:absolute; inset:0; pointer-events:none;
-  opacity:.18; mix-blend-mode:multiply;
-  /* grain: noise image or SVG feTurbulence filter */ }
-.pill { display:inline-flex; align-items:center; border-radius:999px;
-  background:#fff; color:#000; padding:.35em .85em; font-weight:800; }
-```
-
-Rules: the capsule is opaque (not glass); one organic field per viewport
-(gradient budget applies); grain at low opacity (.1-.2); animate only
-transform/opacity on the field (slow drift), never the blur radius.
-Counts toward the ambient-gradient budget — a real image is exempt.
-
-## Product-Led Hero Motion (Level 6+)
+## Product-Led Hero Motion
 
 Motion combos for product-as-stage heroes (see layout-discipline.md § Hero
-Composition Grammar):
+composition):
 
 - **Parallax layered product scene**: product/device foreground moves slower
   or opposite to the background field; 2-3 layers max, transform-only.
@@ -805,6 +754,9 @@ Need a scroll effect?
   |
   +-- Simple reveal, progress, or parallax?
   |     -> CSS scroll-driven animation + @supports fallback.
+  |
+  +-- Steps that advance while the screen holds (3-6 step story)?
+  |     -> Pinned stage, scroll-interaction.md FE-SCROLL-PIN-01.
   |
   +-- Pinned horizontal campaign story?
   |     -> GSAP ScrollTrigger pin + scrub, isolated from UI component motion.
@@ -987,6 +939,29 @@ ima2 video frame motion.mp4 --last -o lastframe.png
 Then use the Frame Sequence Scrolltelling pattern from this document with
 the extracted frames.
 
+### Cutout motion asset (FE-MOTION-CUTOUT-01, DEFAULT)
+
+The vooy.com pattern (inspected 2026-11-22): characters animate **in place** in short
+clips with a transparent background, and code moves them across a static scene. Generate the
+keyframe on a flat background close to the page color ([FE-ASSET-BG-01](asset-requirements.md#asset-background-strategy-fe-asset-bg-01-default)),
+animate with "in place, camera locked, same flat background", key it out, then encode two
+alpha files plus a poster:
+
+```bash
+ffmpeg -i clip.mp4 -vf "colorkey=0xFFFFFF:0.12:0.08,format=yuva420p" -c:v libvpx-vp9 -pix_fmt yuva420p -b:v 0 -crf 34 -an clip.webm
+ffmpeg -i clip.mp4 -vf "colorkey=0xFFFFFF:0.12:0.08,format=bgra" -c:v hevc_videotoolbox -alpha_quality 0.75 -tag:v hvc1 -an clip-hevc.mp4  # macOS
+ffmpeg -c:v libvpx-vp9 -i clip.webm -frames:v 1 clip-poster.webp   # decode with libvpx or alpha is dropped
+```
+
+- Pick by engine, not `canPlayType` alone: Safari/iOS get HEVC-alpha, everything else
+  VP9-alpha (Chrome on Mac decodes HEVC but drops the alpha). Test Chrome on Mac, Safari and
+  iOS; a wrong pick plays with an opaque box.
+- About 2-3 MB per clip, `preload="none"` until near the viewport, at most 2 playing at once,
+  pause offscreen, poster under reduced motion (Video-in-mockup rules below).
+- Moving cutouts get `pointer-events: none` and never pass over text or controls. Despill or
+  match the key color to the page to hide edge fringes.
+- The same clip, cut to frames, can drive a pinned stage (FE-SCROLL-PIN-01).
+
 ### Parallel Video Generation
 
 Video generation is slow (30-120s per clip). For multi-shot sequences, launch
@@ -1027,20 +1002,6 @@ gap in the deliverable when using fallback motion.
 4. Perpetual/infinite animations MUST be `React.memo`'d and isolated in microscopic Client Components.
 5. Wrap dynamic lists in `<AnimatePresence>`.
 6. 60fps target. Profile on mobile before shipping.
-
----
-
-## Creative Arsenal (Inspiration)
-
-Pick from these for signature moments — don't use all of them:
-
-| Category       | Concepts                                                                                         |
-| -------------- | ------------------------------------------------------------------------------------------------ |
-| **Navigation** | Mac OS Dock magnification, Magnetic buttons, Gooey menu, Dynamic Island                          |
-| **Cards**      | Parallax tilt (3D on mouse), Spotlight border, Holographic foil hover                            |
-| **Scroll**     | Sticky scroll stack, Horizontal scroll hijack, Zoom parallax, SVG path drawing                   |
-| **Text**       | Kinetic marquee, Text mask reveal (type as window to video), Text scramble (Matrix decode)       |
-| **Micro**      | Particle explosion button, Directional hover fill, Ripple click effect, Mesh gradient background |
 
 ---
 
@@ -1085,31 +1046,13 @@ Research: `devlog/_fin/260708_scroll_driven_effects/000_research.md`,
 
 ## Motion Honesty (FE-MOTION-HONESTY-01, DEFAULT)
 
-Source: taste-skill v2 (62k stars), adapted for codexclaw.
+Motion named in the design record must be visible on the page, and motion on the page must be
+named in the record.
 
-The declared MOTION_INTENSITY dial must match the shipped page's actual motion.
-A dial value above 4 that ships a static page is a lie — the motion was claimed
-but never delivered.
+Verification: scroll the built page top to bottom, list the distinct motion events and compare
+the list with the record. Fix whichever side is wrong.
 
-| Dial | Required motion evidence |
-|------|------------------------|
-| 1-3 | Hover and active state transitions only. No scroll-driven motion required. |
-| 4-5 | At least one entrance animation or staggered load-in visible on first scroll. |
-| 6-7 | Scroll-driven reveals on multiple sections + at least one signature moment. |
-| 8-10 | Choreographed scroll timeline or parallax + signature moment + supporting reveals. |
+Motion carries a meaning. The same movement repeated for the same product state helps people read
+it. A generic entrance on every section says nothing and does not count as a system.
 
-Verification: scroll the built page top-to-bottom and count distinct motion events.
-If the count does not match the dial band, either lower the dial or add the motion.
-
-Honesty has a second dimension: motion must carry a semantic verb, not merely
-raise the event count. A repeated verb is communicative when the same action
-explains brand or product state across loader, navigation, and content—for
-example Cobloc assembling identity, SSTR translating telemetry into loader
-grammar, or Interfere demonstrating issue resolution. Generic decorative
-entrances remain disallowed as a governing system. This does not remove the
-level 4-5 requirement for at least one entrance animation or staggered load-in;
-that required entrance must be restrained, while the repeated system earns its
-place by communicating state.
-
-Any MOTION_INTENSITY > 3 MUST honor `prefers-reduced-motion`: reduce to hover/active
-only. This is not optional at any dial level.
+Any motion MUST honor `prefers-reduced-motion` with a static, readable end state.

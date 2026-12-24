@@ -8,7 +8,7 @@
  *
  *   node "<payloadRoot>/bin/cxc.mjs" orchestrate status --session <id>
  *
- * Injected directives resolve to exactly that invocation when `cxc` is not on
+ * Printed commands resolve to exactly that invocation when `cxc` is not on
  * PATH (components/cxc-ops/src/cxc-resolve.ts). Command set mirrors the root
  * dispatcher's payload-servable subset; a parity test pins the two tables
  * against each other (plugins/codexclaw/test/payload-bin.test.mjs).
@@ -36,12 +36,9 @@ export const COMMAND_TABLE = Object.freeze({
   disable: "config-guard",
   uninstall: "config-guard",
   status: "config-guard",
-  // `config` splits by subcommand: `interview` belongs to pabcd-state (which owns
-  // codexclaw.json), everything else to config-guard (which owns ~/.codex/config.toml).
   config: "config-guard",
   doctor: "cxc-ops",
   reset: "cxc-ops",
-  hooks: "cxc-ops",
   session: "pabcd-state",
   orchestrate: "pabcd-state",
   freeze: "pabcd-state",
@@ -53,9 +50,7 @@ export const COMMAND_TABLE = Object.freeze({
   state: "pabcd-state",
   devlog: "pabcd-state",
   scan: "pabcd-state",
-  "review-round": "pabcd-state",
   receipt: "pabcd-state",
-  evidence: "pabcd-state",
   release: "pabcd-state",
   chat: "recall",
   memory: "recall",
@@ -78,32 +73,33 @@ const HELP = [
   "  orchestrate <verb>             drive IPABCD state (try: orchestrate --help)",
   "  freeze | metric | divergence   interview freeze / metrics / divergence state",
   "  loop <verb>                    manage the project-local goalplan; run loop --help for the exact flag table",
+  "  loop status | loop finish      where the loop stands and what is next / is it complete",
   "  plan init <slug>               scaffold a plan unit under the resolved devlog (cxc devlog path)",
   "  state path|sync|migrate        where durable state lives; sync/migrate the external root",
   "  devlog path                    print the resolved devlog directory",
-  "  scan record --session <id>     record an interview contradiction-scan round",
-  "  review-round open|show|abort   manage the plan-audit round the A>B gate reads",
+  "  scan record                    record interview questions, answers and contradiction scans",
   "  receipt test -- <cmd>          run a check and record it for the C>D gate",
   "",
   "Core:",
   "  enable | disable | status      declared Codex feature flags",
-  "  config                         managed config.toml keys + interview policy",
-  "  doctor | reset | hooks         plugin health / state reset / hook re-trust",
+  "  config                         managed config.toml keys",
+  "  doctor | reset                 plugin health / state reset",
   "",
   "Workspace intelligence:",
   '  chat search "q" | memory search "q"   recall over ~/.codex artifacts',
-  "  memory allow-write --session <id>     grant one cwd-scoped memory write",
   "  skill search|show              dormant-skill discovery",
   "",
   "Operations:",
   "  subagents | provider | serve | service",
-  "  bg run|list|get|off            background tasks + completion wake (cxc bg removal to uninstall)",
+  "  bg run|list|get|cancel|drain   background tasks; drain collects this session's results",
   "",
   "Repo-checkout only (not in the payload dispatcher):",
   "  gui, map — use a git checkout of codexclaw (README: Development)",
   "",
   "Agent notes:",
-  "  Mutating PABCD commands require the session id: orchestrate P --session <id>",
+  "  Every command takes --help or -h, prints its usage and changes nothing.",
+  "  Inside Codex omit --session; PABCD commands verify the session and create its state.",
+  "  In a plain terminal pass --session cli to a PABCD command.",
 ].join("\n");
 
 function delegate(component, args) {
@@ -149,7 +145,7 @@ if (isMain) {
     console.log(
       `cxc ${cmd}: available from a repo checkout only (github.com/lidge-jun/codexclaw — see README Development section).`,
     );
-    process.exit(1);
+    process.exit(process.argv.slice(3).some((a) => a === "--help" || a === "-h") ? 0 : 1);
   }
   const component = COMMAND_TABLE[cmd];
   if (!component) {
@@ -162,21 +158,15 @@ if (isMain) {
   //     token hits the switch default and does not disable. `config` still forwards its
   //     full argv so `config set <key> <value>` keeps its arguments;
   //     skill-search: [search|show, ...] (drop the "skill" verb);
-  //   provider-bridge: ["detect"]; everything else: [cmd, ...rest] verbatim.
+  //   provider-bridge: ["detect", ...rest]; everything else: [cmd, ...rest] verbatim.
   if (component === "config-guard") {
     if (cmd === "config") {
-      // `config interview` is owned by pabcd-state; the rest by config-guard.
-      const target = process.argv[3] === "interview" ? "pabcd-state" : "config-guard";
-      process.exit(delegate(target, process.argv.slice(2)));
+      process.exit(delegate(component, process.argv.slice(2)));
     }
     process.exit(delegate(component, [
       cmd === "uninstall" ? "disable" : cmd,
       ...process.argv.slice(3),
     ]));
-  } else if (cmd === "memory" && process.argv[3] === "allow-write") {
-    // `memory search` is recall's; `memory allow-write` records the
-    // MEMORY-WRITE-GATE-01 grant in the pabcd-state session file that owns it.
-    process.exit(delegate("pabcd-state", process.argv.slice(2)));
   } else if (cmd === "subagents" && process.argv[3] === "dispatch") {
     const entry = componentCli(component).replace(/cli\.js$/, "fallback-dispatch-cli.js");
     const result = spawnSync(process.execPath, [entry, ...process.argv.slice(4)], { stdio: "inherit" });
@@ -187,7 +177,7 @@ if (isMain) {
     // [cmd, ...rest] verbatim.
     process.exit(delegate(component, process.argv.slice(3)));
   } else if (component === "provider-bridge") {
-    process.exit(delegate(component, ["detect"]));
+    process.exit(delegate(component, ["detect", ...process.argv.slice(3)]));
   } else {
     process.exit(delegate(component, process.argv.slice(2)));
   }

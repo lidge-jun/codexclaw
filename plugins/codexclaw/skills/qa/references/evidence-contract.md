@@ -32,14 +32,10 @@ Rules:
   prerequisite, not a skip.
 - `NA` is legal only when the class structurally cannot apply to the surface
   (e.g. viewport class on a headless API), always with a recorded reason.
-- This directory is shared with the SubagentStop receipt gate's root
-  (`<durable>/evidence/`, using the durable directory shown by `cxc state path`); main-session QA artifacts do not interact with
-  worker receipts (the gate validates only the worker's own
-  `EVIDENCE_RECORDED:` marker path).
-- A worker that CANNOT write there was dispatched wrong, not gated wrong: read-only
-  lanes belong on `agent_type:"explorer"`, which the gate never touches. The retry
-  budget is terminal, so a mis-routed worker is released rather than trapped — but its
-  verdict stays unresolved and blocks goal completion until a receipt settles it.
+- A dispatched worker writes its evidence under the same root (`<durable>/evidence/`, using the
+  durable directory shown by `cxc state path`) and ends with `EVIDENCE_RECORDED: <path>`. Nothing
+  checks that file for you: the main agent opens it and reruns the decisive check.
+- Read-only lanes return their evidence in the report, because they cannot write a file there.
 
 After every scenario is done, emit the aggregate receipt. Replace `<evidence-root>` with
 the resolved durable directory plus `/evidence`:

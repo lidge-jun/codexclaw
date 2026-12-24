@@ -79,7 +79,7 @@ P- or J-ids it rests on and, where accessibility applies, the WCAG criterion num
 Taste words such as "clean", "modern" or "premium" do not belong in an ideal state until they
 are translated into properties a reviewer can check. Vendor visual idioms are not ideals: the
 ideal is the experience, and the visual direction stays with
-[Design Read](design-read.md).
+[Finding a direction](direction-process.md).
 
 ## Gap ledger (UX-AUDIT-05, STRICT)
 

@@ -8,8 +8,8 @@ present. The bridge is **detect-only**: codexclaw reads provider status and neve
 
 ## What the bridge does
 
-- On `SessionStart`, the provider-bridge hook checks whether `ocx` is present and reports its
-  status.
+- `cxc provider` checks whether `ocx` is present and reports its status. Nothing checks it when a
+  session starts.
 - When `ocx` is active, `catalog_list` can surface `ocx`-backed models alongside Codex-native
   ones for [subagent](/codexclaw/guides/subagents/) selection.
 - The native Codex model path always stays valid. If `ocx` is absent, nothing degrades.

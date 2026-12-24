@@ -118,8 +118,9 @@ test("isReleaseReady: fewer than 2 platforms -> not ready", () => {
   assert.ok(result.blockers.some(b => b.includes("fewer than 2")));
 });
 
-test("MLB_1_0_RECEIPTS has 9 required receipts", () => {
-  assert.equal(MLB_1_0_RECEIPTS.length, 9);
+test("MLB_1_0_RECEIPTS has 8 required receipts and no hook benchmark", () => {
+  assert.equal(MLB_1_0_RECEIPTS.length, 8);
+  assert.equal(MLB_1_0_RECEIPTS.some(r => /hook/.test(r.name)), false);
   assert.ok(MLB_1_0_RECEIPTS.every(r => r.status === "missing")); // default is missing
 });
 
@@ -341,7 +342,7 @@ test("stable 0.2.0 verifies with 1.0-scoped receipts deferred, no flag needed", 
 test("the same receipts block 1.0.0", () => {
   const result = isReleaseReady(scopedManifest("1.0.0"));
   assert.equal(result.ready, false);
-  assert.equal(result.blockers.length, 9, result.blockers.join(" | "));
+  assert.equal(result.blockers.length, 8, result.blockers.join(" | "));
 });
 
 test("1.0.0-rc.1 blocks EVEN WITH allowDeferred", () => {
@@ -350,7 +351,7 @@ test("1.0.0-rc.1 blocks EVEN WITH allowDeferred", () => {
   // 1.0 line would ship without the evidence that defines it.
   const result = isReleaseReady(scopedManifest("1.0.0-rc.1"), { allowDeferred: true });
   assert.equal(result.ready, false);
-  assert.equal(result.blockers.length, 9, result.blockers.join(" | "));
+  assert.equal(result.blockers.length, 8, result.blockers.join(" | "));
 });
 
 test("a due deferral blocks with and without allowDeferred", () => {

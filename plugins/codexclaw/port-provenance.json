@@ -7,7 +7,7 @@
       "upstream": { "repository": "lidge-jun/pabcd_initiative", "path": "skills/dev/SKILL.md" },
       "destination": "plugins/codexclaw/skills/dev/SKILL.md",
       "status": "adapted",
-      "deltas": ["Codex hook lifecycle integration", "cxc CLI surface", "worktree-aware safety rules"],
+      "deltas": ["cxc CLI surface", "worktree-aware safety rules"],
       "gate": "npm test (manifest-policy, gate.mjs)"
     },
     {
@@ -128,7 +128,7 @@
       "upstream": { "repository": "lidge-jun/pabcd_initiative", "path": "skills/dev-pabcd/SKILL.md" },
       "destination": "plugins/codexclaw/skills/pabcd/SKILL.md",
       "status": "adapted",
-      "deltas": ["Codex hook lifecycle", "local FSM persistence", "agent-gated attest CLI", "goal-complete gate hook"],
+      "deltas": ["local FSM persistence", "agent-gated attest CLI", "completion check in cxc loop finish"],
       "gate": "npm test (pabcd-state/*, gate.mjs)"
     },
     {
@@ -144,8 +144,8 @@
       "upstream": { "repository": "lidge-jun/pabcd_initiative", "path": "skills/dev-pabcd/SKILL.md" },
       "destination": "plugins/codexclaw/skills/loop/SKILL.md",
       "status": "extension",
-      "deltas": ["Stop-continuation hook", "durable goalplan", "HOTL/HITL mode split", "divergence layer"],
-      "gate": "npm test (goalplan.test.ts, goal-gate.test.ts, hook-continuation.test.ts)"
+      "deltas": ["native goal continuation", "durable goalplan", "HOTL/HITL mode split", "divergence layer"],
+      "gate": "npm test (goalplan.test.ts, completion.test.ts, hookless-loop.test.mjs)"
     },
     {
       "skill": "search",
@@ -217,8 +217,8 @@
       "upstream": null,
       "destination": "plugins/codexclaw/skills/worktree-guardian/SKILL.md",
       "status": "extension",
-      "deltas": ["Codex-app managed-worktree safety hooks"],
-      "gate": "npm test (worktree-guard.test.ts)"
+      "deltas": ["Codex-app managed-worktree safety procedure"],
+      "gate": null
     },
     {
       "skill": "orchestrate",

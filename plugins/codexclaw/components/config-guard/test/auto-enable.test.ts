@@ -25,7 +25,6 @@ function makeFakeCodex(configPath: string) {
   const state: Record<string, boolean> = {
     multi_agent: false,
     goals: false,
-    hooks: false,
     default_mode_request_user_input: false,
   };
   const writeConfig = () => {
@@ -162,7 +161,7 @@ test("the key survives the feature pass that rewrites config.toml", () => {
   activate({ run: fake.run, codexHome: home, configPath, now: () => "2026-09-09T00:00:00.000Z" });
   const after = readFileSync(configPath, "utf8");
   assert.match(after, /dedicated_tools = true/);
-  assert.match(after, /hooks = true/, "the feature pass really did run and rewrite the file");
+  assert.match(after, /goals = true/, "the feature pass really did run and rewrite the file");
 });
 
 test("an unrelated later edit does not strand the key: the backup corroborates the removal", () => {

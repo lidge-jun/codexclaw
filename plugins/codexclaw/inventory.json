@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "plugin": {
     "name": "codexclaw",
-    "manifestVersion": "0.2.48+codex.20261121145900",
-    "packageVersion": "0.2.48"
+    "manifestVersion": "0.3.0+codex.20261224220000",
+    "packageVersion": "0.3.0"
   },
   "skills": [
     {
@@ -130,6 +130,7 @@
   "scripts": [
     "skills/dev-design/scripts/copy-lint.mjs",
     "skills/dev-design/scripts/lint-core.mjs",
+    "skills/dev-design/scripts/seo-lint.mjs",
     "skills/dev-design/scripts/ui-lint.mjs",
     "skills/dev-devops/scripts/verify-lipo-command.mjs",
     "skills/dev-visualizer/scripts/exhibit-contract.mjs",
@@ -142,247 +143,60 @@
     "skills/dev-visualizer/scripts/research-adapter.mjs",
     "skills/qa/scripts/validate-evidence.mjs"
   ],
-  "hooks": [
-    {
-      "file": "permission-request-allowing-agent-thread.json",
-      "event": "PermissionRequest",
-      "component": "pabcd-state",
-      "matcher": "*"
-    },
-    {
-      "file": "post-compact-injecting-bg-terminal-affordance.json",
-      "event": "PostCompact",
-      "component": "cxc-ops",
-      "matcher": null
-    },
-    {
-      "file": "post-compact-injecting-recall-context.json",
-      "event": "PostCompact",
-      "component": "recall",
-      "matcher": null
-    },
-    {
-      "file": "post-compact-resetting-reinject-cursor.json",
-      "event": "PostCompact",
-      "component": "pabcd-state",
-      "matcher": null
-    },
-    {
-      "file": "post-tool-use-capturing-interview-answers.json",
-      "event": "PostToolUse",
-      "component": "pabcd-state",
-      "matcher": "^request_user_input$"
-    },
-    {
-      "file": "post-tool-use-tracking-render-observations.json",
-      "event": "PostToolUse",
-      "component": "pabcd-state",
-      "matcher": "^(view_image|browser:control-in-app-browser|chrome:control-chrome|computer-use:computer-use|apply_patch)$"
-    },
-    {
-      "file": "pre-tool-use-attaching-skills.json",
-      "event": "PreToolUse",
-      "component": "subagent-config",
-      "matcher": "^(collaboration[._]?)?spawn_agent$"
-    },
-    {
-      "file": "pre-tool-use-guarding-automation-ownership.json",
-      "event": "PreToolUse",
-      "component": "pabcd-state",
-      "matcher": "^(mcp__codex_app__|mcp__codex_app[._]|codex_app[._])?automation_update$"
-    },
-    {
-      "file": "pre-tool-use-guarding-goal-budget.json",
-      "event": "PreToolUse",
-      "component": "pabcd-state",
-      "matcher": "^create_goal$"
-    },
-    {
-      "file": "pre-tool-use-guarding-goal-complete.json",
-      "event": "PreToolUse",
-      "component": "pabcd-state",
-      "matcher": "^update_goal$"
-    },
-    {
-      "file": "pre-tool-use-guarding-interview-in-goal.json",
-      "event": "PreToolUse",
-      "component": "pabcd-state",
-      "matcher": "^request_user_input$"
-    },
-    {
-      "file": "pre-tool-use-guarding-managed-worktree-deletion.json",
-      "event": "PreToolUse",
-      "component": "pabcd-state",
-      "matcher": "^Bash$"
-    },
-    {
-      "file": "pre-tool-use-guarding-memory-write.json",
-      "event": "PreToolUse",
-      "component": "pabcd-state",
-      "matcher": "^(memories[._]?add_ad_hoc_note|apply_patch|Write|Edit|Bash)$"
-    },
-    {
-      "file": "pre-tool-use-linting-apply-patch.json",
-      "event": "PreToolUse",
-      "component": "pabcd-state",
-      "matcher": "^(apply_patch|Write|Edit)$"
-    },
-    {
-      "file": "session-start-adopting-background-completions.json",
-      "event": "SessionStart",
-      "component": "bg-wake",
-      "matcher": null
-    },
-    {
-      "file": "session-start-advising-agent-thread-permissions.json",
-      "event": "SessionStart",
-      "component": "pabcd-state",
-      "matcher": null
-    },
-    {
-      "file": "session-start-announcing-map-affordance.json",
-      "event": "SessionStart",
-      "component": "cxc-ops",
-      "matcher": null
-    },
-    {
-      "file": "session-start-announcing-subagent-fallback.json",
-      "event": "SessionStart",
-      "component": "subagent-config",
-      "matcher": null
-    },
-    {
-      "file": "session-start-bootstrapping-pabcd-state.json",
-      "event": "SessionStart",
-      "component": "pabcd-state",
-      "matcher": null
-    },
-    {
-      "file": "session-start-detecting-managed-worktree.json",
-      "event": "SessionStart",
-      "component": "pabcd-state",
-      "matcher": null
-    },
-    {
-      "file": "session-start-ensuring-provider-bridge.json",
-      "event": "SessionStart",
-      "component": "provider-bridge",
-      "matcher": null
-    },
-    {
-      "file": "session-start-healing-declared-features.json",
-      "event": "SessionStart",
-      "component": "config-guard",
-      "matcher": null
-    },
-    {
-      "file": "session-start-injecting-recall-context.json",
-      "event": "SessionStart",
-      "component": "recall",
-      "matcher": null
-    },
-    {
-      "file": "stop-checking-pabcd-continuation.json",
-      "event": "Stop",
-      "component": "pabcd-state",
-      "matcher": null
-    },
-    {
-      "file": "stop-waking-on-background-completion.json",
-      "event": "Stop",
-      "component": "bg-wake",
-      "matcher": null
-    },
-    {
-      "file": "subagent-stop-observing-review.json",
-      "event": "SubagentStop",
-      "component": "pabcd-state",
-      "matcher": ".*"
-    },
-    {
-      "file": "subagent-stop-verifying-evidence.json",
-      "event": "SubagentStop",
-      "component": "pabcd-state",
-      "matcher": "^(executor|worker)$"
-    },
-    {
-      "file": "user-prompt-submit-checking-pabcd-trigger.json",
-      "event": "UserPromptSubmit",
-      "component": "pabcd-state",
-      "matcher": null
-    },
-    {
-      "file": "user-prompt-submit-delivering-background-completions.json",
-      "event": "UserPromptSubmit",
-      "component": "bg-wake",
-      "matcher": null
-    },
-    {
-      "file": "user-prompt-submit-detecting-recall-intent.json",
-      "event": "UserPromptSubmit",
-      "component": "recall",
-      "matcher": null
-    },
-    {
-      "file": "user-prompt-submit-guiding-worktree-rename.json",
-      "event": "UserPromptSubmit",
-      "component": "pabcd-state",
-      "matcher": null
-    }
-  ],
+  "hooks": [],
   "components": [
     {
       "folder": "bg-wake",
       "packageName": "@codexclaw/bg-wake",
-      "version": "0.2.48",
+      "version": "0.3.0",
       "hasTests": true
     },
     {
       "folder": "config-guard",
       "packageName": "@codexclaw/config-guard",
-      "version": "0.2.48",
+      "version": "0.3.0",
       "hasTests": true
     },
     {
       "folder": "cxc-ops",
       "packageName": "@codexclaw/cxc-ops",
-      "version": "0.2.48",
+      "version": "0.3.0",
       "hasTests": true
     },
     {
       "folder": "messenger-bridge",
       "packageName": "@codexclaw/messenger-bridge",
-      "version": "0.2.48",
+      "version": "0.3.0",
       "hasTests": true
     },
     {
       "folder": "pabcd-state",
       "packageName": "@codexclaw/pabcd-state",
-      "version": "0.2.48",
+      "version": "0.3.0",
       "hasTests": true
     },
     {
       "folder": "provider-bridge",
       "packageName": "@codexclaw/provider-bridge",
-      "version": "0.2.48",
+      "version": "0.3.0",
       "hasTests": true
     },
     {
       "folder": "recall",
       "packageName": "@codexclaw/recall",
-      "version": "0.2.48",
+      "version": "0.3.0",
       "hasTests": true
     },
     {
       "folder": "skill-search",
       "packageName": "@codexclaw/skill-search",
-      "version": "0.2.48",
+      "version": "0.3.0",
       "hasTests": true
     },
     {
       "folder": "subagent-config",
       "packageName": "@codexclaw/subagent-config",
-      "version": "0.2.48",
+      "version": "0.3.0",
       "hasTests": true
     }
   ]

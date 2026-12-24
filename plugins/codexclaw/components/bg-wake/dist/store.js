@@ -4,24 +4,20 @@ import { ensureCodexclawDir } from "./codexclaw-dir.js";
  *
  * Layout (contract 010, "파일 레이아웃"):
  *   <cwd>/.codexclaw/bg/
- *     disabled        wake off flag; body is the ISO time it was set
- *     enabled-at      ISO time of the last 'bg on'; wake ignores tasks that ended before it
  *     <id>.json       record
  *     <id>.out        merged stdout/stderr
  *     <id>.exit       exit code, written by the detached shell itself
  *     ledger.jsonl    append-only events
  *
  * Record writes are atomic (tmp + rename). The ledger is an append-only journal, so it
- * uses appendFileSync instead. pabcd-state has an atomic-write module but
- * cross-component imports are banned here (000_plan "제거를 쉽게 만드는 제약"), so this
- * is a deliberate local copy of that one idea.
+ * uses appendFileSync instead. The atomic write is a small local copy of the one in
+ * pabcd-state. Session identity and the quoting of a printed --cwd are the only things this
+ * component imports from there.
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, appendFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 export const BG_DIRNAME = "bg";
-export const DISABLED_FILE = "disabled";
-export const ENABLED_AT_FILE = "enabled-at";
 export const LEDGER_FILE = "ledger.jsonl";
 
 export function bgDir(cwd        )         {
@@ -36,13 +32,6 @@ export function outPath(cwd        , id        )         {
 export function exitPath(cwd        , id        )         {
   return join(bgDir(cwd), id + ".exit");
 }
-export function disabledPath(cwd        )         {
-  return join(bgDir(cwd), DISABLED_FILE);
-}
-export function enabledAtPath(cwd        )         {
-  return join(bgDir(cwd), ENABLED_AT_FILE);
-}
-
 export function ensureDir(cwd        )         {
   const dir = bgDir(cwd);
   ensureCodexclawDir(cwd);
@@ -82,7 +71,7 @@ export function appendLedger(cwd        , event                         )       
     ensureDir(cwd);
     appendFileSync(join(bgDir(cwd), LEDGER_FILE), JSON.stringify({ at: new Date().toISOString(), ...event }) + "\n", "utf8");
   } catch {
-    // Ledger loss must never break a hook. FAIL-OPEN (010 "구현 제약 재확인").
+    // Losing a journal row must never fail the command that wrote it.
   }
 }
 
@@ -115,4 +104,3 @@ export function removePath(path        )       {
     // best effort
   }
 }
-

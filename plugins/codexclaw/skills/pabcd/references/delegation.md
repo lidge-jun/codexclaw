@@ -22,10 +22,13 @@ and review, and a supported write role for implementation. Formal P and A duties
 belong to [Plan](phase-plan.md) and [Audit](phase-audit.md).
 
 A registered executor uses native `executor`; otherwise use built-in `worker`
-if permitted. With PABCD enabled, executor receipts are gated on every
-SubagentStop; worker receipts are gated only during the parent's active B/C cycle.
-Disabled PABCD leaves both gates silent; worker outside that cycle releases
-without a receipt.
+if permitted. Nothing checks a child's evidence automatically, so:
+
+- The packet names the verifier command and an evidence file, and the child ends with
+  `EVIDENCE_RECORDED: <path>`.
+- Main opens that file, checks the changed files, and runs the decisive check itself with
+  `cxc receipt test -- <command>`.
+- The C>D `did` names the child's evidence path.
 
 **DISPATCH-VERIFIER-01 (DEFAULT).** Return one verifier result per required
 command, each matching its command with exit 0; no result may name an unrequired
@@ -75,8 +78,8 @@ before a separate `complete` report; omit `observedModel` without runtime proof.
 
 Use the loaded schema rather than a version label. Explicit native explorer tasks
 remain explorer despite review words. On legacy reviewer-as-explorer transports,
-use a deliberate `CXC-ROLE: reviewer` header; keyword inference applies only to
-unspecified roles. V1 accepts `message` or `items`: preserve attachments and do
+use a deliberate `CXC-ROLE: reviewer` header; nothing infers a role from the task
+text. V1 accepts `message` or `items`: preserve attachments and do
 not send both as a routing workaround.
 
 Use `agent_type` and `task_name` only when exposed. Otherwise put the logical
@@ -85,7 +88,7 @@ select native permission profiles or bypass receipts/guards. Report any required
 protection the transport cannot represent.
 
 Prefer native `executor` when exposed; built-in `worker` is the permitted
-unregistered fallback. The resolver selects worker when
+unregistered fallback. Use worker when
 `$CODEX_HOME/agents/executor.toml` is absent. Disk registration does not prove the
 current session loaded a role. Optional authorized setup is
 `cxc subagents register executor`, then restart Codex; it updates unchanged
@@ -121,12 +124,10 @@ V1 uses `multi_agent_v1`; V2 defaults to configurable `collaboration`.
 `collaboration` prefix with empty, dot or underscore separators. If unresolved,
 report the capability gap; do not substitute a thread for a subagent.
 
-### SessionStart dispatch card
+### Dispatch card
 
-The SessionStart card states the family (V1 override or unresolved), the dated
-`alias=id` line (`?` means absent from the local catalog), and a pointer here.
-Run the cell once before the first spawn, replace the probe message with the task,
-and apply managed fallback first. With the V1 override, use
+Run the cell below once before the first spawn, replace the probe message with the task,
+and apply managed fallback first. With `CODEXCLAW_SPAWN_V1=1`, use
 `tools.multi_agent_v1__spawn_agent`; wait, close, `send_input` and resume use the
 same `multi_agent_v1__` prefix. Catalog membership does not prove runtime routing.
 
@@ -164,7 +165,7 @@ text(await tools[s[0]](v1 ? a : {...a, task_name:"model_probe", fork_turns:"none
 
 A spawn needs `message` or `items` even if the schema marks neither required.
 Address `agent_id`, never `nickname`. Before Code Mode spawn, follow
-[the dispatch card](#sessionstart-dispatch-card).
+[the dispatch card](#dispatch-card).
 
 **DELEGATE-MODEL-LIST-01 (STRICT).** The advertised model list is a hint, not an
 allowlist. Pass a user-named model through unchanged; only an actual spawn
@@ -215,6 +216,19 @@ a prior reviewer's conclusion. Repair rounds may include prior findings.
 the builder's domain. Preserve exact `path:line` quotations, figures and URLs
 for main's spot-check.
 
+### Before every spawn
+
+**DISPATCH-PACKET-01 (DEFAULT).** Nothing completes a spawn for you. Main does this itself:
+
+1. Read the role's saved settings with `cxc subagents get <role>` or the `subagents_get`
+   tool. Pass `model` and `reasoning_effort` yourself when they are set and the spawn is
+   not a full-history fork. Put `promptOverride` at the top of the task.
+2. Name every skill the child must read and give the full path of its `SKILL.md`. A skill
+   mention in a V2 message is not expanded.
+3. State the write scope and add "You are a leaf. Do not spawn agents."
+4. Treat the child's report as unverified: open the named evidence, rerun the decisive
+   check and name the child's evidence path in the C>D `did`.
+
 ### Failure classes
 
 Report transport, capacity, timeout and child failure separately. Stop equivalent
@@ -241,22 +255,19 @@ registration or restart. Never register secretly or substitute explorer/reviewer
 for a required architect. Logical read-only scope is an instruction, not a native
 sandbox. If native protection is required but unavailable, report the gap.
 
-Consultation, same-architect reflection and independent review follow
-[formal P](phase-plan.md#architect-consultation-for-formal-p).
+When ARCHITECT-SCOPE-01 applies, consultation, same-architect reflection and independent
+review follow [formal P](phase-plan.md#architect-consultation-for-formal-p).
 Do not discard real consultation evidence or claim a blocker solely because the
 schema lacks a role field. Preserve existing approvals across continuations.
 Missing output, failed calls or unavailable required protection remain gaps.
 
 The same header supports read-only reviewer/explorer routing. Explicit native
 write/reviewer roles win; a marker cannot select a write role. Keep `CXC-ROLE:`
-out of role prompt overrides to avoid shifting role on repeated hook passes.
-Use supported payload instructions and skill attachments.
+out of role prompt overrides. Use supported payload instructions and skill attachments.
 
 Retain configured model/effort, default inheritance and caller overrides; no
-provider is a universal architect default. Hook routing needs readable message
-or text-item metadata. Ciphertext does not prove model injection; without readable
-metadata, inference may choose another role. Native architect type retains its
-routing. Prompt labels or payload adaptation do not prove runtime settings.
+provider is a universal architect default. Saved settings reach a child only
+when main passes them. A prompt label does not prove runtime settings.
 Honor full-history fork restrictions and report unobserved routing as unverified.
 
 Use the returned handle for proposal, reflection and decision revisions within
@@ -266,8 +277,8 @@ waits do not prove failed calls.
 Preserve actual call-failure evidence. Managed recovery follows
 [configured first fallback](#configured-first-fallback); unmanaged recovery follows
 [retirement and handoff](../../loop/references/waiting.md#retirement-and-handoff)
-(DISPATCH-RETIRE-01). Main self-check cannot replace missing consultation: report
-it and stop dependent completion. Do not silently change models, register roles
+(DISPATCH-RETIRE-01). When ARCHITECT-SCOPE-01 applies, main self-check cannot replace
+missing consultation: report it and stop dependent completion. Do not silently change models, register roles
 or bypass host/user restrictions.
 
 ## Speculative dispatch (DISPATCH-SPECULATE-01, HEURISTIC)
@@ -281,8 +292,8 @@ changes (DISPATCH-ECONOMY-01).
 
 When a role has `fallback` configured, the main session uses `cxc subagents dispatch`
 with JSON on stdin before its first native call. The command selects and records
-candidates; it does not invoke a model or native tool. SessionStart announces this
-protocol. A PreToolUse reminder after a direct call cannot retroactively manage it.
+candidates; it does not invoke a model or native tool. A direct native call made first cannot be
+managed afterwards.
 
 1. `start`: supply `sessionId`, a unique `dispatchId`, and `role`.
 2. `claim`: supply those IDs and the returned `attemptId`. Only `action:spawn`

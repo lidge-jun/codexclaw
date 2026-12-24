@@ -1,0 +1,247 @@
+{
+  "origin": "Files written by the 0.2.48 CLI (git archive e8ce9d2f) in a temporary home: session bind, loop init, two add-work-phase, orchestrate P, orchestrate A. asked: loop ask --work-phase wp1 after P>A. decided: the same ask before P, loop decide after P>A.",
+  "asked": {
+    "state": {
+      "phase": "A",
+      "sessionId": "019a0000-0000-7000-8000-000000000001",
+      "slug": "two-phases",
+      "updatedAt": "2026-12-24T20:34:06.650Z",
+      "flags": {
+        "interview": false,
+        "auditPassed": false,
+        "checkPassed": false
+      },
+      "supersededBy": null,
+      "injectedTurns": [],
+      "lastInjectedPhase": "A",
+      "orchestrationActive": true,
+      "interview": null,
+      "stopBlockPhase": null,
+      "stopBlockCount": 0,
+      "stopBlockWorkPhaseId": null,
+      "stopMetricCursor": 0,
+      "stopBlockTotal": 0,
+      "stopBlockTurnId": null,
+      "stopBlockCapNotified": false,
+      "loopArmSeen": false,
+      "idleEditNudges": 0,
+      "memoryWriteRequested": false,
+      "memoryWriteTurn": null,
+      "memoryWriteGrant": false,
+      "unverifiedSubagents": [],
+      "unverifiedCorrupt": false,
+      "phaseEntrySource": null,
+      "planUnit": "devlog/_plan/261224_x",
+      "planEpoch": "e-20261224203406-a37a5d",
+      "checkEpoch": null,
+      "dcloseRecovery": null,
+      "phaseEntryPlan": null
+    },
+    "ledger": [
+      {
+        "ts": "2026-12-24T20:34:06.538Z",
+        "sessionId": "019a0000-0000-7000-8000-000000000001",
+        "from": "IDLE",
+        "to": "P",
+        "reason": "cli"
+      },
+      {
+        "ts": "2026-12-24T20:34:06.650Z",
+        "sessionId": "019a0000-0000-7000-8000-000000000001",
+        "from": "P",
+        "to": "A",
+        "reason": "cli",
+        "evidence": "wrote the plan"
+      }
+    ],
+    "goalplan": {
+      "objective": "two phases",
+      "slug": "two-phases",
+      "createdAt": "2026-12-24T20:34:06.113Z",
+      "updatedAt": "2026-12-24T20:34:06.762Z",
+      "activeWorkPhaseId": null,
+      "workPhases": [
+        {
+          "id": "wp1",
+          "title": "first",
+          "status": "pending",
+          "tasks": [],
+          "criteriaIds": [],
+          "awaitsDecision": [
+            "d-1"
+          ]
+        },
+        {
+          "id": "wp2",
+          "title": "second",
+          "status": "pending",
+          "tasks": [],
+          "criteriaIds": []
+        }
+      ],
+      "criteria": [
+        {
+          "id": "c-1",
+          "scenario": "works",
+          "expectedEvidence": "",
+          "capturedEvidence": null,
+          "status": "open",
+          "surface": "logic"
+        }
+      ],
+      "host": {
+        "armed": false,
+        "armedAt": null,
+        "source": "none"
+      },
+      "schemaVersion": 1,
+      "steeringLog": [
+        {
+          "idempotencyKey": "add-work-phase-b50317fe087f",
+          "rationale": "cxc loop add-work-phase",
+          "evidence": "wp1: first",
+          "appliedAt": "2026-12-24T20:34:06.265Z",
+          "summary": "1 op(s): add-work-phase"
+        },
+        {
+          "idempotencyKey": "add-work-phase-16c5f6a36ebf",
+          "rationale": "cxc loop add-work-phase",
+          "evidence": "wp2: second",
+          "appliedAt": "2026-12-24T20:34:06.385Z",
+          "summary": "1 op(s): add-work-phase"
+        }
+      ],
+      "decisions": [
+        {
+          "id": "d-1",
+          "question": "Which one?",
+          "status": "open",
+          "askedAt": "2026-12-24T20:34:06.761Z"
+        }
+      ]
+    }
+  },
+  "decided": {
+    "state": {
+      "phase": "A",
+      "sessionId": "019a0000-0000-7000-8000-000000000001",
+      "slug": "two-phases",
+      "updatedAt": "2026-12-24T20:35:13.417Z",
+      "flags": {
+        "interview": false,
+        "auditPassed": false,
+        "checkPassed": false
+      },
+      "supersededBy": null,
+      "injectedTurns": [],
+      "lastInjectedPhase": "A",
+      "orchestrationActive": true,
+      "interview": null,
+      "stopBlockPhase": null,
+      "stopBlockCount": 0,
+      "stopBlockWorkPhaseId": null,
+      "stopMetricCursor": 0,
+      "stopBlockTotal": 0,
+      "stopBlockTurnId": null,
+      "stopBlockCapNotified": false,
+      "loopArmSeen": false,
+      "idleEditNudges": 0,
+      "memoryWriteRequested": false,
+      "memoryWriteTurn": null,
+      "memoryWriteGrant": false,
+      "unverifiedSubagents": [],
+      "unverifiedCorrupt": false,
+      "phaseEntrySource": null,
+      "planUnit": "devlog/_plan/261224_x",
+      "planEpoch": "e-20261224203513-865466",
+      "checkEpoch": null,
+      "dcloseRecovery": null,
+      "phaseEntryPlan": null
+    },
+    "ledger": [
+      {
+        "ts": "2026-12-24T20:35:13.283Z",
+        "sessionId": "019a0000-0000-7000-8000-000000000001",
+        "from": "IDLE",
+        "to": "P",
+        "reason": "cli"
+      },
+      {
+        "ts": "2026-12-24T20:35:13.417Z",
+        "sessionId": "019a0000-0000-7000-8000-000000000001",
+        "from": "P",
+        "to": "A",
+        "reason": "cli",
+        "evidence": "wrote the plan"
+      }
+    ],
+    "goalplan": {
+      "objective": "two phases",
+      "slug": "two-phases",
+      "createdAt": "2026-12-24T20:35:12.691Z",
+      "updatedAt": "2026-12-24T20:35:13.552Z",
+      "activeWorkPhaseId": null,
+      "workPhases": [
+        {
+          "id": "wp1",
+          "title": "first",
+          "status": "pending",
+          "tasks": [],
+          "criteriaIds": [],
+          "awaitsDecision": [
+            "d-1"
+          ]
+        },
+        {
+          "id": "wp2",
+          "title": "second",
+          "status": "pending",
+          "tasks": [],
+          "criteriaIds": []
+        }
+      ],
+      "criteria": [
+        {
+          "id": "c-1",
+          "scenario": "works",
+          "expectedEvidence": "",
+          "capturedEvidence": null,
+          "status": "open",
+          "surface": "logic"
+        }
+      ],
+      "host": {
+        "armed": false,
+        "armedAt": null,
+        "source": "none"
+      },
+      "decisions": [
+        {
+          "id": "d-1",
+          "question": "Which one?",
+          "status": "decided",
+          "askedAt": "2026-12-24T20:35:13.108Z",
+          "answer": "yes",
+          "decidedAt": "2026-12-24T20:35:13.551Z"
+        }
+      ],
+      "schemaVersion": 1,
+      "steeringLog": [
+        {
+          "idempotencyKey": "add-work-phase-b50317fe087f",
+          "rationale": "cxc loop add-work-phase",
+          "evidence": "wp1: first",
+          "appliedAt": "2026-12-24T20:35:12.856Z",
+          "summary": "1 op(s): add-work-phase"
+        },
+        {
+          "idempotencyKey": "add-work-phase-16c5f6a36ebf",
+          "rationale": "cxc loop add-work-phase",
+          "evidence": "wp2: second",
+          "appliedAt": "2026-12-24T20:35:12.984Z",
+          "summary": "1 op(s): add-work-phase"
+        }
+      ]
+    }
+  }
+}

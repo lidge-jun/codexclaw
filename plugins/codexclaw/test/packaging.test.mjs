@@ -10,12 +10,8 @@
  * post-build directory, including modules outside the current runtime graph.
  *
  * Entrypoint roots (Aquinas A-gate, 2026-06-30): every dist file Codex executes directly.
- *  - the 5 component cli.js entries (bin/codexclaw.mjs spawns these; hooks invoke pabcd-state
- *    + provider-bridge cli.js)
+ *  - the 5 component cli.js entries (bin/codexclaw.mjs spawns these)
  *  - subagent-config mcp.js (.mcp.json MCP server entry)
- * pabcd-state hook.js is reached transitively from cli.js, not a direct root.
- * rescan-coordinator.js is intentionally NOT a runtime file (L17 directive-reachable helper),
- * so it must NOT appear in the runtime graph — if it ever does, this test will demand it ship.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -120,8 +116,7 @@ test("L19: runtime closure and payload license notices are git-tracked (ship on 
 
 test("L19: the runtime graph reaches the known transitive modules (walker sanity)", () => {
   const graph = new Set([...resolveRuntimeGraph(ENTRYPOINTS)].map((f) => relative(pluginRoot, f).split(sep).join("/")));
-  // hook.js is reached via pabcd-state/dist/cli.js; interview-ledger via hook.js.
-  assert.ok(graph.has("components/pabcd-state/dist/hook.js"), "hook.js must be in the runtime graph");
+  // interview-ledger is reached through orchestrate-cli.
   assert.ok(graph.has("components/pabcd-state/dist/interview-ledger.js"), "interview-ledger.js must be reached");
   assert.ok(graph.has("components/pabcd-state/dist/orchestrate-cli.js"), "orchestrate-cli.js must be reached");
 });

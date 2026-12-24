@@ -9,7 +9,7 @@ import {
   readConfig,
   writeConfig,
   setRole,
-  resolveSpawnConfig,
+  readSettings,
   projectConfigTrustToken,
   validateRolePatch,
   ROLES,
@@ -44,11 +44,11 @@ test("AC2: set reviewer mode:model persists and reads back exactly", () => {
 test("AC3 / spawn-honor: model-mode role spawns with its model; default roles inherit main", () => {
   const cwd = tmp();
   setRole(cwd, "executor", { mode: "model", model: "claude-opus" });
-  const exec = resolveSpawnConfig(cwd, "executor");
-  assert.equal(exec.usesMainModel, false);
+  const exec = readConfig(cwd).roles["executor"];
+  assert.equal(exec.mode, "model");
   assert.equal(exec.model, "claude-opus");
-  const explorer = resolveSpawnConfig(cwd, "explorer");
-  assert.equal(explorer.usesMainModel, true);
+  const explorer = readConfig(cwd).roles["explorer"];
+  assert.equal(explorer.mode, "default");
   assert.equal(explorer.model, null);
 });
 
@@ -129,8 +129,8 @@ test("effort: unknown persisted value normalizes to null (inherit), read never t
 test("effort: independent of mode — survives a default-mode role and resolves in spawn config", () => {
   const cwd = tmp();
   setRole(cwd, "reviewer", { effort: "low" });
-  const res = resolveSpawnConfig(cwd, "reviewer");
-  assert.equal(res.usesMainModel, true);
+  const res = readConfig(cwd).roles["reviewer"];
+  assert.equal(res.mode, "default");
   assert.equal(res.effort, "low");
 });
 
@@ -169,14 +169,15 @@ test("Git-tracked project config is ignored until the operator explicitly trusts
   execFileSync("git", ["init", "-q"], { cwd });
   execFileSync("git", ["add", "-f", ".codexclaw/subagents.json"], { cwd });
 
-  const denied = resolveSpawnConfig(cwd, "executor", { CODEXCLAW_HOME: join(cwd, "test-global") });
-  assert.equal(denied.usesMainModel, true);
+  const settings = readSettings(cwd, "project", { CODEXCLAW_HOME: join(cwd, "test-global") });
+  const denied = settings.roles["executor"];
+  assert.equal(denied.mode, "default");
   assert.equal(denied.promptOverride, null);
-  assert.match(denied.trustWarning ?? "", /Git-tracked/);
+  assert.match(settings.trustWarning ?? "", /Git-tracked/);
 
   const token = projectConfigTrustToken(cwd);
   assert.ok(token);
-  const trusted = resolveSpawnConfig(cwd, "executor", { CODEXCLAW_HOME: join(cwd, "test-global"), CODEXCLAW_TRUST_PROJECT_SUBAGENTS: token! });
+  const trusted = readSettings(cwd, "project", { CODEXCLAW_HOME: join(cwd, "test-global"), CODEXCLAW_TRUST_PROJECT_SUBAGENTS: token! }).roles["executor"];
   assert.equal(trusted.model, "repo-model");
   assert.equal(trusted.promptOverride, "repo instructions");
 
@@ -185,9 +186,9 @@ test("Git-tracked project config is ignored until the operator explicitly trusts
   execFileSync("git", ["init", "-q"], { cwd: other });
   execFileSync("git", ["add", "-f", ".codexclaw/subagents.json"], { cwd: other });
   assert.notEqual(projectConfigTrustToken(other), token, "the same bytes in another repository need separate review");
-  assert.equal(resolveSpawnConfig(other, "executor", { CODEXCLAW_HOME: join(cwd, "test-global"), CODEXCLAW_TRUST_PROJECT_SUBAGENTS: token! }).model, null);
+  assert.equal(readSettings(other, "project", { CODEXCLAW_HOME: join(cwd, "test-global"), CODEXCLAW_TRUST_PROJECT_SUBAGENTS: token! }).roles["executor"].model, null);
 
   writeFileSync(join(cwd, ".codexclaw", "subagents.json"), JSON.stringify({ roles: {} }));
   assert.notEqual(projectConfigTrustToken(cwd), token, "editing the reviewed config invalidates trust");
-  assert.equal(resolveSpawnConfig(cwd, "executor", { CODEXCLAW_HOME: join(cwd, "test-global"), CODEXCLAW_TRUST_PROJECT_SUBAGENTS: token! }).model, null);
+  assert.equal(readSettings(cwd, "project", { CODEXCLAW_HOME: join(cwd, "test-global"), CODEXCLAW_TRUST_PROJECT_SUBAGENTS: token! }).roles["executor"].model, null);
 });

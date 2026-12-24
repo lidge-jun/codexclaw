@@ -66,14 +66,13 @@ function makeFakeCodex(configPath: string, initial: Record<string, boolean>) {
     calls.push([...args]);
     if (args[0] === "features" && args[1] === "list") {
       // Emit the REAL `codex features list` format: `{name} {stage} {true|false}`, and include
-      // sibling keys that contain a declared key as a substring (multi_agent_v2, plugin_hooks) so
+      // sibling keys that contain a declared key as a substring (multi_agent_v2) so
       // the integration path also proves exact-first-field parsing (no clobber).
       const rows: Array<[string, string, boolean]> = [
         ...Object.entries(state).map(
           ([k, v]) => [k, "stable", v] as [string, string, boolean],
         ),
         ["multi_agent_v2", "under-development", false],
-        ["plugin_hooks", "removed", false],
       ];
       rows.sort((a, b) => a[0].localeCompare(b[0]));
       const out = rows.map(([k, stage, v]) => `${k} ${stage} ${v}`).join("\n");
@@ -104,18 +103,18 @@ test("activate enables only not-already-true declared flags + writes manifest + 
   const { home, configPath } = setup();
   const fake = makeFakeCodex(configPath, {
     multi_agent: true,
-    goals: true,
-    hooks: false,
+    goals: false,
     default_mode_request_user_input: false,
   });
   const m = activate({ run: fake.run, codexHome: home, configPath, now: () => "2026-06-30T00:00:00.000Z" });
 
   // only the two off flags get enable calls
   const enableCalls = fake.calls.filter((c) => c[1] === "enable").map((c) => c[2]);
-  assert.deepEqual(enableCalls.sort(), ["default_mode_request_user_input", "hooks"]);
+  assert.deepEqual(enableCalls.sort(), ["default_mode_request_user_input", "goals"]);
   assert.equal(m.flags.multi_agent.enabledByCodexclaw, false);
   assert.equal(m.flags.multi_agent.priorEnabled, true);
-  assert.equal(m.flags.hooks.enabledByCodexclaw, true);
+  assert.equal(m.flags.goals.enabledByCodexclaw, true);
+  assert.equal("hooks" in m.flags, false);
   assert.equal(m.flags.default_mode_request_user_input.enabledByCodexclaw, true);
   assert.ok(existsSync(manifestPath(home)));
   // backup created
@@ -128,7 +127,6 @@ test("enable then disable restores prior state; pre-existing-true left untouched
   const fake = makeFakeCodex(configPath, {
     multi_agent: true,
     goals: false,
-    hooks: false,
     default_mode_request_user_input: false,
   });
   activate({ run: fake.run, codexHome: home, configPath, now: () => "2026-06-30T00:00:00.000Z" });
@@ -136,13 +134,12 @@ test("enable then disable restores prior state; pre-existing-true left untouched
 
   const r = deactivate({ run: fake.run, codexHome: home, configPath });
   assert.equal(r.fileDrifted, false);
-  // goals/hooks/default... were turned on by codexclaw -> disabled again
-  assert.deepEqual(r.disabled.sort(), ["default_mode_request_user_input", "goals", "hooks"]);
+  // goals/default... were turned on by codexclaw -> disabled again
+  assert.deepEqual(r.disabled.sort(), ["default_mode_request_user_input", "goals"]);
   // multi_agent was pre-existing true -> kept
   assert.deepEqual(r.skippedPreExisting, ["multi_agent"]);
   assert.equal(fake.state.multi_agent, true);
   assert.equal(fake.state.goals, false);
-  assert.equal(fake.state.hooks, false);
 });
 
 test("idempotent re-enable: second activate issues no enable calls", () => {
@@ -150,7 +147,6 @@ test("idempotent re-enable: second activate issues no enable calls", () => {
   const fake = makeFakeCodex(configPath, {
     multi_agent: true,
     goals: true,
-    hooks: true,
     default_mode_request_user_input: true,
   });
   activate({ run: fake.run, codexHome: home, configPath, now: () => "2026-06-30T00:00:00.000Z" });
@@ -162,7 +158,6 @@ test("activate never manages multi_agent_v2 outside the declared feature set", (
   const fake = makeFakeCodex(configPath, {
     multi_agent: true,
     goals: true,
-    hooks: true,
     default_mode_request_user_input: true,
   });
 
@@ -172,9 +167,24 @@ test("activate never manages multi_agent_v2 outside the declared feature set", (
   assert.equal(fake.calls.some((call) => call[1] === "enable" && call[2] === "multi_agent_v2"), false);
 });
 
+test("a hooks flag that an older version turned on survives a second enable, and disable reverts it once", () => {
+  const { home, configPath } = setup();
+  const fake = makeFakeCodex(configPath, { multi_agent: true, goals: true, hooks: true, default_mode_request_user_input: true });
+  activate({ run: fake.run, codexHome: home, configPath });
+  const path = manifestPath(home);
+  const stored = JSON.parse(readFileSync(path, "utf8")) as InstallManifest;
+  const record = { priorEnabled: false, enabledByCodexclaw: true, enableFailed: false };
+  writeFileSync(path, JSON.stringify({ ...stored, flags: { ...stored.flags, hooks: record } }));
+
+  assert.deepEqual(activate({ run: fake.run, codexHome: home, configPath }).flags.hooks, record);
+  assert.equal(fake.calls.some((call) => call[1] === "enable"), false, "enable never turns hooks on again");
+  assert.deepEqual(deactivate({ run: fake.run, codexHome: home, configPath }).disabled, ["hooks"]);
+  assert.deepEqual(fake.calls.filter((call) => call[1] === "disable"), [["features", "disable", "hooks"]]);
+});
+
 test("deactivate with no manifest is a safe no-op", () => {
   const { home, configPath } = setup();
-  const fake = makeFakeCodex(configPath, { multi_agent: false, goals: false, hooks: false, default_mode_request_user_input: false });
+  const fake = makeFakeCodex(configPath, { multi_agent: false, goals: false, default_mode_request_user_input: false });
   const r = deactivate({ run: fake.run, codexHome: home, configPath });
   assert.equal(r.noManifest, true);
   assert.equal(r.disabled.length, 0);
@@ -186,7 +196,7 @@ test("deactivate reverts our keys and preserves unrelated edits", () => {
   // stranding flags the user never chose. The contract is now positive: revert our
   // own items, and leave every foreign byte exactly where it was.
   const { home, configPath } = setup();
-  const fake = makeFakeCodex(configPath, { multi_agent: false, goals: false, hooks: false, default_mode_request_user_input: false });
+  const fake = makeFakeCodex(configPath, { multi_agent: false, goals: false, default_mode_request_user_input: false });
   activate({ run: fake.run, codexHome: home, configPath, now: () => "2026-06-30T00:00:00.000Z" });
   // simulate external edit after activation
   writeFileSync(configPath, readFileSync(configPath, "utf8") + "\n# user edit\n", "utf8");
@@ -195,7 +205,7 @@ test("deactivate reverts our keys and preserves unrelated edits", () => {
   assert.equal(r.fileDrifted, true, "the drift is still detected — it is reported, not obeyed");
   assert.deepEqual(
     r.disabled.sort(),
-    ["default_mode_request_user_input", "goals", "hooks", "multi_agent"],
+    ["default_mode_request_user_input", "goals", "multi_agent"],
     "every flag codexclaw turned on is reverted despite the unrelated edit",
   );
   assert.equal(fake.state.goals, false);
@@ -213,7 +223,7 @@ test("assertNotRealCodexHome throws on the real ~/.codex, allows temp", () => {
 
 test("soft flag enable failure does not abort activation", () => {
   const { home, configPath } = setup();
-  const base = makeFakeCodex(configPath, { multi_agent: false, goals: false, hooks: false, default_mode_request_user_input: false });
+  const base = makeFakeCodex(configPath, { multi_agent: false, goals: false, default_mode_request_user_input: false });
   const run: CodexRunner = (args) => {
     if (args[1] === "enable" && args[2] === "default_mode_request_user_input") {
       return { stdout: "", stderr: "under development", exitCode: 1 };
@@ -223,7 +233,7 @@ test("soft flag enable failure does not abort activation", () => {
   const m: InstallManifest = activate({ run, codexHome: home, configPath, now: () => "2026-06-30T00:00:00.000Z" });
   assert.equal(m.flags.default_mode_request_user_input.enableFailed, true);
   assert.equal(m.flags.default_mode_request_user_input.enabledByCodexclaw, false);
-  assert.equal(m.flags.hooks.enabledByCodexclaw, true);
+  assert.equal(m.flags.goals.enabledByCodexclaw, true);
 });
 
 test("preserveMultiAgentV2Table preserves CRLF line endings", () => {

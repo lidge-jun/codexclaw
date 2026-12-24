@@ -3,10 +3,9 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runDispatch, managedSpawn } from "../src/fallback-dispatch.ts";
+import { runDispatch } from "../src/fallback-dispatch.ts";
 import { decodeDispatchFailure } from "../src/fallback-errors.ts";
 import { setRole, ROLES } from "../src/store.ts";
-import { runSpawnAttachHook } from "../src/spawn-attach-hook.ts";
 
 function fixture(role: typeof ROLES[number] = "executor") {
   const cwd = mkdtempSync(join(tmpdir(), "cxc-fallback-"));
@@ -96,7 +95,7 @@ for (const role of ROLES) test(`${role}: primary -> first fallback -> main-direc
   assert.equal(next.action, "ready");
   const second = call({ action: "claim", attemptId: next.attemptId });
   assert.deepEqual(second.candidate, { model: "cursor/grok-4.6", effort: null });
-  assert.equal(managedSpawn(cwd, base.sessionId, second.marker + "\nTASK")?.role, role);
+  assert.equal(second.marker, `[CXC-DISPATCH:${base.dispatchId}:${next.attemptId}]`);
   assert.throws(() => call({ action: "report", attemptId: first.attemptId, outcome: "failed" }), /stale/);
   const end = call({ action: "report", attemptId: second.attemptId, outcome: "failed", error: '{"error":{"code":"insufficient_quota"}}', executionState: "not_created", reconciliation: "second native creation explicitly failed without child" });
   assert.equal(end.action, "main-direct"); assert.equal(end.attempts.length, 2);
@@ -105,17 +104,8 @@ for (const role of ROLES) test(`${role}: primary -> first fallback -> main-direc
   assert.equal(call({ action: "status" }).action, "main-direct");
   const raw = readFileSync(join(cwd, ".codexclaw", "dispatches", base.sessionId, base.dispatchId + ".json"), "utf8");
   assert.equal(JSON.parse(raw).attempts.length, 2);
-});
-test("managed hook preserves fallback null effort and logical reviewer role", () => {
-  const { call, start, cwd, base } = fixture("reviewer");
-  call({ action: "claim", attemptId: start.attemptId });
-  const next = call({ action: "report", attemptId: start.attemptId, outcome: "failed", error: "insufficient_quota", executionState: "not_created", reconciliation: "no child created" });
-  const claim = call({ action: "claim", attemptId: next.attemptId });
-  const output = JSON.parse(runSpawnAttachHook(JSON.stringify({ hook_event_name: "PreToolUse", cwd, session_id: base.sessionId, tool_name: "spawn_agent", tool_input: { agent_type: "explorer", model: "wrong-primary", reasoning_effort: "high", message: claim.marker + "\nInvestigate the file" } })));
-  assert.equal(output.hookSpecificOutput.updatedInput.model, "cursor/grok-4.6");
-  assert.equal(output.hookSpecificOutput.updatedInput.reasoning_effort, undefined);
-  const fork = JSON.parse(runSpawnAttachHook(JSON.stringify({ hook_event_name: "PreToolUse", cwd, session_id: base.sessionId, tool_name: "spawn_agent", tool_input: { fork_context: true, message: claim.marker + "\nTASK" } })));
-  assert.equal(fork.hookSpecificOutput.permissionDecision, "deny");
+  // 0.2.48 refuses a dispatch file without these two fields.
+  assert.deepEqual(JSON.parse(raw).attempts.map((a: { spawnIssued: unknown; toolUseId: unknown }) => [a.spawnIssued, a.toolUseId]), [[false, null], [false, null]]);
 });
 test("invalid IDs, foreign sessions and concurrent lock fail closed", () => {
   const { call, start, cwd, base } = fixture();
@@ -129,35 +119,6 @@ test("error decoder honors envelope code and does not mine quoted task content",
   assert.equal(decodeDispatchFailure("The task says insufficient_quota").action, "unknown");
   assert.equal(decodeDispatchFailure({ content: { error: { code: "insufficient_quota" } } }).action, "unknown");
   assert.equal(decodeDispatchFailure("You've hit your usage limit. Try later").code, "insufficient_quota");
-});
-test("managed marker cannot authorize two different native calls; same hook id is idempotent", () => {
-  const { call, start, cwd, base } = fixture();
-  const claim = call({ action: "claim", attemptId: start.attemptId });
-  const payload = { hook_event_name: "PreToolUse", cwd, session_id: base.sessionId, tool_use_id: "native-call-1", tool_name: "spawn_agent", tool_input: { agent_type: "executor", message: claim.marker + "\nTASK: implement" } };
-  const first = JSON.parse(runSpawnAttachHook(JSON.stringify(payload))).hookSpecificOutput;
-  assert.equal(first.permissionDecision, "allow");
-  const repeated = JSON.parse(runSpawnAttachHook(JSON.stringify({ ...payload, tool_input: first.updatedInput }))).hookSpecificOutput;
-  assert.equal(repeated.permissionDecision, "allow");
-  const duplicate = JSON.parse(runSpawnAttachHook(JSON.stringify({ ...payload, tool_use_id: "native-call-2" }))).hookSpecificOutput;
-  assert.equal(duplicate.permissionDecision, "deny");
-});
-test("direct caller overrides remain intact even with role fallback enabled", () => {
-  const { cwd, base } = fixture();
-  const out = JSON.parse(runSpawnAttachHook(JSON.stringify({ hook_event_name: "PreToolUse", cwd, session_id: base.sessionId, tool_name: "spawn_agent", tool_input: { agent_type: "executor", model: "explicit/other", reasoning_effort: "low", message: "Implement file" } }))).hookSpecificOutput;
-  assert.equal(out.updatedInput.model, "explicit/other");
-  assert.equal(out.updatedInput.reasoning_effort, "low");
-  assert.match(out.additionalContext, /unmanaged/);
-  assert.match(out.additionalContext, /executor/);
-  assert.match(out.additionalContext, /\$codexclaw:cxc-pabcd delegation\.md#configured-first-fallback/);
-  assert.doesNotMatch(out.additionalContext, /executionState|taskFailure/);
-  assert.ok(Buffer.byteLength(out.additionalContext) <= 300);
-});
-test("hosts without tool-use IDs cannot replay an issued marker", () => {
-  const { call, start, cwd, base } = fixture();
-  const claim = call({ action: "claim", attemptId: start.attemptId });
-  const payload = { hook_event_name: "PreToolUse", cwd, session_id: base.sessionId, tool_name: "spawn_agent", tool_input: { agent_type: "executor", message: claim.marker + "\nTASK: implement" } };
-  assert.equal(JSON.parse(runSpawnAttachHook(JSON.stringify(payload))).hookSpecificOutput.permissionDecision, "allow");
-  assert.equal(JSON.parse(runSpawnAttachHook(JSON.stringify(payload))).hookSpecificOutput.permissionDecision, "deny");
 });
 test("unavailable native tool returns main-direct only with no-child evidence", () => {
   const { call, start } = fixture();

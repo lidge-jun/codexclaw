@@ -113,8 +113,7 @@ export function runBackground(opts: RunOptions): BgRecord {
   const { file, args } = buildShell(opts.command, out, exit);
   const child = spawn(file, args, { cwd: opts.cwd, detached: true, stdio: "ignore", windowsHide: true });
   // Two jobs here. Swallowing the event keeps an ENOENT on the shell itself from
-  // becoming an unhandled 'error' (stderr + non-zero exit, which a hook must never
-  // produce). Marking the record failed keeps it from sitting at "running" forever,
+  // becoming an unhandled 'error' that fails `bg run` itself. Marking the record failed keeps it from sitting at "running" forever,
   // since a shell that never started will never write an exit file either.
   child.on("error", () => {
     const current = readRecord(opts.cwd, id);

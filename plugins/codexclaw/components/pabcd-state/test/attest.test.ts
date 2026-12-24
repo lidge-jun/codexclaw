@@ -169,6 +169,13 @@ test("260714 wp2: coerceAttest carries trimmed planUnit/planPaths (drops wrong t
   assert.equal(b?.planPaths, undefined);
 });
 
+test("coerceAttest trims and lower-cases research and drops wrong types", () => {
+  const read = (research: unknown) => coerceAttest({ from: "P", to: "A", did: "x", research })?.research;
+  assert.deepEqual(read({ size: " Standard ", record: " 001_research.md ", reason: 4, extra: true }), { size: "standard", record: "001_research.md" });
+  assert.deepEqual(read({ size: 1, reason: " a pattern " }), { size: "", reason: "a pattern" });
+  for (const wrong of ["skip", null, ["skip"], 7]) assert.equal(read(wrong), undefined);
+});
+
 test("260714 wp4: validateWorkPhaseBinding — null target ok; missing id fails; mismatch fails; match ok", () => {
   // no goalplan bound (or empty plan) → HITL unchanged
   assert.equal(validateWorkPhaseBinding(null, null).ok, true);

@@ -76,7 +76,7 @@ test("plan init writes into the external devlog and P>A accepts that absolute un
   assert.ok(existsSync(join(unit, "000_plan.md")));
   assert.ok(res.output.includes("planUnit for P -> A: " + unit), res.output);
   assert.equal(existsSync(join(co, "devlog")), false);
-  const gate = validatePlanArtifacts({ from: "P", to: "A", did: "x", planUnit: unit } as never, co);
+  const gate = validatePlanArtifacts({ from: "P", to: "A", did: "x", planUnit: unit, research: { size: "skip", reason: "test fixture, no outside facts" } } as never, co);
   assert.equal(gate.ok, true);
   assert.equal(git(co, "status", "--porcelain"), "");
 });

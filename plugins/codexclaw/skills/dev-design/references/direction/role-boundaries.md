@@ -1,8 +1,8 @@
 # Design role boundaries (direction mode)
 
-**Emoji ban (stub):** no emoji as UI visual elements (STRICT). Canonical rule, scope, and exemptions: [build enforcement](../build/anti-slop-enforcement.md#5-anti-slop-enforcement) / [anti-slop § Emoji Slop](../build/anti-slop.md).
+**Emoji ban (stub):** no emoji as UI visual elements (STRICT). Canonical rule, scope, and exemptions: [anti-slop § Emoji Slop](../build/anti-slop.md#emoji-slop-critical).
 
-**Direction mode owns** design judgment: intent discovery, information architecture, UX state meaning, typography/color/layout direction, product personality, brand vocabulary, anti-slop concept/taste judgment (is this direction generic, domain-wrong, or aesthetically derivative?), and design-system decisions. It hands copy mode the voice and register, then hands build mode the locked direction (Design Read / DESIGN.md) for HTML/CSS/components, responsive mechanics, accessibility wiring, runtime behavior and rendered verification.
+**Direction mode owns** design judgment: [finding a direction](direction-process.md), information architecture, UX state meaning, typography/color/layout direction, anti-slop concept/taste judgment (is this direction generic, domain-wrong, or aesthetically derivative?), and design-system decisions. It hands copy mode the voice and register, then hands build mode the chosen direction (the design record in DESIGN.md or the plan) for HTML/CSS/components, responsive mechanics, accessibility wiring, runtime behavior and rendered verification.
 
 **Audit handoff:** an [experience audit](experience-audit.md) ends with one packet of
 personas, journeys, ideal state, gap ledger and per-gap verifiers. Audit mode records the
@@ -23,7 +23,7 @@ mode fixes them, and each fix is proven with before and after evidence.
 
 ## Rule class note
 
-> **Rule class note (UX-STYLE-01):** Everything in direction mode that expresses taste —
-> product personalities, design-isms, preset tokens, aesthetic vocabulary — is
-> `STYLE_SAMPLE` (defined in `dev` §0.2): examples to draw from, never universal requirements. Objective UX
-> correctness (state coverage, accessibility, readability) is owned by [build objective/style classification](../build/design-intake.md#15-objective-gates-vs-style-samples) and stays STRICT/DEFAULT.
+> **Rule class note (UX-STYLE-01):** Everything in direction mode that expresses taste is
+> `STYLE_SAMPLE` (defined in `dev` §0.2): examples to draw from, never universal requirements.
+> State coverage, accessibility, readability, truthful content and working controls are checked on
+> the finished page and stay STRICT or DEFAULT as their own rules say.

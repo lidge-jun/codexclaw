@@ -8,10 +8,10 @@ discipline. The tool ladder itself (QA-TOOL-LADDER-01) is canonically owned by
 
 A visual verdict must be grounded in rules, not taste:
 
-- Load `cxc-dev-design` for every visual QA pass — its §5 anti-slop rules and
-  `references/core/visual-verification.md` checklist (viewport matrix, CJK
+- Load `cxc-dev-design` for every visual QA pass — its
+  `references/build/anti-slop.md` rules and `references/build/visual-verification.md` checklist (viewport matrix, CJK
   clipping, focus visibility, CTA integrity, containment) ARE the rubric.
-- Load `cxc-dev-design` ONLY when the verdict judges design DIRECTION
+- Load its direction mode ONLY when the verdict judges design DIRECTION
   (personality, layout vocabulary, UX-state meaning) — not for mechanical
   render checks.
 - Every oracle PASS names the rule ids it checked (e.g. FE-HERO-01,

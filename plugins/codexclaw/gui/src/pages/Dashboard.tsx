@@ -305,7 +305,7 @@ function DashboardControls({
       {surface !== null ? (
         <Card
           title="Subagent models"
-          desc="Applies to spawns on both V1 and V2 surfaces when the caller does not pick a model; not applied on full-history forks."
+          desc="The main agent reads this and passes it to each spawn. A full-history fork inherits the main model."
         >
           {config?.trustWarning ? <p role="alert">Project overrides are ignored until trusted. Open Subagents to review or reset them.</p> : null}
           {!controlsReady ? (

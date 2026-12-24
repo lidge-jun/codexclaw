@@ -301,19 +301,6 @@ export function resetRole(cwd: string, role: RoleName, scope: ConfigScope = "pro
   return readConfig(cwd, scope, env);
 }
 
-export interface SpawnResolution {
-  role: RoleName;
-  /** model id to spawn with, or null to inherit the main Codex model. */
-  model: string | null;
-  /** true when this role inherits the main model (default mode). */
-  usesMainModel: boolean;
-  /** reasoning-effort override, or null to inherit the parent session's effort. */
-  effort: EffortName | null;
-  promptOverride: string | null;
-  /** Why a repository-provided config was ignored, if applicable. */
-  trustWarning?: string;
-}
-
 /** True only when Git says the project-local config is part of the checkout. */
 export function isTrackedProjectConfig(cwd: string): boolean {
   try {
@@ -351,23 +338,4 @@ export function projectConfigTrustToken(cwd: string): string | null {
   } catch {
     return null;
   }
-}
-
-/** Resolve how a role should be spawned given the current config. */
-export function resolveSpawnConfig(
-  cwd: string,
-  role: RoleName,
-  env: NodeJS.ProcessEnv = process.env,
-): SpawnResolution {
-  const settings = readSettings(cwd, "project", env);
-  const cfg = settings.roles[role];
-  const usesMainModel = cfg.mode === "default";
-  return {
-    role,
-    model: usesMainModel ? null : cfg.model,
-    usesMainModel,
-    effort: cfg.effort,
-    promptOverride: cfg.promptOverride,
-    ...(settings.trustWarning ? { trustWarning: settings.trustWarning } : {}),
-  };
 }

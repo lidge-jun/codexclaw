@@ -5,7 +5,6 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { setRole } from '../src/store.ts';
 
 function fixture(t: { after: (fn: () => void) => void }) {
   const cwd = mkdtempSync(join(tmpdir(), 'cxc-surfaces-'));
@@ -14,23 +13,6 @@ function fixture(t: { after: (fn: () => void) => void }) {
   return { cwd, env };
 }
 const script = (name: string) => fileURLToPath(new URL(`../dist/${name}.js`, import.meta.url));
-
-test('compiled hook injects global model and effort for v1 and v2; full forks stay untouched', t => {
-  const { cwd, env } = fixture(t);
-  setRole(cwd, 'explorer', { mode: 'model', model: 'fixture-global', effort: 'high' }, 'global', env);
-  for (const tool_input of [{ agent_type: 'explorer', message: 'Explore files' }, { task_name: 'explore', fork_turns: 'none', message: 'Explore files' }]) {
-    const result = spawnSync(process.execPath, [script('spawn-attach-hook'), 'hook', 'pre-tool-use'], { cwd, env, encoding: 'utf8', input: JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'spawn_agent', session_id: 'test-root', cwd, tool_input }) });
-    assert.equal(result.status, 0, result.stderr);
-    const input = JSON.parse(result.stdout).hookSpecificOutput.updatedInput;
-    assert.equal(input.model, 'fixture-global');
-    assert.equal(input.reasoning_effort, 'high');
-  }
-  const result = spawnSync(process.execPath, [script('spawn-attach-hook'), 'hook', 'pre-tool-use'], { cwd, env, encoding: 'utf8', input: JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'spawn_agent', session_id: 'test-root', cwd, tool_input: { agent_type: 'explorer', fork_context: true, message: 'Explore files' } }) });
-  assert.equal(result.status, 0, result.stderr);
-  const input = JSON.parse(result.stdout).hookSpecificOutput.updatedInput;
-  assert.equal(input.model, undefined);
-  assert.equal(input.reasoning_effort, undefined);
-});
 
 test('CLI global set/get/reset and project override use the same persisted roles', t => {
   const { cwd, env } = fixture(t);

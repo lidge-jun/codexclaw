@@ -14,11 +14,10 @@
  *    L9/L12, whose runtime later shipped via 091/092/093 and 121/122).
  *  - Rows decomposed inside another doc (no own decade file) are allowlisted.
  *  - checkForbiddenClaims uses NARROW false-enforcement patterns; a line opts out with a
- *    trailing `<!-- gate-ok: <reason> -->` when the claim is genuinely hook-backed. It
+ *    trailing `<!-- gate-ok: <reason> -->` when the claim is true for another host. It
  *    scans SKILL.md and nested reference markdown plus declared SOT structure markdown; lines
  *    that NEGATE the phrase ("no hook enforces ...") or CITE it as an example/violation
  *    are exempt, since those are the opposite of a false assertion.
- *  - checkCounts reads the real manifest at `.codex-plugin/plugin.json`.
  */
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join, dirname, relative, resolve, sep } from "node:path";
@@ -147,7 +146,7 @@ export function checkStatusSync(repoRoot = REPO_ROOT) {
   return { ok: violations.length === 0, violations };
 }
 
-/** NARROW false-enforcement patterns. A real, hook-backed claim opts out via gate-ok. */
+/** NARROW false-enforcement patterns. codexclaw registers no hook, so each one is false here. */
 export const FORBIDDEN_PATTERNS = [
   /\bhook\s+(?:(?:automatically|auto-)\s+)?(?:loads|reads|injects)\s+the\b/i,
   /\bautomatically\s+(?:loads|reads|injects)\s+the\s+\S+\s+skill\b/i,
@@ -305,25 +304,9 @@ export function checkVerifierClaims(repoRoot = REPO_ROOT) {
   return { ok: true, warnings };
 }
 
-export function checkCounts(repoRoot = REPO_ROOT) {
-  const violations = [];
-  const manifestPath = join(repoRoot, "plugins", "codexclaw", ".codex-plugin", "plugin.json");
-  const hooksDir = join(repoRoot, "plugins", "codexclaw", "hooks");
-  if (!existsSync(manifestPath)) return { ok: false, violations: [`missing manifest: ${manifestPath}`] };
-  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-  const declared = Array.isArray(manifest.hooks) ? manifest.hooks.length : 0;
-  const onDisk = existsSync(hooksDir) ? readdirSync(hooksDir).filter((f) => f.endsWith(".json")).length : 0;
-  if (declared !== onDisk) {
-    violations.push(`hook count mismatch: plugin.json declares ${declared}, hooks/ has ${onDisk} JSON file(s)`);
-  }
-  return { ok: violations.length === 0, violations };
-}
-
 /**
- * Inventory drift, delegated to inventory.mjs. checkCounts above compares hook
- * CARDINALITY, which an equal-count manifest substitution passes; this compares the
- * manifest/filesystem/catalog SETS and the published counts. Kept as a separate check
- * so its violations are attributable.
+ * Inventory drift, delegated to inventory.mjs: the manifest/filesystem/catalog SETS, the
+ * published counts and the absence of lifecycle hooks.
  */
 export function checkInventory(repoRoot = REPO_ROOT) {
   const violations = [];
@@ -351,7 +334,6 @@ export function runGate(repoRoot = REPO_ROOT) {
   const checks = {
     statusSync: checkStatusSync(repoRoot),
     forbiddenClaims: checkForbiddenClaims(repoRoot),
-    counts: checkCounts(repoRoot),
     inventory: checkInventory(repoRoot),
     promptArchitecture: checkPromptArchitecture(repoRoot),
     // WP1/100: report-only. Its findings go to `warnings`, never `violations`, so a dead
@@ -361,7 +343,6 @@ export function runGate(repoRoot = REPO_ROOT) {
   const violations = [
     ...checks.statusSync.violations,
     ...checks.forbiddenClaims.violations,
-    ...checks.counts.violations,
     ...checks.inventory.violations,
     ...checks.promptArchitecture.violations,
   ];
@@ -379,7 +360,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     for (const w of result.warnings) console.error(`  - ${w}`);
   };
   if (result.ok) {
-    console.log("[codexclaw gate] OK — no status drift, false-enforcement prose, count mismatch, or inventory drift.");
+    console.log("[codexclaw gate] OK — no status drift, false-enforcement prose or inventory drift.");
     printWarnings();
     process.exit(0);
   }

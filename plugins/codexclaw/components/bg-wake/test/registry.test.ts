@@ -1,13 +1,13 @@
 /**
- * registry.test.ts — daemon-free reconciliation and the enable-gate.
+ * registry.test.ts — daemon-free reconciliation.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { reconcile, selectWake, writeRecord, listRecords, type BgRecord } from "../src/registry.ts";
-import { atomicWrite, enabledAtPath, ensureDir, exitPath } from "../src/store.ts";
+import { reconcile, writeRecord, listRecords, type BgRecord } from "../src/registry.ts";
+import { ensureDir, exitPath } from "../src/store.ts";
 import { buildShell, newId } from "../src/spawn.ts";
 
 function workspace(): string {
@@ -68,20 +68,6 @@ test("a fresh record with no pid stays running, an old one does not", () => {
   // handler can be lost when the CLI exits, so age is the backstop.
   const old = running(cwd, "e", null);
   assert.equal(reconcile(old).status, "failed");
-});
-
-test("re-enabling does not stampede completions that finished while off", () => {
-  const cwd = workspace();
-  const rec: BgRecord = {
-    id: "old", sessionId: "S1", adoptedBy: null, cwd, command: ["x"], note: null,
-    pid: null, startToken: null, status: "complete", exitCode: 0,
-    startedAt: "2026-09-09T00:00:00.000Z", endedAt: "2026-09-09T00:01:00.000Z", deliveredAt: null,
-  };
-  writeRecord(rec);
-  atomicWrite(enabledAtPath(cwd), "2026-09-09T00:05:00.000Z");
-  assert.equal(selectWake(cwd, "S1").length, 0, "finished before the switch came back on");
-  writeRecord({ ...rec, id: "new", endedAt: "2026-09-09T00:06:00.000Z" });
-  assert.equal(selectWake(cwd, "S1").length, 1);
 });
 
 test("listRecords tolerates junk in the directory", () => {

@@ -136,8 +136,8 @@ distillation**.
   principles. It does not contain copied third-party assets or substantial
   source expression.
 
-For example, `design-isms.md` may describe the observed role and weight of
-Anthropic's serif typography without copying Anthropic's font files, CSS,
+For example, a note may describe the observed role and weight of a site's
+headline type without copying its font files, CSS,
 screenshots, brand assets, or prose. That description is pattern distillation,
 not raw capture.
 

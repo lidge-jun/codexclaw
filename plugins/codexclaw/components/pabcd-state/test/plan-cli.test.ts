@@ -22,6 +22,9 @@ test("plan-cli parse: init requires slug; --phases bounds enforced; slug normali
   assert.match((parsePlanCliArgs(["init"], "/tmp") as { error: string }).error, /requires a <slug>/);
   assert.match((parsePlanCliArgs(["init", "x", "--phases", "0"], "/tmp") as { error: string }).error, /1-9/);
   const ok = parsePlanCliArgs(["init", "My Big Feature!", "--phases", "3"], "/tmp");
+  const named = parsePlanCliArgs(["init", "--slug", "demo", "--date", "260102"], "/tmp") as { slug: string; date: string };
+  assert.deepEqual([named.slug, named.date], ["demo", "260102"]);
+  assert.match((parsePlanCliArgs(["init", "demo", "--date", "soon"], "/tmp") as { error: string }).error, /YYMMDD/);
   assert.ok(!("error" in ok));
   assert.equal(ok.slug, "my-big-feature");
   assert.equal(ok.phases, 3);

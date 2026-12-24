@@ -8,7 +8,6 @@ import {
   buildGoalplan,
   DEFAULT_NEW_SCHEMA_VERSION,
   dependencyDeadlock,
-  dependencyWaitReasons,
   readGoalplan,
   readGoalplanDetailed,
   writeGoalplan,

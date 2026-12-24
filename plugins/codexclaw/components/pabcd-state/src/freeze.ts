@@ -125,10 +125,10 @@ export const GOAL_ACTIVATION_DIRECTIVE = [
   "[codexclaw: FREEZE -> goal handoff]",
   "Interview is ready and the plan is frozen. To start execution under a native goal:",
   "1. Call get_goal to confirm no goal is already active for this thread.",
-  "2. Call create_goal with objective ONLY (no token_budget — the L3 gate denies budgeted goals).",
+  "2. Call create_goal with objective ONLY (no token_budget).",
   "3. Verify a goal row was actually created (codex owns goal lifecycle in goals_1.sqlite).",
   "The frozen plan under .codexclaw/plan/ is the READ-ONLY spec the goal consumes; do not reopen",
-  "Interview once the goal is active (L11 hard-deny). If create_goal fails, report that goal mode",
+  "Interview once the goal is active. If create_goal fails, report that goal mode",
   "did not start — do not proceed as if it did. On goal start, recompute planHash and compare to",
   ".codexclaw/interview/freeze.json; on mismatch, re-freeze the current plan before proceeding.",
 ].join("\n");

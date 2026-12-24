@@ -85,18 +85,11 @@ test("CR-B sandbox: payload-only install runs the full orchestrate lifecycle wit
   assert.match(status.stdout, /state is missing/);
   assert.equal(existsSync(join(work, ".codexclaw", "sessions", "sim.json")), false);
 
-  // 2. SessionStart hook bootstraps the session file (the real fresh-install path).
-  const hook = run(
-    [join(payload, "components", "pabcd-state", "dist", "cli.js"), "hook", "session-start"],
-    { input: JSON.stringify({ session_id: "sim", cwd: work, hook_event_name: "SessionStart" }) },
-  );
-  assert.equal(hook.status, 0, `stderr: ${hook.stderr}`);
-
-  // 3. IDLE -> P (mutating verb against the bootstrapped session).
-  const toP = run([simBin, "orchestrate", "P", "--session", "sim"]);
+  // 2. The first phase command creates the state (the real fresh-install path).
+  const toP = run([simBin, "orchestrate", "P", "--session", "cli"]);
   assert.equal(toP.status, 0, `out: ${toP.stdout} err: ${toP.stderr}`);
 
-  // 4. Attested P -> A through the REAL plan-artifact gate: the planUnit must
+  // 3. Attested P -> A through the REAL plan-artifact gate: the planUnit must
   //    exist on disk with a numbered doc, so create it first (fail-closed edge).
   const planUnit = join(work, "devlog", "_plan", "x");
   mkdirSync(planUnit, { recursive: true });
@@ -106,9 +99,9 @@ test("CR-B sandbox: payload-only install runs the full orchestrate lifecycle wit
     "orchestrate",
     "A",
     "--session",
-    "sim",
+    "cli",
     "--attest",
-    JSON.stringify({ from: "P", to: "A", did: "x", planUnit: "devlog/_plan/x" }),
+    JSON.stringify({ from: "P", to: "A", did: "x", planUnit: "devlog/_plan/x", research: { size: "skip", reason: "test fixture, no outside facts" } }),
   ]);
   assert.equal(toA.status, 0, `out: ${toA.stdout} err: ${toA.stderr}`);
 });
