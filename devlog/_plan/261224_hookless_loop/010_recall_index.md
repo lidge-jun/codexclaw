@@ -415,7 +415,7 @@ From the worktree root, with Node 24 as in CI:
 ```sh
 npm run build
 node --test plugins/codexclaw/components/recall/test/*.test.ts plugins/codexclaw/components/cxc-ops/test/*.test.ts
-CXC_OLD_RECALL_DIST=/Users/jun/.claude/plugins/cache/lidgeclaw/claudeclaw/0.1.0/components/recall/dist \
+CXC_OLD_RECALL_DIST=<path of an installed older build>/components/recall/dist \
   node --test plugins/codexclaw/components/recall/test/index-isolation.test.ts
 npm test
 npm run gate

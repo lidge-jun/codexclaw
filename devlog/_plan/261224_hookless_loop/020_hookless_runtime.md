@@ -160,8 +160,9 @@ only in another directory. Before, it was shown as a clean IDLE.
 `finish` writes nothing. It is in the write column because it certifies work, so it must not run against another session.
 A read with an explicit id may still inspect another session.
 
-`evidence`, `review-round` and `memory allow-write` are absent because they are retired. `freeze` is unchanged and keeps
-its `default` fallback (`src/freeze-cli.ts:60`).
+`evidence`, `review-round` and `memory allow-write` are absent because they are retired. `freeze` has no verb
+word. It resolves like a write, and `freeze --dry-run` applies the same identity checks without creating state. A plain
+terminal has to name a session, so the former `default` fallback is gone.
 
 ### MODIFY `src/session-cli.ts`
 

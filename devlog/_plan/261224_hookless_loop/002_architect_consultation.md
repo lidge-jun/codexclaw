@@ -1,10 +1,10 @@
 # 002 Architect consultation
 
-Handle `01a2a7a4-3a34-75e0-b955-5122badd981b`, read-only, 2026-12-24, against e8ce9d2f. The proposal came from reading code, no tests were run.
+A read-only architect review, 2026-12-24, against e8ce9d2f. The proposal came from reading code, no tests were run.
 
 | ID | Proposal | Disposition |
 |---|---|---|
-| A1 | `session-resolve.ts` with `resolveMutationSession({cwd, explicit, env})` for every state-writing verb. Native id is verified and must match an explicit id. Corrupt state is reported, never replaced by defaults. No latest-file fallback for writes. The error prints the right `--cwd`. | Accepted. Native verification also runs when state already exists. Exception: `freeze` keeps its `default` session because its manifest is not session state. |
+| A1 | `session-resolve.ts` with `resolveMutationSession({cwd, explicit, env})` for every state-writing verb. Native id is verified and must match an explicit id. Corrupt state is reported, never replaced by defaults. No latest-file fallback for writes. The error prints the right `--cwd`. | Accepted. Native verification also runs when state already exists. `freeze` follows the same rules, and `freeze --dry-run` checks identity without creating state. |
 | A2 | `completion.ts` with `evaluateCompletion`. Refuses on unexpected errors, requires a bound plan, and never counts a PR record towards completion (audit B1). | Accepted. This corrects D4, a direct copy of the guard would pass a fresh session with no plan. |
 | A3 | Read-only `recovery-card.ts` for `loop status`, including the plateau signal and explicit missing or corrupt state. | Accepted |
 | A4 | `attest.ts` parses the research shape, `plan-gate.ts` checks files, ledger stores path and digest. | Accepted. The record is the numbered research document in the plan unit. The gate proves that a record exists, not that sources were read. |
@@ -34,6 +34,6 @@ and 060. The independent audit below checked the corrected documents.
 
 ## Independent audit
 
-Handle `01a2a7ba-a9b4-79f2-89ff-7a72b4f53ff3`. Round 1 FAIL: B1 a single PR record completed the whole loop, B2 loops stored outside the
+A second read-only reviewer. Round 1 FAIL: B1 a single PR record completed the whole loop, B2 loops stored outside the
 native directory looked new, B3 stale hook calls exited 2. All were accepted and fixed. Round 2 NEAR-PASS with B4, `bg drain`
 using the old resolver signature, and two wording items. Main fixed those three directly in 000, 002, 020 and 030.
