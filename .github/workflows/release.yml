@@ -43,6 +43,9 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    # The exact-head step may wait 150 minutes for CI (see wait-for-runs.cjs); the rest
+    # of the job needs its own time on top.
+    timeout-minutes: 240
     env:
       CODEXCLAW_SKIP_REPOMAP_SMOKE: "1"
       GH_TOKEN: ${{ github.token }}
@@ -189,21 +192,12 @@ jobs:
           (cd dist-artifacts && sha256sum ./*.tar.gz > SHA256SUMS && cat SHA256SUMS)
 
       # 2. Verify the OTHER workflows on this exact SHA. "Latest run" would let a
-      #    green run from another commit vouch for this one.
+      #    green run from another commit vouch for this one. A dispatch right after the
+      #    merge arrives before they finish, so the script waits for them and fails on
+      #    any other conclusion, a run that never appears, or its timeout.
       - name: Exact-head CI conclusions
         id: exacthead
-        shell: bash
-        run: |
-          set -euo pipefail
-          conclusion_for() {
-            gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${GITHUB_SHA}&per_page=100" \
-              --jq "[.workflow_runs[] | select(.name==\"$1\")] | sort_by(.created_at) | last | .conclusion // \"none\""
-          }
-          ci="$(conclusion_for "CI")"
-          packed="$(conclusion_for "Packed install lifecycle")"
-          echo "CI=$ci packed-install=$packed for $GITHUB_SHA"
-          echo "ci=$ci" >> "$GITHUB_OUTPUT"
-          echo "packed=$packed" >> "$GITHUB_OUTPUT"
+        run: node .github/scripts/wait-for-runs.cjs
 
       # 3. Record receipts from the steps that actually ran.
       - name: Assemble the release candidate

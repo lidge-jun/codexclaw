@@ -13,6 +13,10 @@ All notable changes to codexclaw are documented here. The format follows
 - **Pinned stage and cutout motion.** FE-SCROLL-PIN-01 (screen holds while 3-6 steps advance: step budget, visible progress, chip links, text swaps vs scrubbed visuals, unpin on mobile, short screens and reduced motion). FE-MOTION-CUTOUT-01 (the vooy.com pattern: in-place clip, key out, VP9-alpha + HEVC-alpha + poster, moved by code).
 - **Advisory lint.** New `seo-lint.mjs` (meta, structure, JSON-LD honesty, crawler access, sitemap, agent-operable markup) and FE-SCROLL-* checks in `ui-lint.mjs`, including a `--render` pass that fails text left invisible with reduced motion or JavaScript off (hover and focus menus pass). FAIL is reserved for objective breakage; scroll craft and SEO polish report WARN/INFO.
 
+### Fixed
+
+- **Release dispatch.** The Release workflow waits for CI and Packed install lifecycle on the exact commit, up to 150 minutes, instead of failing when dispatched right after the merge. A failed, cancelled or missing run still stops the release (#332).
+
 ## [0.2.48] - 2026-11-21
 
 ### Added

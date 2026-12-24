@@ -53,6 +53,11 @@ Release workflow.
    cheapest way to find a missing receipt. Then repeat with `dry_run=false` and read
    that dispatch's own run conclusion — not the newest run in the list.
 
+   You can dispatch right after the merge. The run waits for CI and Packed install
+   lifecycle on that SHA and prints their status every minute. It allows 10 minutes for
+   the runs to appear and 150 minutes for them to finish. Releases run one at a time, so a
+   waiting run holds back the next one.
+
 ## What the gate actually checks
 
 `cxc release verify` fails closed. It wants the exact-SHA conclusions of the other
@@ -61,16 +66,20 @@ generated from, and the packed-install lifecycle. It is worth trusting: during t
 0.2.7 campaign it refused three times, and every refusal was a real mismatch rather
 than gate noise.
 
-The two you will meet most often:
+The mismatch you will meet most often:
 
 ```
-- platform-ci is missing
 - published tests=1901 but the measured suite reported 1924
 ```
 
-The first means the other workflows have not finished on this SHA. The second means
-step 3 was skipped or the count moved after it - adding tests during a release cycle
-is normal, so re-measure and regenerate rather than editing the badge by hand.
+It means step 3 was skipped or the count moved after it - adding tests during a release
+cycle is normal, so re-measure and regenerate rather than editing the badge by hand.
+
+CI and Packed install lifecycle are checked before the gate, in the "Exact-head CI
+conclusions" step. It stops the release when either one fails, is cancelled or is skipped,
+when no run appears within 10 minutes, when either is still unfinished after 150 minutes, or
+when the GitHub API fails five times in a row. The error names the reason. Fix or rerun
+the workflow, wait for it to pass on the same SHA, then dispatch the release again.
 
 ## Two traps worth knowing before you hit them
 
