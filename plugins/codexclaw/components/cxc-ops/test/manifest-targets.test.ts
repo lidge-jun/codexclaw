@@ -3,10 +3,7 @@
  *
  * Expected messages are hardcoded, never derived from the module under test —
  * otherwise the oracle would just echo whatever the implementation produces
- * (TEST-ORACLE-INDEPENDENCE-01). The four legacy strings below are the exact
- * ones `scripts/build.mjs` emitted before this module existed; keeping them
- * byte-identical is what proves the refactor did not silently change the build
- * contract.
+ * (TEST-ORACLE-INDEPENDENCE-01).
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -21,16 +18,15 @@ import { runDoctor } from "../src/doctor.ts";
 const REPO_PLUGIN_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
 interface RootOpts {
-  hookCommand?: string;
-  hookCommandWindows?: string;
+  /** the raw "hooks" manifest value; the key is left out when undefined is passed. */
+  hooks?: unknown;
   /** dist files to actually create, relative to the plugin root. */
   present?: string[];
   mcpArgs?: string[];
   /** write these raw instead of valid JSON. */
-  brokenHookJson?: boolean;
+  brokenManifest?: boolean;
   brokenMcpJson?: boolean;
   omitMcpFile?: boolean;
-  omitHookFile?: boolean;
 }
 
 function makeRoot(opts: RootOpts = {}): string {
@@ -38,19 +34,9 @@ function makeRoot(opts: RootOpts = {}): string {
   mkdirSync(join(root, ".codex-plugin"), { recursive: true });
   writeFileSync(
     join(root, ".codex-plugin", "plugin.json"),
-    JSON.stringify({ name: "t", version: "0.0.1", hooks: ["./hooks/a.json"], mcpServers: "./.mcp.json" }),
+    opts.brokenManifest ? "{not json"
+      : JSON.stringify({ name: "t", version: "0.0.1", hooks: "hooks" in opts ? opts.hooks : {}, mcpServers: "./.mcp.json" }),
   );
-
-  if (!opts.omitHookFile) {
-    mkdirSync(join(root, "hooks"), { recursive: true });
-    const handler: Record<string, string> = {};
-    if (opts.hookCommand !== undefined) handler.command = opts.hookCommand;
-    if (opts.hookCommandWindows !== undefined) handler.commandWindows = opts.hookCommandWindows;
-    writeFileSync(
-      join(root, "hooks", "a.json"),
-      opts.brokenHookJson ? "{not json" : JSON.stringify({ hooks: { SessionStart: [{ hooks: [handler] }] } }),
-    );
-  }
 
   if (!opts.omitMcpFile) {
     writeFileSync(
@@ -67,20 +53,36 @@ function makeRoot(opts: RootOpts = {}): string {
   return root;
 }
 
-// ---- A. legacy build guards preserved -------------------------------------
+// ---- A. guards --------------------------------------------------------------
 
-test("A1: manifest declares a hook file that does not exist", () => {
-  const root = makeRoot({ omitHookFile: true });
-  assert.deepEqual(validateManifestTargets(root), [
-    { kind: "hook", message: "manifest hook file missing: ./hooks/a.json" },
-  ]);
+const MUST_BE_EMPTY = { kind: "hook", message: 'plugin.json must declare "hooks": {} so that Codex loads no lifecycle hook' };
+
+test("A1: only an empty object counts as no lifecycle hook", () => {
+  assert.deepEqual(validateManifestTargets(makeRoot()), []);
+  // [] , null and a missing field make Codex look for hooks/hooks.json.
+  for (const hooks of [[], undefined, null, "./hooks/a.json", ["./hooks/a.json"], { Stop: [] }]) {
+    assert.deepEqual(validateManifestTargets(makeRoot({ hooks })), [MUST_BE_EMPTY], JSON.stringify(hooks));
+  }
 });
 
-test("A2: hook command points at a missing dist file", () => {
-  const root = makeRoot({ hookCommand: 'node "${PLUGIN_ROOT}/components/x/dist/cli.js" hook stop' });
-  assert.deepEqual(validateManifestTargets(root), [
-    { kind: "hook", message: "hook references missing dist: components/x/dist/cli.js" },
-  ]);
+test("A2: a hooks folder in the payload is refused", () => {
+  const root = makeRoot();
+  mkdirSync(join(root, "hooks"));
+  assert.deepEqual(validateManifestTargets(root), [{ kind: "hook", message: "hooks/ must not exist in the payload" }]);
+});
+
+test("A5: a malformed manifest throws a hook-kinded SyntaxError", () => {
+  const root = makeRoot({ brokenManifest: true });
+  assert.throws(
+    () => validateManifestTargets(root),
+    (err: unknown) => {
+      assert.ok(err instanceof SyntaxError, "must stay a SyntaxError for build compatibility");
+      assert.ok(err instanceof TargetParseError);
+      assert.equal(err.kind, "hook");
+      assert.equal(err.path, join(root, ".codex-plugin", "plugin.json"));
+      return true;
+    },
+  );
 });
 
 test("A3: manifest declares an mcp file that does not exist", () => {
@@ -95,20 +97,6 @@ test("A4: mcp args point at a missing dist file", () => {
   assert.deepEqual(validateManifestTargets(root), [
     { kind: "mcp", message: "mcp server t references missing dist: ./components/y/dist/mcp.js" },
   ]);
-});
-
-test("A5: malformed hook json throws a hook-kinded SyntaxError", () => {
-  const root = makeRoot({ brokenHookJson: true });
-  assert.throws(
-    () => validateManifestTargets(root),
-    (err: unknown) => {
-      assert.ok(err instanceof SyntaxError, "must stay a SyntaxError for build compatibility");
-      assert.ok(err instanceof TargetParseError);
-      assert.equal(err.kind, "hook");
-      assert.equal(err.path, join(root, "hooks", "a.json"));
-      return true;
-    },
-  );
 });
 
 test("A6: malformed mcp json throws an mcp-kinded SyntaxError", () => {
@@ -126,26 +114,22 @@ test("A6: malformed mcp json throws an mcp-kinded SyntaxError", () => {
 
 // ---- B. new checks ---------------------------------------------------------
 
-test("B1: zero-byte targets are rejected (hook and mcp)", () => {
+test("B1: a zero-byte target is rejected", () => {
   const root = makeRoot({
-    hookCommand: 'node "${PLUGIN_ROOT}/components/x/dist/cli.js"',
     mcpArgs: ["./components/y/dist/mcp.js"],
   });
-  for (const rel of ["components/x/dist/cli.js", "components/y/dist/mcp.js"]) {
-    mkdirSync(dirname(join(root, rel)), { recursive: true });
-    writeFileSync(join(root, rel), "");
-  }
+  mkdirSync(join(root, "components/y/dist"), { recursive: true });
+  writeFileSync(join(root, "components/y/dist/mcp.js"), "");
   assert.deepEqual(validateManifestTargets(root), [
-    { kind: "hook", message: "target is empty: components/x/dist/cli.js" },
     { kind: "mcp", message: "target is empty: ./components/y/dist/mcp.js" },
   ]);
 });
 
 test("B2: a ../ target resolving outside the plugin root is rejected", () => {
-  const root = makeRoot({ hookCommand: 'node "${PLUGIN_ROOT}/../escape.js"' });
+  const root = makeRoot({ mcpArgs: ["../escape.js"] });
   writeFileSync(join(root, "..", "escape.js"), "// outside\n");
   assert.deepEqual(validateManifestTargets(root), [
-    { kind: "hook", message: "target escapes plugin root: ../escape.js" },
+    { kind: "mcp", message: "target escapes plugin root: ../escape.js" },
   ]);
 });
 
@@ -156,61 +140,14 @@ test("B3: a symlink pointing outside the plugin root is rejected", (t) => {
     t.skip("directory links unavailable on this host: symlink escape of the plugin root not exercised");
     return;
   }
-  const root = makeRoot({ hookCommand: 'node "${PLUGIN_ROOT}/components/x/dist/cli.js"' });
+  const root = makeRoot({ mcpArgs: ["./components/x/dist/cli.js"] });
   const outside = mkdtempSync(join(tmpdir(), "cxc-outside-"));
   writeFileSync(join(outside, "cli.js"), "// elsewhere\n");
   mkdirSync(join(root, "components", "x"), { recursive: true });
   symlinkDirSync(outside, join(root, "components", "x", "dist"));
   assert.deepEqual(validateManifestTargets(root), [
-    { kind: "hook", message: "target escapes plugin root: components/x/dist/cli.js" },
+    { kind: "mcp", message: "target escapes plugin root: ./components/x/dist/cli.js" },
   ]);
-});
-
-test("B3b: manifest hook documents themselves cannot escape the plugin root", () => {
-  const root = makeRoot();
-  writeFileSync(join(root, "..", "outside-hook.json"), JSON.stringify({ hooks: {} }));
-  writeFileSync(
-    join(root, ".codex-plugin", "plugin.json"),
-    JSON.stringify({ name: "t", hooks: ["../outside-hook.json"] }),
-  );
-  assert.deepEqual(validateManifestTargets(root), [
-    { kind: "hook", message: "manifest hook file escapes plugin root: ../outside-hook.json" },
-  ]);
-});
-
-// The exact upstream value — backslash separators, a .ps1 launcher and a .js
-// entry point inside one command. Copied from
-// devlog/.lazycodex/plugins/omo/hooks/session-start-loading-project-rules.json:11.
-// String.raw keeps the backslashes; a plain literal would silently eat them.
-const WINDOWS_COMMAND = String.raw`powershell -NoProfile -ExecutionPolicy Bypass -File "${"$"}{PLUGIN_ROOT}\components\bootstrap\scripts\node-dispatch.ps1" "${"$"}{PLUGIN_ROOT}\components\rules\dist\cli.js" hook session-start`;
-const PS1_REL = "components/bootstrap/scripts/node-dispatch.ps1";
-const JS_REL = "components/rules/dist/cli.js";
-
-test("B4a: commandWindows with only the .ps1 launcher missing", () => {
-  const root = makeRoot({ hookCommandWindows: WINDOWS_COMMAND, present: [JS_REL] });
-  assert.deepEqual(validateManifestTargets(root), [
-    { kind: "hook", message: `hook references missing dist: ${PS1_REL}` },
-  ]);
-});
-
-test("B4b: commandWindows with only the .js target missing", () => {
-  const root = makeRoot({ hookCommandWindows: WINDOWS_COMMAND, present: [PS1_REL] });
-  assert.deepEqual(validateManifestTargets(root), [
-    { kind: "hook", message: `hook references missing dist: ${JS_REL}` },
-  ]);
-});
-
-test("B4c: commandWindows with both targets missing reports both", () => {
-  const root = makeRoot({ hookCommandWindows: WINDOWS_COMMAND });
-  assert.deepEqual(validateManifestTargets(root), [
-    { kind: "hook", message: `hook references missing dist: ${PS1_REL}` },
-    { kind: "hook", message: `hook references missing dist: ${JS_REL}` },
-  ]);
-});
-
-test("B4d: commandWindows with both targets present is clean on POSIX", () => {
-  const root = makeRoot({ hookCommandWindows: WINDOWS_COMMAND, present: [PS1_REL, JS_REL] });
-  assert.deepEqual(validateManifestTargets(root), []);
 });
 
 // ---- C. real installed-shape payload --------------------------------------
@@ -228,29 +165,18 @@ test("C1: the real payload copied to a fresh absolute root validates clean", () 
 
 test("C2: deleting a target referenced exactly once yields exactly one issue", () => {
   const root = copyRealPayload();
-  rmSync(join(root, "components/provider-bridge/dist/cli.js"));
+  rmSync(join(root, "components/subagent-config/dist/mcp.js"));
   const issues = validateManifestTargets(root);
-  // 1 is hardcoded: provider-bridge/dist/cli.js is referenced by a single hook.
+  // 1 is hardcoded: .mcp.json names this file once.
   assert.equal(issues.length, 1);
-  assert.equal(issues[0]?.kind, "hook");
-  assert.match(issues[0]?.message ?? "", /provider-bridge\/dist\/cli\.js/);
-});
-
-test("C2b: deleting a shared target yields one issue per reference", () => {
-  const root = copyRealPayload();
-  rmSync(join(root, "components/pabcd-state/dist/cli.js"));
-  // 17 is hardcoded: seventeen hooks reference pabcd-state/dist/cli.js today (11 +
-  // the 3 worktree-guard hooks 260804 + the review observer 260815 + the
-  // memory-write gate 260909 + automation ownership 260922 + the agent-thread
-  // PermissionRequest hook and SessionStart advisory 260928). If a hook is added or
-  // removed this test should fail and be updated deliberately.
-  assert.equal(validateManifestTargets(root).length, 19);
+  assert.equal(issues[0]?.kind, "mcp");
+  assert.match(issues[0]?.message ?? "", /subagent-config\/dist\/mcp\.js/);
 });
 
 // ---- D. doctor integration -------------------------------------------------
 
-test("D6: malformed hook json -> hooks FAIL, mcp-targets WARN not evaluated", () => {
-  const root = makeRoot({ brokenHookJson: true });
+test("D6: malformed manifest -> hooks FAIL, mcp-targets WARN not evaluated", () => {
+  const root = makeRoot({ brokenManifest: true });
   const report = runDoctor(root);
   const hooks = report.checks.find((c) => c.name === "hooks");
   const mcp = report.checks.find((c) => c.name === "mcp-targets");
@@ -268,10 +194,10 @@ test("D7: malformed mcp json -> mcp-targets FAIL, hooks not blamed", () => {
 
 test("D8: a non-parse failure lands in a generic check, not hooks or mcp-targets", () => {
   const root = makeRoot();
-  // Replace the hook file with a directory: reading it raises EISDIR, which
+  // Replace the MCP file with a directory: reading it raises EISDIR, which
   // carries no kind. chmod 000 would be a no-op under a root CI user.
-  rmSync(join(root, "hooks", "a.json"));
-  mkdirSync(join(root, "hooks", "a.json"));
+  rmSync(join(root, ".mcp.json"));
+  mkdirSync(join(root, ".mcp.json"));
   const report = runDoctor(root);
   const generic = report.checks.find((c) => c.name === "manifest-targets");
   assert.equal(generic?.severity, "FAIL");

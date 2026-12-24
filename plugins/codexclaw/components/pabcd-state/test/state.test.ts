@@ -4,7 +4,6 @@ import { mkdtempSync, rmSync, writeFileSync, mkdirSync, readFileSync, existsSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawn, spawnSync } from "node:child_process";
-import { handleSessionStart } from "../src/hook.ts";
 import { ensureCodexclawDir, GITIGNORE_TEXT } from "../src/codexclaw-dir.ts";
 import {
   readState,
@@ -99,10 +98,10 @@ test("issue255: concurrent first SessionStart creators keep valid state and one 
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
 
-test("issue255: SessionStart creates state and exact local ignore file", () => {
+test("issue255: ensureState creates state and exact local ignore file", () => {
   const cwd = freshCwd();
   try {
-    assert.equal(handleSessionStart({ hook_event_name: "SessionStart", cwd, session_id: "issue255" }), "");
+    assert.equal(ensureState(cwd, "issue255"), true);
     assert.ok(existsSync(join(cwd, ".codexclaw", "sessions", "issue255.json")));
     assert.equal(readFileSync(join(cwd, ".codexclaw", ".gitignore"), "utf8"), IGNORE_TEXT);
   } finally { rmSync(cwd, { recursive: true, force: true }); }
@@ -142,7 +141,7 @@ test("issue255: Git ignores runtime state and exposes only project rules without
   }
 });
 
-test("SessionStart ensureState: fresh session creates the exact default IDLE state without temp files", () => {
+test("ensureState: fresh session creates the exact default IDLE state without temp files", () => {
   const cwd = freshCwd();
   try {
     assert.equal(ensureState(cwd, "session-start-fresh"), true);
@@ -156,27 +155,9 @@ test("SessionStart ensureState: fresh session creates the exact default IDLE sta
       updatedAt: persisted.updatedAt,
       flags: { interview: false, auditPassed: false, checkPassed: false },
       supersededBy: null,
-      injectedTurns: [],
-      lastInjectedPhase: null,
-      orchestrationActive: false,
       interview: null,
-      stopBlockPhase: null,
-      stopBlockCount: 0,
-      stopBlockWorkPhaseId: null,
-      stopMetricCursor: 0,
-      stopBlockTotal: 0,
-      stopBlockTurnId: null,
-      stopBlockCapNotified: false,
-      loopArmSeen: false,
-      idleEditNudges: 0,
-      memoryWriteRequested: false,
-      memoryWriteTurn: null,
-      memoryWriteGrant: false,
-      unverifiedSubagents: [],
-      unverifiedCorrupt: false,
       phaseEntrySource: null,
       planUnit: null,
-      planEpoch: null,
       checkEpoch: null,
       dcloseRecovery: null,
     });
@@ -185,31 +166,6 @@ test("SessionStart ensureState: fresh session creates the exact default IDLE sta
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
-});
-
-test("stopBlockTurnId round trips and malformed value becomes null", () => {
-  const cwd = freshCwd();
-  try {
-    writeState(cwd, { ...defaultState("turn-state"), stopBlockTurnId: "turn-new" });
-    assert.equal(readState(cwd, "turn-state").stopBlockTurnId, "turn-new");
-    const file = join(cwd, STATE_DIR, SESSIONS_SUBDIR, "turn-state.json");
-    const persisted = JSON.parse(readFileSync(file, "utf8"));
-    writeFileSync(file, JSON.stringify({ ...persisted, stopBlockTurnId: 42 }));
-    assert.equal(readState(cwd, "turn-state").stopBlockTurnId, null);
-  } finally { rmSync(cwd, { recursive: true, force: true }); }
-});
-
-test("stopBlockCapNotified defaults to false and round-trips", () => {
-  const cwd = freshCwd();
-  try {
-    assert.equal(defaultState("notice").stopBlockCapNotified, false);
-    writeState(cwd, { ...defaultState("notice"), stopBlockCapNotified: true });
-    assert.equal(readState(cwd, "notice").stopBlockCapNotified, true);
-    const file = join(cwd, STATE_DIR, SESSIONS_SUBDIR, "notice.json");
-    const persisted = JSON.parse(readFileSync(file, "utf8"));
-    writeFileSync(file, JSON.stringify({ ...persisted, stopBlockCapNotified: "true" }));
-    assert.equal(readState(cwd, "notice").stopBlockCapNotified, false);
-  } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
 
 test("050: a corrupt snapshot is rejected rather than coerced", () => {
@@ -250,16 +206,13 @@ test("050: a snapshot found outside B is dropped on read", () => {
 });
 
 
-test("SessionStart ensureState: existing valid state is resume-safe and byte-for-byte unchanged", () => {
+test("ensureState: existing valid state is resume-safe and byte-for-byte unchanged", () => {
   const cwd = freshCwd();
   try {
     const existing = {
       ...defaultState("session-start-valid"),
       phase: "B" as const,
       slug: "resume-me",
-      orchestrationActive: true,
-      stopBlockPhase: "B" as const,
-      stopBlockCount: 2,
     };
     writeState(cwd, existing);
     const stateFile = join(cwd, STATE_DIR, SESSIONS_SUBDIR, "session-start-valid.json");
@@ -271,7 +224,7 @@ test("SessionStart ensureState: existing valid state is resume-safe and byte-for
   }
 });
 
-test("SessionStart ensureState: existing corrupt bytes are preserved and noncanonical IDs are rejected", () => {
+test("ensureState: existing corrupt bytes are preserved and noncanonical IDs are rejected", () => {
   const cwd = freshCwd();
   try {
     const dir = join(cwd, STATE_DIR, SESSIONS_SUBDIR);
@@ -412,31 +365,6 @@ test("readState: unknown persisted keys are dropped (strict reconstruction)", ()
   }
 });
 
-test("260714 wp3: loopArmSeen/idleEditNudges strict reconstruction (old files read false/0)", () => {
-  const cwd = freshCwd();
-  try {
-    const dir = join(cwd, STATE_DIR, SESSIONS_SUBDIR);
-    mkdirSync(dir, { recursive: true });
-    // old file without the fields -> defaults
-    writeFileSync(join(dir, "old.json"), JSON.stringify({ phase: "P", sessionId: "old" }));
-    const old = readState(cwd, "old");
-    assert.equal(old.loopArmSeen, false);
-    assert.equal(old.idleEditNudges, 0);
-    // valid values roundtrip
-    writeState(cwd, { ...defaultState("rt"), loopArmSeen: true, idleEditNudges: 7 });
-    const rt = readState(cwd, "rt");
-    assert.equal(rt.loopArmSeen, true);
-    assert.equal(rt.idleEditNudges, 7);
-    // invalid values coerce to defaults
-    writeFileSync(join(dir, "bad.json"), JSON.stringify({ phase: "P", sessionId: "bad", loopArmSeen: "yes", idleEditNudges: -3 }));
-    const bad = readState(cwd, "bad");
-    assert.equal(bad.loopArmSeen, false);
-    assert.equal(bad.idleEditNudges, 0);
-  } finally {
-    rmSync(cwd, { recursive: true, force: true });
-  }
-});
-
 test("writeState: no orphan .tmp left after a successful write", () => {
   const cwd = freshCwd();
   try {
@@ -449,106 +377,10 @@ test("writeState: no orphan .tmp left after a successful write", () => {
   }
 });
 
-test("injectedTurns: defaults to [] on fresh state", () => {
-  const cwd = freshCwd();
-  try {
-    const s = readState(cwd, "it-1");
-    assert.deepEqual(s.injectedTurns, []);
-  } finally {
-    rmSync(cwd, { recursive: true, force: true });
-  }
-});
-
-test("injectedTurns: roundtrips through write -> read", () => {
-  const cwd = freshCwd();
-  try {
-    writeState(cwd, { ...defaultState("it-2"), injectedTurns: ["t1", "t2"] });
-    const s = readState(cwd, "it-2");
-    assert.deepEqual(s.injectedTurns, ["t1", "t2"]);
-  } finally {
-    rmSync(cwd, { recursive: true, force: true });
-  }
-});
-
-test("injectedTurns: invalid persisted value -> [] (strict reconstruct)", () => {
-  const cwd = freshCwd();
-  try {
-    const dir = join(cwd, STATE_DIR, SESSIONS_SUBDIR);
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, "it-3.json"), JSON.stringify({ phase: "P", sessionId: "it-3", injectedTurns: [1, 2, "ok"] }));
-    const s = readState(cwd, "it-3");
-    assert.deepEqual(s.injectedTurns, []);
-  } finally {
-    rmSync(cwd, { recursive: true, force: true });
-  }
-});
-
-test("lastInjectedPhase + orchestrationActive: defaults", () => {
-  const cwd = freshCwd();
-  try {
-    const s = readState(cwd, "li-1");
-    assert.equal(s.lastInjectedPhase, null);
-    assert.equal(s.orchestrationActive, false);
-  } finally {
-    rmSync(cwd, { recursive: true, force: true });
-  }
-});
-
-test("lastInjectedPhase + orchestrationActive: roundtrip", () => {
-  const cwd = freshCwd();
-  try {
-    writeState(cwd, {
-      ...defaultState("li-2"),
-      phase: "B",
-      lastInjectedPhase: "B",
-      orchestrationActive: true,
-    });
-    const s = readState(cwd, "li-2");
-    assert.equal(s.lastInjectedPhase, "B");
-    assert.equal(s.orchestrationActive, true);
-  } finally {
-    rmSync(cwd, { recursive: true, force: true });
-  }
-});
-
-test("lastInjectedPhase: invalid persisted value -> null; orchestrationActive non-bool -> false", () => {
-  const cwd = freshCwd();
-  try {
-    const dir = join(cwd, STATE_DIR, SESSIONS_SUBDIR);
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(
-      join(dir, "li-3.json"),
-      JSON.stringify({ phase: "P", sessionId: "li-3", lastInjectedPhase: "Z", orchestrationActive: "yes" }),
-    );
-    const s = readState(cwd, "li-3");
-    assert.equal(s.lastInjectedPhase, null);
-    assert.equal(s.orchestrationActive, false);
-  } finally {
-    rmSync(cwd, { recursive: true, force: true });
-  }
-});
-
-test("readState: IDLE phase forces orchestrationActive false", () => {
-  const cwd = freshCwd();
-  try {
-    writeState(cwd, {
-      ...defaultState("li-idle"),
-      lastInjectedPhase: "IDLE",
-      orchestrationActive: true,
-    });
-    const s = readState(cwd, "li-idle");
-    assert.equal(s.phase, "IDLE");
-    assert.equal(s.lastInjectedPhase, null);
-    assert.equal(s.orchestrationActive, false);
-  } finally {
-    rmSync(cwd, { recursive: true, force: true });
-  }
-});
-
 // ── L8: interview tracker round-trip + Phase-1 field preservation ──
 import { DIMENSIONS as IV_DIMENSIONS } from "../src/interview.ts";
 
-test("L8: readState round-trips a full InterviewTracker and preserves Phase-1 fields", () => {
+test("L8: readState round-trips a full InterviewTracker", () => {
   const cwd = freshCwd();
   try {
     const dir = join(cwd, STATE_DIR, SESSIONS_SUBDIR);
@@ -560,16 +392,11 @@ test("L8: readState round-trips a full InterviewTracker and preserves Phase-1 fi
       JSON.stringify({
         phase: "P",
         sessionId: "iv-1",
-        orchestrationActive: true,
-        injectedTurns: ["t1"],
         interview: { roundId: 9, dimensions: dims, contradictions: [], assumptions: [{ id: "a", text: "x", recorded: true }], EVIL: "drop" },
       }),
     );
     const s = readState(cwd, "iv-1");
-    // Phase-1 fields preserved
     assert.equal(s.phase, "P");
-    assert.equal(s.orchestrationActive, true);
-    assert.deepEqual(s.injectedTurns, ["t1"]);
     // tracker round-tripped
     assert.equal(s.interview?.roundId, 9);
     assert.equal(s.interview?.dimensions.goal.level, "max");
@@ -830,4 +657,26 @@ test("wp5: foreign D-close marker is dropped and cannot retain an IDLE epoch", (
     assert.equal(restored.dcloseRecovery, null);
     assert.equal(restored.checkEpoch, null);
   } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test("fields only a lifecycle hook used are dropped on read and gone after the next write", () => {
+  const cwd = freshCwd();
+  try {
+    writeState(cwd, defaultState("old"));
+    const file = join(cwd, STATE_DIR, SESSIONS_SUBDIR, "old.json");
+    const clean = Object.keys(JSON.parse(readFileSync(file, "utf8"))).sort();
+    const inert = {
+      injectedTurns: ["t1"], lastInjectedPhase: "B", orchestrationActive: true, stopBlockPhase: "B", stopBlockCount: 2,
+      stopBlockWorkPhaseId: "wp1", stopMetricCursor: 3, stopBlockTotal: 4, stopBlockTurnId: "t", stopBlockCapNotified: true,
+      loopArmSeen: true, idleEditNudges: 7, memoryWriteRequested: true, memoryWriteTurn: "t", memoryWriteGrant: true,
+      unverifiedSubagents: [{ agentId: "a" }], unverifiedCorrupt: true, planEpoch: "e-1",
+    };
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), ...inert, phase: "B", slug: "plan" }));
+    const state = readState(cwd, "old");
+    assert.deepEqual([state.phase, state.slug], ["B", "plan"]);
+    writeState(cwd, state);
+    assert.deepEqual(Object.keys(JSON.parse(readFileSync(file, "utf8"))).sort(), clean);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
 });

@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'nod
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
-import { readSettings, setRole, resetRole, resolveSpawnConfig, projectConfigTrustToken, globalStorePath } from '../src/store.ts';
+import { readSettings, setRole, resetRole, projectConfigTrustToken, globalStorePath } from '../src/store.ts';
 
 function fixture(t: { after: (fn: () => void) => void }) {
   const root = mkdtempSync(join(tmpdir(), 'cxc-scope-'));
@@ -19,13 +19,13 @@ test('role precedence, explicit null, reset, sparse writes, and project independ
   assert.deepEqual(Object.values(readSettings(cwd, 'project', env).sources), ['session', 'session', 'session', 'session']);
   setRole(cwd, 'explorer', { mode: 'model', model: 'global-model', effort: 'high' }, 'global', env);
   assert.equal(readSettings(cwd, 'project', env).sources.explorer, 'global');
-  assert.equal(resolveSpawnConfig(cwd, 'explorer', env).effort, 'high');
+  assert.equal(readSettings(cwd, 'project', env).roles['explorer'].effort, 'high');
   setRole(cwd, 'reviewer', { effort: 'low' }, 'project', env);
   const path = join(cwd, '.codexclaw/subagents.json');
   assert.deepEqual(Object.keys(JSON.parse(readFileSync(path, 'utf8')).roles), ['reviewer']);
   setRole(cwd, 'explorer', { effort: null }, 'project', env);
   assert.equal(readSettings(cwd, 'project', env).roles.explorer.model, 'global-model');
-  assert.equal(resolveSpawnConfig(cwd, 'explorer', env).effort, null);
+  assert.equal(readSettings(cwd, 'project', env).roles['explorer'].effort, null);
   setRole(cwd, 'explorer', { model: 'new-global', effort: 'xhigh' }, 'global', env);
   assert.equal(readSettings(cwd, 'project', env).roles.explorer.model, 'global-model');
   const other = join(root, 'other'); mkdirSync(other);
@@ -43,8 +43,8 @@ test('existing complete role configs mask global settings without migration', t 
   const path = join(cwd, '.codexclaw/subagents.json');
   const original = readFileSync(path, 'utf8');
   setRole(cwd, 'executor', { effort: 'high' }, 'global', env);
-  assert.equal(resolveSpawnConfig(cwd, 'executor', env).model, 'terra');
-  assert.equal(resolveSpawnConfig(cwd, 'executor', env).effort, null);
+  assert.equal(readSettings(cwd, 'project', env).roles['executor'].model, 'terra');
+  assert.equal(readSettings(cwd, 'project', env).roles['executor'].effort, null);
   assert.equal(readFileSync(path, 'utf8'), original);
 });
 
@@ -54,14 +54,14 @@ test('untrusted tracked project falls back to global; project trust still binds 
   setRole(cwd, 'executor', { mode: 'model', model: 'global' }, 'global', env);
   setRole(cwd, 'executor', { model: 'project' }, 'project', env);
   execFileSync('git', ['-C', cwd, 'add', '-f', '.codexclaw/subagents.json']);
-  assert.equal(resolveSpawnConfig(cwd, 'executor', env).model, 'global');
+  assert.equal(readSettings(cwd, 'project', env).roles['executor'].model, 'global');
   assert.equal(readSettings(cwd, 'project', env).sources.executor, 'global');
   assert.equal(readSettings(cwd, 'project', env).overrides.executor, true);
-  assert.match(resolveSpawnConfig(cwd, 'executor', env).trustWarning!, /ignored Git-tracked/);
+  assert.match(readSettings(cwd, 'project', env).trustWarning!, /ignored Git-tracked/);
   const trusted = { ...env, CODEXCLAW_TRUST_PROJECT_SUBAGENTS: projectConfigTrustToken(cwd)! };
-  assert.equal(resolveSpawnConfig(cwd, 'executor', trusted).model, 'project');
+  assert.equal(readSettings(cwd, 'project', trusted).roles['executor'].model, 'project');
   setRole(cwd, 'executor', { model: 'changed' }, 'project', env);
-  assert.equal(resolveSpawnConfig(cwd, 'executor', trusted).model, 'global');
+  assert.equal(readSettings(cwd, 'project', trusted).roles['executor'].model, 'global');
 });
 
 test('scoped writes preserve unrelated data and reject invalid effort/scope without changing bytes', t => {
@@ -107,18 +107,18 @@ test('architect inherits without migrating legacy files and preserves sibling ov
   setRole(cwd, 'reviewer', { mode: 'model', model: 'reviewer-local', effort: 'low' }, 'project', env);
   const path = join(cwd, '.codexclaw/subagents.json');
   const before = readFileSync(path, 'utf8');
-  assert.equal(resolveSpawnConfig(cwd, 'architect', env).usesMainModel, true);
+  assert.equal(readSettings(cwd, 'project', env).roles['architect'].mode, 'default');
   assert.equal(readFileSync(path, 'utf8'), before);
   setRole(cwd, 'architect', { mode: 'model', model: 'architect-global', effort: 'high' }, 'global', env);
-  assert.equal(resolveSpawnConfig(cwd, 'architect', env).model, 'architect-global');
+  assert.equal(readSettings(cwd, 'project', env).roles['architect'].model, 'architect-global');
   setRole(cwd, 'architect', { model: 'architect-project', promptOverride: 'design only', effort: null }, 'project', env);
-  assert.equal(resolveSpawnConfig(cwd, 'architect', env).model, 'architect-project');
-  assert.equal(resolveSpawnConfig(cwd, 'architect', env).effort, null);
-  assert.equal(resolveSpawnConfig(cwd, 'reviewer', env).model, 'reviewer-local');
+  assert.equal(readSettings(cwd, 'project', env).roles['architect'].model, 'architect-project');
+  assert.equal(readSettings(cwd, 'project', env).roles['architect'].effort, null);
+  assert.equal(readSettings(cwd, 'project', env).roles['reviewer'].model, 'reviewer-local');
   resetRole(cwd, 'architect', 'project', env);
-  assert.equal(resolveSpawnConfig(cwd, 'architect', env).model, 'architect-global');
+  assert.equal(readSettings(cwd, 'project', env).roles['architect'].model, 'architect-global');
   assert.equal(readSettings(cwd, 'project', env).overrides.architect, false);
   resetRole(cwd, 'architect', 'global', env);
-  assert.equal(resolveSpawnConfig(cwd, 'architect', env).model, null);
+  assert.equal(readSettings(cwd, 'project', env).roles['architect'].model, null);
   assert.equal(readFileSync(path, 'utf8'), before);
 });

@@ -1166,36 +1166,6 @@ function unmetTaskDependencyIds(phase: GoalplanWorkPhase, task: GoalplanTask): s
 }
 
 /**
- * Direct unmet-dependency reasons, independent of whether other work is ready.
- * This is derived data and never mutates the plan or appends a ledger row.
- */
-export function dependencyWaitReasons(plan: Goalplan): string[] {
-  const reasons: string[] = [];
-  for (const wp of remainingWorkPhases(plan)) {
-    const unmetPhaseDependencies = unmetPhaseDependencyIds(plan, wp);
-    if (unmetPhaseDependencies.length > 0) {
-      reasons.push(dependencyWaitReason(
-        `work-phase ${wp.id}`,
-        unmetPhaseDependencies.map((id) => describePhaseDependency(plan, id)),
-      ));
-    }
-    const decisionIds = openDecisionIdsForPhase(plan, wp);
-    if (decisionIds.length > 0) reasons.push(`work-phase ${wp.id} awaits decision ${decisionIds.join(", ")}`);
-    if (wp.status !== "pending" && wp.status !== "in_progress") continue;
-    for (const task of wp.tasks.filter((candidate) => candidate.status === "pending")) {
-      const unmetTaskDependencies = unmetTaskDependencyIds(wp, task);
-      if (unmetTaskDependencies.length > 0) {
-        reasons.push(dependencyWaitReason(
-          `task ${wp.id}/${task.id}`,
-          unmetTaskDependencies.map((id) => describeTaskDependency(wp, id)),
-        ));
-      }
-    }
-  }
-  return reasons;
-}
-
-/**
  * Derived runtime diagnosis only. It never mutates a phase/task and is never
  * appended to the historical ledger by itself.
  */
@@ -1285,12 +1255,6 @@ export function decisionWait(plan: Goalplan): DecisionWait | null {
       .filter((criterion) => !waitingPhases.some((phase) => phase.criteriaIds.includes(criterion.id)))
       .map((criterion) => criterion.id),
   };
-}
-
-/** IDLE can yield only when actual open user decisions account for all remaining work. */
-export function remainingWorkAwaitsDecisions(plan: Goalplan): boolean {
-  const wait = decisionWait(plan);
-  return wait !== null && wait.unlinkedCriterionIds.length === 0;
 }
 
 /**
@@ -1616,8 +1580,8 @@ export function goalplanDefinitionIntegrityReasons(plan: Goalplan): string[] {
   }
   for (const phase of plan.workPhases) {
     // 감사 라운드 1 BLOCKER 1: 같은 참조를 여러 번 쓴 dependsOn이 같은 사유를 반복하면
-    // goal-gate의 slice(0, 4)가 한 문장으로 네 칸을 채워 다른 진단을 가린다. wp2 reviver는
-    // 중복 원소를 거부하지 않으므로(goalplan.ts:466-475) 여기서 첫 등장 순서를 지켜 줄인다.
+    // 다른 진단이 묻힌다. wp2 reviver는
+    // 중복 원소를 거부하지 않으므로 여기서 첫 등장 순서를 지켜 줄인다.
     for (const dependencyId of new Set(phase.dependsOn ?? [])) {
       if (dependencyId === phase.id) reasons.push(`work phase ${phase.id} depends on itself`);
       else if (!phaseIds.has(dependencyId)) {
@@ -1649,7 +1613,7 @@ export function goalplanDefinitionIntegrityReasons(plan: Goalplan): string[] {
     // these two rules version-independent so the new v1 default would not lose
     // them, and that recommendation was tried and REVERTED: v1/v2 plans are
     // deliberately exempt because they were written before the rule existed
-    // (`goalplan-integrity.test.ts:163`, `goal-gate.test.ts:394`). Applying it
+    // (`goalplan-integrity.test.ts`). Applying it
     // retroactively made an existing v1 plan with a legacy done task suddenly
     // un-completable — the exact class of surprise blocker this unit removes.
     // The coverage the default path gives up is bounded: `complete-task` always
@@ -1723,8 +1687,7 @@ export interface GoalplanValidation {
  * Everything the v2 checks need that a pure function cannot reach: the current
  * tree state and the evidence receipts. Passed in rather than imported so the
  * validator stays testable and so its IO failures surface as reasons instead of
- * exceptions — an exception would land in goal-gate's outer catch, which fails
- * open on purpose for unexpected errors and would silently open the gate.
+ * exceptions.
  */
 export interface GoalplanValidationCtx {
   cwd: string;
@@ -1752,7 +1715,7 @@ export function computeQaRequired(plan: Goalplan): boolean {
 
 /**
  * Quality gate (E8): validates a goalplan for goal completion (called by
- * GOAL-COMPLETE-GATE-01 in goal-gate.ts, NOT during D-close).
+ * `cxc loop finish`, NOT during D-close).
  *
  * GOAL-COMPLETE-GATE-01 (260709): an EMPTY plan (no work phases AND no criteria) FAILS.
  * `isGoalplanComplete` is vacuously true for `loop init`-only artifacts, which let the
@@ -1772,8 +1735,7 @@ export function validateGoalplan(plan: Goalplan, ctx?: GoalplanValidationCtx): G
     };
   }
   // Structure before progress: a plan whose references are broken cannot be judged
-  // on its completion state, and goal-gate shows only the first four reasons
-  // (goal-gate.ts slice(0, 4)) - so the repairable ones come first.
+  // on its completion state, so the repairable reasons come first.
   reasons.push(
     ...goalplanDefinitionIntegrityReasons(plan),
     ...goalplanDependencyCompletionReasons(plan),
@@ -2224,7 +2186,7 @@ export function closeFixedWorkPhase(
  */
 /**
  * §53: what a resume should do when the fixed target is gone from the plan but the
- * marker still names a successor. Shared by the CLI and the chat path, because a
+ * marker still names a successor. Kept here, because a
  * decision this subtle drifted between the two the moment it lived in one of them.
  *
  * The gates mirror closeFixedWorkPhase(): a phase that is blocked, superseded, or

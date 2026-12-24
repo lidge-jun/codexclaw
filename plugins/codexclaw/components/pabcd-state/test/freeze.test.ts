@@ -88,11 +88,6 @@ function readyTrackerJson(): string {
     phase: "I",
     slug: "demo",
     flags: { interview: true, auditPassed: false, checkPassed: false },
-    orchestrationActive: false,
-    lastInjectedPhase: null,
-    injectedTurns: [],
-    stopBlockPhase: null,
-    stopBlockCount: 0,
     interview: {
       dimensions: { goal: score, constraint: score, success: score, ontology: score },
       contradictions: [],

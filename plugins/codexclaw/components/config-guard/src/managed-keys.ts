@@ -9,7 +9,7 @@
  *
  * 260829 정정 — 불변식의 범위를 좁힌다. 초고는 근거를 "사용자가 소유한 부수효과 있는
  * 스위치를 절대 대신 켜지 않는다"로 적었는데, 그 서술은 실제 동작과 모순이다. `cxc enable`
- * 은 [features] boolean 네 개를 켜고, SessionStart self-heal 도 그중 소프트 플래그를 켠다.
+ * 은 [features] boolean 세 개를 켠다.
  * 두 어휘를 가르는 기준은 TOML 테이블 이름이 아니라 이것이다 — codexclaw 없이도 의미가
  * 있는 스위치인가.
  *
@@ -42,8 +42,13 @@
  * 원복이다. 설치가 켠 키는 activate.ts 가 `tableKeys` 에 설치 이전 값과 함께 기록하고,
  * deactivate.ts:129-157 이 그 값으로 되돌린다(없던 키는 줄째로 지운다). 게이트와 키는 같은
  * `cxc disable` 로 함께 사라진다. 정직한 한계: 원복은 `cxc disable` 을 거쳐야 하고,
- * 플러그인 디렉터리를 그냥 지우면 키만 남는다. 그건 이 목록의 모든 항목과 [features] 플래그
- * 네 개가 이미 공유하는 한계이지 이 키가 새로 만든 위험이 아니다.
+ * 플러그인 디렉터리를 그냥 지우면 키만 남는다. 그건 이 목록의 모든 항목과 [features] 플래그가
+ * 이미 공유하는 한계다.
+ *
+ * 261224 — 위 260909 근거에서 게이트는 사라졌다. codexclaw 는 이제 lifecycle hook 을 등록하지
+ * 않으므로 요청 없는 메모리 쓰기를 막는 장치가 없다. 남은 것은 명시 요청이 있을 때만 쓰라는
+ * 스킬 지침과 선택적인 사용자 권한 프로필이다. autoEnable 값은 그대로 두었고 소유자가 다시
+ * 판단할 항목이다. caution 이 이 상태를 사용자에게 알린다.
  */
 
 export interface ManagedKey {
@@ -70,7 +75,7 @@ export const CONFIG_MANAGED_KEYS: readonly ManagedKey[] = [
     caution:
       "memories/{list,read,search,add_ad_hoc_note} 네 도구가 열립니다. " +
       "add_ad_hoc_note는 메모리에 새 노트를 만드는 쓰기 경로이지만, " +
-      "codexclaw 의 PreToolUse 메모리 쓰기 게이트가 명시 요청 없는 쓰기를 거부합니다. " +
+      "codexclaw 는 요청 없는 쓰기를 막지 않습니다. 스킬 지침만 명시 요청을 요구합니다. " +
       "설치가 이 키를 켜고, 'cxc disable' 이 설치 이전 값으로 되돌립니다.",
   },
 ];

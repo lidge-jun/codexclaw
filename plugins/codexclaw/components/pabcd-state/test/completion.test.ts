@@ -1,10 +1,10 @@
 /** cxc loop finish: refuses whenever the loop is not provably complete. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { evaluateCompletion } from "../src/completion.ts";
-import { buildGoalplan, writeGoalplan, type Goalplan } from "../src/goalplan.ts";
+import { buildGoalplan, GOALPLAN_FILE, goalplanDir, writeGoalplan, type Goalplan } from "../src/goalplan.ts";
 import { runGoalplanCli } from "../src/goalplan-cli.ts";
 import { runPrRecord } from "../src/pr-record.ts";
 import { runSessionCli } from "../src/session-cli.ts";
@@ -50,6 +50,9 @@ test("no bound plan, an empty plan and a missing plan are refused", (t) => {
   recordPr(f);
   refused(f, /the bound goalplan is empty/);
   seedState(f.native, { slug: "gone" });
+  refused(f, /missing or malformed/);
+  mkdirSync(goalplanDir(f.native, "gone"), { recursive: true });
+  writeFileSync(join(goalplanDir(f.native, "gone"), GOALPLAN_FILE), "{ not json");
   refused(f, /missing or malformed/);
 });
 
@@ -98,8 +101,10 @@ test("anything that prevents the evaluation is a refusal", (t) => {
 test("old worker evidence markers no longer hold a finished loop open", (t) => {
   const f = nativeFixture(t);
   const p = plan(f, ["done"], true);
-  seedState(f.native, { slug: p.slug, unverifiedCorrupt: true, unverifiedSubagents: [{ agentId: "a1", turnId: "t1",
-    agentType: "worker", attempts: 3, receiptClaimed: "", recordedAt: "2026-09-28T00:00:00Z", resolvable: true }] });
+  seedState(f.native, { slug: p.slug });
+  const path = statePath(f.native, ID);
+  writeFileSync(path, JSON.stringify({ ...JSON.parse(readFileSync(path, "utf8")), unverifiedCorrupt: true, unverifiedSubagents: [{
+    agentId: "a1", turnId: "t1", agentType: "worker", attempts: 3, receiptClaimed: "", recordedAt: "2026-09-28T00:00:00Z", resolvable: true }] }));
   const spent = join(f.native, ".codexclaw", "evidence-attempts", ID + "-a1.json");
   mkdirSync(dirname(spent), { recursive: true });
   writeFileSync(spent, '{"attempts":3}');
@@ -135,4 +140,36 @@ test("a schema 2 plan that no command can finish says so and names the way out",
   writeGoalplan(f.native, { ...p, schemaVersion: 2 });
   seedState(f.native, { slug: p.slug });
   refused(f, /schemaVersion 2,.*no command in this build .*cannot finish.*--supersede/);
+});
+
+test("a dependency cycle between work-phases is named", (t) => {
+  const f = nativeFixture(t);
+  const p = plan(f, ["pending", "pending"], true);
+  p.workPhases[0].dependsOn = ["wp2"];
+  p.workPhases[1].dependsOn = ["wp1"];
+  writeGoalplan(f.native, p);
+  seedState(f.native, { slug: p.slug });
+  refused(f, /work phase dependency cycle: wp1 -> wp2 -> wp1/);
+});
+
+test("a complete schema 1 plan finishes although its done task has no outcome", (t) => {
+  const f = nativeFixture(t);
+  const p = plan(f, ["done"], true);
+  p.workPhases[0].tasks = [{ id: "t-1", title: "x", status: "done" }];
+  writeGoalplan(f.native, { ...p, schemaVersion: 1 });
+  seedState(f.native, { slug: p.slug });
+  assert.equal(finish(f).code, 0);
+});
+
+test("a stored downgrade below the schema 2 marker is refused", (t) => {
+  const f = nativeFixture(t);
+  const p = plan(f, ["done"], true);
+  writeGoalplan(f.native, { ...p, schemaVersion: 2 });
+  const dir = goalplanDir(f.native, p.slug);
+  writeFileSync(join(dir, "schema-v2.marker"), "2\n");
+  const stored = JSON.parse(readFileSync(join(dir, GOALPLAN_FILE), "utf8"));
+  delete stored.schemaVersion;
+  writeFileSync(join(dir, GOALPLAN_FILE), JSON.stringify(stored));
+  seedState(f.native, { slug: p.slug });
+  refused(f, /schemaVersion 2/);
 });

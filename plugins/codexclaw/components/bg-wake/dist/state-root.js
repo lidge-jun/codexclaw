@@ -263,7 +263,7 @@ export function parseOriginUrl(configText        )                {
   return null;
 }
 
-/** File-based git discovery (no subprocess: this runs on hot hook paths). Cached per cwd. */
+/** File-based git discovery (no subprocess: most commands resolve it). Cached per cwd. */
 export function readGitInfo(cwd        )                 {
   const start = resolve(cwd);
   if (gitCache.has(start)) return gitCache.get(start) ?? null;
@@ -427,7 +427,7 @@ function isSymlink(p        )          {
   }
 }
 
-/** Resolve the state layout for a checkout. Cheap enough for hook paths (cached git parse). */
+/** Resolve the state layout for a checkout. Cheap (cached git parse). */
 export function resolveStateRoot(cwd        , env                    = process.env)            {
   const cwdAbs = resolve(cwd);
   const git = readGitInfo(cwdAbs);
@@ -662,6 +662,6 @@ export function ensurePrivacyExcludes(cwd        , env                    = proc
     }
     excludeDone.add(key);
   } catch {
-    // best-effort: an unwritable .git must not break a hook
+    // best-effort: an unwritable .git must not break a command
   }
 }

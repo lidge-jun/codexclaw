@@ -106,7 +106,6 @@ export const DEFAULT_STABLE_LOCK: CapabilityLock = {
     { name: "spawn_agent", required: false, channel: "stable", usage: "subagent spawn, registered by both the V1 and V2 collab families" },
     { name: "followup_task", required: false, channel: "stable", usage: "V2-only follow-up; its presence is how the V2 family is detected" },
     { name: "browser", required: false, channel: "stable", usage: "QA and proof browsing" },
-    { name: "plugin_hooks", required: true, channel: "stable", usage: "PABCD state transitions, Stop continuation" },
     { name: "goal_api", required: false, channel: "canary", usage: "HOTL goal creation and management" },
   ],
 };

@@ -76,7 +76,7 @@ export function inspectState(cwd: string, sessionId: string): StateCheck {
     const slug = typeof state.slug === "string" ? state.slug : "";
     return {
       ok: true, stateExists: true, phase: state.phase as Phase, slug,
-      // A blank IDLE file is not work: SessionStart left one in many native directories.
+      // A blank IDLE file is not work: older versions left one in many native directories.
       hasWork: state.phase !== "IDLE" || slug !== "" || Boolean(state.interview) || Boolean(state.dcloseRecovery),
     };
   } catch {

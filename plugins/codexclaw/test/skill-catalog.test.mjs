@@ -60,13 +60,12 @@ test("top-level README skill and hook badges match the shipped payload", () => {
   const manifest = JSON.parse(
     readFileSync(join(pluginRoot, ".codex-plugin", "plugin.json"), "utf8"),
   );
-  assert.ok(Array.isArray(manifest.hooks), "plugin manifest hooks must be an array");
 
   const body = readFileSync(join(repoRoot, "README.md"), "utf8");
   assert.equal(badgeCount(body, "skills"), skillCount, "README.md skill badge drift");
   assert.equal(
     badgeCount(body, "hooks"),
-    manifest.hooks.length,
+    Object.keys(manifest.hooks).length,
     "README.md hook badge drift",
   );
 });

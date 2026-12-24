@@ -9,7 +9,6 @@ import { openIndex, openIndexReadOnly } from "../src/index-db.ts";
 import { ingest } from "../src/ingest.ts";
 import { searchMemory } from "../src/memory-search.ts";
 import { clipChatResultForJson } from "../src/format.ts";
-import { detectRecallIntent } from "../src/hook.ts";
 import { parseRollout, cwdMatches } from "../src/rollout.ts";
 
 let home: string;
@@ -73,21 +72,6 @@ test("gap3: one file cannot consume every memory slot (per-file cap)", () => {
   const r = searchMemory("capybara", { home, limit: 10 });
   const fromFat = r.hits.filter((h) => h.relpath === "fat.md");
   assert.equal(fromFat.length, 2, "per-file cap of 2 applies");
-});
-
-test("gap4: hardened hook patterns and suppression", () => {
-  assert.ok(detectRecallIntent("as discussed previously, wire the index"));
-  assert.ok(detectRecallIntent("we discussed last time that ingest should cap tools"));
-  assert.equal(
-    detectRecallIntent('node bin/codexclaw.mjs chat search "trigram" --days 0; what did we do last time?'),
-    false,
-    "raw codexclaw.mjs invocation suppresses the nudge",
-  );
-  assert.equal(
-    detectRecallIntent('run chat search "trigram index" like last time'),
-    false,
-    "generic chat search invocation suppresses the nudge",
-  );
 });
 
 test("wp5: structured function_call_output arrays are text-extracted, not stringified", () => {

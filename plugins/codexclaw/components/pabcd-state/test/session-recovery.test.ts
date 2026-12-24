@@ -13,7 +13,7 @@ function loopAtB(f: Fixture): string {
   plan.workPhases = [{ id: "wp1", title: "only phase", status: "in_progress", tasks: [], criteriaIds: ["c-1"] }];
   plan.activeWorkPhaseId = "wp1";
   writeGoalplan(f.linked, plan);
-  seedState(f.linked, { phase: "B", slug: plan.slug, orchestrationActive: true,
+  seedState(f.linked, { phase: "B", slug: plan.slug,
     phaseEntrySource: captureSourceIdentity(f.linked, { excludeCodexclawArtifacts: true }) });
   return plan.slug;
 }

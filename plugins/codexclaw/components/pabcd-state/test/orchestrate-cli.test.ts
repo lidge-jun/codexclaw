@@ -16,7 +16,6 @@ import {
   type Goalplan,
 } from "../src/goalplan.ts";
 import { captureSourceIdentity } from "../src/source-identity.ts";
-import { RENDER_OBS_FILE } from "../src/render-observations.ts";
 import { defaultInterview, DIMENSIONS } from "../src/interview.ts";
 
 const expectedTaskFields = [
@@ -72,7 +71,6 @@ test("wp3: explicit agent CLI enters P/I; adjacent work edges remain gated", () 
         session: "wp3-cli-entry", cwd, json: false });
       assert.equal(result.code, 0, result.output);
       assert.equal(readState(cwd, "wp3-cli-entry").phase, phase);
-      assert.equal(readState(cwd, "wp3-cli-entry").orchestrationActive, true);
       const rows = ledgerLines(cwd);
       assert.equal(rows.length, 1);
       assert.equal(rows[0].from, "IDLE");
@@ -211,7 +209,7 @@ test("#31: win32 help shows the file form; posix help keeps the inline examples"
   assert.match(linux, /--attest <json> \| --attest-file <path>/);
 });
 
-test("orchestrate help exits 0 and does not mutate state, ledger, or render ledger", () => {
+test("orchestrate help exits 0 and does not mutate state or ledger", () => {
   const empty = freshCwd();
   try {
     const parsed = parseOrchestrateCliArgs(["--help"], empty);
@@ -221,7 +219,6 @@ test("orchestrate help exits 0 and does not mutate state, ledger, or render ledg
     assert.match(r.output, /cxc orchestrate/);
     assert.equal(existsSync(join(empty, STATE_DIR, SESSIONS_SUBDIR)), false);
     assert.equal(existsSync(join(empty, STATE_DIR, LEDGER_FILE)), false);
-    assert.equal(existsSync(join(empty, STATE_DIR, RENDER_OBS_FILE)), false);
   } finally { rmSync(empty, { recursive: true, force: true }); }
 
   const existing = freshCwd();
@@ -229,17 +226,13 @@ test("orchestrate help exits 0 and does not mutate state, ledger, or render ledg
     seedSession(existing, "s1", "P");
     const statePath = join(existing, STATE_DIR, SESSIONS_SUBDIR, "s1.json");
     const ledgerPath = join(existing, STATE_DIR, LEDGER_FILE);
-    const renderPath = join(existing, STATE_DIR, RENDER_OBS_FILE);
     writeFileSync(ledgerPath, "{\"x\":1}\n");
-    writeFileSync(renderPath, "{\"kind\":\"artifact-modified\"}\n");
     const beforeState = readFileSync(statePath, "utf8");
     const beforeLedger = readFileSync(ledgerPath, "utf8");
-    const beforeRender = readFileSync(renderPath, "utf8");
     const r = runOrchestrateCli({ help: true, cwd: existing });
     assert.equal(r.code, 0);
     assert.equal(readFileSync(statePath, "utf8"), beforeState);
     assert.equal(readFileSync(ledgerPath, "utf8"), beforeLedger);
-    assert.equal(readFileSync(renderPath, "utf8"), beforeRender);
   } finally { rmSync(existing, { recursive: true, force: true }); }
 });
 
@@ -384,7 +377,6 @@ test("G1: C->D with passing attest CLOSES to IDLE (D is not a resting state)", (
     assert.match(r.output, /→ IDLE/);
     const st = readState(cwd, "s3c");
     assert.equal(st.phase, "IDLE", "CLI D must close the cycle to IDLE, not rest at D");
-    assert.equal(st.orchestrationActive, false, "closed cycle must not stay orchestration-active");
     // exactly one ledger row for the close, recorded as a C->IDLE 'done' (no double row).
     const led = ledgerLines(cwd);
     const last = led.at(-1);
@@ -1387,7 +1379,7 @@ test("all-done close writes its PABCD row inside the first lock and takes no fin
   ];
   plan.activeWorkPhaseId = null;
   writeGoalplan(cwd, plan);
-  writeState(cwd, { ...defaultState(id), phase: "C", slug, orchestrationActive: true, checkEpoch: "c-all-done" });
+  writeState(cwd, { ...defaultState(id), phase: "C", slug, checkEpoch: "c-all-done" });
   // CHECK-BINDING-01 runs before the all-done branch (orchestrate-cli.ts:600-607), so
   // without a receipt this test would refuse at the gate and never reach its subject.
   seedReceipt(cwd, id, "c-all-done");
@@ -2268,7 +2260,7 @@ test("all-done close survives a failure right after its state write", () => {
   plan.workPhases = [{ id: "wp-1", title: "first", status: "done", tasks: [], criteriaIds: [] }];
   plan.activeWorkPhaseId = null;
   writeGoalplan(cwd, plan);
-  writeState(cwd, { ...defaultState(id), phase: "C", slug, orchestrationActive: true, checkEpoch: "c-all-done" });
+  writeState(cwd, { ...defaultState(id), phase: "C", slug, checkEpoch: "c-all-done" });
   seedReceipt(cwd, id, "c-all-done");
 
   assert.throws(
@@ -2619,7 +2611,7 @@ test("A>B advances on the attest when the plan never held a review round, and wh
         plan.activePlanAuditRoundId = "r1";
       }
       writeGoalplan(cwd, plan);
-      writeState(cwd, { ...defaultState(id), phase: "A", slug: plan.slug, planUnit, planEpoch: "e-1" });
+      writeState(cwd, { ...defaultState(id), phase: "A", slug: plan.slug, planUnit });
       const result = runOrchestrateCli({
         verb: "B", session: id, cwd, json: false,
         attest: { from: "A", to: "B", did: "re-audited the amended plan", auditOutput: "VERDICT: PASS", auditVerdict: "pass", workPhaseId: "wp1" },

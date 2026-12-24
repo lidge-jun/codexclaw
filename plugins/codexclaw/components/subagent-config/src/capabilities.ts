@@ -61,8 +61,7 @@ export interface RuntimeCapabilities {
  * Collab tool names arrive either flat (`followup_task`) or with the namespace
  * prefixed. Two different renderings exist and both are real:
  *
- *  - hook-facing, concatenated without punctuation — `collaborationspawn_agent`,
- *    which is the form `spawn-attach-hook.ts` matches;
+ *  - concatenated without punctuation — `collaborationspawn_agent`;
  *  - model-facing catalog, double-underscored — `multi_agent_v1__spawn_agent`,
  *    observed live in a Codex Desktop session on 2026-09-13.
  *

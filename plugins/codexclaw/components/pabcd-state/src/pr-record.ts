@@ -1,25 +1,13 @@
 /**
- * pr-record.ts — a merged or green pull request as the completion record (261022).
+ * pr-record.ts — a merged or green pull request as the implementation record of a B (261022).
  *
- * The incident: work was done, its PR merged and CI green, and the gates still
- * refused twice in one day. SOURCE-DELTA-01 refused B>C because the checkout no
- * longer differed from what it was on entry to B (the change had already landed),
- * and GOAL-COMPLETE-GATE-01 then refused completion because that cycle could not
- * close and the bound goalplan's receipts described a source that had moved on.
+ * SOURCE-DELTA-01 refuses B>C when the checkout does not differ from what it was on entry
+ * to B. A change that already landed through a PR looks exactly like that. `cxc loop
+ * pr-record` verifies the PR once through `gh pr view` and writes a session-scoped record
+ * under the evidence root. B>C then reads only that local file.
  *
- * A PR that merged, or that is open with every check passing, is stronger
- * evidence of delivered work than a local receipt. `cxc loop pr-record` verifies
- * that once, through `gh pr view`, and writes a session-scoped record under the
- * evidence root. The hooks then read only that local file: no network call ever
- * runs inside a hook, so the gates stay fast and deterministic.
- *
- * What the record waives and what it does not:
- *  - waives: a cycle still in flight, unfinished work phases, unmet criteria,
- *    and receipt/source checks of the bound plan (GOAL-COMPLETE-GATE-01), and
- *    the unchanged-source refusal at B>C when recorded during the current B.
- *  - keeps: unreadable session state, unverified subagent verdicts, and every
- *    structural plan defect (goalplanStructuralReasons). A PR cannot launder
- *    delegated work nobody verified, and a broken plan still has to be repaired.
+ * The record waives nothing else. It does not close a phase, meet a criterion or count
+ * towards completion, because one merged PR says nothing about later work-phases.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -27,7 +15,7 @@ import { dirname, join } from "node:path";
 import { evidenceDir, resolveStateRoot } from "./state-root.ts";
 import { isCanonicalSessionId, statePath } from "./state.ts";
 import { renameWithRetry } from "./atomic-write.ts";
-import { installedCxcVersion, newerThanInstallHint } from "./install-version.ts";
+import { installedCxcVersion } from "./install-version.ts";
 
 export type PrVerdict = "merged" | "green";
 
@@ -105,39 +93,6 @@ export function prRecordPath(cwd: string, sessionId: string): string {
   return join(evidenceDir(cwd), "pr-records", sessionId + ".json");
 }
 
-/**
- * #316: a record this build cannot read because a newer cxc wrote it (schema > 1).
- * It is never trusted; the gate names it so the operator updates instead of retrying.
- */
-export interface NewerPrRecord {
-  path: string;
-  schema: number;
-  writer: string;
-}
-
-/** The session's record that a newer cxc wrote, or null. */
-export function readNewerPrRecord(cwd: string, sessionId: string): NewerPrRecord | null {
-  try {
-    if (!isCanonicalSessionId(sessionId)) return null;
-    const path = prRecordPath(cwd, sessionId);
-    if (!existsSync(path)) return null;
-    const raw = JSON.parse(readFileSync(path, "utf8")) as { schema?: unknown; sessionId?: unknown; cxcVersion?: unknown };
-    if (typeof raw.schema !== "number" || !Number.isInteger(raw.schema) || raw.schema <= 1 || raw.sessionId !== sessionId) return null;
-    // The writer string is shown in a denial, so only a plausible version is echoed.
-    const writer = typeof raw.cxcVersion === "string" && /^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$/.test(raw.cxcVersion) ? raw.cxcVersion : "unknown";
-    return { path, schema: Math.min(raw.schema, 9999), writer };
-  } catch {
-    return null;
-  }
-}
-
-/** Appended to a completion denial when a newer record explains why it did not count. */
-export function newerPrRecordNote(newer: NewerPrRecord | null): string {
-  if (!newer) return "";
-  return " The PR record at " + newer.path + " (schema " + newer.schema + ", written by cxc " + newer.writer + ") "
-    + newerThanInstallHint("that record") + " This gate cannot read it.";
-}
-
 /** The session's record, or null when absent, unreadable, or not this session's. */
 export function readPrRecord(cwd: string, sessionId: string): PrRecord | null {
   try {
@@ -189,8 +144,8 @@ export function runPrRecord(
 ): PrRecordCliResult {
   if (!isCanonicalSessionId(sessionId)) return { code: 1, output: "loop pr-record: session id is not canonical" };
   if (pr.trim() === "") return { code: 1, output: "loop pr-record: --pr <url|number> is required" };
-  // #316: in repo and local mode the evidence root belongs to this checkout, and the
-  // completion gate reads the record from the session's own checkout. A record written
+  // #316: in repo and local mode the evidence root belongs to this checkout, and B>C
+  // reads the record from the session's own checkout. A record written
   // from a fresh clone or another worktree succeeded and was never read. External mode
   // shares one evidence root across every checkout of the origin, so the record reaches
   // the session's gate from any of them and is not refused.

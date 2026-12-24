@@ -82,21 +82,10 @@ export function collectScripts(pluginRoot = PLUGIN_ROOT) {
   return paths.sort();
 }
 
-export function collectHooks(pluginRoot = PLUGIN_ROOT) {
-  const manifest = readManifest(pluginRoot);
-  return manifest.hooks
-    .map((ref) => {
-      const file = ref.replace(/^\.\/hooks\//, "");
-      const full = join(pluginRoot, "hooks", file);
-      if (!existsSync(full)) return { file, event: null, component: null, matcher: null };
-      const json = JSON.parse(readFileSync(full, "utf8"));
-      const event = Object.keys(json.hooks ?? {})[0] ?? null;
-      const group = event ? json.hooks[event]?.[0] : null;
-      const command = group?.hooks?.[0]?.command ?? "";
-      const component = /components\/([a-z0-9-]+)\//.exec(command)?.[1] ?? null;
-      return { file, event, component, matcher: group?.matcher ?? null };
-    })
-    .sort((a, b) => a.file.localeCompare(b.file));
+/** True when plugin.json declares "hooks": {}, the one value that loads no lifecycle hook. */
+function declaresNoHooks(manifest) {
+  const { hooks } = manifest;
+  return typeof hooks === "object" && hooks !== null && !Array.isArray(hooks) && Object.keys(hooks).length === 0;
 }
 
 export function collectComponents(pluginRoot = PLUGIN_ROOT) {
@@ -127,7 +116,8 @@ export function collectInventory(pluginRoot = PLUGIN_ROOT, repoRoot = REPO_ROOT)
     },
     skills: collectSkills(pluginRoot),
     scripts: collectScripts(pluginRoot),
-    hooks: collectHooks(pluginRoot),
+    // Always empty: checkSets refuses any other manifest value and a hooks/ folder.
+    hooks: [],
     components: collectComponents(pluginRoot),
   };
 }
@@ -169,8 +159,8 @@ function readTestedComponents(repoRoot = REPO_ROOT) {
 }
 
 /**
- * The check the old cardinality comparison could not make: manifest and filesystem
- * hook SETS must be equal in both directions, with no duplicates.
+ * Compare what ships with what is declared, by name and in both directions, and refuse
+ * any lifecycle hook.
  */
 export function checkSets(pluginRoot = PLUGIN_ROOT, repoRoot = REPO_ROOT) {
   const violations = [];
@@ -188,21 +178,8 @@ export function checkSets(pluginRoot = PLUGIN_ROOT, repoRoot = REPO_ROOT) {
     for (const path of scriptDiff.onlyInB) violations.push("skill script on disk but absent from inventory: " + path);
   }
 
-  const manifestHooks = manifest.hooks.map((h) => h.replace(/^\.\/hooks\//, ""));
-  const dupeHooks = duplicates(manifestHooks);
-  if (dupeHooks.length) {
-    violations.push("duplicate manifest hook entries: " + dupeHooks.join(", "));
-  }
-
-  const hooksDir = join(pluginRoot, "hooks");
-  const fsHooks = readdirSync(hooksDir).filter((f) => f.endsWith(".json"));
-  const hookDiff = symmetricDifference(manifestHooks, fsHooks);
-  for (const f of hookDiff.onlyInA) {
-    violations.push("hook declared in manifest but missing on disk: " + f);
-  }
-  for (const f of hookDiff.onlyInB) {
-    violations.push("hook file on disk but not declared in manifest: " + f);
-  }
+  if (!declaresNoHooks(manifest)) violations.push('plugin.json must declare "hooks": {}');
+  if (existsSync(join(pluginRoot, "hooks"))) violations.push("hooks/ must not exist in the payload");
 
   const fsSkills = collectSkills(pluginRoot).map((s) => s.folder);
   const catalog = readCatalogSkills(pluginRoot);

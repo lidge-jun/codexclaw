@@ -12,9 +12,7 @@ import { spawnSync } from "node:child_process";
 process.env.CODEXCLAW_CXC = "cxc";
 
 import { classifyPr, prRecordPath, prRecordSince, readPrRecord, runPrRecord, type GhPrView, type GhViewFn } from "../src/pr-record.ts";
-import { applyGoalCompleteGuard, type PreToolUsePayload } from "../src/goal-gate.ts";
 import { defaultState, readState, writeState } from "../src/state.ts";
-import { buildGoalplan, writeGoalplan } from "../src/goalplan.ts";
 import { parseOrchestrateCliArgs, runOrchestrateCli } from "../src/orchestrate-cli.ts";
 import { captureSourceIdentity } from "../src/source-identity.ts";
 import { parseGoalplanCliArgs } from "../src/goalplan-cli.ts";
@@ -43,14 +41,6 @@ const OPEN_GREEN: GhPrView = {
 
 const view = (v: GhPrView): GhViewFn => () => ({ ok: true, view: v });
 const fixedNow = (iso: string) => () => iso;
-
-function ptu(cwd: string, sessionId: string): PreToolUsePayload {
-  return { hook_event_name: "PreToolUse", session_id: sessionId, cwd, tool_name: "update_goal", tool_input: { status: "complete" }, turn_id: "t1", transcript_path: null };
-}
-
-function decision(out: string): string {
-  return out === "" ? "allow" : JSON.parse(out.trimEnd()).hookSpecificOutput.permissionDecision;
-}
 
 function gitRepo(): string {
   const cwd = mkdtempSync(join(tmpdir(), "cxc-pr-record-"));
@@ -116,52 +106,6 @@ test("cxc loop pr-record parses as a loop verb", () => {
   assert.equal((args as { pr?: string }).pr, "https://github.com/o/r/pull/1");
   const bad = parseGoalplanCliArgs(["pr-record", "--session", "s1", "--evidence", "x"], "/tmp/x");
   assert.ok("error" in bad);
-});
-
-test("GOAL-COMPLETE-GATE-01 accepts a merged PR record over an open cycle and an unfinished plan", () => {
-  const cwd = mkdtempSync(join(tmpdir(), "cxc-pr-gate-"));
-  try {
-    const plan = buildGoalplan({ objective: "Ship the budget", criteria: [{ scenario: "tests", expectedEvidence: "green" }] });
-    writeGoalplan(cwd, plan);
-    writeState(cwd, { ...defaultState("g-pr"), phase: "C", orchestrationActive: true, slug: plan.slug });
-    // The incident: work merged, but the cycle is still open and the plan unticked.
-    assert.equal(decision(applyGoalCompleteGuard(ptu(cwd, "g-pr"))), "deny");
-    assert.match(applyGoalCompleteGuard(ptu(cwd, "g-pr")), /cxc loop pr-record/);
-
-    assert.equal(runPrRecord(cwd, "g-pr", "400", { view: view(MERGED) }).code, 0);
-    assert.equal(decision(applyGoalCompleteGuard(ptu(cwd, "g-pr"))), "allow");
-  } finally {
-    rmSync(cwd, { recursive: true, force: true });
-  }
-});
-
-test("a PR record never covers unverified subagent work or a structurally broken plan", () => {
-  const cwd = mkdtempSync(join(tmpdir(), "cxc-pr-gate-"));
-  try {
-    writeState(cwd, {
-      ...defaultState("g-sub"),
-      phase: "IDLE",
-      unverifiedSubagents: [{ agentId: "a1", turnId: "t1", agentType: "worker", attempts: 3, receiptClaimed: "", recordedAt: "2026-09-28T00:00:00Z", resolvable: true }],
-    });
-    assert.equal(runPrRecord(cwd, "g-sub", "400", { view: view(OPEN_GREEN) }).code, 0);
-    assert.match(applyGoalCompleteGuard(ptu(cwd, "g-sub")), /unverified subagents/);
-
-    const plan = buildGoalplan({ objective: "Broken plan" });
-    plan.schemaVersion = 3;
-    plan.workPhases = [
-      { id: "b", title: "b", status: "pending", tasks: [], criteriaIds: [], dependsOn: ["a"] },
-      { id: "a", title: "a", status: "pending", tasks: [], criteriaIds: [], dependsOn: ["b"] },
-    ];
-    writeGoalplan(cwd, plan);
-    writeState(cwd, { ...defaultState("g-broken"), phase: "IDLE", slug: plan.slug });
-    assert.equal(runPrRecord(cwd, "g-broken", "400", { view: view(MERGED) }).code, 0);
-    const out = applyGoalCompleteGuard(ptu(cwd, "g-broken"));
-    assert.equal(decision(out), "deny");
-    assert.match(out, /structurally broken/);
-    assert.match(out, /dependency cycle/);
-  } finally {
-    rmSync(cwd, { recursive: true, force: true });
-  }
 });
 
 test("SOURCE-DELTA-01 accepts B>C when a merged PR was recorded during this B, and only then", () => {

@@ -1,13 +1,9 @@
 /**
  * scan-cli.ts — `cxc scan record` (260724 WP1, A-round H4).
  *
- * WHY: RESCAN_REINJECT_DIRECTIVE (hook.ts) has always instructed the model to
- * "record the scan round (cxc scan evidence)" — but no such subcommand ever
- * existed, `appendInterviewEvent` had zero production callers, and nothing
- * incremented `tracker.scanRounds`, so the I->P readiness soft-gate
- * (interview.ts evaluateInterviewGate) was only passable via `override:true`.
- * This module is the missing writer. It performs BOTH halves of the recording
- * contract (the gate reads the tracker cache, the ledger is the durable proof):
+ * WHY: the I->P readiness soft-gate (interview.ts evaluateInterviewGate) needs a
+ * recorded contradiction scan. This module writes BOTH halves of that record (the gate
+ * reads the tracker cache, the ledger is the durable proof):
  *
  *   1. Append a `scan_completed` InterviewEvent to the per-session interview
  *      ledger (`.codexclaw/interviews/<id>.jsonl`), roundId derived via
@@ -16,13 +12,9 @@
  *      increment `scanRounds` AND set `lastScanRoundId = roundId` so the two
  *      counters never drift (A2-round B2).
  *
- * 260802 WP3 — the dimension writer. `captureInterviewAnswers` finally records
- * answers (WP2), but nothing READ them: `readQaEvents` had no production
- * consumer, so `tracker.dimensions` stayed unwritten, `selectMinds` tied every
- * dimension at "low" and fell back to canonical order, and each interview
- * question was generated with no accumulated context. `--derive` closes that
- * loop by folding captured answers into `known[]` and unanswered questions into
- * `unknown[]`. See devlog/_plan/260802_interview_answer_capture/020_*.md.
+ * `--derive` folds recorded answers into `known[]` and unanswered questions into
+ * `unknown[]`, so each question starts from what is already known.
+ * See devlog/_plan/260802_interview_answer_capture/020_*.md.
  *
  * Usage: scan record [--session <id>] [--contradictions N] [--high N]
  *          [--asked <questionId>=<text>] [--answer <questionId>=<text>]

@@ -13,9 +13,9 @@
 
 <p align="center">
   <a href="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml"><img src="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tests-3%2C957-brightgreen" alt="3,957 tests">
+  <img src="https://img.shields.io/badge/tests-2%2C688-brightgreen" alt="2,688 tests">
   <img src="https://img.shields.io/badge/skills-30-blue" alt="30 skills">
-  <img src="https://img.shields.io/badge/hooks-31-blue" alt="31 hooks">
+  <img src="https://img.shields.io/badge/hooks-0-blue" alt="0 hooks">
   <a href="https://lidge-jun.github.io/codexclaw/"><img src="https://img.shields.io/badge/docs-codexclaw-black" alt="Documentation"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT"></a>
 </p>

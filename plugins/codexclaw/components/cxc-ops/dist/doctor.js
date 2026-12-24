@@ -1,7 +1,7 @@
 /**
  * doctor.ts — evidence-bound codexclaw plugin health report (L20.3 / 203).
  *
- * Self-checks plugin-specific health (skills, hooks, agent role configs, manifest
+ * Self-checks plugin-specific health (skills, agent role configs, manifest
  * integrity). The codex install probe itself is delegated to `codex doctor`; this
  * is the codexclaw-plugin slice only. Pure filesystem + JSON reads, no network.
  *
@@ -10,12 +10,10 @@
  * answer for it authoritatively. It WARNs rather than FAILs when the call cannot be made,
  * so an unreadable probe never manufactures a verdict about state it did not see.
  */
-import { readHookObservations } from "../../../scripts/hook-observation.mjs";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, posix as posixPath, sep } from "node:path";
 import { spawnSync } from "node:child_process";
 import { homedir } from "node:os";
-import { diagnoseHookTrust, readInstalledPluginKeys } from "./hook-trust.js";
 import { TargetParseError, validateManifestTargets } from "./manifest-targets.js";
 import { commandInvocation } from "./win-exec.js";
 import { automountRoot, filesystemTier, isWslRuntime,              } from "./wsl.js";
@@ -215,12 +213,6 @@ export function checkRecallIndex(
 
 
 
-
-
-
-
-
-
 function isDir(p        )          {
   try {
     return statSync(p).isDirectory();
@@ -237,14 +229,6 @@ export function rollup(checks               )           {
   return "PASS";
 }
 
-/**
- * Run the codexclaw plugin health checks against a plugin root. Returns a
- * structured report; the caller renders it. Every check carries evidence.
- */
-/**
- * Turn shared-validator output into doctor checks.
-  */
-
 /** Detect Codex CLI version by running codex --version. */
 function detectCodexVersion(runner                  )                     {
   try {
@@ -257,12 +241,10 @@ function detectCodexVersion(runner                  )                     {
   return undefined;
 }
 
-/** Check PABCD session state health: schema version and corruption. */
 /**
  * Are the codex feature flags codexclaw declares actually on?
  *
- * The two one-shot surfaces that report this (`cxc enable`'s warning and the SessionStart
- * self-heal context) both speak once and are gone. Without a standing surface, a user asking
+ * `cxc enable` warns about this once. Without a standing surface, a user asking
  * "why is the question-choice UI missing" has nothing to read.
  *
  * Severity is deliberately split. A missing SOFT flag is reduced capability, not breakage,
@@ -271,7 +253,7 @@ function detectCodexVersion(runner                  )                     {
  * unreachable codex warns rather than fails: a diagnostic must not manufacture a verdict
  * about state it could not read.
  */
-export const DOCTOR_DECLARED_FEATURES = ["multi_agent", "goals", "hooks", "default_mode_request_user_input"]         ;
+export const DOCTOR_DECLARED_FEATURES = ["multi_agent", "goals", "default_mode_request_user_input"]         ;
 export const DOCTOR_SOFT_FEATURES                      = new Set(["default_mode_request_user_input"]);
 
 /** Parse `codex features list`: `{name}  {stage}  {true|false}`, matching the first field exactly. */
@@ -323,6 +305,7 @@ export function buildDeclaredFeaturesCheck(res                                  
   };
 }
 
+/** Check PABCD session state health: every session file parses. */
 function checkPabcdHealth(projectRoot        )              {
   const stateDir = join(projectRoot, ".codexclaw", "sessions");
   if (!isDir(stateDir)) {
@@ -382,22 +365,22 @@ export function checkWslResidency(cwd        , deps          = {})              
  * A malformed manifest aborts validation at the first parse failure — the
  * premise has collapsed, so the remaining targets were never looked at. The
  * kind that never ran is reported WARN `not evaluated`, never PASS: marking an
- * unexecuted check as passing would let one broken hook JSON hide every MCP
+ * unexecuted check as passing would let a broken manifest hide every MCP
  * defect.
  */
 function manifestTargetChecks(pluginRoot        )                {
   const KINDS = [
-    { kind: "hook", name: "hooks" },
-    { kind: "mcp", name: "mcp-targets" },
+    { kind: "hook", name: "hooks", healthy: "no lifecycle hooks registered" },
+    { kind: "mcp", name: "mcp-targets", healthy: "all mcp target(s) present" },
   ]         ;
   try {
     const issues = validateManifestTargets(pluginRoot);
-    return KINDS.map(({ kind, name }) => {
+    return KINDS.map(({ kind, name, healthy }) => {
       const mine = issues.filter((i) => i.kind === kind);
       return {
         name,
         severity: mine.length === 0 ? ("PASS"            ) : ("FAIL"            ),
-        evidence: mine.length === 0 ? `all ${kind} target(s) present` : mine.map((i) => i.message).join(", "),
+        evidence: mine.length === 0 ? healthy : mine.map((i) => i.message).join(", "),
       };
     });
   } catch (err) {
@@ -420,29 +403,22 @@ export function runDoctor(
 )               {
   const checks                = [];
 
-  // 1. plugin manifest parses and references hooks.
+  // 1. plugin manifest parses.
   const manifestPath = join(pluginRoot, ".codex-plugin", "plugin.json");
   if (!existsSync(manifestPath)) {
     checks.push({ name: "manifest", severity: "FAIL", evidence: `missing ${manifestPath}` });
   } else {
     try {
-      const manifest = JSON.parse(readFileSync(manifestPath, "utf8"))                       ;
-      const hookCount = Array.isArray(manifest.hooks) ? manifest.hooks.length : 0;
-      checks.push({
-        name: "manifest",
-        severity: hookCount > 0 ? "PASS" : "WARN",
-        evidence: `plugin.json parsed, ${hookCount} hook(s) referenced`,
-      });
+      JSON.parse(readFileSync(manifestPath, "utf8"));
+      checks.push({ name: "manifest", severity: "PASS", evidence: "plugin.json parsed" });
     } catch (err) {
       checks.push({ name: "manifest", severity: "FAIL", evidence: `unparseable plugin.json: ${String(err)}` });
     }
   }
 
-  // 2. every manifest-declared target exists, is non-empty and stays inside the
-  //    plugin root — same validator the build runs, so doctor and build cannot drift.
-  //    Issues are split by kind: hook problems keep the historical `hooks` check
-  //    name, MCP problems get their own `mcp-targets` check rather than being
-  //    mislabelled as hook failures.
+  // 2. no lifecycle hook is registered, and every declared MCP target exists, is
+  //    non-empty and stays inside the plugin root. The build runs the same validator,
+  //    so doctor and build cannot drift.
   if (existsSync(manifestPath)) {
     checks.push(...manifestTargetChecks(pluginRoot));
   }
@@ -485,23 +461,17 @@ export function runDoctor(
   // 5. source-drift + known-issue section (L21.3).
   checks.push(...runDriftCheck(pluginRoot));
 
-  // 6. installed hook trust state.
-  checks.push(runHookTrustCheck(pluginRoot, options));
-  checks.push(runHookExecutionCheck(pluginRoot, options));
-
-  // 7. ast-grep runtime status (L22).
+  // 6. ast-grep runtime status (L22).
   checks.push(runAstGrepCheck(pluginRoot, agRunner));
 
-  // 7b. STALE-ROOT-01: does the payload this process is reading still exist where
-  // the installed hooks point?
+  // 7. STALE-ROOT-01: is the payload this process is reading the installed one?
   checks.push(runInstalledRootCheck(pluginRoot, options));
 
   // 8. PABCD session state health.
   checks.push(checkPabcdHealth(process.cwd()));
 
-  // 8b. Are the codex feature flags codexclaw declares actually on? The one-shot
-  // surfaces (cxc enable's warning, the SessionStart self-heal context) speak once;
-  // this is the standing one.
+  // 8b. Are the codex feature flags codexclaw declares actually on? cxc enable warns
+  // once; this is the standing surface.
   checks.push(
     buildDeclaredFeaturesCheck(
       (() => {
@@ -549,15 +519,9 @@ export function runDoctor(
  * points at.
  *
  * `codex plugin add` keeps exactly ONE version directory per plugin: installing
- * `0.2.5+codex.B` deletes `0.2.5+codex.A`. Every hook command is
- * `node "${PLUGIN_ROOT}/..."`, and PLUGIN_ROOT is resolved when a session starts,
- * so a session that was alive across the reinstall keeps executing the OLD path.
- * That path is gone, node exits with "Cannot find module", and the hook silently
- * does nothing for the rest of that session's life.
- *
- * Measured 260818: four reinstalls in one day, and after each one the spawn hook
- * stopped firing in every session that predated it — no error surfaced anywhere,
- * because a hook that cannot start also cannot report.
+ * `0.2.5+codex.B` deletes `0.2.5+codex.A`. PLUGIN_ROOT is resolved when a session
+ * starts, so a session that was alive across the reinstall keeps pointing at the OLD
+ * path: its MCP server and skill files are gone, and nothing reports it.
  *
  * We do not control the installer, so this reports rather than repairs: it names
  * the live install root and how many sibling roots exist. Nothing can be inferred
@@ -596,7 +560,7 @@ export function runInstalledRootCheck(pluginRoot        , options               
       return {
         name: "install-root",
         severity: "FAIL",
-        evidence: `this payload declares ${version}, but the installed root(s) are: ${found.join(", ")}. Any session started before the last reinstall is running hooks from a path that no longer exists (STALE-ROOT-01).`,
+        evidence: `this payload declares ${version}, but the installed root(s) are: ${found.join(", ")}. Any session started before the last reinstall is still using the removed folder (STALE-ROOT-01).`,
         repair: "codex plugin add <plugin>@<marketplace>, then RESTART Codex — a running session keeps the old PLUGIN_ROOT",
       };
     }
@@ -607,97 +571,6 @@ export function runInstalledRootCheck(pluginRoot        , options               
     };
   } catch (error) {
     return { name: "install-root", severity: "WARN", evidence: error instanceof Error ? error.message : String(error) };
-  }
-}
-
-/** Invocation is a diagnostic fact; neither trust nor enforcement success follows. */
-export function runHookExecutionCheck(pluginRoot        , options                = {})              {
-  const sessionId = options.sessionId === undefined ? process.env.CODEX_THREAD_ID : options.sessionId;
-  const agentId = options.agentId ?? null;
-  const result = readHookObservations({
-    pluginRoot, codexHome: options.codexHome, sessionId, agentId,
-    now: options.observationNow, maxAgeMs: options.observationMaxAgeMs,
-  });
-  const observed = result.observations.map(record =>
-    `${record.component}/${record.event} (${record.entrypoint}, ${record.observedAt})`);
-  const identity = sessionId ? `session=${sessionId} actor=${agentId ?? "root"}` : "native session unavailable";
-  return {
-    name: "hook-execution",
-    severity: observed.length ? "PASS" : "WARN",
-    evidence: `${identity}: ${observed.length} current invocation(s)` +
-      (observed.length ? `: ${observed.join("; ")}` : `; unverified (${result.reason ?? "no matching fresh evidence"})`) +
-      `; ${result.ignored} ignored record(s). Declaration coverage and handler results remain unknown. ` +
-      "Same-user writable/replayable diagnostics, not host attestations or proof of enforcement.",
-  };
-}
-
-export function runHookTrustCheck(pluginRoot        , options                = {})              {
-  const codexHome = options.codexHome ?? process.env.CODEX_HOME ?? join(homedir(), ".codex");
-  try {
-    const manifest = JSON.parse(readFileSync(join(pluginRoot, ".codex-plugin", "plugin.json"), "utf8"))                      ;
-    if (typeof manifest.name !== "string" || !manifest.name) {
-      return { name: "hook-trust", severity: "WARN", evidence: "manifest has no plugin name; cannot resolve install key" };
-    }
-    const candidates = readInstalledPluginKeys(codexHome, manifest.name);
-    const pluginKey = options.pluginKey ?? (candidates.length === 1 ? candidates[0] : null);
-    if (!pluginKey) {
-      return {
-        name: "hook-trust",
-        severity: "WARN",
-        evidence: `enabled install key is ambiguous (${candidates.length}): ${candidates.length ? candidates.join(", ") : "(none)"}`,
-      };
-    }
-    const results = diagnoseHookTrust(codexHome, pluginRoot, pluginKey);
-    const failed = results.filter((result) => result.status !== "trusted");
-    // A fresh install has NO [hooks.state.*] sections at all: the host Codex
-    // binary writes them when the user approves the plugin's hooks, and nothing
-    // in codexclaw may forge them (that would silently bypass the trust prompt).
-    // Distinguish "never trusted" from "drifted" so the repair line is the one
-    // the operator actually needs (issue #33).
-    const neverTrusted = failed.filter((result) => result.actual === null);
-    // Drift and absence are different facts, but they have the SAME consequence.
-    // This check previously reported drift as harmless and downgraded it to WARN.
-    // That was wrong: the host classifies an absent hash as Untrusted and a
-    // mismatched one as Modified, and excludes BOTH from execution unless hook trust
-    // is explicitly bypassed. Reporting drift as benign told operators their memory
-    // write guard was live when the host had stopped running it (issue #186). Keep the
-    // two categories distinct in the evidence — they need different repairs — but do
-    // not downgrade either one.
-    //
-    // What this check still cannot see: whether the host actually executed a hook, and
-    // whether hook-trust bypass is enabled. It reports the stored trust record only.
-    const modified = failed.filter((result) => result.actual !== null);
-    const repair =
-      failed.length === 0
-        ? undefined
-        : neverTrusted.length === failed.length
-        ? `${failed.length} hook(s) have no trust entry in ${join(codexHome, "config.toml")}; only Codex itself writes those on hook approval. Approve this plugin's hooks in Codex, or record them explicitly with: cxc hooks retrust --key ${pluginKey} --codex-home ${codexHome} --bootstrap-ok`
-        : `cxc hooks retrust --key ${pluginKey} --codex-home ${codexHome}`;
-    const failureDetail = failed
-      .map(
-        (result) =>
-          `${result.status} ${result.key} expected=${result.hash} actual=${result.actual ?? "(none)"} file_sha256=${result.fileSha256.slice(0, 16)}`,
-      )
-      .join("; ");
-    return {
-      name: "hook-trust",
-      // An EMPTY result set is not a pass. `diagnoseHookTrust` skips a handler it
-      // cannot hash (invalid matcher, empty command, async), so "0 failed" can also
-      // mean "0 examined" — a green check over hooks nobody verified.
-      severity: results.length === 0 ? "WARN" : failed.length === 0 ? "PASS" : "FAIL",
-      repair,
-      evidence:
-        results.length === 0
-          ? `no hook handler could be hashed for ${pluginKey}; nothing was verified`
-          : failed.length === 0
-          ? `${results.length} hook hash(es) trusted for ${pluginKey}`
-          : `${failed.length} of ${results.length} hook(s) not trusted for ${pluginKey}: ` +
-            `${neverTrusted.length} with no trust record, ${modified.length} whose recorded hash no longer matches. ` +
-            `The host excludes both from execution unless hook trust is bypassed, so these need approval. ` +
-            `Execution itself was not verified here. ${failureDetail}`,
-    };
-  } catch (error) {
-    return { name: "hook-trust", severity: "FAIL", evidence: error instanceof Error ? error.message : String(error) };
   }
 }
 

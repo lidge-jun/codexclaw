@@ -56,7 +56,7 @@ test("current resolves a root fork without creating state or changing parent byt
   const f = fixture(t);
   const dbPath = nativeDb(f.home, f.cwd);
   mkdirSync(f.dir, { recursive: true });
-  const parentBytes = '{ "sessionId": "' + PARENT + '", "phase": "B", "loopArmSeen": true }\n';
+  const parentBytes = '{ "sessionId": "' + PARENT + '", "phase": "B" }\n';
   writeFileSync(join(f.dir, `${PARENT}.json`), parentBytes);
   const before = snapshot(f.root);
   assert.deepEqual(resolveNativeSession(f.cwd, f.env), { ok: true, sessionId: CHILD, cwd: f.cwd, dbPath });
@@ -87,9 +87,7 @@ test("current with no state directory is read-only; bind creates only the child 
   assert.equal(first.body.stateExists, true);
   const state = JSON.parse(readFileSync(f.path, "utf8"));
   assert.equal(state.sessionId, CHILD);
-  assert.equal(state.orchestrationActive, false);
-  assert.equal(state.loopArmSeen, false);
-  const resumed = JSON.stringify({ ...state, phase: "C", orchestrationActive: true, loopArmSeen: true, injectedTurns: ["turn-1"], customEvidence: "preserve" }, null, 4) + "\n";
+  const resumed = JSON.stringify({ ...state, phase: "C", customEvidence: "preserve" }, null, 4) + "\n";
   writeFileSync(f.path, resumed);
   const parentPath = join(f.dir, `${PARENT}.json`);
   writeFileSync(parentPath, '{ "phase": "B", "sessionId": "' + PARENT + '" }\n');

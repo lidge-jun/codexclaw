@@ -39,8 +39,6 @@ function canonical(path: string): string {
  * The verified native thread and its own directory: database row present, not archived,
  * root source. Says nothing about the directory a command runs in.
  *
- * CLI-only corroboration. Never use as a hook's identity resolver: subagent
- * hook session_id is the root ID, unlike the child's native CODEX_THREAD_ID.
  * Protects accidental cross-session writes, not hostile same-user DB/env edits.
  */
 export function resolveNativeThread(env: NodeJS.ProcessEnv = process.env): NativeSessionResult {

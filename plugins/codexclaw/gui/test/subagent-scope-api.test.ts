@@ -6,9 +6,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { codexclawApiMiddleware } from '../src/server/middleware.ts';
-import { resolveSpawnConfig } from '../../components/subagent-config/src/store.ts';
+import { readSettings } from '../../components/subagent-config/src/store.ts';
 
-test('Vite scoped query, effort persistence and trust metadata match spawn resolution; global CSRF rejected', async () => {
+test('Vite scoped query, effort persistence and trust metadata match the stored settings; global CSRF rejected', async () => {
   const cwd = mkdtempSync(join(tmpdir(), 'cxc-vite-scope-'));
   const saved = { CODEXCLAW_ROOT: process.env.CODEXCLAW_ROOT, CODEX_HOME: process.env.CODEX_HOME, CODEXCLAW_HOME: process.env.CODEXCLAW_HOME };
   process.env.CODEXCLAW_ROOT = cwd;
@@ -37,8 +37,8 @@ test('Vite scoped query, effort persistence and trust metadata match spawn resol
     execFileSync('git', ['-C', cwd, 'add', '-f', '.codexclaw/subagents.json']);
     const effective = await (await fetch(`${base}/api/subagents`)).json();
     assert.equal(effective.sources.explorer, 'global');
-    assert.equal(effective.roles.explorer.effort, resolveSpawnConfig(cwd, 'explorer').effort);
-    assert.equal(effective.trustWarning, resolveSpawnConfig(cwd, 'explorer').trustWarning);
+    assert.equal(effective.roles.explorer.effort, readSettings(cwd, 'project').roles.explorer.effort);
+    assert.equal(effective.trustWarning, readSettings(cwd, 'project').trustWarning);
     assert.equal(effective.overrides.explorer, true);
   } finally {
     await new Promise<void>(resolve => server.close(() => resolve()));

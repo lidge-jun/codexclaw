@@ -8,7 +8,7 @@
  *
  *   node "<payloadRoot>/bin/cxc.mjs" orchestrate status --session <id>
  *
- * Injected directives resolve to exactly that invocation when `cxc` is not on
+ * Printed commands resolve to exactly that invocation when `cxc` is not on
  * PATH (components/cxc-ops/src/cxc-resolve.ts). Command set mirrors the root
  * dispatcher's payload-servable subset; a parity test pins the two tables
  * against each other (plugins/codexclaw/test/payload-bin.test.mjs).
@@ -36,12 +36,9 @@ export const COMMAND_TABLE = Object.freeze({
   disable: "config-guard",
   uninstall: "config-guard",
   status: "config-guard",
-  // `config` splits by subcommand: `interview` belongs to pabcd-state (which owns
-  // codexclaw.json), everything else to config-guard (which owns ~/.codex/config.toml).
   config: "config-guard",
   doctor: "cxc-ops",
   reset: "cxc-ops",
-  hooks: "cxc-ops",
   session: "pabcd-state",
   orchestrate: "pabcd-state",
   freeze: "pabcd-state",
@@ -54,7 +51,6 @@ export const COMMAND_TABLE = Object.freeze({
   devlog: "pabcd-state",
   scan: "pabcd-state",
   receipt: "pabcd-state",
-  evidence: "pabcd-state",
   release: "pabcd-state",
   chat: "recall",
   memory: "recall",
@@ -86,17 +82,16 @@ const HELP = [
   "",
   "Core:",
   "  enable | disable | status      declared Codex feature flags",
-  "  config                         managed config.toml keys + interview policy",
-  "  doctor | reset | hooks         plugin health / state reset / hook re-trust",
+  "  config                         managed config.toml keys",
+  "  doctor | reset                 plugin health / state reset",
   "",
   "Workspace intelligence:",
   '  chat search "q" | memory search "q"   recall over ~/.codex artifacts',
-  "  memory allow-write --session <id>     grant one cwd-scoped memory write",
   "  skill search|show              dormant-skill discovery",
   "",
   "Operations:",
   "  subagents | provider | serve | service",
-  "  bg run|list|get|off            background tasks + completion wake (cxc bg removal to uninstall)",
+  "  bg run|list|get|cancel|drain   background tasks; drain collects finished results",
   "",
   "Repo-checkout only (not in the payload dispatcher):",
   "  gui, map — use a git checkout of codexclaw (README: Development)",
@@ -165,18 +160,12 @@ if (isMain) {
   //   provider-bridge: ["detect"]; everything else: [cmd, ...rest] verbatim.
   if (component === "config-guard") {
     if (cmd === "config") {
-      // `config interview` is owned by pabcd-state; the rest by config-guard.
-      const target = process.argv[3] === "interview" ? "pabcd-state" : "config-guard";
-      process.exit(delegate(target, process.argv.slice(2)));
+      process.exit(delegate(component, process.argv.slice(2)));
     }
     process.exit(delegate(component, [
       cmd === "uninstall" ? "disable" : cmd,
       ...process.argv.slice(3),
     ]));
-  } else if (cmd === "memory" && process.argv[3] === "allow-write") {
-    // `memory search` is recall's; `memory allow-write` records the
-    // MEMORY-WRITE-GATE-01 grant in the pabcd-state session file that owns it.
-    process.exit(delegate("pabcd-state", process.argv.slice(2)));
   } else if (cmd === "subagents" && process.argv[3] === "dispatch") {
     const entry = componentCli(component).replace(/cli\.js$/, "fallback-dispatch-cli.js");
     const result = spawnSync(process.execPath, [entry, ...process.argv.slice(4)], { stdio: "inherit" });

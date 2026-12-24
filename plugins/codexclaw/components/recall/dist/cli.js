@@ -6,7 +6,6 @@
  * --status writes the sidecar. --help/-h never writes. Unknown subcommands print
  * usage and exit 0 (informational, matching cxc-ops convention).
  */
-import { recordHookInvocation } from "../../../scripts/hook-observation.mjs";
 import { parseArgs } from "node:util";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,20 +14,13 @@ import { searchChat, DEFAULT_DAYS, DEFAULT_LIMIT,                        } from 
 import { searchMemory, DEFAULT_MEMORY_LIMIT,                          } from "./memory-search.js";
 import { formatChatResult, formatMemoryResult, clipChatResultForJson } from "./format.js";
 import { codexclawHome, openIndex, openIndexReadOnly, indexPath, indexStatus, resetIndex,                  } from "./index-db.js";
-import { compactIndex, evictToBudget, formatMb, recallIndexHealth, recallIndexNotice, resolveIndexBudget } from "./index-budget.js";
-import { ingest, measureIndexFreshness, BANNER_FRESHNESS_BUDGET,                     } from "./ingest.js";
+import { compactIndex, evictToBudget, formatMb, recallIndexHealth, resolveIndexBudget } from "./index-budget.js";
+import { ingest, measureIndexFreshness,                     } from "./ingest.js";
 import { codexHome } from "./paths.js";
-import { collectMemoryStatus, formatMemoryStatus, memoryStatusNotice } from "./memory-status.js";
+import { collectMemoryStatus, formatMemoryStatus } from "./memory-status.js";
 import { requeueExhaustedMemoryJobs, formatRequeue } from "./memory-requeue.js";
 import { pruneInertMemoryJobs, formatPrune, MIN_PRUNE_AGE_DAYS } from "./memory-prune.js";
-import { maintenancePaths, readStamp, runScheduledMaintenance, scheduleMaintenance, DEFAULT_DELAY_MS } from "./maintenance.js";
 import { FOOTPRINT_WARN_BYTES, formatFootprint, measureFootprint } from "./footprint.js";
-import {
-  handleUserPromptSubmit,
-  handleSessionStart,
-  handlePostCompact,
-
-} from "./hook.js";
 
 const USAGE = [
   "cxc chat search \"<query>\" [--days N] [--cwd PATH] [--role r] [--source main|subagent|all]",
@@ -328,9 +320,8 @@ export function runMemoryStatus(argv          )         {
   const status = collectMemoryStatus(home);
   const health = recallIndexHealth(indexPath());
   const footprint = measureFootprint(codexclawHome());
-  const lastMaintenance = readStamp(maintenancePaths(indexPath()));
   if (values.json === true) {
-    process.stdout.write(`${JSON.stringify({ ...status, recallIndex: health, footprint, lastMaintenance }, null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify({ ...status, recallIndex: health, footprint }, null, 2)}\n`);
   } else {
     process.stdout.write(formatMemoryStatus(status));
     process.stdout.write(
@@ -341,40 +332,8 @@ export function runMemoryStatus(argv          )         {
     process.stdout.write(
       `codexclaw store: ${formatFootprint(footprint)}${footprint.totalBytes > FOOTPRINT_WARN_BYTES ? " — over the 100 MiB target" : ""}\n`,
     );
-    if (lastMaintenance) {
-      process.stdout.write(
-        `last maintenance: ${lastMaintenance.at} ${lastMaintenance.ok ? "ok" : "failed: " + lastMaintenance.detail}, index ${formatMb(lastMaintenance.beforeBytes)} -> ${formatMb(lastMaintenance.afterBytes)}, ${lastMaintenance.evicted} trimmed\n`,
-      );
-    }
   }
   return status.state === "unavailable" ? 1 : 0;
-}
-
-/**
- * `cxc chat maintain` — internal child entry the SessionStart hook spawns. Waits
- * off the startup path, then runs one maintenance pass (maintenance.ts).
- */
-function runChatMaintain(argv          )                  {
-  const { values } = parseArgs({
-    args: argv,
-    options: { "lock-token": { type: "string" }, "delay-ms": { type: "string" }, home: { type: "string" } },
-    allowPositionals: true,
-    strict: false,
-  });
-  const home = typeof values.home === "string" && values.home ? resolve(values.home) : codexHome();
-  const delay = Number.parseInt(String(values["delay-ms"] ?? ""), 10);
-  const token = typeof values["lock-token"] === "string" ? values["lock-token"] : undefined;
-  return runScheduledMaintenance(maintenancePaths(indexPath()), home, token, Number.isFinite(delay) ? delay : DEFAULT_DELAY_MS);
-}
-
-/** SessionStart: launch at most one background pass per interval. Never throws. */
-function scheduleRecallMaintenance()       {
-  try {
-    if ((process.env["CODEXCLAW_RECALL_MAINTENANCE"] ?? "").toLowerCase() === "off") return;
-    scheduleMaintenance(maintenancePaths(indexPath()), fileURLToPath(import.meta.url));
-  } catch {
-    /* fail-soft: maintenance is never worth a broken session start */
-  }
 }
 
 /**
@@ -416,29 +375,6 @@ export function runMemoryRequeue(argv          )         {
 }
 
 /**
- * One bounded line about the HOST memory pipeline for SessionStart, or "" (issue #185).
- * Read here rather than inside the hook so SessionStart rendering stays pure and
- * hermetic under test, mirroring how `indexStatusLine()` is injected. Fail-soft: any
- * problem yields "" and the session starts unchanged.
- */
-export function memoryPipelineNotice(home = codexHome())         {
-  const parts           = [];
-  try {
-    const notice = memoryStatusNotice(collectMemoryStatus(home));
-    if (notice) parts.push(notice);
-  } catch {
-    /* fail-soft */
-  }
-  try {
-    const notice = recallIndexNotice(recallIndexHealth(indexPath()));
-    if (notice) parts.push(notice);
-  } catch {
-    /* fail-soft */
-  }
-  return parts.join("\n");
-}
-
-/**
  * `cxc memory prune` — delete exhausted stage-1 jobs the host can never claim again
  * (finished over 90 days ago). Dry run unless `--apply`.
  */
@@ -465,51 +401,8 @@ export function runMemoryPrune(argv          )         {
   return result.state === "ok" ? 0 : 1;
 }
 
-/** Read-only one-line index status for hook injection ("" when unavailable). */
-export function indexStatusLine(home = codexHome(), path = indexPath())         {
-  try {
-    const db = openIndexReadOnly(path);
-    try {
-      const report = statusReport(db, path, home, BANNER_FRESHNESS_BUDGET);
-      return `${report.files} files / ${report.msgs} messages, ${report.sourceFiles} source, ${staleCountLabel(report.staleFiles, report.truncated)} stale, last ingest ${report.lastIngestAt ?? "never"}`;
-    } finally {
-      db.close();
-    }
-  } catch {
-    return "";
-  }
-}
 
-
-/** Hook entry: read the Codex hook JSON payload from stdin, print the injection line. */
-async function runHook(event        )                  {
-  try {
-    let raw = "";
-    for await (const chunk of process.stdin) raw += chunk;
-    recordHookInvocation(raw, "recall", event, import.meta.url);
-    let out = "";
-    if (event === "user-prompt-submit") {
-      out = handleUserPromptSubmit(JSON.parse(raw)                           );
-    } else if (event === "session-start") {
-      // `source` distinguishes a fresh start from a post-compaction restart; the
-      // runtime re-fires SessionStart with source "compact" after compacting.
-      const payload = raw.trim() ? JSON.parse(raw)                                      : {};
-      out = handleSessionStart(indexStatusLine(), payload.cwd ?? process.cwd(), payload.source, {
-        memoryNotice: memoryPipelineNotice(),
-      });
-      scheduleRecallMaintenance();
-    } else if (event === "post-compact") {
-      const payload = raw.trim() ? JSON.parse(raw)                     : {};
-      // Always "" — PostCompact output is universal-only (see handlePostCompact).
-      out = handlePostCompact(payload.cwd ?? process.cwd());
-    }
-    if (out !== "") process.stdout.write(out);
-    return 0;
-  } catch {
-    return 0; // FAIL-OPEN: a broken payload must never block the session.
-  }
-}
-export function main(argv          )                           {
+export function main(argv          )         {
   if (wantsHelp(argv)) {
     process.stdout.write(`${USAGE}\n`);
     return 0;
@@ -528,18 +421,12 @@ export function main(argv          )                           {
   if (kind === "memory" && sub === "prune") {
     return runMemoryPrune(argv.slice(2));
   }
-  if (kind === "chat" && sub === "maintain") {
-    return runChatMaintain(argv.slice(2));
-  }
   if (kind === "chat" && sub === "index") {
     if (argv.slice(2).some((a) => a === "help" || a === "/?")) {
       process.stdout.write(`${USAGE}\n`);
       return 0;
     }
     return runChatIndex(argv.slice(2));
-  }
-  if (kind === "hook") {
-    return runHook(sub);
   }
   process.stdout.write(`${USAGE}\n`);
   return 0;
@@ -557,6 +444,8 @@ function realOrSelf(p        )         {
 const invokedPath = process.argv[1] ? realOrSelf(resolve(process.argv[1])) : "";
 const selfPath = realOrSelf(fileURLToPath(import.meta.url));
 if (invokedPath === selfPath) {
+  // Remove in the release after the one that drops lifecycle hooks.
+  if (process.argv[2] === "hook") process.exit(0);
   Promise.resolve(main(process.argv.slice(2))).then(
     (code) => process.exit(code),
     (err) => {

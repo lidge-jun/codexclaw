@@ -12,8 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildCodexHome, dateParts, THREAD_ARCHIVED, THREAD_MAIN } from "./fixtures.ts";
 import { searchChat } from "../src/chat-search.ts";
-import { main as cliMain, indexStatusLine } from "../src/cli.ts";
-import { handleSessionStart } from "../src/hook.ts";
+import { main as cliMain } from "../src/cli.ts";
 import { openIndex, indexStatus } from "../src/index-db.ts";
 import { ingest, measureIndexFreshness } from "../src/ingest.ts";
 
@@ -279,19 +278,6 @@ test("searchChat noRefresh reports grown-file staleFiles > 0", () => {
     assert.equal(r.index?.readOnly, true);
     assert.equal(r.index?.sourceFiles, r.index?.files);
     assert.equal(r.index?.staleFiles, 1);
-  });
-});
-
-test("indexStatusLine names source and stale; SessionStart interpolates it", () => {
-  withHome((home, idx) => {
-    ingestHome(home, idx);
-    growMainRollout(home);
-    const line = indexStatusLine(home, idx);
-    assert.match(line, /\d+ source, 1 stale/);
-    const parsed = JSON.parse(
-      handleSessionStart(line, undefined, undefined, { dedicatedTools: false }),
-    ) as { hookSpecificOutput: { additionalContext: string } };
-    assert.match(parsed.hookSpecificOutput.additionalContext, /Index: .*1 stale/);
   });
 });
 

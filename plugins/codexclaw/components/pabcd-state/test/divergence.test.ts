@@ -4,7 +4,6 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  discardStreak,
   readDivergenceCandidates,
   readDivergenceMode,
   recordDivergenceCandidate,
@@ -114,40 +113,6 @@ test("candidate archive: roundtrips loop metadata and tolerates legacy rows", ()
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
-});
-
-test("discardStreak: reports trailing discarded same-class run", () => {
-  const base = {
-    sessionId: "s1",
-    kind: "strong-1" as const,
-    rationale: "r",
-    sourceUrls: ["https://example.com"],
-  };
-  assert.deepEqual(discardStreak([]), { changeClass: null, length: 0 });
-  assert.deepEqual(
-    discardStreak([
-      { ...base, ts: "2026-07-01T00:00:00.000Z", id: "a", title: "A", status: "discarded", changeClass: "parameter-tweak" },
-      { ...base, ts: "2026-07-01T00:01:00.000Z", id: "b", title: "B", status: "kept", changeClass: "parameter-tweak" },
-    ]),
-    { changeClass: null, length: 0 },
-  );
-  assert.deepEqual(
-    discardStreak([
-      { ...base, ts: "2026-07-01T00:03:00.000Z", id: "d", title: "D", status: "discarded", changeClass: "parameter-tweak" },
-      { ...base, ts: "2026-07-01T00:01:00.000Z", id: "b", title: "B", status: "discarded", changeClass: "branch-toggle" },
-      { ...base, ts: "2026-07-01T00:02:00.000Z", id: "c", title: "C", status: "discarded", changeClass: "parameter-tweak" },
-      { ...base, ts: "2026-07-01T00:00:00.000Z", id: "a", title: "A", status: "discarded", changeClass: "branch-toggle" },
-    ]),
-    { changeClass: "parameter-tweak", length: 2 },
-  );
-  assert.deepEqual(
-    discardStreak([
-      { ...base, ts: "2026-07-01T00:00:00.000Z", id: "a", title: "A", status: "discarded", changeClass: "parameter-tweak" },
-      { ...base, ts: "2026-07-01T00:01:00.000Z", id: "b", title: "B", status: "discarded", changeClass: "parameter-tweak" },
-      { ...base, ts: "2026-07-01T00:02:00.000Z", id: "c", title: "C", status: "discarded", changeClass: "parameter-tweak" },
-    ]),
-    { changeClass: "parameter-tweak", length: 3 },
-  );
 });
 
 test("runDivergenceCli: mode and candidate add/list", () => {

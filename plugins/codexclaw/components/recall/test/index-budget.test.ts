@@ -16,12 +16,11 @@ import {
   DEFAULT_INDEX_MAX_MB,
   evictToBudget,
   recallIndexHealth,
-  recallIndexNotice,
+  formatMb,
   resolveIndexBudget,
   type IndexBudget,
 } from "../src/index-budget.ts";
 import { pruneInertMemoryJobs, MIN_PRUNE_AGE_DAYS } from "../src/memory-prune.ts";
-import { handleSessionStart, SESSION_START_CHAR_BUDGET } from "../src/hook.ts";
 import { searchChat } from "../src/chat-search.ts";
 import { main as cliMain } from "../src/cli.ts";
 
@@ -188,37 +187,22 @@ test("an oversized index is compacted under budget, evicting the least recently 
   }
 });
 
-test("health is a stat-only read and the SessionStart notice fires only over budget", () => {
+test("health is a stat-only read and reports only a file over its budget", () => {
   const root = mkdtempSync(join(tmpdir(), "recall-health-"));
   try {
     const idx = join(root, "index.sqlite");
-    assert.equal(recallIndexNotice(recallIndexHealth(idx)), "", "absent index is silent");
+    assert.deepEqual([recallIndexHealth(idx).exists, recallIndexHealth(idx).overBudget], [false, false]);
     writeFileSync(idx, "");
     truncateSync(idx, 410 * MB); // sparse: the size of the index this unit was written for
     const budget = resolveIndexBudget({});
     const health = recallIndexHealth(idx, budget);
     assert.equal(health.overBudget, true);
-    assert.match(recallIndexNotice(health), /recall index 410\.0 MB exceeds its 48\.0 MB budget/);
+    assert.deepEqual([formatMb(health.diskBytes), formatMb(health.budgetBytes)], ["410.0 MB", "48.0 MB"]);
     truncateSync(idx, 40 * MB);
-    assert.equal(recallIndexNotice(recallIndexHealth(idx, budget)), "");
+    assert.equal(recallIndexHealth(idx, budget).overBudget, false);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-});
-
-test("the recall SessionStart envelope stays inside its character budget", () => {
-  const huge = "x".repeat(5000);
-  for (const source of ["startup", "compact"]) {
-    const out = handleSessionStart(huge, undefined, source, { memoryNotice: huge, dedicatedTools: false });
-    const ctx = JSON.parse(out).hookSpecificOutput.additionalContext as string;
-    const cap = source === "compact" ? SESSION_START_CHAR_BUDGET.compact : SESSION_START_CHAR_BUDGET.full;
-    assert.ok(ctx.length <= cap, source + " envelope " + ctx.length + " > " + cap);
-    assert.match(ctx, /\[cxc-recall\] [a-z]+: recover gaps before asking/, "the recall pointer always survives");
-  }
-  // Ordinary notices still get through untouched.
-  const normal = handleSessionStart("idx ok", undefined, undefined, { memoryNotice: "memory pipeline: 3 job(s) exhausted their retries in the last 7 days (cxc memory status)", dedicatedTools: false });
-  assert.match(normal, /3 job\(s\) exhausted/);
-  assert.match(normal, /Index: idx ok/);
 });
 
 test("memory prune removes only exhausted stage-1 jobs the host can never claim again", () => {

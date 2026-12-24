@@ -8,7 +8,7 @@ import { buildCatalog, readNativeCacheDefault, NATIVE_OPENAI_MODELS } from "../s
 test("native catalog stays in sync with the Luna skill's declared model", () => {
   // TEST-PROMPT-SEAM-01: extract a value from each source and compare them, rather than
   // asserting that a sentence exists. Source A is the skill frontmatter `description` —
-  // the same field the runtime parses in buildLeafSkillCatalog (spawn-attach-hook.ts);
+  // the same field Codex shows in its skill list;
   // source B is the code constant.
   const lunaSkill = readFileSync(new URL("../../../skills/lunasearch/SKILL.md", import.meta.url), "utf8");
   const frontmatter = /^---\n([\s\S]*?)\n---/.exec(lunaSkill);

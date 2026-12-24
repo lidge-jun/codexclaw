@@ -87,23 +87,20 @@ test("readCapabilityLock returns lock for valid file", () => {
 });
 
 test("checkAgainstLock returns missing required capabilities", () => {
-  const available = new Set(["exec_command", "apply_patch"]);
+  const available = new Set(["exec_command"]);
   const missing = checkAgainstLock(DEFAULT_STABLE_LOCK, available);
-  // plugin_hooks is required but not in the set
-  assert.ok(missing.some(m => m.name === "plugin_hooks"));
-  // exec_command and apply_patch are available, should not be missing
-  assert.ok(!missing.some(m => m.name === "exec_command"));
-  assert.ok(!missing.some(m => m.name === "apply_patch"));
+  // apply_patch is required but not in the set
+  assert.deepEqual(missing.map(m => m.name), ["apply_patch"]);
 });
 
 test("checkAgainstLock returns empty when all required are present", () => {
-  const available = new Set(["exec_command", "apply_patch", "plugin_hooks"]);
+  const available = new Set(["exec_command", "apply_patch"]);
   const missing = checkAgainstLock(DEFAULT_STABLE_LOCK, available);
   assert.deepEqual(missing, []);
 });
 
 test("checkAgainstLock skips optional capabilities", () => {
-  const available = new Set(["exec_command", "apply_patch", "plugin_hooks"]);
+  const available = new Set(["exec_command", "apply_patch"]);
   const missing = checkAgainstLock(DEFAULT_STABLE_LOCK, available);
   // web_search, browser, spawn_agent, followup_task, goal_api are optional
   assert.ok(!missing.some(m => m.name === "web_search"));

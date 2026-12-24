@@ -204,7 +204,7 @@ function runConfigGuard(args) {
   return typeof res.status === "number" ? res.status : 1;
 }
 
-/** Delegate to the compiled cxc-ops CLI (doctor/reset/hooks); returns its exit code. */
+/** Delegate to the compiled cxc-ops CLI (doctor/reset); returns its exit code. */
 function runCxcOps(args) {
   const res = spawnSync(process.execPath, [cxcOpsCli, ...args], { stdio: "inherit" });
   return typeof res.status === "number" ? res.status : 1;
@@ -242,11 +242,10 @@ function runMessengerBridge(args) {
   return typeof res.status === "number" ? res.status : 1;
 }
 
-/** Delegate to the compiled bg-wake CLI (background task registry + completion wake). */
+/** Delegate to the compiled bg-wake CLI (background task registry). */
 function runBgWake(args) {
   // providerBridgeCli ends in .../components/provider-bridge/dist/cli.js, so two levels
-  // up is components/. One was missing here and every root "cxc bg" call — including
-  // the off switch — failed to spawn.
+  // up is components/. One was missing here and every root "cxc bg" call failed to spawn.
   const cli = join(dirname(providerBridgeCli), "..", "..", "bg-wake", "dist", "cli.js");
   const res = spawnSync(process.execPath, [cli, ...args], { stdio: "inherit" });
   return res.status ?? 1;
@@ -271,7 +270,6 @@ const TOP_LEVEL_HELP = [
   "  status                         show declared feature-flag state",
   "  doctor                         run plugin health checks",
   "  reset                          remove scoped .codexclaw state/generated files",
-  "  hooks retrust                  re-trust plugin hook hashes after editing hook JSONs",
   "",
   "PABCD / loop:",
   "  session current|bind           verify native identity or recover missing FSM state",
@@ -284,7 +282,6 @@ const TOP_LEVEL_HELP = [
   "  state path|sync|migrate         where durable state lives; sync/migrate the external root",
   "  devlog path                     print the resolved devlog directory",
   "  receipt test -- <command>       produce the test receipt a bound C>D requires",
-  "  evidence resolve               settle an unverified subagent verdict (needs --receipt)",
   "  scan record|show                record interview coverage and contradiction scans",
   "  metric                         record/show objective metrics",
   "  divergence                     record divergence mode and candidate archive state",
@@ -293,13 +290,12 @@ const TOP_LEVEL_HELP = [
   "  map [dir]                      generate a ranked repo structure map",
   "  chat search \"query\"             search Codex chat history",
   "  memory search \"query\"           search Codex memories",
-  "  memory allow-write --session <id> grant one cwd-scoped memory write",
   "  skill search|show              search and display dormant skills",
   "",
   "Operations:",
   "  subagents                      read/write per-role subagent model+prompt config",
   "  provider                       show read-only opencodex provider status",
-  "  bg run|list|get|off            background tasks + completion wake (cxc bg removal to uninstall)",
+  "  bg run|list|get|cancel|drain   background tasks; drain collects finished results",
   "  serve                          run the bridge server",
   "  service                        install/uninstall/status the serve daemon",
   "  gui                            launch the web dashboard",
@@ -478,17 +474,11 @@ if (isMain) switch (cmd) {
     process.exit(runConfigGuard(["status", ...process.argv.slice(3)]));
     break;
   case "config":
-    // `config interview` is owned by pabcd-state (it owns codexclaw.json); the managed
-    // ~/.codex/config.toml keys are owned by config-guard.
-    process.exit(
-      process.argv[3] === "interview"
-        ? runPabcdState(process.argv.slice(2))
-        : runConfigGuard(process.argv.slice(2)),
-    );
+    // The managed ~/.codex/config.toml keys are owned by config-guard.
+    process.exit(runConfigGuard(process.argv.slice(2)));
     break;
   case "doctor":
   case "reset":
-  case "hooks":
     process.exit(runCxcOps(process.argv.slice(2)));
     break;
   case "session":
@@ -538,11 +528,6 @@ if (isMain) switch (cmd) {
     // Runs a command and records the observed exit for the C>D gate (075).
     process.exit(runPabcdState(process.argv.slice(2)));
     break;
-  case "evidence":
-    // pabcd-state CLI expects argv as [kind, ...rest]; kind === "evidence".
-    // Settles an unresolved subagent verification verdict (EVIDENCE-TERMINAL-01).
-    process.exit(runPabcdState(process.argv.slice(2)));
-    break;
   case "scan":
     // pabcd-state CLI expects argv as [kind, ...rest]; kind === "scan".
     // Records an interview contradiction-scan round (H4, 260724): ledger event +
@@ -585,14 +570,7 @@ if (isMain) switch (cmd) {
   case "chat":
   case "memory":
     // recall CLI expects argv as [kind, "search", ...rest]; read-only over ~/.codex.
-    // `memory allow-write` is the exception: it records the MEMORY-WRITE-GATE-01 grant
-    // in pabcd-state's session file, which owns that state and reads it in the hook.
-    // Same owner-based split as `config interview` above.
-    process.exit(
-      cmd === "memory" && process.argv[3] === "allow-write"
-        ? runPabcdState(process.argv.slice(2))
-        : runRecall(process.argv.slice(2)),
-    );
+    process.exit(runRecall(process.argv.slice(2)));
     break;
   case "skill":
     // skill-search CLI: remote dormant-skill search/show (jaw/hermes/clawhub/gh).

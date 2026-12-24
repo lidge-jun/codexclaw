@@ -4,8 +4,6 @@ import { ensureCodexclawDir } from "./codexclaw-dir.ts";
  *
  * Layout (contract 010, "파일 레이아웃"):
  *   <cwd>/.codexclaw/bg/
- *     disabled        wake off flag; body is the ISO time it was set
- *     enabled-at      ISO time of the last 'bg on'; wake ignores tasks that ended before it
  *     <id>.json       record
  *     <id>.out        merged stdout/stderr
  *     <id>.exit       exit code, written by the detached shell itself
@@ -19,8 +17,6 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, appendF
 import { join } from "node:path";
 
 export const BG_DIRNAME = "bg";
-export const DISABLED_FILE = "disabled";
-export const ENABLED_AT_FILE = "enabled-at";
 export const LEDGER_FILE = "ledger.jsonl";
 
 export function bgDir(cwd: string): string {
@@ -35,13 +31,6 @@ export function outPath(cwd: string, id: string): string {
 export function exitPath(cwd: string, id: string): string {
   return join(bgDir(cwd), id + ".exit");
 }
-export function disabledPath(cwd: string): string {
-  return join(bgDir(cwd), DISABLED_FILE);
-}
-export function enabledAtPath(cwd: string): string {
-  return join(bgDir(cwd), ENABLED_AT_FILE);
-}
-
 export function ensureDir(cwd: string): string {
   const dir = bgDir(cwd);
   ensureCodexclawDir(cwd);
@@ -81,7 +70,7 @@ export function appendLedger(cwd: string, event: Record<string, unknown>): void 
     ensureDir(cwd);
     appendFileSync(join(bgDir(cwd), LEDGER_FILE), JSON.stringify({ at: new Date().toISOString(), ...event }) + "\n", "utf8");
   } catch {
-    // Ledger loss must never break a hook. FAIL-OPEN (010 "구현 제약 재확인").
+    // Losing a journal row must never fail the command that wrote it.
   }
 }
 
@@ -114,4 +103,3 @@ export function removePath(path: string): void {
     // best effort
   }
 }
-

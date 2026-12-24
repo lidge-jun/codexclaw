@@ -1,16 +1,13 @@
 #!/usr/bin/env node
 /**
- * provider-bridge — SessionStart hook entry (L23, detect-only).
+ * provider-bridge — detect-only status of opencodex (`ocx`) (L23).
  *
- * Detects opencodex (`ocx`) and reports errors in the SessionStart hook envelope.
- * Healthy/native sessions stay silent. The `detect` command keeps the raw line
- * for downstream catalog (L25) and GUI (L27) consumers. DETECT-ONLY (Q-P2-2):
- * never runs `ocx ensure`, never mutates codex config, never vendors opencodex.
- * Always exits 0 — a missing or broken ocx must not fail the session.
+ * `detect` prints one status line for `cxc provider`, the catalog (L25) and the GUI (L27).
+ * DETECT-ONLY (Q-P2-2): never runs `ocx ensure`, never mutates codex config, never vendors
+ * opencodex. A missing or broken ocx is reported in the line, not in the exit code.
  */
-import { recordHookInvocation } from "../../../scripts/hook-observation.mjs";
 import { spawnSync } from "node:child_process";
-import { readFileSync, realpathSync } from "node:fs";
+import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { detectOcx, renderStatusLine,                 } from "./detect.js";
@@ -64,20 +61,7 @@ function runOcxStatus(ocxPath        )                                          
 export function runBridge(deps             = { which: whichOcx, runStatus: runOcxStatus })         {
   const status = detectOcx(deps);
   process.stdout.write(`${renderStatusLine(status)}\n`);
-  return 0; // always 0 — detect-only never fails the session.
-}
-
-export function runSessionStartHook(deps             = { which: whichOcx, runStatus: runOcxStatus })         {
-  const status = detectOcx(deps);
-  if (status.mode !== "error") return 0;
-  const envelope = {
-    hookSpecificOutput: {
-      hookEventName: "SessionStart",
-      additionalContext: "[codexclaw provider] ocx status error; inspect: cxc doctor.",
-    },
-  };
-  process.stdout.write(`${JSON.stringify(envelope)}\n`);
-  return 0; // always 0 — detect-only never fails the session.
+  return 0; // always 0: the line carries the status.
 }
 
 function realOrSelf(p        )         {
@@ -89,22 +73,14 @@ function realOrSelf(p        )         {
 }
 
 function main()         {
-  const [, , kind, event] = process.argv;
-  if (kind === "hook" && event === "session-start") {
-    try {
-      recordHookInvocation(readFileSync(0, "utf8"), "provider-bridge", event, import.meta.url);
-    } catch { /* unreadable stdin must not change detect-only output */ }
-    return runSessionStartHook();
-  }
-  // Allow `provider-bridge detect` for cxc doctor / manual probes.
-  if (kind === "detect") {
-    return runBridge();
-  }
+  if (process.argv[2] === "detect") return runBridge();
   return 0;
 }
 
 // Direct-exec guard: importing this module from a test must not exit.
 const invokedPath = process.argv[1] ? realOrSelf(resolve(process.argv[1])) : "";
 if (invokedPath === realOrSelf(fileURLToPath(import.meta.url))) {
+  // Remove in the release after the one that drops lifecycle hooks.
+  if (process.argv[2] === "hook") process.exit(0);
   process.exit(main());
 }

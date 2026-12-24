@@ -149,13 +149,12 @@ test("a legal edge from the same phase still gets the worked example", () => {
 
 
 // ---------------------------------------------------------------------------
-// The injected surfaces. A Stop block and a goal-idle block are commands agents
-// copy verbatim, so an example missing a key spends their next turn on a refusal
+// The commands loop status prints. Agents copy them verbatim, so an example missing a key spends their next turn on a refusal
 // — the same cascade this unit exists to close, one layer up.
 // ---------------------------------------------------------------------------
-import { stopNextCommand, buildGoalIdleBlock, loopArmDirective } from "../src/hook.ts";
+import { stopNextCommand } from "../src/recovery-card.ts";
 
-test("every gated Stop command carries the keys its edge actually requires", () => {
+test("every gated next command carries the keys its edge actually requires", () => {
   // P>A needs planUnit; C>D needs testReceiptPath; every gated edge needs
   // workPhaseId when a goalplan is bound. All three were absent.
   assert.match(stopNextCommand("P", "linux") ?? "", /planUnit/);
@@ -171,33 +170,6 @@ test("every gated Stop command carries the keys its edge actually requires", () 
   }
 });
 
-test("the goal-idle block emits did, not evidence, and closes its backticks", () => {
-  const state = { ...defaultState("gi1"), phase: "IDLE" as const };
-  for (const platform of ["linux", "win32"] as const) {
-    // buildGoalIdleBlock returns the hook JSON envelope, so read the reason.
-    const block = JSON.parse(buildGoalIdleBlock("/unused", state, "gi1", platform)).reason as string;
-    // 'evidence' is not a key coerceAttest reads. IDLE>P is ungated, so this
-    // advanced anyway and taught a wrong field name that failed silently.
-    assert.match(block, /"did":"/, `${platform}: uses did`);
-    assert.doesNotMatch(block, /"evidence":/, `${platform}: no evidence key`);
-    // A backtick-escape slip while renaming the key left a trailing backslash and
-    // an unterminated span in the rendered text. Caught in review, pinned here.
-    assert.doesNotMatch(block, /\\\\$/m, `${platform}: no line ends in a stray backslash`);
-    const ticks = (block.match(/`/g) ?? []).length;
-    assert.equal(ticks % 2, 0, `${platform}: backticks are balanced`);
-  }
-});
-
-test("the arming directive points to the attestation owner on both platforms", () => {
-  for (const platform of ["linux", "win32"] as const) {
-    const d = loopArmDirective(platform);
-    assert.match(d, /ORCH-MANDATE-01/);
-    assert.match(d, /\$codexclaw:cxc-pabcd phase-control\.md/);
-    assert.doesNotMatch(d, /"from"|planUnit|Set-Content/);
-    assert.ok(Buffer.byteLength(d) <= 600);
-  }
-});
-
 // ---------------------------------------------------------------------------
 // Drift detection. Everything above fixes today's text; this is what fails the
 // build when the NEXT contract change forgets the skill again. The repo already
@@ -207,7 +179,6 @@ test("the arming directive points to the attestation owner on both platforms", (
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve as resolvePath } from "node:path";
-import { parseOrchestrateCommand } from "../src/orchestrate-grammar.ts";
 
 const REPO = resolvePath(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 
@@ -249,11 +220,3 @@ test("the pabcd attest table names every key its edge's gate requires", () => {
   assert.match(md, /ATTEST-SHAPE-01/);
 });
 
-test("the chat grammar rejects a from/to-less attest with the same guidance", () => {
-  const cmd = parseOrchestrateCommand('orchestrate a --attest {"did":"x"}');
-  assert.ok(cmd, "the line-anchored command must parse");
-  assert.match(cmd!.attestError ?? "", /missing valid from\/to/);
-  // Both parsers now teach the same shape; a reader comparing them cannot
-  // conclude one of the two is authoritative.
-  assert.match(cmd!.attestError ?? "", /ATTEST-SHAPE-01/);
-});

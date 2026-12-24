@@ -26,7 +26,7 @@ test("all flags on is a PASS carrying the count as evidence", () => {
   const all = Object.fromEntries(DOCTOR_DECLARED_FEATURES.map((k) => [k, true]));
   const c = buildDeclaredFeaturesCheck(ok(listing(all)));
   assert.equal(c.severity, "PASS");
-  assert.match(c.evidence, /4\/4/);
+  assert.match(c.evidence, /3\/3/);
 });
 
 test("a missing SOFT flag WARNs and names what is lost, not just what is off", () => {
@@ -47,10 +47,16 @@ test("a missing HARD flag FAILs and points at cxc enable", () => {
 });
 
 test("a hard flag off outranks a soft flag off", () => {
-  const states = Object.fromEntries(DOCTOR_DECLARED_FEATURES.map((k) => [k, k !== "hooks" && k !== SOFT]));
+  const states = Object.fromEntries(DOCTOR_DECLARED_FEATURES.map((k) => [k, k !== "multi_agent" && k !== SOFT]));
   const c = buildDeclaredFeaturesCheck(ok(listing(states)));
   assert.equal(c.severity, "FAIL");
-  assert.match(c.evidence, /hooks/);
+  assert.match(c.evidence, /multi_agent/);
+});
+
+test("the hooks flag being off is no finding", () => {
+  const states = Object.fromEntries(DOCTOR_DECLARED_FEATURES.map((k) => [k, true]));
+  const c = buildDeclaredFeaturesCheck(ok(listing(states) + "\nhooks  stable  false"));
+  assert.equal(c.severity, "PASS", c.evidence);
 });
 
 test("an unreachable codex WARNs rather than FAILs: a diagnostic must not invent a verdict", () => {
@@ -68,10 +74,10 @@ test("a spawn that threw (status null) still WARNs without printing a bogus exit
 
 test("the parser matches the first field exactly, so sibling keys cannot clobber", () => {
   const parsed = parseDoctorFeatures(
-    ["multi_agent_v2  experimental  true", "multi_agent  stable  false", "plugin_hooks  stable  true", "hooks  stable  false"].join("\n"),
+    ["multi_agent_v2  experimental  true", "multi_agent  stable  false", "hooks  stable  false"].join("\n"),
   );
   assert.equal(parsed.get("multi_agent"), false, "multi_agent_v2 must not satisfy multi_agent");
-  assert.equal(parsed.get("hooks"), false, "plugin_hooks must not satisfy hooks");
+  assert.equal(parsed.has("hooks"), false, "codexclaw no longer needs the hooks flag");
   assert.equal(parsed.has("multi_agent_v2"), false, "undeclared keys are ignored");
 });
 

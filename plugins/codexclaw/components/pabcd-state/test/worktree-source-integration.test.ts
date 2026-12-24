@@ -15,8 +15,6 @@ import { validateCheckReceipt } from "../src/check-gate.ts";
 import { buildGoalplan, writeGoalplan } from "../src/goalplan.ts";
 import { runGoalplanCli } from "../src/goalplan-cli.ts";
 import { captureSessionSourceIdentity } from "../src/session-source-identity.ts";
-import { checkFinalGatePrereqs } from "../../subagent-config/src/final-gate-guard.ts";
-import { handleUserPromptSubmit } from "../src/hook.ts";
 
 const id = "019a0000-0000-7000-8000-000000000123";
 function fixture(t: TestContext) {
@@ -102,14 +100,6 @@ test("native-only changes cannot satisfy a bound B baseline", t => {
   assert.match(r.output, /SOURCE-DELTA-01/);
 });
 
-test("chat phase path observes the same bound source", t => {
-  const f = fixture(t); bind(f);
-  assert.equal(edge(f.cwd, "B", "A").code, 0);
-  writeFileSync(join(f.source, "implemented"), "yes");
-  const out = handleUserPromptSubmit({ hook_event_name: "UserPromptSubmit", cwd: f.cwd, session_id: id, prompt: "orchestrate c", transcript_path: null, turn_id: "worktree-flow" });
-  assert.equal(readState(f.cwd, id).phase, "C", out);
-});
-
 test("a removed source refuses progression and preserves the baseline", t => {
   const f = fixture(t); bind(f);
   assert.equal(edge(f.cwd, "B", "A").code, 0);
@@ -155,15 +145,13 @@ test("bound command rewrites cannot produce a passing receipt", t => {
   assert.match(r.output, /changed the source/);
 });
 
-test("removing the binding is not implementation in CLI or chat", t => {
+test("removing the binding is not implementation", t => {
   const f = fixture(t); bind(f);
   assert.equal(edge(f.cwd, "B", "A").code, 0);
   rmSync(join(f.cwd, ".codexclaw", "sources", `${id}.json`));
   writeFileSync(join(f.cwd, "unrelated"), "not source work");
   const r = edge(f.cwd, "C", "B"); assert.equal(r.code, 1);
   assert.match(r.output, /SOURCE-ROOT/); assert.doesNotMatch(r.output, /SOURCE-DELTA-01/);
-  const out = handleUserPromptSubmit({ hook_event_name: "UserPromptSubmit", cwd: f.cwd, session_id: id, prompt: "orchestrate c", transcript_path: null, turn_id: "deleted-binding" });
-  assert.match(out, /SOURCE-ROOT/);
   assert.equal(readState(f.cwd, id).phase, "B");
 });
 
@@ -182,28 +170,6 @@ test("source command preserves native identity and refuses late or foreign bindi
   assert.equal(runSessionCli(["source", f.source], f.source, f.env).code, 1);
 });
 
-
-test("final reviewer uses the bound worktree and rejects stale commits", t => {
-  const f = fixture(t); bind(f);
-  const git = (...args: string[]) => execFileSync("git", args, { cwd: f.source, stdio: "pipe" });
-  writeFileSync(join(f.source, "implemented"), "yes"); git("add", "."); git("commit", "-qm", "work");
-  const identity = captureSessionSourceIdentity(f.cwd, id);
-  writeState(f.cwd, { ...readState(f.cwd, id), slug: "review" });
-  const receipt = join(f.cwd, ".codexclaw", "evidence", "test.json");
-  mkdirSync(join(receipt, ".."), { recursive: true });
-  writeFileSync(receipt, JSON.stringify({ kind: "test", sourceIdentity: identity }));
-  const planPath = join(f.cwd, ".codexclaw", "goalplans", "review", "goalplan.json");
-  mkdirSync(join(planPath, ".."), { recursive: true });
-  writeFileSync(planPath, JSON.stringify({ criteria: [], finalGate: { testReceiptPath: receipt } }));
-  assert.equal(checkFinalGatePrereqs("[CXC-FINAL-GATE] review", id, f.cwd).ok, true);
-  writeFileSync(join(f.source, "implemented"), "dirty");
-  writeFileSync(receipt, JSON.stringify({ kind: "test", sourceIdentity: captureSessionSourceIdentity(f.cwd, id) }));
-  assert.equal(checkFinalGatePrereqs("[CXC-FINAL-GATE] review", id, f.cwd).ok, true);
-  writeFileSync(join(f.source, "implemented"), "other");
-  assert.equal(checkFinalGatePrereqs("[CXC-FINAL-GATE] review", id, f.cwd).ok, false);
-  writeFileSync(join(f.source, "implemented"), "new"); git("add", "."); git("commit", "-qm", "new");
-  assert.equal(checkFinalGatePrereqs("[CXC-FINAL-GATE] review", id, f.cwd).ok, false);
-});
 
 test("only same-repository worktree roots can be bound and binding is immutable", t => {
   const f = fixture(t);

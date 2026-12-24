@@ -15,7 +15,6 @@
 export const DECLARED_FEATURES = [
   "multi_agent",
   "goals",
-  "hooks",
   "default_mode_request_user_input",
 ] as const;
 
@@ -56,7 +55,7 @@ export type CodexRunner = (args: readonly string[]) => CodexRunResult;
 // Parse `codex features list` output into a name -> enabled map. The official CLI prints one
 // feature per line as three whitespace-padded columns — `{name}  {stage}  {true|false}` — sorted
 // by name (codex-rs cli/src/main.rs:1427-1429). We match the FIRST field exactly (not a substring)
-// so sibling keys like `plugin_hooks` (or `multi_agent_mode`) never clobber `hooks`/`multi_agent`, and read
+// so a sibling key like `multi_agent_mode` never clobbers `multi_agent`, and read
 // the boolean from the LAST field.
 export function parseFeaturesList(stdout: string): Map<string, boolean> {
   const declared = new Set<string>(DECLARED_FEATURES);

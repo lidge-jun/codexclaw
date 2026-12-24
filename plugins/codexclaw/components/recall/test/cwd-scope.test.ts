@@ -519,8 +519,8 @@ test("memory --cwd-only with a \\\\?\\\\ recorded cwd and repo_key NULL keeps th
 
 test("previously-matching Windows cwd spellings still match after case-fold widening", () => {
   // Drive-letter case and separator folding already matched before FOLD_CWD_CASE
-  // included win32. The widening must not drop them. hook.ts:517 reads the same
-  // predicate; this layer does not edit hook.ts, so the pin lives here.
+  // included win32. The widening must not drop them. This pins the
+  // shared predicate.
   assert.equal(cwdMatches("C:\\proj\\here", "C:/proj/here"), true);
   assert.equal(cwdMatches("C:\\proj\\here\\sub", "c:\\proj\\here"), true);
   assert.equal(cwdMatches("C:\\proj\\here2", "C:\\proj\\here"), false);

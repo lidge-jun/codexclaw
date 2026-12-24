@@ -1,31 +1,25 @@
 /**
  * criterion-decision-link.test.ts — issue #314.
  *
- * IDLE Stop releases when every remaining phase and every unmet criterion waits on
- * an open user decision. A criterion only counts as waiting when a waiting phase
- * lists it, so the loop CLI must be able to tie a criterion to that phase. These
- * tests drive the real CLI verbs and the real Stop hook.
+ * `loop status` says to wait when every remaining phase and every unmet criterion waits
+ * on an open user decision. A criterion only counts as waiting when a waiting phase
+ * lists it, so the loop CLI must be able to tie a criterion to that phase.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 process.env.CODEXCLAW_CXC = "cxc";
 
-import { handleStop, type StopPayload } from "../src/hook.ts";
-import { GOALS_DB_FILENAME } from "../src/goal-active.ts";
 import { parseGoalplanCliArgs, runGoalplanCli, type GoalplanCliArgs } from "../src/goalplan-cli.ts";
 import { applySteeringBatch } from "../src/steering.ts";
 import { readGoalplan, writeGoalplan } from "../src/goalplan.ts";
 import { readState } from "../src/state.ts";
 
-const nodeRequire = createRequire(import.meta.url);
-
-function withActiveGoal(sessionId: string, fn: (cwd: string) => void): void {
+function withRepo(fn: (cwd: string) => void): void {
   const cwd = mkdtempSync(join(tmpdir(), "cxc-criterion-link-"));
   const git = (...args: string[]) => execFileSync("git", args, { cwd, stdio: "ignore" });
   git("init", "-q");
@@ -34,20 +28,9 @@ function withActiveGoal(sessionId: string, fn: (cwd: string) => void): void {
   writeFileSync(join(cwd, "README.md"), "fixture\n");
   git("add", "README.md");
   git("commit", "-qm", "init");
-  const home = mkdtempSync(join(tmpdir(), "cxc-criterion-link-goals-"));
-  const { DatabaseSync } = nodeRequire("node:sqlite") as typeof import("node:sqlite");
-  const db = new DatabaseSync(join(home, GOALS_DB_FILENAME));
-  db.exec("CREATE TABLE thread_goals (thread_id TEXT PRIMARY KEY NOT NULL, goal_id TEXT NOT NULL, objective TEXT NOT NULL, status TEXT NOT NULL);");
-  db.prepare("INSERT INTO thread_goals (thread_id, goal_id, objective, status) VALUES (?,?,?,?)").run(sessionId, "g-" + sessionId, "obj", "active");
-  db.close();
-  const prev = process.env.CODEX_SQLITE_HOME;
-  process.env.CODEX_SQLITE_HOME = home;
   try {
     fn(cwd);
   } finally {
-    if (prev === undefined) delete process.env.CODEX_SQLITE_HOME;
-    else process.env.CODEX_SQLITE_HOME = prev;
-    rmSync(home, { recursive: true, force: true });
     rmSync(cwd, { recursive: true, force: true });
   }
 }
@@ -64,13 +47,11 @@ function ok(cwd: string, ...argv: string[]): string {
   return result.output;
 }
 
-function stop(cwd: string, sessionId: string): string {
-  const payload: StopPayload = {
-    hook_event_name: "Stop", session_id: sessionId, cwd, transcript_path: null,
-    turn_id: "t1", stop_hook_active: false, last_assistant_message: "waiting for the user",
-  };
-  return handleStop(payload);
+/** The `next` line of the recovery card at IDLE. */
+function next(cwd: string, sessionId: string): string {
+  return /^next: (.*)$/m.exec(ok(cwd, "status", "--session", sessionId))?.[1] ?? "";
 }
+const WAIT = /^wait for the user's reply, then cxc loop decide --id c2-accept /;
 
 /** wp1 done, c-1 met, c-2 unmet: the shape of the issue's repro. */
 function seed(cwd: string, sessionId: string): void {
@@ -85,49 +66,47 @@ function seed(cwd: string, sessionId: string): void {
   writeGoalplan(cwd, { ...plan, workPhases: plan.workPhases.map((wp) => wp.id === "wp1" ? { ...wp, status: "done" as const } : wp) });
 }
 
-test("#314 repro: an unlinked criterion keeps Stop blocking and the block names the link command", () => {
-  withActiveGoal("link-repro", (cwd) => {
+test("#314 repro: an unlinked criterion is not a wait and the card names the link command", () => {
+  withRepo((cwd) => {
     seed(cwd, "link-repro");
     ok(cwd, "add-work-phase", "--session", "link-repro", "--id", "wp5", "--title", "accept c-2");
     ok(cwd, "ask", "--session", "link-repro", "--id", "c2-accept", "--question", "Accept the merge without exact-head CI?", "--work-phase", "wp5");
-    const out = stop(cwd, "link-repro");
-    assert.notEqual(out, "", "an unlinked unmet criterion must not release Stop");
-    const reason = JSON.parse(out.trim()).reason as string;
-    assert.match(reason, /c-2/);
-    assert.match(reason, /link-criterion --session link-repro --work-phase wp5 --criterion c-2/);
+    const out = next(cwd, "link-repro");
+    assert.doesNotMatch(out, WAIT);
+    assert.match(out, /link-criterion --work-phase wp5 --criterion c-2/);
   });
 });
 
-test("#314: link-criterion ties an existing criterion to the waiting phase and Stop releases", () => {
-  withActiveGoal("link-existing", (cwd) => {
+test("#314: link-criterion ties an existing criterion to the waiting phase and the card waits", () => {
+  withRepo((cwd) => {
     seed(cwd, "link-existing");
     ok(cwd, "add-work-phase", "--session", "link-existing", "--id", "wp5", "--title", "accept c-2");
     ok(cwd, "ask", "--session", "link-existing", "--id", "c2-accept", "--question", "Accept?", "--work-phase", "wp5");
     ok(cwd, "link-criterion", "--session", "link-existing", "--work-phase", "wp5", "--criterion", "c-2");
-    assert.equal(stop(cwd, "link-existing"), "");
-    // Answering the decision resumes the loop: the wait was the only reason to release.
+    assert.match(next(cwd, "link-existing"), WAIT);
+    // Answering the decision resumes the loop: the wait was the only reason to pause.
     ok(cwd, "decide", "--session", "link-existing", "--id", "c2-accept", "--answer", "accept");
-    assert.equal(JSON.parse(stop(cwd, "link-existing").trim()).decision, "block");
+    assert.match(next(cwd, "link-existing"), /^cxc orchestrate P/);
   });
 });
 
 test("#314: add-work-phase --criterion and ask --criterion both link at creation time", () => {
-  withActiveGoal("link-phase", (cwd) => {
+  withRepo((cwd) => {
     seed(cwd, "link-phase");
     ok(cwd, "add-work-phase", "--session", "link-phase", "--id", "wp5", "--title", "accept c-2", "--criterion", "c-2");
     ok(cwd, "ask", "--session", "link-phase", "--id", "c2-accept", "--question", "Accept?", "--work-phase", "wp5");
-    assert.equal(stop(cwd, "link-phase"), "");
+    assert.match(next(cwd, "link-phase"), WAIT);
   });
-  withActiveGoal("link-ask", (cwd) => {
+  withRepo((cwd) => {
     seed(cwd, "link-ask");
     ok(cwd, "add-work-phase", "--session", "link-ask", "--id", "wp5", "--title", "accept c-2");
     ok(cwd, "ask", "--session", "link-ask", "--id", "c2-accept", "--question", "Accept?", "--work-phase", "wp5", "--criterion", "c-2");
-    assert.equal(stop(cwd, "link-ask"), "");
+    assert.match(next(cwd, "link-ask"), WAIT);
   });
 });
 
 test("#314: the steering add-work-phase op accepts criteriaIds", () => {
-  withActiveGoal("link-steer", (cwd) => {
+  withRepo((cwd) => {
     seed(cwd, "link-steer");
     const slug = readState(cwd, "link-steer").slug!;
     const applied = applySteeringBatch(cwd, slug, {
@@ -136,12 +115,12 @@ test("#314: the steering add-work-phase op accepts criteriaIds", () => {
     });
     assert.equal(applied.kind, "applied", JSON.stringify(applied));
     ok(cwd, "ask", "--session", "link-steer", "--id", "c2-accept", "--question", "Accept?", "--work-phase", "wp5");
-    assert.equal(stop(cwd, "link-steer"), "");
+    assert.match(next(cwd, "link-steer"), WAIT);
   });
 });
 
 test("#314: linking refuses unknown criteria and phases and writes nothing", () => {
-  withActiveGoal("link-refuse", (cwd) => {
+  withRepo((cwd) => {
     seed(cwd, "link-refuse");
     ok(cwd, "add-work-phase", "--session", "link-refuse", "--id", "wp5", "--title", "accept c-2");
     const slug = readState(cwd, "link-refuse").slug!;
@@ -159,7 +138,7 @@ test("#314: linking refuses unknown criteria and phases and writes nothing", () 
 });
 
 test("#314 review: a title that spells out criteria cannot swallow a real --criterion link", () => {
-  withActiveGoal("link-collide", (cwd) => {
+  withRepo((cwd) => {
     seed(cwd, "link-collide");
     ok(cwd, "add-work-phase", "--session", "link-collide", "--id", "wp5", "--title", "accept [criteria: c-2]");
     const second = loop(cwd, "add-work-phase", "--session", "link-collide", "--id", "wp5", "--title", "accept", "--criterion", "c-2");
@@ -172,7 +151,7 @@ test("#314 review: a title that spells out criteria cannot swallow a real --crit
 });
 
 test("#314 review: a blocked phase cannot take a criterion link", () => {
-  withActiveGoal("link-blocked", (cwd) => {
+  withRepo((cwd) => {
     seed(cwd, "link-blocked");
     ok(cwd, "add-work-phase", "--session", "link-blocked", "--id", "wp5", "--title", "vendor");
     const slug = readState(cwd, "link-blocked").slug!;

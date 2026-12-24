@@ -45,11 +45,7 @@ export function legacyIndexPath(root         = codexclawHome())         {
   return join(root, "recall", "index.sqlite");
 }
 
-/**
- * How often a thread has already been auto-injected into a session. Written and
- * read by the hook path ALONE (hook.ts) so explicit `cxc chat/memory search`
- * stays deterministic; nothing in the search core touches this table.
- */
+/** Unused since codexclaw injects nothing. Kept so the schema of existing files does not change. */
 const HIT_COUNTS_DDL = `
 CREATE TABLE IF NOT EXISTS recall_hit_counts (
   ref TEXT PRIMARY KEY,
@@ -62,7 +58,7 @@ CREATE TABLE IF NOT EXISTS recall_hit_counts (
  * files.text_bytes is the UTF-8 size of the text this file contributed to msgs;
  * files.evicted marks a session whose messages were dropped by the size budget.
  * An evicted row keeps its metadata (cwd, thread, date, fingerprint) so the
- * SessionStart session list and freshness checks still see it, and so an
+ * freshness checks still see it, and so an
  * unchanged evicted file is not parsed again on the next refresh.
  */
 const SCHEMA = `
@@ -153,32 +149,6 @@ function storedVersion(db      )                {
   }
 }
 
-
-
-function readAllHitCounts(db      )           {
-  try {
-    return (db.prepare("SELECT ref, hit_count, last_hit_at FROM recall_hit_counts").all()                                  ).map((r) => ({
-      ref: String(r.ref),
-      hit_count: Number(r.hit_count),
-      last_hit_at: String(r.last_hit_at),
-    }));
-  } catch {
-    return [];
-  }
-}
-
-function restoreHitCounts(db      , rows          )       {
-  if (rows.length === 0) return;
-  const stmt = db.prepare("INSERT OR REPLACE INTO recall_hit_counts (ref, hit_count, last_hit_at) VALUES (?, ?, ?)");
-  db.exec("BEGIN");
-  try {
-    for (const r of rows) stmt.run(r.ref, r.hit_count, r.last_hit_at);
-    db.exec("COMMIT");
-  } catch {
-    db.exec("ROLLBACK");
-  }
-}
-
 /**
  * Create every table and the version row in one transaction, so no process can
  * see tables without a version: openIndex would refuse such a file.
@@ -250,14 +220,12 @@ export function isDamagedFileCode(code               )          {
  * read succeeds while another process reads or writes, and the file is then replaced.
  */
 export function resetIndex(path        )       {
-  let hits           = [];
   if (existsSync(path)) {
     const db = openDbReadWrite(path);
     try {
       db.exec("PRAGMA busy_timeout = 5000");
       const { relation, found } = readSchema(db);
       if (relation === "newer") throw new IndexSchemaError(path, relation, found);
-      hits = readAllHitCounts(db);
     } catch (err) {
       if (!isDamagedFileCode(sqlitePrimaryCode(err))) throw err;
     } finally {
@@ -265,12 +233,7 @@ export function resetIndex(path        )       {
     }
   }
   for (const file of [`${path}-wal`, `${path}-shm`, path]) rmSync(file, { force: true });
-  const fresh = openIndex(path);
-  try {
-    restoreHitCounts(fresh, hits);
-  } finally {
-    fresh.close();
-  }
+  openIndex(path).close();
 }
 
 /** Whether the files table already carries `name` (false on any read failure). */
@@ -308,39 +271,6 @@ export function openIndexReadOnly(path        )       {
 
 
 
-
-// ─── recall_hit_counts accessors ────────────────────────────────────────────
-
-/** Stable ref for a chat hit: its thread when known, else its rollout file. */
-export function hitCountRef(threadId               , file        )         {
-  return threadId ? `thread:${threadId}` : `file:${file}`;
-}
-
-/** Injection counts for the given refs; refs never injected are simply absent. */
-export function readHitCounts(db      , refs          )                      {
-  const counts = new Map                ();
-  if (refs.length === 0) return counts;
-  try {
-    const holes = refs.map(() => "?").join(",");
-    const rows = db
-      .prepare(`SELECT ref, hit_count FROM recall_hit_counts WHERE ref IN (${holes})`)
-      .all(...refs)                                             ;
-    for (const row of rows) counts.set(String(row.ref), Number(row.hit_count));
-  } catch {
-    // Table absent (pre-existing index opened read-only) — no history, no penalty.
-  }
-  return counts;
-}
-
-/** Increment the injection count for each ref, stamping when it last happened. */
-export function bumpHitCounts(db      , refs          , atIso        )       {
-  if (refs.length === 0) return;
-  const stmt = db.prepare(
-    `INSERT INTO recall_hit_counts (ref, hit_count, last_hit_at) VALUES (?, 1, ?)
-     ON CONFLICT(ref) DO UPDATE SET hit_count = hit_count + 1, last_hit_at = excluded.last_hit_at`,
-  );
-  for (const ref of refs) stmt.run(ref, atIso);
-}
 
 /** Live bytes the database holds, excluding free pages. */
 export function usedDbBytes(db      )         {

@@ -1,6 +1,6 @@
 // codexclaw manifest + skill-policy + role-config coverage (node:test, .mjs).
-// Closes WP0 audit gaps: S3 implicit-invocation policy (pinned implicit set),
-// S5 role TOML validity, and L3 PreToolUse goal-budget hook manifest registration.
+// Closes WP0 audit gaps: S3 implicit-invocation policy (pinned implicit set)
+// and S5 role TOML validity.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
@@ -74,52 +74,6 @@ test("S3: implicit set is exactly {dev,+6}; other dev-* routers are on-demand", 
       assert.ok(IMPLICIT_DEV_ROUTERS.has(name), `dev-* router ${name} must stay on-demand`);
     }
   }
-});
-
-test("L3: PreToolUse goal-budget hook is registered in the plugin manifest", () => {
-  const manifest = JSON.parse(readFileSync(join(pluginRoot, ".codex-plugin", "plugin.json"), "utf8"));
-  const goalHook = manifest.hooks.find((h) => h.includes("pre-tool-use-guarding-goal-budget"));
-  assert.ok(goalHook, "pre-tool-use-guarding-goal-budget hook not in manifest.hooks");
-  const hookJson = JSON.parse(readFileSync(join(pluginRoot, goalHook), "utf8"));
-  const flat = JSON.stringify(hookJson);
-  assert.match(flat, /PreToolUse/, "hook is not a PreToolUse hook");
-  assert.match(flat, /goal[- ]budget|pre-tool-use/i, "hook does not target the goal-budget guard");
-  // R-10: the PreToolUse entry must narrow to ^create_goal$ (omo parity), not fire on every tool.
-  const entry = hookJson.hooks.PreToolUse[0];
-  assert.equal(entry.matcher, "^create_goal$", "PreToolUse goal-budget hook must match only ^create_goal$");
-});
-
-test("MEMORY-WRITE-GATE-01: the memory-write hook is registered and pins both write surfaces", () => {
-  const manifest = JSON.parse(readFileSync(join(pluginRoot, ".codex-plugin", "plugin.json"), "utf8"));
-  const rel = manifest.hooks.find((h) => h.includes("pre-tool-use-guarding-memory-write"));
-  assert.ok(rel, "pre-tool-use-guarding-memory-write hook not in manifest.hooks");
-  const hookJson = JSON.parse(readFileSync(join(pluginRoot, rel), "utf8"));
-  const entry = hookJson.hooks.PreToolUse[0];
-
-  // The matcher is the union of the two ways a memory file gets written: the memory
-  // tool, and an ordinary edit/shell write into ~/.codex/memories.
-  assert.equal(
-    entry.matcher,
-    "^(memories[._]?add_ad_hoc_note|apply_patch|Write|Edit|Bash)$",
-    "memory-write gate matcher must cover the tool AND the file-edit surfaces",
-  );
-
-  // T2 anti-drift: codex-rs flat_tool_name concatenates namespace + name with no
-  // separator (core/src/tools/mod.rs:40-54), so the live name is
-  // `memoriesadd_ad_hoc_note`. `[._]?` keeps a future upstream separator covered;
-  // dropping it would silently reopen the surface.
-  const re = new RegExp(entry.matcher);
-  for (const name of ["memoriesadd_ad_hoc_note", "memories.add_ad_hoc_note", "memories_add_ad_hoc_note"]) {
-    assert.ok(re.test(name), `matcher must catch ${name}`);
-  }
-  // Read-only memory tools stay out of the gate.
-  for (const name of ["memoriessearch", "memorieslist", "memoriesread"]) {
-    assert.ok(!re.test(name), `matcher must NOT catch the read tool ${name}`);
-  }
-
-  // Own event slug: the gate is FAIL-OPEN and must not ride the fail-closed
-  // `pre-tool-use` dispatcher.
-  assert.match(entry.hooks[0].command, /hook pre-tool-use-memory-write/);
 });
 
 test("S5: each role TOML is spawn-valid (name + description + default model + instructions)", () => {

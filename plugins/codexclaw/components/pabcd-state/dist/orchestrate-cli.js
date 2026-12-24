@@ -1,17 +1,15 @@
 /**
-* orchestrate-cli.ts — `cxc orchestrate` terminal command (L4 / 040), the AGENT-gated
-* path. Unlike the chat hook (human free-pass, L3b), phase verbs here go through the
- * un-weakened `transition()` + `validateAttest`, so an agent MUST supply real
- * `--attest` evidence to advance a forward edge. Exception: I→P supports an
- * explicit agent override (`override:true` in attest) that bypasses the interview
- * readiness gate, mirroring the human override in `orchestrate-apply.ts`.
+ * orchestrate-cli.ts — `cxc orchestrate`, the only way a phase moves.
  *
- * Shares the SAME `.codexclaw/sessions/<id>.json` state as the hook — but only when
- * the same session id is used. Inside Codex the entry point supplies the verified id
- * (session-resolve.ts); a direct caller must pass one. It never selects another session.
+ * Phase verbs go through `transition()` + `validateAttest`, so an agent MUST supply real
+ * `--attest` evidence to advance a forward edge. Exception: I→P supports an explicit
+ * override (`override:true` in attest) that bypasses the interview readiness gate.
  *
- * Structural argv parsing (NOT the prompt grammar): verb is argv[0]; `--attest` takes
- * the NEXT single argv token as the exact JSON string (the shell already quoted it).
+ * Inside Codex the entry point supplies the verified session id (session-resolve.ts); a
+ * direct caller must pass one. It never selects another session.
+ *
+ * argv is parsed structurally: verb is argv[0]; `--attest` takes the NEXT single argv
+ * token as the exact JSON string (the shell already quoted it).
  */
 import { durableDir, durableLabel, devlogLabel } from "./state-root.js";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -28,16 +26,11 @@ import { captureSessionSourceIdentity } from "./session-source-identity.js";
 import { randomBytes } from "node:crypto";
 
 
-/** REVIEW-BINDING-01 (060): one nonce per P>A. Time alone would collide on a fast
- *  re-plan, which is exactly the case the epoch exists to tell apart. */
-function mintEpoch(prefix        )         {
-  return `${prefix}-${new Date().toISOString().replace(/[^0-9]/g, "").slice(0, 14)}-${randomBytes(3).toString("hex")}`;
+/** CHECK-BINDING-01 (075): one nonce per entry to C. Time alone would collide on a fast re-check. */
+function mintCheckEpoch()         {
+  return `c-${new Date().toISOString().replace(/[^0-9]/g, "").slice(0, 14)}-${randomBytes(3).toString("hex")}`;
 }
 
-/** REVIEW-BINDING-01 (060): one nonce per P>A. */
-function mintPlanEpoch()         {
-  return mintEpoch("e");
-}
 import {
   advanceWorkPhase,
   appendGoalplanLedger,
@@ -58,9 +51,7 @@ import {
 import { validateCheckReceipt } from "./check-gate.js";
 import { evaluateInterviewGate } from "./interview.js";
 import { dimensionsBackedByAnswers } from "./interview-ledger.js";
-import { applyHumanTransition, clearedIdle } from "./orchestrate-apply.js";
-import { resetRenderLedger } from "./render-observations.js";
-
+import { clearedIdle, resetCycle } from "./orchestrate-apply.js";
 import { prRecordSince, readPrRecord } from "./pr-record.js";
 import { capturePlanEntry, describePlanRemedy, describePlanUnchanged, planDeltaSince } from "./plan-delta.js";
 import {
@@ -75,6 +66,9 @@ import {
 
 
 } from "./state.js";
+
+/** Work-phase verbs (IDLE excluded, nobody enters it by name) and control verbs. */
+
 
 const VERBS                                            = {
   i: "I", p: "P", a: "A", b: "B", c: "C", d: "D", status: "status", reset: "reset",
@@ -258,7 +252,7 @@ export function resolveSession(cwd        , explicit         )                {
 /**
  * Reserved explicit terminal session keys the CLI may bootstrap (create-on-write)
  * without a pre-existing file. A real codex session id is NEVER in this set — those
- * are created by the hook, and the CLI only rides an existing one. This keeps an
+ * are created by the entry point after it verified the thread. This keeps an
  * explicit `--session <typo-or-new-uuid>` from silently minting a divergent session
  * on a mutating verb (G2 / L20). `cli` is the documented terminal bootstrap key.
  */
@@ -394,8 +388,7 @@ function hasPabcdCloseRow(
 }
 
 /**
- * CLI entry can reach P without a UserPromptSubmit turn. Repeat the formal-P
- * architect consultation pointer there. Advice only; no new phase gate.
+ * Repeat the formal-P architect consultation pointer on entry to P. Advice only; no new phase gate.
  */
 function withArchitectHint(phase       , output        )         {
   return phase === "P"
@@ -423,8 +416,7 @@ export function runOrchestrateCli(args                                          
     return { code: 1, output: `orchestrate ${args.verb}: ${context}${args.attestError}.${hint}` };
   }
 
-  // Only the terminal entry supplies nativeEnv. Hook/library callers retain their
-  // payload identity; subagent hook session_id need not equal CODEX_THREAD_ID.
+  // Only the terminal entry supplies nativeEnv. Library callers name their session.
   let sessionId               ;
   if (args.verb === "status" && !args.session && nativeEnv.CODEX_THREAD_ID !== undefined) {
     const read = resolveReadSession({ cwd: args.cwd, cwdGiven: args.cwdFlag !== undefined, invokedFrom: process.cwd(), env: nativeEnv }, false);
@@ -465,8 +457,7 @@ export function runOrchestrateCli(args                                          
   // The implicit most-recent-mtime fallback let any concurrent session (a /fork sees
   // the parent's orchestrate context and naturally replays commands) mutate whichever
   // session file was newest — live forensics in devlog/_fin/260707_fork_fsm_bug/.
-  // Fork provenance is invisible to hooks (codex-rs session.rs:1221-1226 maps
-  // Forked -> Startup), so the CLI boundary is where the accidental path closes.
+  // The CLI boundary is where the accidental path closes.
   // Read-only status above keeps the fallback.
   if (!args.session) {
     return {
@@ -482,7 +473,7 @@ export function runOrchestrateCli(args                                          
 
   // G2 (L20): an EXPLICIT --session on a mutating verb may target only an existing
   // session file or a reserved terminal key (cli). An unknown explicit id (e.g. a typo
-  // or a fresh codex-style uuid the hook never created) must NOT silently mint a
+  // or an unverified codex-style uuid) must NOT silently mint a
   // divergent session. The implicit most-recent pick and the no-session cli bootstrap
   // are unaffected (args.session is undefined there).
   if (args.session && !sessionFileExists(args.cwd, sessionId) && !RESERVED_SESSION_KEYS.has(sessionId)) {
@@ -499,14 +490,12 @@ export function runOrchestrateCli(args                                          
   const closePhaseId = args.verb === "D" ? args.attest?.workPhaseId?.trim() ?? "" : "";
   const recoveringDclose = args.verb === "D" && matchesDcloseRecovery(state, closePhaseId);
 
-  // reset: control override (same cleared-IDLE write as the human path).
+  // reset: control override.
   if (args.verb === "reset") {
-    const res = applyHumanTransition(state, "reset");
-    if (res.noop) return { code: 0, output: `orchestrate reset: ${renderPhaseContext(state, sessionId)}; already IDLE` };
-    if (res.state) {
-      writeState(args.cwd, { ...res.state, orchestrationActive: false, lastInjectedPhase: null, stopBlockPhase: null, stopBlockCount: 0 });
-      if (res.ledger) appendLedger(args.cwd, res.ledger);
-    }
+    const reset = resetCycle(state);
+    if (!reset) return { code: 0, output: `orchestrate reset: ${renderPhaseContext(state, sessionId)}; already IDLE` };
+    writeState(args.cwd, reset.state);
+    appendLedger(args.cwd, reset.ledger);
     return { code: 0, output: `orchestrate reset: current=${state.phase} -> IDLE (session ${sessionId})` };
   }
 
@@ -537,16 +526,14 @@ export function runOrchestrateCli(args                                          
   // P>A plan-artifact gate (260714 wp2, DIFFLEVEL-ROADMAP-01): the plan must
   // exist as numbered on-disk docs before Audit. Runs even when attest is null
   // so the FIRST error names planUnit. Fail-closed on this edge only.
-  // REVIEW-BINDING-01 (060): keep the unit this edge validated, so A can bind a
-  // review round to it. Deriving it again at A time would let the caller name any
-  // unit with numbered docs and buy a fresh verdict from an old cycle's plan.
-  let planBinding                                         = null;
+  // 060: keep the unit this edge validated, so A>B records the digest of that one.
+  let validatedUnit                = null;
   if (state.phase === "P" && to === "A") {
     const planCheck = validatePlanArtifacts(args.attest, args.cwd);
     if (!planCheck.ok) {
       return { code: 1, output: `orchestrate ${args.verb}: ${renderPhaseContext(state, sessionId)}; ${planCheck.reason}` };
     }
-    planBinding = { unit: planCheck.unit, epoch: mintPlanEpoch() };
+    validatedUnit = planCheck.unit;
   }
   // Work-phase binding gate (260714 wp4, LOOP-UNIT-CHAIN-01): on every gated edge
   // of a goalplan-bound session, the attest must name the ONE effective active
@@ -568,10 +555,8 @@ export function runOrchestrateCli(args                                          
       return { code: 1, output: `orchestrate ${args.verb}: ${renderPhaseContext(state, sessionId)}; ${bindCheck.reason}` };
     }
   }
-  // I→P agent override (mirrors applyHumanTransition's override path in
-  // orchestrate-apply.ts). The agent CLI path uses the un-weakened transition(),
-  // which has no override support. This adds equivalent logic for I→P only,
-  // recording actor:"agent" instead of actor:"human".
+  // I→P agent override. transition() has no override support, so this edge handles it
+  // and records actor:"agent".
   if (state.phase === "I" && to === "P") {
     const gate = evaluateInterviewGate(state.interview ?? null, {
       backedDimensions: dimensionsBackedByAnswers(args.cwd, sessionId),
@@ -598,10 +583,9 @@ export function runOrchestrateCli(args                                          
       // 050: I→P is never B, so the snapshot is explicitly cleared rather than spread.
       // 050/060: I→P is neither B nor A, so both bindings are cleared explicitly —
       // this writer bypasses transition() and would otherwise spread stale values.
-      const next        = { ...state, phase: to, flags, orchestrationActive: true, lastInjectedPhase: to, stopBlockPhase: null, stopBlockCount: 0, phaseEntrySource: null, planUnit: null, planEpoch: null, checkEpoch: null };
+      const next        = { ...state, phase: to, flags, phaseEntrySource: null, planUnit: null, checkEpoch: null };
       delete next.cycleWorkPhaseId;
       writeState(args.cwd, next);
-      resetRenderLedger(args.cwd);
       appendLedger(args.cwd, {
         ts: new Date().toISOString(),
         sessionId: state.sessionId,
@@ -671,8 +655,7 @@ export function runOrchestrateCli(args                                          
   // G1 (L20): D is a CLOSING transition, not a resting badge. Once the C->D attest
   // gate (checkOutput + exitCode:0, enforced by transition() above) passes, close the
   // cycle to IDLE atomically — one clearedIdle write + one done ledger (C->IDLE) — so
-  // the terminal path matches the chat done-control and L5/L7's "resting state is
-  // IDLE" contract. No intermediate phase="D" is persisted and no second ledger row.
+  // the resting state is always IDLE. No intermediate phase="D" is persisted and no second ledger row.
   if (to === "D") {
     // CHECK-BINDING-01 (075): a bound session must name a receipt this cycle produced.
     // Runs before the goalplan preflight and every write, so a refusal leaves state,
@@ -688,7 +671,7 @@ export function runOrchestrateCli(args                                          
     // §35-1: unbound HITL keeps the pre-wp5 path byte-for-byte. It never takes a
     // goalplan lock and never enters marker cleanup.
     if (!state.slug) {
-      writeState(args.cwd, { ...clearedIdle(state), stopBlockPhase: null, stopBlockCount: 0 });
+      writeState(args.cwd, clearedIdle(state));
       appendLedger(args.cwd, {
         ts: new Date().toISOString(),
         sessionId: state.sessionId,
@@ -763,7 +746,6 @@ export function runOrchestrateCli(args                                          
           // still records the successor this close activated, and skipping to cleanup
           // leaves that phase unstarted while the ledger claims the cycle closed.
           // Reachable: crash right after the marker, then an edit removes the target.
-          // The decision is shared with the chat path so the two cannot diverge.
           if (!fixed) {
             const orphan = resumeAbsentTarget(plan, state.dcloseRecovery.nextWorkPhaseId);
             if (orphan.kind === "successor_lost") {
@@ -987,8 +969,6 @@ export function runOrchestrateCli(args                                          
         ...clearedIdle(state),
         checkEpoch: allDoneClose ? null : recovery?.checkEpoch ?? null,
         dcloseRecovery: allDoneClose ? null : recovery,
-        stopBlockPhase: null,
-        stopBlockCount: 0,
       });
       commitHooks.afterStateWrite?.();
     }
@@ -1027,30 +1007,24 @@ export function runOrchestrateCli(args                                          
     return { code: 0, output: `orchestrate D: close target ${closePhaseId} is complete (cycle closed, session ${sessionId})` };
   }
 
-  // L6: a real CLI transition is progress -> reset the Stop stagnation guard.
   // SOURCE-DELTA-01 (050): snapshot the source on entry to B, and clear it on every
-  // other edge so a stale snapshot cannot outlive its phase. applyHumanTransition()
-  // takes no cwd, so the capture belongs here at the call site rather than inside it.
+  // other edge so a stale snapshot cannot outlive its phase. transition() takes no
+  // cwd, so the capture belongs here at the call site rather than inside it.
   const entrySource = result.state.phase === "B" ? captureSessionSourceIdentity(args.cwd, sessionId, { excludeCodexclawArtifacts: true }) : null;
   // #315: record the plan unit by path and digest on the same edge. A>B takes the unit
   // P>A bound; a C>B rework edge re-records the unit this cycle already used.
   const entryPlan = result.state.phase === "B"
     ? capturePlanEntry(args.cwd, state.planUnit, state.phaseEntryPlan)
     : result.state.phase === "C" ? state.phaseEntryPlan ?? null : null;
-  // 060: A carries the binding this edge just minted; entering P or I drops it, so
-  // re-planning cannot leave an old approval looking current.
-  const nextUnit = planBinding ? planBinding.unit : result.state.phase === "A" ? state.planUnit : null;
-  const nextEpoch = planBinding ? planBinding.epoch : result.state.phase === "A" ? state.planEpoch : null;
+  // 060: A carries the unit this edge just validated; entering P or I drops it.
+  const nextUnit = validatedUnit !== null ? validatedUnit : result.state.phase === "A" ? state.planUnit : null;
   // 075: entering C mints a check epoch; staying in C keeps it; anywhere else drops it.
   // A receipt records the epoch it ran under, so re-checking invalidates the old one.
-  const nextCheckEpoch = result.state.phase !== "C" ? null : state.phase === "C" ? state.checkEpoch : mintEpoch("c");
+  const nextCheckEpoch = result.state.phase !== "C" ? null : state.phase === "C" ? state.checkEpoch : mintCheckEpoch();
   const nextState        = { ...result.state };
   delete nextState.cycleWorkPhaseId;
   if (cycleWorkPhaseId !== null && ["A", "B", "C"].includes(nextState.phase)) nextState.cycleWorkPhaseId = cycleWorkPhaseId;
-  writeState(args.cwd, { ...nextState, orchestrationActive: result.state.phase !== "IDLE", lastInjectedPhase: result.state.phase, stopBlockPhase: null, stopBlockCount: 0, phaseEntrySource: entrySource, phaseEntryPlan: entryPlan, ...(entrySource?.sourceRoot ? { boundSourceRoot: entrySource.sourceRoot } : {}), planUnit: nextUnit, planEpoch: nextEpoch, checkEpoch: nextCheckEpoch });
-  // C-RENDER-GROUNDING-01: a new cycle starts at P — clear the render ledger so the
-  // Stop advisory judges THIS cycle's rows only (stale rows both suppress and misfire).
-  if (result.state.phase === "P") resetRenderLedger(args.cwd);
+  writeState(args.cwd, { ...nextState, phaseEntrySource: entrySource, phaseEntryPlan: entryPlan, ...(entrySource?.sourceRoot ? { boundSourceRoot: entrySource.sourceRoot } : {}), planUnit: nextUnit, checkEpoch: nextCheckEpoch });
   appendLedger(args.cwd, {
     ts: new Date().toISOString(),
     sessionId: state.sessionId,

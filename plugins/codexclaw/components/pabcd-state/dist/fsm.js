@@ -131,7 +131,7 @@ export function transition(state       , to       , attest                     )
   const legal = canEnter(to, { ...state, flags });
   if (!legal.ok) return { ok: false, reason: legal.reason };
 
-  // 4) D->IDLE closes the cycle: reset gate flags + orchestration for the next pass.
+  // 4) D->IDLE closes the cycle: reset gate flags for the next pass.
   if (from === "D" && to === "IDLE") {
     return {
       ok: true,
@@ -139,8 +139,6 @@ export function transition(state       , to       , attest                     )
         ...state,
         phase: "IDLE",
         flags: { interview: false, auditPassed: false, checkPassed: false },
-        orchestrationActive: false,
-        lastInjectedPhase: null,
       },
     };
   }

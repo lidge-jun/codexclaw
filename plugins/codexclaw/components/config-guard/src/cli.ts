@@ -2,23 +2,16 @@
 // codexHome — the lib layers (features/activate/deactivate) take everything injected so tests
 // can never reach ~/.codex.
 
-import { recordHookInvocation } from "../../../scripts/hook-observation.mjs";
 import { spawnSync } from "node:child_process";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { readFileSync, realpathSync } from "node:fs";
+import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { readDeclaredState, SOFT_FEATURE_IMPACT, type CodexRunner } from "./features.ts";
 import { activate, type FlagRecord } from "./activate.ts";
 import { deactivate } from "./deactivate.ts";
 import { applyManagedKey, readManagedState, resolveManagedKey } from "./config-set.ts";
 import { CONFIG_MANAGED_KEYS, findManagedKey, managedKeyId } from "./managed-keys.ts";
-import {
-  selfHealDeclaredFeatures,
-  renderSelfHealContext,
-  makeRealSelfHealDeps,
-  clearSelfHealOptOut,
-} from "./self-heal.ts";
 
 const CONFIG_USAGE = [
   "Usage:",
@@ -26,13 +19,12 @@ const CONFIG_USAGE = [
   "  cxc config get <table.key>",
   "  cxc config set <table.key> <true|false>",
   "  cxc config unset <table.key>             restore the value from before codexclaw set it",
-  "  cxc config interview [off|new-unit|always]",
   "",
   "Only whitelisted keys can be set; 'config list' shows them. Installation writes just the",
   "ones marked auto-enable in managed-keys.ts, records the pre-install value, and 'cxc",
   "disable' restores it; the rest stay an explicit choice. (Separate vocabulary: the",
-  "[features] flags codexclaw needs to run ARE turned on by install and by SessionStart",
-  "self-heal; see cxc doctor's `features` check.)",
+  "[features] flags codexclaw needs to run are turned on by 'cxc enable'; see cxc",
+  "doctor's `features` check.)",
 ].join("\n");
 
 const FEATURE_USAGE = [
@@ -154,12 +146,10 @@ function main(argv: readonly string[]): number {
   // freeze.json. Help is position-independent and runs BEFORE the action: once the
   // dispatcher forwards ["enable", "--help"], argv[0] is "enable" and runConfig's
   // first-argument help check at :41 never sees the flag.
-  // Do not steal `config --help` (that is CONFIG_USAGE via runConfig) or the
-  // SessionStart `hook` path, which must stay fail-open. Empty argv still falls to the
-  // switch default and exits 2 — unlike freeze, a bare invocation here is not mutating.
+  // Do not steal `config --help` (that is CONFIG_USAGE via runConfig). Empty argv still
+  // falls to the switch default and exits 2 — unlike freeze, a bare invocation here is not mutating.
   if (
     cmd !== "config" &&
-    cmd !== "hook" &&
     argv.some((a) => a === "help" || a === "--help" || a === "-h")
   ) {
     process.stdout.write(`${FEATURE_USAGE}\n`);
@@ -169,39 +159,8 @@ function main(argv: readonly string[]): number {
   const codexHome = resolveCodexHome();
 
   switch (cmd) {
-    case "hook": {
-      // SessionStart self-heal. FAIL-OPEN without exception: a config-guard problem must
-      // never stop a session from starting, so every failure path is a silent exit 0.
-      if (argv[1] !== "session-start") return 0;
-      try {
-        recordHookInvocation(readFileSync(0, "utf8"), "config-guard", "session-start", import.meta.url);
-      } catch { /* unreadable stdin must not prevent existing self-heal */ }
-      try {
-        const outcomes = selfHealDeclaredFeatures(makeRealSelfHealDeps(codexHome, run));
-        const context = renderSelfHealContext(outcomes);
-        if (context) {
-          process.stdout.write(
-            `${JSON.stringify({
-              hookSpecificOutput: {
-                hookEventName: "SessionStart",
-                additionalContext: context,
-              },
-            })}\n`,
-          );
-        }
-      } catch {
-        /* fail-open */
-      }
-      return 0;
-    }
     case "enable": {
       const m = activate({ run, codexHome });
-      // An explicit enable resumes self-heal: the user just asked for codexclaw back.
-      try {
-        clearSelfHealOptOut(codexHome);
-      } catch {
-        /* the opt-out is an optimisation, not a gate */
-      }
       const turnedOn = Object.entries(m.flags)
         .filter(([, r]) => r.enabledByCodexclaw)
         .map(([k]) => k);
@@ -285,5 +244,7 @@ const isDirect = (() => {
   }
 })();
 if (isDirect) {
+  // Remove in the release after the one that drops lifecycle hooks.
+  if (process.argv[2] === "hook") process.exit(0);
   process.exit(main(process.argv.slice(2)));
 }

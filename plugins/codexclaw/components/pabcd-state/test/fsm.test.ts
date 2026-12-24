@@ -106,7 +106,6 @@ test("transition D->IDLE closes the cycle and resets gate flags", () => {
   assert.equal(closed.state?.phase, "IDLE");
   assert.equal(closed.state?.flags.auditPassed, false);
   assert.equal(closed.state?.flags.checkPassed, false);
-  assert.equal(closed.state?.orchestrationActive, false);
 });
 
 // ── L8.2: flags.interview derived from readiness predicate ──

@@ -6,14 +6,13 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { run } from "../src/cli.ts";
-import { listRecords, readRecord, selectWake } from "../src/registry.ts";
+import { listRecords, readRecord } from "../src/registry.ts";
 import { buildShell, buildWindowsHelper } from "../src/spawn.ts";
-import { disabledPath } from "../src/store.ts";
 
 function workspace(): string {
   return mkdtempSync(join(tmpdir(), "bgcli-"));
@@ -72,42 +71,6 @@ test("cancel does not overwrite an already finished job", async (t) => {
   await settle(cwd, id);
   run(["cancel", id], cwd);
   assert.equal(readRecord(cwd, id)?.status, "complete", "a finished job keeps its real outcome");
-});
-
-test("on is idempotent and does not move the gate forward", async (t) => {
-  if (process.platform === "win32") return t.skip("posix shell path");
-  const cwd = workspace();
-  process.env.CODEX_THREAD_ID = "S1";
-  const id = run(["run", "--", "sh", "-c", "exit 0"], cwd).out.trim();
-  await settle(cwd, id);
-  assert.equal(selectWake(cwd, "S1").length, 1);
-  const again = run(["on"], cwd);
-  assert.match(again.out, /이미 ON/);
-  assert.equal(selectWake(cwd, "S1").length, 1, "a redundant 'on' must not swallow a pending completion");
-});
-
-test("off then on gates only what finished while off", async (t) => {
-  if (process.platform === "win32") return t.skip("posix shell path");
-  const cwd = workspace();
-  process.env.CODEX_THREAD_ID = "S1";
-  run(["off"], cwd);
-  assert.ok(existsSync(disabledPath(cwd)));
-  const id = run(["run", "--", "sh", "-c", "exit 0"], cwd).out.trim();
-  await settle(cwd, id);
-  run(["on"], cwd);
-  assert.equal(selectWake(cwd, "S1").length, 0, "finished during the off window");
-});
-
-test("status reports the switch and the count", () => {
-  const cwd = workspace();
-  assert.match(run(["status"], cwd).out, /wake: ON/);
-  run(["off"], cwd);
-  assert.match(run(["status"], cwd).out, /wake: OFF/);
-});
-
-test("removal prints all eight steps", () => {
-  const out = run(["removal"], workspace()).out;
-  for (let i = 1; i <= 8; i += 1) assert.match(out, new RegExp("^" + i + "\\.", "m"));
 });
 
 test("the windows path spawns node directly, with no cmd quoting in between", () => {
@@ -190,21 +153,6 @@ test("a half-written exit file keeps the job running instead of failing it", asy
   assert.equal(reconcile(rec).status, "running");
 });
 
-test("a hook payload without session_id falls back to CODEX_THREAD_ID", async () => {
-  const { handleStop } = await import("../src/hook.ts");
-  const { writeRecord } = await import("../src/registry.ts");
-  const { ensureDir } = await import("../src/store.ts");
-  const cwd = workspace();
-  ensureDir(cwd);
-  writeRecord({
-    id: "envwake", sessionId: "S7", adoptedBy: null, cwd, command: ["x"], note: null,
-    pid: null, startToken: null, status: "complete", exitCode: 0,
-    startedAt: "2026-09-09T00:00:00.000Z", endedAt: "2026-09-09T00:01:00.000Z", deliveredAt: null,
-  });
-  const out = handleStop({ cwd }, cwd, { CODEX_THREAD_ID: "S7" } as NodeJS.ProcessEnv);
-  assert.match(out, /envwake/);
-});
-
 test("run -- exit N still records the code (subshell, not a brace group)", async (t) => {
   if (process.platform === "win32") return t.skip("posix shell path");
   const { readRecord } = await import("../src/registry.ts");
@@ -239,4 +187,12 @@ test("a stale half-written exit file with no pid eventually fails instead of han
   const old = (Date.now() - PENDING_EXIT_GRACE_MS - 5000) / 1000;
   utimesSync(p, old, old);
   assert.equal(reconcile(rec).status, "failed", "no pid must not mean 'running forever'");
+});
+
+test("the retired switch verbs print usage and write nothing", () => {
+  for (const verb of ["on", "off", "status", "removal"]) {
+    const cwd = workspace();
+    assert.match(run([verb], cwd).out, /cxc bg run/);
+    assert.deepEqual(readdirSync(cwd), []);
+  }
 });

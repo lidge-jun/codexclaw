@@ -504,8 +504,8 @@ function runAddOp(args                 )                    {
 
 /**
  * 060 wp6: "what can I run right now" as a first-class read, not a derivation the caller
- * has to redo. The Stop hook and this verb consume the SAME two helpers, so an agent reading
- * the terminal and an agent reading the Stop block cannot disagree about readiness.
+ * has to redo. `loop status` consumes the SAME two helpers, so the two cannot disagree about
+ * readiness.
  *
  * Integrity is checked FIRST. Listing ready items out of a plan with a duplicate id or a
  * dangling edge would hand back a confident answer computed from a graph the plan itself
@@ -947,7 +947,7 @@ function runGoalplanCliInner(args                 , env                   )     
       event: "created",
       detail: `init objective="${objective}" criteria=${args.criteria.length}`,
     });
-    // 030.3: bind the slug to a session so the Stop hook can resolve the goalplan
+    // 030.3: bind the slug to a session so the goalplan is resolved
     // strictly by state.slug (no directory-scan heuristic).
     if (typeof args.session === "string" && args.session.length > 0) {
       const state = readState(args.cwd, args.session);

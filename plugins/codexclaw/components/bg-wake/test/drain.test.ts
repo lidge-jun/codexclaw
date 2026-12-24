@@ -10,7 +10,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bytes, ID, nativeFixture, OTHER, seedState, stateFile } from "../../pabcd-state/test/native-fixture.ts";
-import { readRecord, WAKE_BATCH_LIMIT, writeRecord } from "../src/registry.ts";
+import { DRAIN_BATCH_LIMIT, readRecord, writeRecord } from "../src/registry.ts";
 import { bgDir, ensureDir } from "../src/store.ts";
 
 const CLI = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
@@ -63,9 +63,9 @@ test("a plain terminal collects with an explicit session and is refused without 
 
 test("one call returns at most the batch limit and says when more remain", (t) => {
   const f = nativeFixture(t);
-  for (let i = 0; i <= WAKE_BATCH_LIMIT; i += 1) done(f.native, "job" + i, OTHER, i);
+  for (let i = 0; i <= DRAIN_BATCH_LIMIT; i += 1) done(f.native, "job" + i, OTHER, i);
   const first = drain(f.native, [], f.env).out;
-  assert.match(first, new RegExp("Complete: " + WAKE_BATCH_LIMIT + "\\."));
+  assert.match(first, new RegExp("Complete: " + DRAIN_BATCH_LIMIT + "\\."));
   assert.match(first, /Run cxc bg drain again/);
   const second = drain(f.native, [], f.env).out;
   assert.match(second, /Complete: 1\.\n- job5 .*\(adopted\)/);

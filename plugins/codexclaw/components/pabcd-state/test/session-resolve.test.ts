@@ -1,8 +1,10 @@
 /** Session identity and state creation for cxc verbs, without any hook. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, utimesSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, utimesSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { withSessionArg } from "../src/session-resolve.ts";
 import { readState } from "../src/state.ts";
 import { bytes, ID, nativeFixture, OTHER, seedState, stateFile } from "./native-fixture.ts";
@@ -12,6 +14,25 @@ test("the first phase command creates the state it needs", (t) => {
   const r = f.cxc(f.native, ["orchestrate", "P"]);
   assert.equal(r.code, 0, r.all);
   assert.equal(readState(f.native, ID).phase, "P");
+});
+
+test("two processes that create the state at once leave one complete IDLE file", async (t) => {
+  const f = nativeFixture(t);
+  const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
+  const bind = () => new Promise<number | null>((done) => {
+    spawn(process.execPath, ["--no-warnings", cli, "session", "bind"], { cwd: f.native, env: f.env, stdio: "ignore" }).on("close", done);
+  });
+  assert.deepEqual(await Promise.all([bind(), bind(), bind()]), [0, 0, 0]);
+  assert.deepEqual(readdirSync(dirname(stateFile(f.native))), [ID + ".json"], "no temporary file is left");
+  const state = JSON.parse(bytes(stateFile(f.native)));
+  assert.deepEqual([state.phase, state.sessionId], ["IDLE", ID]);
+});
+
+test("a state directory that is a file is refused and kept", (t) => {
+  const f = nativeFixture(t);
+  writeFileSync(join(f.native, ".codexclaw"), "not a directory");
+  assert.equal(f.cxc(f.native, ["orchestrate", "P"]).code, 1);
+  assert.equal(bytes(join(f.native, ".codexclaw")), "not a directory");
 });
 
 test("another session's id is refused and both state files keep their bytes", (t) => {
