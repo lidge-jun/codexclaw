@@ -15,7 +15,6 @@ import {
   addGoalplanTask,
   askGoalplanDecision,
   decideGoalplanDecision,
-  effectiveActiveWorkPhaseId,
   linkGoalplanCriteria,
   openDecisionIdsForPhase,
   buildGoalplan,
@@ -48,6 +47,7 @@ import { resolve } from "node:path";
 import { isCanonicalSessionId, readState, readStateStrict, writeState } from "./state.js";
 import { evaluateCompletion, openCycle, schemaRefusal, validationContext } from "./completion.js";
 import { withCwd, withFlag } from "./cwd-flag.js";
+import { ambiguousCycle, resolveCycleWorkPhase } from "./cycle-work-phase.js";
 import { recoveryCard } from "./recovery-card.js";
 import { checkBoundSourceIdentity } from "./source-gate.js";
 import { resolveSessionSource } from "./session-source.js";
@@ -55,6 +55,7 @@ import { applySteeringBatch } from "./steering.js";
 import { DurableStateDisabledError } from "./state-root.js";
 import { runPrRecord } from "./pr-record.js";
 import { newerThanInstallHint } from "./install-version.js";
+
 
 
 
@@ -153,6 +154,7 @@ const VERBS                      = new Set              ([
   "ask",
   "decide",
   "link-criterion",
+  "cycle-work-phase",
   "pr-record",
   "finish",
   "status",
@@ -184,6 +186,7 @@ const VERB_RULES                                           = {
   ask: { allowed: new Set(["--session", "--id", "--question", "--recommendation", "--option", "--work-phase", "--criterion", "--cwd"]), repeatable: new Set(["--option", "--work-phase", "--criterion"]), usage: "ask [--session <id>] --id <id> --question <text> [--recommendation <text>] [--option <text>]... [--work-phase <id>]... [--criterion <criterion-id>]... [--cwd <path>]" },
   decide: { allowed: new Set(["--session", "--id", "--answer", "--cwd"]), repeatable: new Set(), usage: "decide [--session <id>] --id <id> --answer <text> [--cwd <path>]" },
   "link-criterion": { allowed: new Set(["--session", "--work-phase", "--criterion", "--cwd"]), repeatable: new Set(["--criterion"]), usage: "link-criterion [--session <id>] --work-phase <id> --criterion <criterion-id>... [--cwd <path>]" },
+  "cycle-work-phase": { allowed: new Set(["--session", "--work-phase", "--cwd"]), repeatable: new Set(), usage: "cycle-work-phase [--session <id>] --work-phase <id> [--cwd <path>]" },
   "pr-record": { allowed: new Set(["--session", "--pr", "--cwd"]), repeatable: new Set(), usage: "pr-record [--session <id>] --pr <url|number> [--cwd <path>]" },
   finish: { allowed: new Set(["--session", "--cwd"]), repeatable: new Set(), usage: "finish [--session <id>] [--cwd <path>]" },
   status: { allowed: new Set(["--session", "--cwd"]), repeatable: new Set(), usage: "status [--session <id>] [--cwd <path>]" },
@@ -202,7 +205,7 @@ export function parseGoalplanCliArgs(argv          , cwd        )               
   }
   if (!VERBS.has(verb)) {
     return {
-      error: `unknown loop verb '${argv[0] ?? ""}' (expected init|show|validate|steer|add-criterion|add-work-phase|ready|add-task|complete-task|meet-criterion|ask|decide|link-criterion|pr-record|finish|status); run cxc loop --help. If a skill names this verb, ${newerThanInstallHint("that skill")}`,
+      error: `unknown loop verb '${argv[0] ?? ""}' (expected init|show|validate|steer|add-criterion|add-work-phase|ready|add-task|complete-task|meet-criterion|ask|decide|link-criterion|cycle-work-phase|pr-record|finish|status); run cxc loop --help. If a skill names this verb, ${newerThanInstallHint("that skill")}`,
     };
   }
   const selected = verb                ;
@@ -575,6 +578,34 @@ function runReady(args                 , plan          )                    {
   return { output: lines.join("\n"), code: 0 };
 }
 
+/** The phases that belong to one work-phase. */
+const CYCLE_PHASES                      = new Set(["A", "B", "C"]);
+
+/**
+ * Record the work-phase the user named for a cycle whose old state does not say. It never
+ * replaces a recorded one, and it refuses a name that the ledger contradicts.
+ */
+function runCycleWorkPhase(args                 )                    {
+  const refuse = (reason        )                    => ({ output: `loop cycle-work-phase: ${reason}`, code: 1 });
+  const session = (args.session ?? "").trim();
+  if (!session) return refuse("--session <id> is required outside a Codex session");
+  if (!isCanonicalSessionId(session)) return refuse("session id is not canonical");
+  const id = (args.workPhaseId ?? "").trim();
+  if (!id) return refuse("--work-phase <id> is required");
+  const slug = readState(args.cwd, session).slug;
+  if (!slug) return refuse(`session '${session}' has no bound goalplan`);
+  const locked = withGoalplanWriteLock                   (args.cwd, slug, (plan) => {
+    const state = readState(args.cwd, session);
+    if (!CYCLE_PHASES.has(state.phase)) return refuse(`no cycle is open in A, B or C (phase ${state.phase}); P>A records the work-phase itself`);
+    const cycle = resolveCycleWorkPhase(args.cwd, state, plan);
+    const allowed = cycle.kind === "ambiguous" ? cycle.candidates : cycle.id === null ? [] : [cycle.id];
+    if (!allowed.includes(id)) return refuse(`this cycle is for ${allowed.join(" or ") || "no work-phase of the plan"}, so '${id}' was not recorded`);
+    if (state.cycleWorkPhaseId === undefined) writeState(args.cwd, { ...state, cycleWorkPhaseId: id });
+    return { output: `loop cycle-work-phase: this cycle is for ${id}`, code: 0 };
+  });
+  return locked.kind === "ok" ? locked.value : refuse(locked.reason);
+}
+
 /** Record a host-submitted question, its answer, or a criterion link under the goalplan write lock. */
 function runDecision(args                 )                    {
   const session = (args.session ?? "").trim();
@@ -602,12 +633,12 @@ function runDecision(args                 )                    {
         : linkGoalplanCriteria(plan, args.workPhaseId ?? "", args.criteria);
     if (result.kind === "rejected") return { kind: "rejected", reason: result.reason };
     if (result.kind === "unchanged") return { kind: "unchanged", reason: result.reason };
-    // State from before the record existed: fix the cycle's work-phase while the plan still
-    // names it. A question or an answer changes which one the plan would pick.
+    // State from before the record existed: fix the cycle's work-phase before the plan changes.
     const state = readState(args.cwd, session);
-    const current = effectiveActiveWorkPhaseId(plan);
-    if (current && state.cycleWorkPhaseId === undefined && ["A", "B", "C"].includes(state.phase)) {
-      writeState(args.cwd, { ...state, cycleWorkPhaseId: current });
+    if (state.cycleWorkPhaseId === undefined && CYCLE_PHASES.has(state.phase)) {
+      const cycle = resolveCycleWorkPhase(args.cwd, state, plan);
+      if (cycle.kind === "ambiguous") return { kind: "rejected", reason: ambiguousCycle(cycle.candidates, session, args.cwdFlag) };
+      if (cycle.id !== null) writeState(args.cwd, { ...state, cycleWorkPhaseId: cycle.id });
     }
     writeGoalplan(args.cwd, result.plan);
     return { kind: "changed" };
@@ -785,12 +816,12 @@ export function renderGoalplanHelp()         {
     "cxc loop — durable goalplan for a multi-cycle PABCD loop",
     "",
     "Usage:",
-    ...(["init", "show", "validate", "steer", "add-criterion", "add-work-phase", "ready", "add-task", "complete-task", "meet-criterion", "ask", "decide", "link-criterion", "pr-record", "finish", "status", "help"]         )
+    ...(["init", "show", "validate", "steer", "add-criterion", "add-work-phase", "ready", "add-task", "complete-task", "meet-criterion", "ask", "decide", "link-criterion", "cycle-work-phase", "pr-record", "finish", "status", "help"]         )
       .map((verb) => `  cxc loop ${VERB_RULES[verb].usage}`),
     "",
     "Notes:",
     "  Omit --session inside Codex: the command verifies this session and creates its state.",
-    "  In a plain terminal pass --session <id>. show, validate, ready and status are read-only.",
+    "  In a plain terminal pass --session cli. show, validate, ready and status are read-only.",
     "  status prints where the loop stands and the next command. finish prints one line starting",
     "  LOOP DONE when every work phase and criterion is complete, and otherwise exits 1 with the reasons.",
     "  Unknown flags, stray positionals, missing values, and flags on the wrong verb are rejected before dispatch.",
@@ -812,6 +843,8 @@ export function renderGoalplanHelp()         {
     "  unmet criterion is listed by one of those phases. Tie a criterion to its phase with",
     "  add-work-phase --criterion, ask --criterion (needs --work-phase) or link-criterion. A linked",
     "  criterion still has to be met with evidence before the loop can finish.",
+    "  cycle-work-phase is only for a cycle opened by an older version, when status says that its work phase is",
+    "  unknown. Ask the user which one it is; it never replaces a recorded one.",
     "  Repeat --option once per offered option; the recommendation must be one of them, and the answer stays free text.",
     "  pr-record checks the PR once with gh (merged, or open with every check passing). The record lets",
     "  B>C accept an unchanged source for this B. It does not count towards completion: every work phase",
@@ -968,6 +1001,7 @@ function runGoalplanCliInner(args                 , env                   )     
 
   if (args.verb === "steer") return runSteer(args);
   if (args.verb === "ask" || args.verb === "decide" || args.verb === "link-criterion") return runDecision(args);
+  if (args.verb === "cycle-work-phase") return runCycleWorkPhase(args);
   if (args.verb === "pr-record") {
     const result = runPrRecord(args.cwd, (args.session ?? "").trim(), args.pr ?? "");
     return { output: result.output, code: result.code };

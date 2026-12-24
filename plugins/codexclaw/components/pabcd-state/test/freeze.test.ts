@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -14,6 +14,7 @@ import {
   type EvidenceBundle,
 } from "../src/freeze.ts";
 import { runFreeze } from "../src/freeze-cli.ts";
+import { bytes, ID, nativeFixture, OTHER, seedState, stateFile } from "./native-fixture.ts";
 
 function bundle(openAssumptions: string[] = ["- Assume X (low)"]): EvidenceBundle {
   return { dimensions: null, openAssumptions, contradictions: [], acceptanceCriteria: ["AC1"], researchReportRef: null };
@@ -125,4 +126,62 @@ test("L14.2: freeze does NOT emit the directive when the interview is not ready"
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
+});
+
+test("the handoff names no gate that was removed with the hooks", () => {
+  assert.doesNotMatch(GOAL_ACTIVATION_DIRECTIVE, /gate|deny|denies/i);
+});
+
+test("freeze resolves its session like the other verbs", (t) => {
+  const f = nativeFixture(t);
+  const root = join(f.native, ".codexclaw"), manifest = join(root, "interview", "freeze.json");
+  const plain = { CODEX_THREAD_ID: undefined };
+  const refuse = (args: string[], env: NodeJS.ProcessEnv, message: RegExp) => {
+    const r = f.cxc(f.native, ["freeze", ...args], env);
+    assert.equal(r.code, 1, args.join(" ") + ": " + r.all);
+    assert.match(r.err, message);
+    assert.equal(existsSync(root), false, args.join(" ") + " wrote something");
+  };
+  for (const dry of [[], ["--dry-run"]]) {
+    refuse([...dry, "--session", OTHER], {}, /is not this Codex session/);
+    refuse([...dry, "--session", "../x"], plain, /not a canonical session id/);
+    refuse([...dry, "--cwd", f.native], plain, /--session cli/);
+    f.thread({ source: JSON.stringify({ subagent: "review" }) });
+    refuse([...dry, "--session", ID], {}, /not a supported root session/);
+    f.thread({});
+  }
+  const preview = f.cxc(f.native, ["freeze", "--dry-run"]);
+  assert.equal(preview.code, 0, preview.all);
+  assert.match(preview.out, new RegExp("^slug: " + ID + "$", "m"));
+  assert.equal(existsSync(root), false, "--dry-run creates neither state nor manifest");
+
+  const written = f.cxc(f.native, ["freeze"]);
+  assert.equal(written.code, 0, written.all);
+  assert.equal(existsSync(manifest), true);
+  assert.equal(existsSync(stateFile(f.native)), true);
+});
+
+test("freeze --dry-run changes nothing, reads a damaged state as an error and finds work elsewhere", (t) => {
+  const f = nativeFixture(t);
+  seedState(f.linked, { phase: "I", slug: "elsewhere" });
+  for (const args of [["--dry-run"], ["--dry-run", "--session", ID]]) {
+    const r = f.cxc(f.native, ["freeze", ...args]);
+    assert.equal(r.code, 1, r.all);
+    assert.match(r.err, /already has work in/);
+  }
+  assert.equal(existsSync(join(f.native, ".codexclaw")), false);
+  assert.match(f.cxc(f.native, ["freeze", "--dry-run", "--cwd", f.linked]).out, /^slug: elsewhere$/m);
+  writeFileSync(stateFile(f.linked), "{ broken");
+  for (const env of [{}, { CODEX_THREAD_ID: undefined }]) {
+    assert.equal(f.cxc(f.linked, ["freeze", "--dry-run", "--session", ID, "--cwd", f.linked], env).code, 1);
+  }
+  assert.equal(bytes(stateFile(f.linked)), "{ broken");
+});
+
+test("a bare freeze in a plain terminal prints help and writes nothing", (t) => {
+  const f = nativeFixture(t);
+  const r = f.cxc(f.native, ["freeze"], { CODEX_THREAD_ID: undefined });
+  assert.equal(r.code, 0, r.all);
+  assert.match(r.out, /Usage:/);
+  assert.equal(existsSync(join(f.native, ".codexclaw")), false);
 });

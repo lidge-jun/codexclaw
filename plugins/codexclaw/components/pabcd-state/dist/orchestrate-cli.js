@@ -17,6 +17,7 @@ import { join, resolve } from "node:path";
 import { withCwd } from "./cwd-flag.js";
 import { inspectState, resolveReadSession, siblingRoots } from "./session-resolve.js";
 import { coerceAttest, validateWorkPhaseBinding, GATED_TRANSITIONS,                  } from "./attest.js";
+import { ambiguousCycle, resolveCycleWorkPhase } from "./cycle-work-phase.js";
 import { canEnter, transition, isLegalEdge, VALID_TRANSITIONS } from "./fsm.js";
 import { validatePlanArtifacts,                    } from "./plan-gate.js";
 import { compareSource, describeSource } from "./source-identity.js";
@@ -35,7 +36,6 @@ import {
   advanceWorkPhase,
   appendGoalplanLedger,
   dependencyDeadlock,
-  effectiveActiveWorkPhaseId,
   GOALPLAN_LEDGER_FILE,
   goalplanDir,
   goalplanDefinitionIntegrityReasons,
@@ -59,6 +59,7 @@ import {
   findForeignSessionCopies,
   LEDGER_FILE,
   matchesDcloseRecovery,
+  readJsonlObjects,
   readState,
   SESSIONS_SUBDIR,
   STATE_DIR,
@@ -138,7 +139,7 @@ export function renderOrchestrateHelp(platform                  = process.platfo
     "",
     "Agent safety:",
     "  Omit --session inside Codex: the command verifies CODEX_THREAD_ID and creates missing state.",
-    "  Mutating verbs (I/P/A/B/C/D/reset) need --session <id> or 'cli' in a plain terminal.",
+    "  Mutating verbs (I/P/A/B/C/D/reset) need --session cli in a plain terminal.",
     "  When a refusal names a directory with existing work, repeat the command with that --cwd.",
     "  status uses native CODEX_THREAD_ID when present; plain terminals may use latest-session fallback.",
     "",
@@ -362,12 +363,6 @@ export function renderOrchestrateParseError(error               )         {
 
 
 
-function readJsonlObjects(path        )                                 {
-  if (!existsSync(path)) return [];
-  return readFileSync(path, "utf8").split("\n").filter(Boolean)
-    .map((line) => JSON.parse(line)                           );
-}
-
 function hasGoalplanRow(cwd        , slug        , event        , detail        )          {
   return readJsonlObjects(join(goalplanDir(cwd, slug), GOALPLAN_LEDGER_FILE))
     .some((row) => row.event === event && row.detail === detail);
@@ -432,7 +427,10 @@ export function runOrchestrateCli(args                                          
   if (args.verb === "status") {
     if (!sessionId) return { code: 0, output: "no active session" };
     if (!sessionFileExists(args.cwd, sessionId)) {
-      const error = "session state is missing in this cwd; the first phase or loop command creates it";
+      const creates = RESERVED_SESSION_KEYS.has(sessionId) || sessionId === nativeEnv.CODEX_THREAD_ID;
+      const error = "session state is missing in this cwd; " + (creates
+        ? "the first phase or loop command creates it"
+        : "a phase command does not create it for this id. In a plain terminal use --session cli");
       return { code: 1, output: args.json
         ? JSON.stringify({ sessionId, phase: null, stateExists: false, error })
         : `session=${sessionId}: ${error}` };
@@ -462,13 +460,13 @@ export function runOrchestrateCli(args                                          
   if (!args.session) {
     return {
       code: 1,
-      output: `orchestrate ${args.verb}: mutating verbs require an explicit --session <id> (your codex session id, or the terminal key 'cli'). The implicit most-recent-session fallback is disabled for writes: a concurrent or forked session must never mutate another session's FSM.`,
+      output: `orchestrate ${args.verb}: mutating verbs require an explicit --session. In a plain terminal use --session cli. The implicit most-recent-session fallback is disabled for writes: a concurrent or forked session must never mutate another session's FSM.`,
     };
   }
 
   // mutating verbs need a concrete session: never silently invent a divergent one.
   if (!sessionId) {
-    return { code: 1, output: `orchestrate ${args.verb}: no active session — pass --session <id> (the codex session id, or an explicit terminal session like 'cli')` };
+    return { code: 1, output: `orchestrate ${args.verb}: no active session. In a plain terminal use --session cli` };
   }
 
   // G2 (L20): an EXPLICIT --session on a mutating verb may target only an existing
@@ -479,7 +477,7 @@ export function runOrchestrateCli(args                                          
   if (args.session && !sessionFileExists(args.cwd, sessionId) && !RESERVED_SESSION_KEYS.has(sessionId)) {
     return {
       code: 1,
-      output: `orchestrate ${args.verb}: unknown session '${sessionId}' — no .codexclaw/sessions/${sessionId}.json exists. Run the command from the session's directory; use 'cli' only for a standalone terminal.`,
+      output: `orchestrate ${args.verb}: unknown session '${sessionId}' — no .codexclaw/sessions/${sessionId}.json exists. Run the command from the session's directory. In a plain terminal use --session cli.`,
     };
   }
   const state = readState(args.cwd, sessionId);
@@ -540,17 +538,19 @@ export function runOrchestrateCli(args                                          
   // Work-phase binding gate (260714 wp4, LOOP-UNIT-CHAIN-01): on every gated edge
   // of a goalplan-bound session, the attest must name the ONE effective active
   // work-phase. Fail-open when no goalplan resolves (HITL unchanged).
-  // The cycle's work-phase is fixed at P>A. Older state has no record and derives it once
-  // more here; the edge then stores it.
+  // The cycle's work-phase is fixed at P>A. Older state has no record and resolves it here;
+  // the edge then stores it.
   let cycleWorkPhaseId = state.cycleWorkPhaseId ?? null;
   if (GATED_TRANSITIONS.has(`${state.phase}>${to}`) && state.slug && !recoveringDclose) {
     if (cycleWorkPhaseId === null) {
-      try {
-        const plan = readGoalplan(args.cwd, state.slug);
-        cycleWorkPhaseId = plan ? effectiveActiveWorkPhaseId(plan) : null;
-      } catch {
-        cycleWorkPhaseId = null; // FAIL-OPEN: unreadable goalplan never blocks HITL work
+      let plan                                  = null;
+      try { plan = readGoalplan(args.cwd, state.slug); }
+      catch { /* FAIL-OPEN: unreadable goalplan never blocks HITL work */ }
+      const cycle = plan ? resolveCycleWorkPhase(args.cwd, state, plan) : { kind: "known"         , id: null };
+      if (cycle.kind === "ambiguous") {
+        return { code: 1, output: `orchestrate ${args.verb}: ${renderPhaseContext(state, sessionId)}; ${ambiguousCycle(cycle.candidates, sessionId, args.cwdFlag)}` };
       }
+      cycleWorkPhaseId = cycle.id;
     }
     const bindCheck = validateWorkPhaseBinding(args.attest, cycleWorkPhaseId);
     if (!bindCheck.ok) {
@@ -858,9 +858,9 @@ export function runOrchestrateCli(args                                          
             };
           }
           // The recorded phase is closed as such: the plan may meanwhile prefer another one.
-          const advanced = state.cycleWorkPhaseId === undefined
+          const advanced = cycleWorkPhaseId === null
             ? advanceWorkPhase(plan)
-            : closeFixedWorkPhase(plan, state.cycleWorkPhaseId);
+            : closeFixedWorkPhase(plan, cycleWorkPhaseId);
           if (advanced.kind === "dependencies_unmet" || advanced.kind === "not_runnable" || advanced.kind === "absent" || advanced.kind === "successor_lost") {
             const why = advanced.kind === "dependencies_unmet" ? `waits for ${advanced.unmet.join(", ")}`
               : advanced.kind === "not_runnable" ? `is ${advanced.status}` : "cannot be closed";

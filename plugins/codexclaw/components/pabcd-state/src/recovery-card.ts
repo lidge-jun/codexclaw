@@ -6,6 +6,7 @@
  * repeats the caller's --cwd, because a loop outside the native directory is reached that
  * way alone.
  */
+import { nameCycleCommand, resolveCycleWorkPhase } from "./cycle-work-phase.ts";
 import { evaluateCompletion, liveWorkPhases, unfinishableSchema } from "./completion.ts";
 import { quoteArg, quotePath, withCwd, withFlag } from "./cwd-flag.ts";
 import {
@@ -113,15 +114,6 @@ function printed(command: string, input: RecoveryCardInput): string {
 }
 
 type Next = { code: number; next: string; problem?: string };
-
-/**
- * The work-phase the open cycle is for. State from before the record existed falls back to
- * the plan, and to the first unfinished phase when nothing is runnable.
- */
-function cycleWorkPhase(plan: Goalplan, state: State): string | null {
-  return state.cycleWorkPhaseId ?? effectiveActiveWorkPhaseId(plan)
-    ?? plan.workPhases.find((wp) => wp.status === "pending" || wp.status === "in_progress")?.id ?? null;
-}
 
 const waitFor = (id: string, input: RecoveryCardInput): string =>
   `wait for the user's reply, then ${printed(`cxc loop decide --id ${arg(id)} --answer "<reply>"`, input)}`;
@@ -239,10 +231,15 @@ export function recoveryCard(input: RecoveryCardInput): { code: number; output: 
     return card(1, state.slug, lines, `the bound goalplan is missing or malformed${detail}`, `restore ${planPath}`);
   }
   const recovering = state.dcloseRecovery;
+  const cycle = resolveCycleWorkPhase(cwd, state, plan);
+  const unnamed = !recovering && cycle.kind === "ambiguous" ? cycle.candidates : null;
+  // With nothing runnable an open cycle still shows the first unfinished work-phase.
   const activeId = recovering ? recovering.closedWorkPhaseId
-    : state.phase === "IDLE" ? effectiveActiveWorkPhaseId(plan) : cycleWorkPhase(plan, state);
+    : cycle.kind === "ambiguous" ? null
+      : cycle.id ?? (state.phase === "IDLE" ? null
+        : plan.workPhases.find((wp) => wp.status === "pending" || wp.status === "in_progress")?.id ?? null);
   const active = plan.workPhases.find((wp) => wp.id === activeId);
-  lines.push(`work-phase: ${active ? `${active.id} (${clip(active.title)})` : activeId ?? "none"}`);
+  lines.push(`work-phase: ${active ? `${active.id} (${clip(active.title)})` : unnamed ? `unknown (${unnamed.join(" or ")})` : activeId ?? "none"}`);
   const unmet = unmetCriteria(plan);
   lines.push(unmet.length === 0
     ? `unmet: none of ${plan.criteria.length}`
@@ -259,6 +256,9 @@ export function recoveryCard(input: RecoveryCardInput): { code: number; output: 
     next = { code: 1, problem: broken.join("; "), next: `repair ${planPath}, then ${printed("cxc loop validate", input)}` };
   } else if (lostSource) {
     next = lostSource;
+  } else if (unnamed) {
+    next = { code: 1, problem: "the state comes from an older version and does not name this cycle's work-phase",
+      next: `ask the user which work-phase this cycle is for, then ${printed(nameCycleCommand(unnamed), input)}` };
   } else if (recovering) {
     next = { code: 0, next: phaseCommand("C", input, { workPhaseId: recovering.closedWorkPhaseId, receiptPath: receiptPathFor(cwd, sessionId) }) };
   } else if (state.phase === "IDLE") {

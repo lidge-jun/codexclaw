@@ -2,11 +2,12 @@ import { ensureCodexclawDir } from "./codexclaw-dir.ts";
 /**
  * freeze-cli.ts — runtime wiring for the L10.3 freeze/stale path (HIGH-1/HIGH-4).
  *
- * `cli.js freeze --dry-run [--cwd <dir>] [--session <id>]` reads the session
+ * `cli.js freeze [--dry-run] [--cwd <dir>] [--session <id>]` reads the session
  * interview tracker, hashes the plan files under .codexclaw/plan/<slug>/, builds
  * (or previews) the freeze manifest at .codexclaw/interview/freeze.json, runs a
  * stale check against any existing manifest, and prints a human summary. This
  * makes triage/freeze reachable from production, not just exported definitions.
+ * session-resolve.ts verifies the session first, as for every other verb.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -43,7 +44,8 @@ function listPlanFiles(planDir: string): PlanFileHash[] {
 
 export interface FreezeCliArgs {
   cwd: string;
-  sessionId: string;
+  /** null in a plain terminal without --session; cli.ts refuses that. */
+  sessionId: string | null;
   dryRun: boolean;
   /** True for `help`/`--help`/`-h` or a bare invocation. runFreeze returns
    *  before any filesystem write when this is set. */
@@ -57,7 +59,7 @@ export function parseFreezeArgs(argv: string[]): FreezeCliArgs {
   };
   return {
     cwd: get("--cwd") ?? process.cwd(),
-    sessionId: get("--session") ?? "default",
+    sessionId: get("--session") ?? null,
     dryRun: argv.includes("--dry-run"),
     // 260825 wp1: `cxc freeze --help` used to fall straight through to runFreeze,
     // which WROTE .codexclaw/interview/freeze.json and exited 0 — a workspace
@@ -73,17 +75,20 @@ export function runFreeze(args: FreezeCliArgs): string {
       "cxc freeze — build or preview the interview freeze manifest",
       "",
       "Usage:",
-      "  cxc freeze --session <id> [--cwd <path>]",
-      "  cxc freeze --dry-run --session <id> [--cwd <path>]",
+      "  cxc freeze [--session <id>] [--cwd <path>]",
+      "  cxc freeze --dry-run [--session <id>] [--cwd <path>]",
       "  cxc freeze --help",
       "",
       "Notes:",
+      "  Omit --session inside Codex: the command verifies this session. In a plain terminal",
+      "  pass --session cli.",
       "  Hashes the plan files under .codexclaw/plan/<slug>/ and writes the manifest",
       "  at .codexclaw/interview/freeze.json, then reports staleness against any",
       "  existing manifest.",
       "  --dry-run previews without writing. --help never writes.",
     ].join("\n");
   }
+  if (args.sessionId === null) throw new Error("a session is required. In a plain terminal use --session cli. Nothing was written.");
   const state = readState(args.cwd, args.sessionId);
   const tracker = state.interview;
   const ready = isInterviewReady(tracker);

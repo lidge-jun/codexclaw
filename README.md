@@ -120,7 +120,7 @@ The CLI has two tiers. Every install ships the payload dispatcher — no PATH se
 node "<plugin-root>/bin/cxc.mjs" orchestrate status
 ```
 
-Inside Codex, omit `--session`. In a plain terminal, pass `--session <id>`.
+Inside Codex, omit `--session`. In a plain terminal, pass `--session cli` to `orchestrate`, `loop` and the other PABCD commands.
 
 A PATH-level `cxc` is an optional convenience from a repository checkout (also unlocks `cxc map` and `cxc gui`):
 

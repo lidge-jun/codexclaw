@@ -9,6 +9,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { quotePath } from "../../pabcd-state/src/cwd-flag.ts";
 import { bytes, ID, nativeFixture, OTHER, seedState, stateFile } from "../../pabcd-state/test/native-fixture.ts";
 import { setTimeout as delay } from "node:timers/promises";
 import { DRAIN_BATCH_LIMIT, listRecords, readRecord, writeRecord } from "../src/registry.ts";
@@ -91,7 +92,7 @@ test("a plain terminal collects with an explicit session and is refused without 
   }
   assert.deepEqual(records(f.native), before);
   const offered = drain(f.native, ["--session", ID, "--cwd", f.native], env).out;
-  assert.ok(offered.includes("cxc bg drain --session " + ID + " --cwd " + JSON.stringify(f.native) + " --adopt"), offered);
+  assert.ok(offered.includes("cxc bg drain --session " + ID + " --cwd " + quotePath(f.native) + " --adopt"), offered);
   assert.deepEqual(records(f.native), before);
   assert.match(drain(f.native, ["--session", ID, "--adopt"], env).out, /orphan.*\(adopted\)/);
 });
@@ -151,7 +152,7 @@ test("a linked worktree reaches its own jobs with --cwd of the native directory"
   const before = records(f.linked);
   const refused = drain(f.linked, [], f.env);
   assert.equal(refused.code, 1);
-  assert.ok(refused.out.includes(JSON.stringify(f.native)), refused.out);
+  assert.ok(refused.out.includes("pass --cwd " + quotePath(f.native)), refused.out);
   assert.deepEqual(records(f.linked), before);
   const ok = drain(f.linked, ["--cwd", f.native], f.env);
   assert.equal(ok.code, 0, ok.out);

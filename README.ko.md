@@ -92,7 +92,7 @@ CLI는 두 층이다. 모든 설치에 페이로드 디스패처가 들어 있�
 node "<plugin-root>/bin/cxc.mjs" orchestrate status
 ```
 
-Codex 안에서는 `--session`을 생략한다. 일반 터미널에서는 `--session <id>`를 붙인다.
+Codex 안에서는 `--session`을 생략한다. 일반 터미널에서는 `orchestrate`, `loop` 같은 PABCD 명령에 `--session cli`를 붙인다.
 
 PATH 수준 `cxc`는 리포 체크아웃에서 쓰는 선택 사항이다(`cxc map`과 `cxc gui`도 여기서 열린다):
 

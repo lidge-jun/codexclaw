@@ -10,7 +10,7 @@ The live dispatch set is `enable`, `disable`, `uninstall`, `status`, `orchestrat
 and `service`.
 
 Inside Codex, omit `--session`. The commands that change PABCD state verify the session through
-`CODEX_THREAD_ID` and refuse another session's id. In a plain terminal, pass `--session <id>`.
+`CODEX_THREAD_ID` and refuse another session's id. In a plain terminal, pass `--session cli`.
 
 :::caution[Two CLI tiers]
 For v0.1.1 the plugin payload ships its own dispatcher at `bin/cxc.mjs`, so every marketplace
@@ -128,8 +128,10 @@ keeps the single candidate archive.
 ## freeze sub-grammar
 
 ```
-cxc freeze [--dry-run] --session <id> [--cwd <path>]
+cxc freeze [--dry-run] [--session <id>] [--cwd <path>]
 ```
+
+`--dry-run` verifies the session like a real run and writes nothing.
 
 ## scan sub-grammar
 
@@ -166,6 +168,7 @@ cxc loop meet-criterion [--session <id>] --id <id> --evidence <text> [--cwd <pat
 cxc loop ask [--session <id>] --id <id> --question <text> [--recommendation <text>] [--option <text>]... [--work-phase <id>]... [--criterion <criterion-id>]... [--cwd <path>]
 cxc loop decide [--session <id>] --id <id> --answer <text> [--cwd <path>]
 cxc loop link-criterion [--session <id>] --work-phase <id> --criterion <criterion-id>... [--cwd <path>]
+cxc loop cycle-work-phase [--session <id>] --work-phase <id> [--cwd <path>]
 cxc loop pr-record [--session <id>] --pr <url|number> [--cwd <path>]
 cxc loop finish [--session <id>] [--cwd <path>]
 cxc loop status [--session <id>] [--cwd <path>]
@@ -175,7 +178,8 @@ cxc loop --help
 `status` is read-only and prints the next command. `finish` prints one line that starts with `LOOP DONE` for a complete
 plan, and otherwise exits 1 with the reasons. `init` refuses to replace an open cycle or an unfinished plan.
 `--supersede` gives up an unfinished plan and records the reason. `pr-record` lets `B → C` accept a change that
-already landed as a pull request, and does not count towards completion.
+already landed as a pull request, and does not count towards completion. `cycle-work-phase` records the work phase
+of a cycle that an older version opened, when `status` shows it as unknown and the user has named it.
 
 Unknown flags, stray positionals, missing values, and flags on the wrong verb are rejected before dispatch. Every value flag also accepts `--flag=value`; use that form for a value that starts with `--`.
 `cxc goalplan <verb>` is a deprecated alias that dispatches to the same component and parser.

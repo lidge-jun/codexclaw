@@ -75,6 +75,7 @@ const CASES = [
   ["loop ask", [...S, "--id", "d-1", "--question", "which?"], { mutates: true }],
   ["loop decide", [...S, "--id", "d-1", "--answer", "this"]],
   ["loop link-criterion", [...S, "--work-phase", "wp1", "--criterion", "c-1"]],
+  ["loop cycle-work-phase", [...S, "--work-phase", "wp1"]],
   ["loop pr-record", [...S, "--pr", "1"]],
   ["loop finish", S],
   ["loop status", S],

@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -32,16 +32,18 @@ function fixture(t) {
   db.close();
   const env = { ...process.env, HOME: home, USERPROFILE: home, CODEX_HOME: home, CODEX_SQLITE_HOME: home,
     CODEXCLAW_HOME: join(home, "cxc"), CODEX_THREAD_ID: ID };
-  const cxc = (...args) => {
-    const run = spawnSync(process.execPath, [BIN, ...args], { cwd: repo, env, encoding: "utf8", timeout: 60_000 });
+  const using = (environment) => (...args) => {
+    const run = spawnSync(process.execPath, [BIN, ...args], { cwd: repo, env: environment, encoding: "utf8", timeout: 60_000 });
     return { code: run.status, out: run.stdout, all: run.stdout + run.stderr };
   };
+  const cxc = using(env);
+  const { CODEX_THREAD_ID: _, ...plain } = env;
   const ok = (...args) => {
     const run = cxc(...args);
     assert.equal(run.code, 0, args.join(" ") + "\n" + run.all);
     return run.out;
   };
-  return { repo, cxc, ok };
+  return { repo, cxc, ok, terminal: using(plain) };
 }
 
 test("a loop runs from its first command to LOOP DONE without any lifecycle event", (t) => {
@@ -83,4 +85,60 @@ test("a loop runs from its first command to LOOP DONE without any lifecycle even
   assert.equal(ok("loop", "finish"), "LOOP DONE session=" + ID + " slug=ship-two-slices phases=2/2 criteria=1/1\n");
   const state = JSON.parse(readFileSync(join(repo, ".codexclaw", "sessions", ID + ".json"), "utf8"));
   assert.equal(state.phase, "IDLE");
+});
+
+test("the quickstart works as written in a plain terminal", (t) => {
+  const { repo, terminal } = fixture(t);
+  const page = readFileSync(new URL("../../../docs-site/src/content/docs/getting-started/quickstart.md", import.meta.url), "utf8");
+  assert.match(page, /plain\s+terminal[^.]*`--session cli`/);
+  const commands = [...page.matchAll(/^cxc .*$/gm)].map(([line]) => line.trimEnd());
+  assert.ok(commands.length >= 8, commands.join("\n"));
+  let unit;
+  for (const line of commands) {
+    const attest = /--attest '(.*)'$/.exec(line)?.[1];
+    const words = line.replace(/\s+#.*$/, "").replace(/--attest '.*'$/, "").trim().split(/\s+/).slice(1);
+    if (attest) words.push("--attest", attest.replace("devlog/_plan/<YYMMDD>_users_pagination", unit));
+    if (words[0] === "orchestrate") words.push("--session", "cli");
+    if (words[1] === "C") writeFileSync(join(repo, "app.txt"), "v1\n");
+    const run = terminal(...words);
+    assert.equal(run.code, 0, line + "\n" + run.all);
+    if (words[0] === "plan") {
+      unit = "devlog/_plan/" + readdirSync(join(repo, "devlog", "_plan"))[0];
+      writeFileSync(join(repo, unit, "000_plan.md"), "# plan\n");
+    }
+  }
+});
+
+test("every page that explains a plain terminal names the session that works there", () => {
+  const pages = ["README.md", "README.ko.md", "README.zh.md", "docs-site/src/content/docs/getting-started/quickstart.md",
+    "docs-site/src/content/docs/guides/pabcd.md", "docs-site/src/content/docs/index.mdx", "docs-site/src/content/docs/reference/commands.md",
+    "bin/codexclaw.mjs", "plugins/codexclaw/bin/cxc.mjs"];
+  const stale = /(plain\s+terminal|일반 터미널|普通终端)[^.。]*--session <id>/;
+  assert.deepEqual(pages.filter((page) => {
+    const text = readFileSync(new URL("../../../" + page, import.meta.url), "utf8");
+    return stale.test(text) || !text.includes("--session cli");
+  }), []);
+});
+
+test("a new id in a plain terminal is told which session works", (t) => {
+  const { terminal } = fixture(t);
+  for (const verb of ["P", "status"]) {
+    const run = terminal("orchestrate", verb, "--session", "my-new-id");
+    assert.equal(run.code, 1);
+    assert.match(run.all, /--session cli/);
+    assert.doesNotMatch(run.all, /first phase or loop command creates it/);
+  }
+  assert.match(terminal("orchestrate", "P").all, /--session cli/);
+  assert.match(terminal("orchestrate", "status", "--session", "cli").all, /the first phase or loop command creates it/);
+});
+
+test("a removed command exits 1 with one line that names what to use now", (t) => {
+  const { terminal } = fixture(t);
+  for (const [words, instead] of [[["bg", "on"], /cxc bg drain/], [["bg", "off"], /cxc bg drain/], [["bg", "status"], /cxc bg list/],
+    [["bg", "removal"], /cxc disable/], [["memory", "allow-write"], /no longer needs/], [["memory", "allow-write", "--session", "x"], /no longer needs/]]) {
+    const run = terminal(...words);
+    assert.equal(run.code, 1, words.join(" ") + ": " + run.all);
+    assert.match(run.all, new RegExp("^cxc " + words.slice(0, 2).join(" ") + " was removed[^\\n]*\\n$"));
+    assert.match(run.all, instead);
+  }
 });

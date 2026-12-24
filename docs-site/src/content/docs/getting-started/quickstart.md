@@ -12,7 +12,7 @@ checkout can additionally put `cxc` on `PATH` (Track 3).
 
 The examples below use the short `cxc` form. On a payload-only install, substitute
 `node "<pluginRoot>/bin/cxc.mjs" …` for `cxc`. Inside Codex the command finds the session itself. In a
-plain terminal add `--session <id>`.
+plain terminal add `--session cli` to every `cxc orchestrate` command.
 
 You normally ask in chat and the agent runs these commands. A chat message alone no longer moves a
 phase.

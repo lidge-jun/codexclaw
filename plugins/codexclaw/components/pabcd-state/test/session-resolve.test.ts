@@ -171,8 +171,11 @@ test("withSessionArg reads only its own flags, before a bare --", (t) => {
   assert.match(String(bind("loop", ["show", "--session", ID, "--session", ID])), /only once/);
   assert.match(String(bind("loop", ["finish", "--session"])), /requires a value/);
   assert.match(String(bind("loop", ["finish", "--session", "a/b"])), /not a canonical session id/);
-  // Not in the table: unknown verbs, unbound kinds, freeze.
-  for (const [kind, argv] of [["loop", ["nope"]], ["freeze", []], ["plan", ["init", "x"]]] as const) {
+  // freeze has no verb word.
+  assert.deepEqual(bind("freeze", []), ["--session", ID]);
+  assert.deepEqual(bind("freeze", ["--dry-run"]), ["--dry-run", "--session", ID]);
+  // Not in the table: unknown verbs and unbound kinds.
+  for (const [kind, argv] of [["loop", ["nope"]], ["plan", ["init", "x"]]] as const) {
     assert.deepEqual(bind(kind, [...argv]), argv);
   }
 });

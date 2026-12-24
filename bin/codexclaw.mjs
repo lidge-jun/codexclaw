@@ -302,7 +302,7 @@ const TOP_LEVEL_HELP = [
   "",
   "Agent notes:",
   "  Inside Codex omit --session; PABCD commands verify the session and create its state.",
-  "  In a plain terminal pass --session <id>.",
+  "  In a plain terminal pass --session cli to a PABCD command.",
   "  Every --attest object names the edge it advances: {\"from\":\"<phase>\",\"to\":\"<phase>\",\"did\":\"...\"}",
   "  plus that edge's keys. Run cxc orchestrate --help for the per-edge examples.",
   "  Use --json only on subcommands that document it, such as orchestrate status --json.",

@@ -13,12 +13,15 @@ All notable changes to codexclaw are documented here. The format follows
 - **`P>A` needs a `research` field.** For a small change, add `"research":{"size":"skip","reason":"<why no research is needed>"}` to the attestation. Otherwise name the research record.
 - **Saved subagent settings are no longer applied for you.** The settings stay on disk. The main agent reads them with `cxc subagents get <role>` and passes model, effort and prompt to each spawn. A forgotten setting means that the child inherits the session's model.
 
+- **A cycle that 0.2.48 left open keeps its work phase.** If the old files do not say which one it is, the commands stop and ask you. Record the answer with `cxc loop cycle-work-phase --work-phase <id>`.
+
 ### Breaking changes
 
 - **No lifecycle hooks.** The manifest declares `"hooks": {}` and Codex starts no codexclaw process for a command, edit, prompt, session start or stop. There is nothing to approve after an install.
 - **The automatic protections ended with the hooks.** Among them are the blocks on memory writes, on deleting managed worktrees and on git writes outside the bound worktree, the denial of an early goal completion, the subagent recursion guard, and the stop caps. The [hooks page](https://lidge-jun.github.io/codexclaw/reference/hooks/) lists every one with what remains, and an optional permission profile.
 - **Nothing appears or continues on its own.** Recall context, interview prompts and phase reminders are no longer injected. A finished background job no longer wakes the agent. Codex's native goal continues a loop.
-- **Removed commands.** `orchestrate` typed as a chat command, `cxc hooks`, `cxc config interview`, `cxc memory allow-write`, `cxc evidence`, `cxc bg on|off|status` and the review-round command. `CODEXCLAW_PABCD`, `pabcd.enabled` and `CODEXCLAW_RECALL_MAINTENANCE` have no effect.
+- **Removed commands.** `orchestrate` typed as a chat command, `cxc hooks`, `cxc config interview`, `cxc memory allow-write`, `cxc evidence`, `cxc bg on|off|status` and the review-round command. `cxc bg on|off|status|removal` and `cxc memory allow-write` exit 1 and say what to use now. `CODEXCLAW_PABCD`, `pabcd.enabled` and `CODEXCLAW_RECALL_MAINTENANCE` have no effect.
+- **`cxc freeze` verifies its session.** It refuses another session's id, and a plain terminal has to pass `--session cli`.
 - **`P>A` refuses a plan without a `research` entry.** See Added.
 - **A PR record no longer completes a loop.** Every work phase closes through D and every criterion needs evidence, which may be the PR URL.
 - **`cxc loop init` protects open work.** It refuses to replace an open cycle or an unfinished plan. `--supersede "<reason>"` gives up an unfinished plan and records why. New plans cannot declare schema version 2 or later, because no command records the final review that those versions need.

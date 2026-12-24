@@ -473,6 +473,13 @@ export function appendLedger(cwd        , entry             )       {
   appendFileSync(join(dir, LEDGER_FILE), `${JSON.stringify(entry)}\n`);
 }
 
+/** Every row of a ledger; a missing file has none, and a damaged row throws. */
+export function readJsonlObjects(path        )                                 {
+  if (!existsSync(path)) return [];
+  return readFileSync(path, "utf8").split("\n").filter((line) => line.trim() !== "")
+    .map((line) => JSON.parse(line)                           );
+}
+
 /** The durable transition ledger path for cwd (state-root.ts). */
 export function ledgerPath(cwd        )         {
   return join(durableDir(cwd), LEDGER_FILE);

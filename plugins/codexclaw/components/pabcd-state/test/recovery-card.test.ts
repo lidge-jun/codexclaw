@@ -202,6 +202,8 @@ test("--cwd goes before a receipt command's bare --, and odd paths are quoted", 
   assert.equal(withCwd("cxc receipt test -- npm test -- --x", "/a b", "linux"), 'cxc receipt test --cwd "/a b" -- npm test -- --x');
   assert.equal(withCwd("cxc loop status", undefined, "linux"), "cxc loop status");
   assert.equal(quotePath("/a$b", "linux"), "'/a$b'");
+  assert.equal(quotePath("C:\\a b", "win32"), '"C:\\a b"');
+  assert.equal(quotePath("C:\\it's $5", "win32"), "'C:\\it''s $5'", "PowerShell expands $ inside double quotes");
   assert.equal(quotePath("/it's $5", "linux"), "'/it'\\''s $5'");
 });
 

@@ -6,7 +6,8 @@ import { join } from "node:path";
 import { buildGoalplan, readGoalplan, writeGoalplan } from "../src/goalplan.ts";
 import { captureSourceIdentity } from "../src/source-identity.ts";
 import { readState } from "../src/state.ts";
-import { bytes, ID, nativeFixture, seedState, stateFile, type Fixture } from "./native-fixture.ts";
+import { quotePath } from "../src/cwd-flag.ts";
+import { bytes, ID, nativeFixture, printedPhase, seedState, stateFile, type Fixture } from "./native-fixture.ts";
 
 function loopAtB(f: Fixture): string {
   const plan = buildGoalplan({ objective: "hookless loop", criteria: [{ scenario: "it works" }] });
@@ -48,18 +49,21 @@ for (const blank of [false, true]) {
     assert.equal(card.code, 0, card.all);
     assert.match(card.out, /^phase: B \(Build\)$/m);
     assert.match(card.out, /^work-phase: wp1 \(only phase\)$/m);
-    assert.match(nextLine(card.out), /^cxc orchestrate C .*--cwd "/);
+    const toBuildEnd = printedPhase(nextLine(card.out));
+    assert.equal(toBuildEnd.verb, "C");
+    assert.ok(toBuildEnd.command.endsWith(" --cwd " + quotePath(f.linked)), toBuildEnd.command);
 
     // 4. The loop closes in place, one printed step after another.
     writeFileSync(join(f.linked, "feature.txt"), "built\n");
-    const json = /--attest '(\{.*\})'/.exec(nextLine(card.out))![1];
-    const toC = f.cxc(f.native, ["orchestrate", "C", "--attest", json, ...at]);
+    const toC = f.cxc(f.native, ["orchestrate", "C", "--attest", JSON.stringify(toBuildEnd.attest), ...at]);
     assert.equal(toC.code, 0, toC.all);
     const receipt = f.cxc(f.native, ["receipt", "test", ...at, "--", process.execPath, "--version"]);
     assert.equal(receipt.code, 0, receipt.all);
     const check = f.cxc(f.native, ["loop", "status", ...at]);
-    assert.match(nextLine(check.out), /^cxc receipt test --cwd "[^"]+" -- <check command>, then cxc orchestrate D /);
-    const toD = f.cxc(f.native, ["orchestrate", "D", "--attest", /--attest '(\{.*\})'/.exec(nextLine(check.out))![1], ...at]);
+    assert.match(nextLine(check.out), /^cxc receipt test --cwd "[^"]+" -- <check command>, then /);
+    const close = printedPhase(nextLine(check.out));
+    assert.equal(close.verb, "D");
+    const toD = f.cxc(f.native, ["orchestrate", "D", "--attest", JSON.stringify(close.attest), ...at]);
     assert.equal(toD.code, 0, toD.all);
     assert.equal(f.cxc(f.native, ["loop", "meet-criterion", "--id", "c-1", "--evidence", "ran it", ...at]).code, 0);
     const done = f.cxc(f.native, ["loop", "finish", ...at]);

@@ -92,7 +92,7 @@ CLI 分两层。每个安装都自带 payload 调度器，无需配置 PATH；�
 node "<plugin-root>/bin/cxc.mjs" orchestrate status
 ```
 
-在 Codex 内请省略 `--session`。在普通终端中请传入 `--session <id>`。
+在 Codex 内请省略 `--session`。在普通终端中，请为 `orchestrate`、`loop` 等 PABCD 命令传入 `--session cli`。
 
 PATH 级 `cxc` 是仓库检出下的可选便利方式（`cxc map` 和 `cxc gui` 也需要它）：
 

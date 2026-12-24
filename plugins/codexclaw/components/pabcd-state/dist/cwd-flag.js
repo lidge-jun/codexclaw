@@ -8,6 +8,8 @@
 /** Quote a path for the shell the reader will paste it into. */
 export function quotePath(path        , platform                  = process.platform)         {
   // Windows paths cannot contain a double quote, and their backslashes stay literal.
+  // PowerShell expands $ and the backtick inside double quotes.
+  if (platform === "win32" && /[$`]/.test(path)) return `'${path.replace(/'/g, "''")}'`;
   if (platform === "win32" || !/["$`\\!\n]/.test(path)) return `"${path}"`;
   return quoteArg(path);
 }

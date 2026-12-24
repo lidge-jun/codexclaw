@@ -218,9 +218,8 @@ export function bindNativeSession(cwd        , env                   , at
 
 
 
-/** null means "plain terminal, no --session": the verb keeps its own rule. */
-export function resolveMutationSession(input                )                    {
-  const { cwd, cwdGiven, invokedFrom, explicit, env } = input;
+/** What an explicit id decides alone; null leaves the native thread to be verified. */
+function resolveExplicit({ cwd, explicit, env }                )                           {
   const native = env.CODEX_THREAD_ID;
   if (explicit !== undefined) {
     if (!isCanonicalSessionId(explicit)) {
@@ -230,11 +229,22 @@ export function resolveMutationSession(input                )                   
       return { ok: false, error: `--session ${explicit} is not this Codex session (${native}). Omit --session. Nothing was written.` };
     }
   }
-  if (native === undefined) {
-    if (explicit === undefined) return { ok: true, sessionId: null };
-    const state = inspectState(cwd, explicit);
-    return state.ok ? { ok: true, sessionId: explicit } : state;
-  }
+  if (native !== undefined) return null;
+  if (explicit === undefined) return { ok: true, sessionId: null };
+  const state = inspectState(cwd, explicit);
+  return state.ok ? { ok: true, sessionId: explicit } : state;
+}
+
+/** The same rules as a write, for a preview that must create nothing. */
+export function resolvePreviewSession(input                )                    {
+  return resolveExplicit(input) ?? resolveReadSession(input, false);
+}
+
+/** null means "plain terminal, no --session": the verb keeps its own rule. */
+export function resolveMutationSession(input                )                    {
+  const decided = resolveExplicit(input);
+  if (decided) return decided;
+  const { cwd, cwdGiven, invokedFrom, env } = input;
   const bound = bindNativeSession(cwd, env, { chosen: cwdGiven, invokedFrom });
   return bound.ok ? { ok: true, sessionId: bound.sessionId } : bound;
 }
@@ -257,7 +267,7 @@ export function resolveReadSession(input                , reportsCopies         
 
 const LOOP_VERBS = {
   writes: ["init", "steer", "add-criterion", "add-work-phase", "add-task", "complete-task", "meet-criterion",
-    "ask", "decide", "link-criterion", "pr-record", "finish"],
+    "ask", "decide", "link-criterion", "cycle-work-phase", "pr-record", "finish"],
   reads: ["show", "validate", "ready", "status"],
 };
 /** Verbs that take a session. "finish" writes nothing, but it must not certify another session. */
@@ -271,7 +281,7 @@ const SESSION_VERBS                                                             
   divergence: { writes: ["mode on", "mode off", "candidate add"], reads: ["mode", "candidate list"] },
 };
 const CASE_INSENSITIVE = new Set(["orchestrate", "loop", "goalplan", "receipt"]);
-const BOOLEAN_FLAGS = new Set(["--json", "--derive"]);
+const BOOLEAN_FLAGS = new Set(["--json", "--derive", "--dry-run"]);
 
 /**
  * argv with a verified --session added, so no verb parser changes its session handling.
@@ -284,13 +294,16 @@ export function withSessionArg(
   env                   ,
 )                                                              {
   const untouched = { ok: true         , argv };
-  const verbs = Object.hasOwn(SESSION_VERBS, kind) ? SESSION_VERBS[kind] : undefined;
+  // freeze has no verb word; --dry-run makes it a preview.
+  const freeze = kind === "freeze";
+  const preview = freeze && argv.includes("--dry-run");
+  const verbs = freeze ? { writes: [], reads: [] } : Object.hasOwn(SESSION_VERBS, kind) ? SESSION_VERBS[kind] : undefined;
   if (!verbs) return untouched;
   const first = CASE_INSENSITIVE.has(kind) ? (argv[0] ?? "").toLowerCase() : argv[0] ?? "";
   const pair = `${first} ${argv[1] ?? ""}`;
   const listed = (names          ) => names.includes(first) || names.includes(pair);
-  const writes = listed(verbs.writes);
-  if (!writes && !listed(verbs.reads)) return untouched;
+  const writes = freeze ? !preview : listed(verbs.writes);
+  if (!writes && !freeze && !listed(verbs.reads)) return untouched;
 
   const separator = argv.indexOf("--");
   const head = separator < 0 ? argv : argv.slice(0, separator);
@@ -329,6 +342,7 @@ export function withSessionArg(
   };
   let session                   ;
   if (writes) session = resolveMutationSession(request);
+  else if (preview) session = resolvePreviewSession(request);
   else if (explicit !== undefined || flags.has("--slug") || flags.has("--objective")) session = { ok: true, sessionId: null };
   else session = resolveReadSession(request, first === "status");
   if (!session.ok) return session;

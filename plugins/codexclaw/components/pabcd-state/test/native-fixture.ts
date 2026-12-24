@@ -61,6 +61,18 @@ export function nativeFixture(t: { after: (fn: () => void) => void }) {
   return { root, native, linked, home, env, thread, addThread, cxc, git };
 }
 
+/**
+ * The attestation and the phase command inside a printed next step. Windows cannot pass the
+ * JSON inline, so there the card writes it to a file first.
+ */
+export function printedPhase(next: string): { verb: string; command: string; attest: Record<string, unknown> } {
+  const inline = /cxc orchestrate (\S+) --attest '(\{.*\})'.*$/.exec(next);
+  const piped = /'(\{.*\})' \| Set-Content .*, then (cxc orchestrate (\S+) --attest-file .*)$/.exec(next);
+  if (piped) return { verb: piped[3], command: piped[2], attest: JSON.parse(piped[1].replaceAll("''", "'")) };
+  if (inline) return { verb: inline[1], command: inline[0], attest: JSON.parse(inline[2].replaceAll("'\\''", "'")) };
+  throw new Error("no phase command in: " + next);
+}
+
 export const stateFile = (cwd: string, id = ID) => join(cwd, ".codexclaw", "sessions", id + ".json");
 export const bytes = (path: string) => readFileSync(path, "utf8");
 

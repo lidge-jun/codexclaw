@@ -99,7 +99,7 @@ const HELP = [
   "Agent notes:",
   "  Every command takes --help or -h, prints its usage and changes nothing.",
   "  Inside Codex omit --session; PABCD commands verify the session and create its state.",
-  "  In a plain terminal pass --session <id>.",
+  "  In a plain terminal pass --session cli to a PABCD command.",
 ].join("\n");
 
 function delegate(component, args) {

@@ -26,7 +26,7 @@ runs `cxc orchestrate <phase>` and supplies the evidence. The CLI is the only su
 chat message such as `orchestrate P` is a request to the agent and changes no state by itself.
 
 Inside Codex the command verifies the session through `CODEX_THREAD_ID`. In a plain terminal, pass
-`--session <id>`.
+`--session cli`. A phase command refuses an id that it does not know.
 
 ## The attest gate
 
