@@ -277,6 +277,8 @@ jobs:
         run: |
           set -euo pipefail
           tag="v${VERSION}"
+          # The preflight is hours old by now when the job waited for CI.
+          node .github/scripts/check-release-tag.cjs "$tag"
           if ! gh release view "$tag" >/dev/null 2>&1; then
             # Curated notes first: extract this version's CHANGELOG.md section
             # and pass it via --notes-file. GitHub prepends it to the

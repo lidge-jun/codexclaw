@@ -8,7 +8,7 @@ const { REQUIRED, DEFAULTS, fetchRuns, waitForRuns } = require("./wait-for-runs.
 
 const SHA = "a".repeat(40);
 const { scenarios } = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "wait-for-runs.json"), "utf8"));
-const toRun = ([status, conclusion, created_at = "2026-01-01T00:00:00Z"], id) => ({ id, status, conclusion, created_at, head_sha: SHA, html_url: "https://example.test/" + id });
+const toRun = ([status, conclusion, created_at = "2026-01-01T00:00:00Z", event = "push"], id) => ({ id, status, conclusion, created_at, event, head_sha: SHA, html_url: "https://example.test/" + id });
 
 /** Replay a scenario against a fake clock. */
 async function replay(scenario) {

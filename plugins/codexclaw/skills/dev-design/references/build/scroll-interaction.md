@@ -67,8 +67,10 @@ JS failure, crawlers and AI agents that read the DOM or a screenshot.
   from JS (so no-JS stays visible) and removes it on intersection **and on focus**.
 - `animation-fill-mode: both` on ranged scroll animations, or the element snaps back
   outside the range.
-- Render check: `ui-lint --render` scrolls the page with reduced motion emulated and fails
-  text that stays invisible (FE-SCROLL-BASE-01). Menus that open on hover or focus pass.
+- Render check: `ui-lint --render` scrolls the page with reduced motion emulated, then with
+  JavaScript off, and fails text that stays invisible (FE-SCROLL-BASE-01). Menus that open on
+  hover or focus pass, and so do `aria-controls` panels that open on click while JavaScript is
+  on. Cases it cannot decide are WARN (scripts/README.md lists them).
 
 ```css
 @keyframes rise { from { opacity: 0; translate: 0 1.5rem; } } /* no `to` */

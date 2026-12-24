@@ -356,85 +356,194 @@ function pageProbe(vw) {
   return { out, buttons: texty.slice(0, 12).map((b, i) => { b.setAttribute("data-uilint-btn", String(i)); return i; }) };
 }
 
-/** Runs in the page (synchronous, so it also works with JavaScript disabled): text that has a
- *  layout box but stays invisible (effective opacity < 0.1 or visibility hidden).
- *  With tag=true it also marks each hidden block and the controls that could open it, for
- *  excuseMenus(), and returns the number of marked blocks. */
-function hiddenTextProbe(tag) {
-  const skip = "script,style,noscript,template,[aria-hidden=true],[hidden],dialog:not([open]),details:not([open]) > :not(summary),[role=tooltip],[role=tabpanel],[role=menu],[aria-roledescription=slide],[popover]:not(:popover-open),.sr-only,.visually-hidden,[inert],[data-uilint-opens]";
+/** Runs in the page (synchronous, so it also works with JavaScript disabled). Installs
+ *  window.__uilint, which finds text that has a layout box but stays invisible (effective opacity
+ *  < 0.1 or visibility hidden), groups it into blocks and records what tryReveals() learned. */
+function revealKit() {
+  const skip = "script,style,noscript,template,[aria-hidden=true],[hidden],dialog:not([open]),details:not([open]) > :not(summary),[role=tooltip],[role=tabpanel],[role=menu],[aria-roledescription=slide],[popover]:not(:popover-open),.sr-only,.visually-hidden,[inert]";
   const control = "a[href],button,summary,input,select,[tabindex],[role=button],[role=menuitem],[aria-haspopup]";
-  const closed = new Set([...document.querySelectorAll("[aria-expanded=false][aria-controls]")].flatMap((c) => c.getAttribute("aria-controls").split(/\s+/)));
+  const navigation = "nav,[role=navigation],[role=menubar]";
+  const blocks = [], known = new Map(), state = new Map(), clicked = new Set();
   const hidden = (el) => { let op = 1; for (let n = el; n && n.nodeType === 1; n = n.parentElement) op *= +getComputedStyle(n).opacity; return op < 0.1 || getComputedStyle(el).visibility === "hidden"; };
-  const inClosed = (el) => { for (let n = el; n; n = n.parentElement) if (n.id && closed.has(n.id)) return true; return false; };
-  const bad = [];
-  for (const el of document.querySelectorAll("body *")) {
-    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1)) continue;
-    if (el.closest(skip) || !el.getClientRects().length || inClosed(el)) continue;
-    if (hidden(el)) bad.push(el);
-  }
-  if (tag) {
-    const roots = new Set(bad.map((el) => { while (el.parentElement && el.parentElement !== document.body && hidden(el.parentElement)) el = el.parentElement; return el; }));
-    let i = 0;
-    for (const root of roots) {
-      const mark = (el) => el.setAttribute("data-uilint-opener", ((el.getAttribute("data-uilint-opener") || "") + " " + i).trim());
-      root.setAttribute("data-uilint-hidden", String(i));
-      const nav = root.closest("nav,[role=navigation],[role=menubar]");
-      if (root.matches('a[href^="#"]')) mark(root); // skip link: shown by its own focus
-      else for (let up = root.parentElement, depth = 0; up && up !== document.body && depth < 3; up = up.parentElement, depth++) {
-        if (up.matches(control)) { mark(up); break; }
-        const near = [...up.children].filter((c) => !c.contains(root) && c.getClientRects().length && !hidden(c));
-        const hit = near.map((c) => (c.matches(control) ? c : c.querySelector(control))).filter((c) => c && !hidden(c)).pop() || (nav && near.pop());
-        if (hit) { mark(hit); break; }
-      }
-      i++;
-    }
-    return i;
-  }
+  const rendered = (el) => el.getClientRects().length > 0;
+  const hiddenTexts = () => [...document.querySelectorAll("body *")].filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1) && !el.closest(skip) && rendered(el) && hidden(el));
   const desc = (el) => el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + (typeof el.className === "string" && el.className.trim() ? "." + el.className.trim().split(/\s+/).slice(0, 2).join(".") : "");
-  return bad.length ? { count: bad.length, ex: `${desc(bad[0])} "${bad[0].textContent.trim().slice(0, 40)}"` } : null;
-}
-
-/** Runs in the page: true when hidden block i is now visible; marks it so the final probe skips it. */
-function openedProbe(i) {
-  for (const a of document.getAnimations()) if (a instanceof CSSTransition) a.finish();
-  const root = document.querySelector('[data-uilint-hidden="' + i + '"]');
-  if (!root) return false;
-  let op = 1;
-  for (let n = root; n && n.nodeType === 1; n = n.parentElement) op *= +getComputedStyle(n).opacity;
-  if (op < 0.1 || getComputedStyle(root).visibility === "hidden") return false;
-  root.setAttribute("data-uilint-opens", "");
-  return true;
-}
-
-/** Runs in the page: scroll the control for block i into view and return its center. */
-function openerProbe(i) {
-  const el = document.querySelector('[data-uilint-opener~="' + i + '"]');
-  if (!el) return null;
-  el.scrollIntoView({ block: "center", behavior: "instant" });
-  const r = el.getBoundingClientRect();
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2, self: el.getAttribute("data-uilint-hidden") === String(i) };
-}
-
-/** Hover, then focus, the control next to each hidden block. A block that appears is a menu, a
- *  tooltip or a skip link, so the final probe leaves it out. */
-async function excuseMenus(page) {
-  const count = await page.evaluate(`(${hiddenTextProbe.toString()})(true)`);
-  const opened = (i) => page.evaluate(`(${openedProbe.toString()})(${i})`);
-  for (let i = 0; i < Math.min(count, 60); i++) {
-    const at = await page.evaluate(`(${openerProbe.toString()})(${i})`);
-    if (!at) continue;
-    if (!at.self) {
-      await page.mouse.move(at.x, at.y);
-      await page.waitForTimeout(60);
-      const open = await opened(i);
-      await page.mouse.move(0, 0);
-      if (open) continue;
+  /** The control a reader would hover or focus to open this block. */
+  const openerOf = (root) => {
+    if (root.matches('a[href^="#"]')) return null; // skip link: only its own focus shows it
+    const nav = root.closest(navigation);
+    for (let up = root.parentElement, depth = 0; up && up !== document.body && depth < 3; up = up.parentElement, depth++) {
+      if (up.matches(control)) return up;
+      const near = [...up.children].filter((c) => !c.contains(root) && rendered(c) && !hidden(c));
+      const hit = near.map((c) => (c.matches(control) ? c : c.querySelector(control))).filter((c) => c && !hidden(c)).pop() || (nav && near.pop());
+      if (hit) return hit;
     }
-    await page.evaluate(`document.querySelector('[data-uilint-opener~="${i}"]').focus({ preventScroll: true })`);
-    await page.waitForTimeout(60);
-    await opened(i);
-    await page.evaluate("document.activeElement && document.activeElement.blur()");
-  }
+    return null;
+  };
+  /** Closed aria-controls toggles whose panel is, holds or sits inside this block. */
+  const togglesOf = (root) => [...document.querySelectorAll("[aria-expanded=false][aria-controls]")].filter((c) => c.getAttribute("aria-controls").split(/\s+/).some((id) => { const p = document.getElementById(id); return p && (p.contains(root) || root.contains(p)); }));
+  /** Finish the transitions and finite animations a reveal starts. Scroll timelines stay as they are. */
+  const settle = (root) => {
+    for (const a of document.getAnimations()) {
+      const target = a.effect && a.effect.target;
+      const ours = target && root && (root.contains(target) || target.contains(root));
+      if (a instanceof CSSTransition || (ours && a.timeline === document.timeline && Number.isFinite(a.effect.getComputedTiming().endTime))) a.finish();
+    }
+  };
+  const within = (b) => hiddenTexts().filter((el) => b.root.contains(el));
+  // A link that opens a panel must not leave the page.
+  window.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("a[href],[type=submit],form button:not([type])")) e.preventDefault(); });
+  window.__uilint = {
+    /** New hidden blocks (inside an opened one when given) and the ways to try each. */
+    collect(parent, js) {
+      const scope = parent === null ? document.body : blocks[parent].root;
+      const found = new Map();
+      for (const el of hiddenTexts()) {
+        if (!scope.contains(el) || state.get(el) === "pass") continue;
+        let root = el;
+        while (root.parentElement && root.parentElement !== document.body && hidden(root.parentElement)) root = root.parentElement;
+        if (parent !== null && root.contains(scope)) continue;
+        found.set(root, [...(found.get(root) || []), el]);
+      }
+      return [...found].map(([root, texts]) => {
+        if (!known.has(root)) { known.set(root, blocks.length); blocks.push({ root }); }
+        const id = known.get(root), toggles = togglesOf(root);
+        const self = [root, ...root.querySelectorAll("*")].find((el) => el.matches('a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,[tabindex]:not([tabindex="-1"])'));
+        Object.assign(blocks[id], { texts, opener: openerOf(root), self, toggle: toggles.find((c) => rendered(c) && !hidden(c)) });
+        const b = blocks[id];
+        // Its toggle exists only at another width, so this width cannot tell whether it opens.
+        if (toggles.length && !toggles.some(rendered)) for (const el of texts) state.set(el, state.get(el) || "warn");
+        return { id, ways: [b.opener && "hover", b.opener && "focus", self && "self", js && b.toggle && "click"].filter(Boolean) };
+      });
+    },
+    focus(id, way) { const b = blocks[id]; (way === "self" ? b.self : b.opener).focus({ preventScroll: true, focusVisible: true }); },
+    /** Center of the control, or null when a real click there would land on something else. */
+    point(id, way) {
+      const el = way === "click" ? blocks[id].toggle : blocks[id].opener;
+      el.scrollIntoView({ block: "center", behavior: "instant" });
+      const r = el.getClientRects()[0];
+      if (!r) return null;
+      const x = r.left + r.width / 2, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y);
+      return way === "click" && !(hit && el.contains(hit)) ? null : { x, y };
+    },
+    needsClick(id) { return blocks[id].toggle.getAttribute("aria-expanded") !== "true"; },
+    noteClick(id) { clicked.add(blocks[id].toggle); },
+    domClick(id) { blocks[id].toggle.click(); },
+    /** A spot in the shared container that is on no control. "soft" marks blocks that may be a
+     *  popup or row actions; ordinary text in the flow is content. null: hovering the control is
+     *  what opens the block, or it is a dropdown in a navigation. */
+    containerPoint(id) {
+      const { root, opener, texts } = blocks[id];
+      if (opener.contains(root)) return null;
+      let box = opener; while (!box.contains(root)) box = box.parentElement;
+      let popup = false;
+      for (let n = root; n && n !== box; n = n.parentElement) if (/absolute|fixed/.test(getComputedStyle(n).position)) popup = true;
+      if (popup && root.closest(navigation)) return null;
+      const r = box.getBoundingClientRect(), own = root.getBoundingClientRect();
+      const spots = [[own.left + own.width / 2, own.top + own.height / 2]];
+      for (let i = 1; i < 16; i++) for (let j = 1; j < 8; j++) spots.push([r.left + r.width * i / 16, r.top + r.height * j / 8]);
+      for (const [x, y] of spots) {
+        if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || !box.contains(hit)) continue;
+        const c = hit.closest(control);
+        if (opener.contains(hit) || (c && c !== box && box.contains(c) && !root.contains(c))) continue;
+        return { x, y, soft: popup || texts.every((el) => el.closest(control)) };
+      }
+      return null;
+    },
+    /** How many texts of the block are visible now. */
+    shown(id) { settle(blocks[id].root); return blocks[id].texts.filter((el) => rendered(el) && !hidden(el)).length; },
+    mark(id, verdict) {
+      settle(blocks[id].root);
+      for (const el of blocks[id].texts) if (rendered(el) && !hidden(el) && state.get(el) !== "pass") state.set(el, verdict);
+      return within(blocks[id]).length;
+    },
+    left(id) { return blocks[id].texts.filter((el) => state.get(el) !== "pass").length; },
+    uncheck(id) { for (const el of blocks[id].texts) if (!state.has(el)) state.set(el, "unchecked"); },
+    reset() {
+      if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+      for (const c of clicked) if (c.getAttribute("aria-expanded") === "true") c.click();
+      clicked.clear();
+      settle(null);
+    },
+    report() {
+      const groups = {};
+      for (const el of hiddenTexts()) {
+        const kind = state.get(el) || "fail";
+        const g = groups[kind] || (groups[kind] = { count: 0, ex: desc(el) + ' "' + el.textContent.trim().slice(0, 40) + '"' });
+        g.count++;
+      }
+      return groups;
+    },
+  };
+}
+
+const REVEAL_CAP = 60;
+
+/** Try to open each hidden block the way a reader could: hover or focus the control next to it,
+ *  focus the block itself, or (with JavaScript on) click its aria-controls toggle. Blocks inside
+ *  an opened block are tried while it is open. Returns the hidden text by outcome. */
+async function tryReveals(page, js) {
+  const call = (fn, ...args) => page.evaluate(`window.__uilint.${fn}(${args.map((a) => JSON.stringify(a)).join(",")})`);
+  const wait = (ms) => page.waitForTimeout(ms);
+  const tried = new Set();
+  const act = async ({ id, way }) => {
+    if (way === "focus" || way === "self") await call("focus", id, way);
+    else {
+      if (way === "click" && !(await call("needsClick", id))) return;
+      const at = await call("point", id, way);
+      if (at) await page.mouse.move(at.x, at.y);
+      if (way === "click") { await call("noteClick", id); if (at) await page.mouse.click(at.x, at.y); else await call("domClick", id); }
+    }
+    await wait(60);
+  };
+  const restart = async (path) => {
+    await page.mouse.move(-10, -10);
+    await call("reset");
+    await wait(30);
+    for (const step of path) await act(step);
+  };
+  /** Hovering a control proves little when hovering anywhere around it does the same. */
+  const hoverVerdict = async (id, path) => {
+    await restart(path);
+    for (let i = 0; await call("shown", id); i++) { if (i === 6) return "pass"; await wait(100); }
+    const at = await call("containerPoint", id);
+    if (!at) return "pass";
+    await page.mouse.move(at.x, at.y);
+    await wait(60);
+    return !(await call("shown", id)) ? "pass" : at.soft ? "warn" : "fail";
+  };
+  const visit = async (found, path, limit) => {
+    for (const { id, ways } of found) {
+      if (!ways.length) continue;
+      if (!tried.has(id) && tried.size >= REVEAL_CAP) { await call("uncheck", id); continue; }
+      tried.add(id);
+      for (const way of ways) {
+        const step = { id, way };
+        await restart(path);
+        await act(step);
+        for (let i = 0; way === "click" && i < 5 && !(await call("shown", id)); i++) await wait(100);
+        if (!(await call("shown", id))) continue;
+        let verdict = way === "hover" ? await hoverVerdict(id, path) : "pass";
+        if (verdict === "fail") continue;
+        if (limit === "warn") verdict = "warn";
+        if (way === "hover") { await restart(path); await act(step); }
+        if (await call("mark", id, verdict)) {
+          await wait(300); // items that appear one after another
+          await call("mark", id, verdict);
+          await visit(await call("collect", id, js), [...path, step], verdict);
+        }
+        if (!(await call("left", id))) break;
+      }
+    }
+  };
+  await page.evaluate(`(${revealKit.toString()})()`);
+  try {
+    await visit(await call("collect", null, js), [], "pass");
+    await restart([]);
+    return { stopped: "", groups: await call("report") };
+  } catch (e) { return { stopped: String(e.message).split("\n")[0].slice(0, 80), groups: {} }; }
 }
 
 function effectiveContrastProbe() {
@@ -492,9 +601,14 @@ export async function lintRender(targets) {
         const height = Math.min(await page.evaluate("document.documentElement.scrollHeight"), 40000);
         for (let y = 0; y <= height; y += 700) { await page.mouse.wheel(0, 700); await page.waitForTimeout(40); }
         await page.waitForTimeout(400);
-        await excuseMenus(page).catch(() => {});
-        const h = await page.evaluate(`(${hiddenTextProbe.toString()})()`).catch(() => null);
-        if (h) findings.push({ level: "FAIL", id: "FE-SCROLL-BASE-01", file: t, line: 0, message: `@1280px ${label}: ${h.count} text elements stay invisible after scrolling the page, e.g. ${h.ex}; the base state must be the visible state` });
+        const { stopped, groups } = await tryReveals(page, opts.javaScriptEnabled !== false);
+        const report = (level, group, why) => { if (group) findings.push({ level, id: "FE-SCROLL-BASE-01", file: t, line: 0, message: `@1280px ${label}: ${group.count} text elements ${why}, e.g. ${group.ex}` }); };
+        if (stopped) findings.push({ level: "WARN", id: "FE-SCROLL-BASE-01", file: t, line: 0, message: `@1280px ${label}: the hidden text check stopped early (${stopped}); check the page by hand` });
+        else {
+          report("FAIL", groups.fail, "stay invisible after scrolling the page and trying nearby controls; the base state must be the visible state");
+          report("WARN", groups.warn, "appear only when hovering their container, or belong to a toggle that is not rendered at this width; check them by hand");
+          report("WARN", groups.unchecked, `were not checked because the page is over the limit of ${REVEAL_CAP} blocks; check them by hand`);
+        }
       } catch {}
       await ctx.close();
     }

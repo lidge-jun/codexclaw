@@ -1,5 +1,5 @@
 {
- "about": "One entry per scenario. Each poll maps a workflow to the runs GitHub returns at that moment ([status, conclusion, created_at]), or to an error. The last poll repeats.",
+ "about": "One entry per scenario. Each poll maps a workflow to the runs GitHub returns at that moment ([status, conclusion, created_at, event], event defaults to push), or to an error. The last poll repeats.",
  "scenarios": [
   {
    "name": "both already green",
@@ -320,6 +320,115 @@
     "ci": "none",
     "packed": "none",
     "polls": 5
+   }
+  },
+  {
+   "name": "a newer pull_request pass cannot vouch for the push run in progress",
+   "polls": [
+    {
+     "ci": [
+      [
+       "in_progress",
+       null
+      ],
+      [
+       "completed",
+       "success",
+       "2026-01-01T01:00:00Z",
+       "pull_request"
+      ]
+     ],
+     "packed": [
+      [
+       "completed",
+       "success"
+      ]
+     ]
+    },
+    {
+     "ci": [
+      [
+       "completed",
+       "failure"
+      ],
+      [
+       "completed",
+       "success",
+       "2026-01-01T01:00:00Z",
+       "pull_request"
+      ]
+     ],
+     "packed": [
+      [
+       "completed",
+       "success"
+      ]
+     ]
+    }
+   ],
+   "expect": {
+    "ok": false,
+    "ci": "failure",
+    "packed": "success",
+    "polls": 2
+   }
+  },
+  {
+   "name": "a newer pull_request failure does not stop a green push run",
+   "polls": [
+    {
+     "ci": [
+      [
+       "completed",
+       "success"
+      ],
+      [
+       "completed",
+       "cancelled",
+       "2026-01-01T01:00:00Z",
+       "pull_request"
+      ]
+     ],
+     "packed": [
+      [
+       "completed",
+       "success"
+      ]
+     ]
+    }
+   ],
+   "expect": {
+    "ok": true,
+    "ci": "success",
+    "packed": "success",
+    "polls": 1
+   }
+  },
+  {
+   "name": "pull_request runs alone count as no run",
+   "polls": [
+    {
+     "ci": [
+      [
+       "completed",
+       "success",
+       "2026-01-01T00:00:00Z",
+       "pull_request"
+      ]
+     ],
+     "packed": [
+      [
+       "completed",
+       "success"
+      ]
+     ]
+    }
+   ],
+   "expect": {
+    "ok": false,
+    "ci": "none",
+    "packed": "success",
+    "polls": 11
    }
   }
  ]

@@ -35,9 +35,10 @@ async function fetchRuns({ api, repo, sha, token, workflow, fetchImpl = fetch })
   return (await res.json()).workflow_runs.filter((run) => run.head_sha === sha);
 }
 
-/** The newest run decides, as before: an older pass cannot vouch for a newer attempt. */
+/** The newest run decides, as before: an older pass cannot vouch for a newer attempt. Runs of a
+ *  pull request are left out: they test a merge with its base branch, not this commit alone. */
 function newest(runs) {
-  return runs.reduce((best, run) => (!best || run.created_at > best.created_at ? run : best), null);
+  return runs.filter((run) => run.event !== "pull_request").reduce((best, run) => (!best || run.created_at > best.created_at ? run : best), null);
 }
 
 /** A finished run reports its conclusion, an unfinished one its status, a missing one "none". */

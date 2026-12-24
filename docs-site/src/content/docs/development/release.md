@@ -55,7 +55,9 @@ Release workflow.
 
    You can dispatch right after the merge. The run waits for CI and Packed install
    lifecycle on that SHA and prints their status every minute. It allows 10 minutes for
-   the runs to appear and 150 minutes for them to finish. Releases run one at a time, so a
+   the runs to appear and 150 minutes for them to finish. Pull request runs on the same SHA
+   do not count. Right before publishing, the run reads the tag from origin again and stops
+   if it moved, was deleted, or appeared during a dispatch. Releases run one at a time, so a
    waiting run holds back the next one.
 
 ## What the gate actually checks
