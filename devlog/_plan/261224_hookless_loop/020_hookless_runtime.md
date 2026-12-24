@@ -292,7 +292,7 @@ Differences from `applyGoalCompleteGuard` (`src/goal-gate.ts:212`):
 `loop init` with a session refuses while a cycle is open, while a D close is unfinished, or while `evaluateCompletion` does not
 accept the bound plan. Rebinding there would drop the open work without a trace. One escape exists, `--supersede "<reason>"`. It
 needs phase IDLE, leaves the old plan file as it is, appends `plan_superseded` with the reason and the new slug to the old
-plan's ledger, and prints `superseded: <old slug>`. It is refused when there is nothing unfinished to supersede.
+plan's ledger before it creates the new plan, and prints `superseded: <old slug>`. It is refused when there is nothing unfinished to supersede.
 
 Phase I with no bound plan may run `loop init`, because an Interview comes before its first plan.
 
@@ -367,6 +367,7 @@ The `next` line, first match wins:
 | D close half finished | the D command for `dcloseRecovery.closedWorkPhaseId` | 0 |
 | Phase I | `finish the interview, then cxc orchestrate P` | 0 |
 | Phase P, A, B, C, the cycle's work-phase awaits an open decision | the same wait line as at IDLE | 0 |
+| Phase P, the preferred work-phase waits on a decision and another is runnable | `re-plan for wp2 (wp1 waits on d-1), then` the P>A command | 0 |
 | Phase P, A, B | the next `orchestrate` command with its attest shape | 0 |
 | Phase C | `cxc receipt test -- <check command>`, then the D command with the real receipt path | 0 |
 | IDLE, schema 2 or later that cannot finish | `cxc loop init --objective "<goal objective>" --supersede "<reason>"` | 1 |
@@ -409,7 +410,7 @@ Transitions, attestation, source delta, receipts and D recovery keep their rules
 **The cycle's work-phase.** P>A stores it as `cycleWorkPhaseId`, and A, B and C keep it. Every later edge, the card and the D close
 use the record. Deriving it from the plan on each edge let `loop ask` on the running work-phase move the cycle to the next one.
 D refuses while the recorded work-phase waits on a decision. P, I and IDLE drop the record. State without it derives the
-work-phase as before and stores it on the next edge. The chat path in `src/hook.ts` does not write the record and goes in wp3.
+work-phase as before and stores it on the next edge, or before `loop ask` or `loop decide` changes the plan. The chat path in `src/hook.ts` does not write the record and goes in wp3.
 
 **Review rounds (A7).** Delete from `src/orchestrate-cli.ts`:
 

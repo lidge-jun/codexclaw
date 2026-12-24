@@ -111,3 +111,30 @@ test("a state file without the record keeps working and gains it on the next edg
   assert.equal(readGoalplan(f.native, slug)!.workPhases[0].status, "done");
   assert.equal(JSON.parse(readFileSync(stateFile(f.native), "utf8")).sessionId, ID);
 });
+
+test("asking or deciding fixes the work-phase of a cycle whose state has no record", (t) => {
+  const f = nativeFixture(t);
+  const slug = twoPhases(f);
+  const d = drive(f);
+  seedState(f.native, { slug, phase: "B" });
+  d.ask("d-1");
+  assert.equal(d.stored(), "wp1");
+  d.waits("d-1");
+  // Without a record, answering would hand the cycle from wp2 back to wp1.
+  seedState(f.native, { slug, phase: "B" });
+  d.decide("d-1");
+  assert.equal(d.stored(), "wp2");
+  assert.equal(d.card().workPhase, "wp2");
+});
+
+test("a question opened in P asks for a new plan before the P>A command", (t) => {
+  const f = nativeFixture(t);
+  seedState(f.native, { slug: twoPhases(f), phase: "P" });
+  const d = drive(f);
+  assert.match(d.card().next, /^cxc orchestrate A .*"workPhaseId":"wp1"/);
+  d.ask("d-1");
+  assert.match(d.card().next, /^re-plan for wp2 \(wp1 waits on d-1\), then cxc orchestrate A .*"workPhaseId":"wp2"/);
+  assert.equal(d.stored(), null);
+  d.decide("d-1");
+  assert.match(d.card().next, /^cxc orchestrate A .*"workPhaseId":"wp1"/);
+});

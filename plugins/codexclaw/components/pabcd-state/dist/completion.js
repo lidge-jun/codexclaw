@@ -18,7 +18,7 @@ import { resolveSessionSource } from "./session-source.js";
 import { captureSessionSourceIdentity } from "./session-source-identity.js";
 import { captureSourceIdentity, compareSource } from "./source-identity.js";
 import { parseSourceBoundReceipt } from "./source-receipt.js";
-import { readStateStrict } from "./state.js";
+import { readStateStrict,            } from "./state.js";
 
 
 
@@ -32,6 +32,11 @@ export function validationContext(cwd        , sessionId         )              
     compareSource,
     readReceipt: (path, expectedKind) => parseSourceBoundReceipt(path, cwd, expectedKind),
   };
+}
+
+/** Names the open phase and a legal way on: an Interview leads to P, everything else to D. */
+export function openCycle(phase       )         {
+  return `a cycle is open at phase ${phase}; ${phase === "I" ? "finish the Interview and continue with P" : "close it through D"}`;
 }
 
 /** Work-phases that count towards completion; a superseded one is covered by another. */
@@ -68,7 +73,7 @@ export function evaluateCompletion(cwd        , sessionId        )             {
 
     const reasons           = [];
     if (state.dcloseRecovery) reasons.push("a D close is unfinished; run the same D command again");
-    else if (state.phase !== "IDLE") reasons.push(`a cycle is open at phase ${state.phase}; close it through D`);
+    else if (state.phase !== "IDLE") reasons.push(openCycle(state.phase));
     const live = liveWorkPhases(plan).length;
     if (live === 0) reasons.push("the plan has no live work-phase; add one");
     if (plan.criteria.length === 0) reasons.push("the plan has no criteria; add one");

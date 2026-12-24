@@ -165,6 +165,14 @@ function activeNext(input                   , state       , plan                
   const open = plan && phase ? openDecisionIdsForPhase(plan, phase)[0] : undefined;
   if (open) return { code: 0, next: waitFor(open, input) };
   const command = phaseCommand(state.phase, input, { workPhaseId, receiptPath });
+  // P has no record yet, so a question about the phase being planned moves the choice on.
+  if (state.phase === "P" && plan && workPhaseId) {
+    const undecided = { ...plan, workPhases: plan.workPhases.map((wp) => ({ ...wp, awaitsDecision: [] })) };
+    const waiting = plan.workPhases.find((wp) => wp.id === effectiveActiveWorkPhaseId(undecided));
+    if (waiting && waiting.id !== workPhaseId) {
+      return { code: 0, next: `re-plan for ${workPhaseId} (${waiting.id} waits on ${openDecisionIdsForPhase(plan, waiting).join(", ")}), then ${command}` };
+    }
+  }
   // Only a bound session needs, and can always produce, a receipt.
   if (state.phase !== "C" || receiptPath === null) return { code: 0, next: command };
   return { code: 0, next: `${cmd("cxc receipt test -- <check command>")}, then ${command}` };

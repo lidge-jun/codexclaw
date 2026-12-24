@@ -1,7 +1,7 @@
 /** cxc loop init never drops work in progress, and never creates a plan that cannot finish. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildGoalplan, writeGoalplan } from "../src/goalplan.ts";
 import { readState } from "../src/state.ts";
@@ -102,5 +102,25 @@ test("every mutation repeats --cwd in the command it prints", (t) => {
     const r = f.cxc(f.root, ["loop", ...argv, ...at]);
     assert.equal(r.code, 0, r.all);
     assert.ok(r.out.includes("cxc loop show --session " + ID + ' --cwd "' + f.native + '"'), r.out);
+  }
+});
+
+test("a supersede that cannot be recorded leaves no new plan behind", (t) => {
+  const f = nativeFixture(t);
+  seedState(f.native, { slug: boundPlan(f) });
+  mkdirSync(planFile(f, "old-goal", "ledger.jsonl"));
+  refusedUnchanged(f, /could not record/, "--supersede", "changed direction");
+});
+
+test("the same objective opening is explained, and an Interview with a plan gets a legal next step", (t) => {
+  const f = nativeFixture(t);
+  seedState(f.native, { slug: boundPlan(f) });
+  const same = f.cxc(f.native, ["loop", "init", "--objective", "Old goal!", "--supersede", "changed"]);
+  assert.equal(same.code, 1);
+  assert.match(same.out, /already exists at slug 'old-goal'.*first 48 characters.*Nothing was written/s);
+  seedState(f.native, { slug: "old-goal", phase: "I" });
+  for (const r of [init(f), f.cxc(f.native, ["loop", "finish"])]) {
+    assert.match(r.out, /open at phase I; finish the Interview and continue with P/);
+    assert.doesNotMatch(r.out, /through D/);
   }
 });

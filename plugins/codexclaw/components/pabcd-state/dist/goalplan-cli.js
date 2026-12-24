@@ -15,6 +15,7 @@ import {
   addGoalplanTask,
   askGoalplanDecision,
   decideGoalplanDecision,
+  effectiveActiveWorkPhaseId,
   linkGoalplanCriteria,
   openDecisionIdsForPhase,
   buildGoalplan,
@@ -45,7 +46,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { isCanonicalSessionId, readState, readStateStrict, writeState } from "./state.js";
-import { evaluateCompletion, schemaRefusal, validationContext } from "./completion.js";
+import { evaluateCompletion, openCycle, schemaRefusal, validationContext } from "./completion.js";
 import { withCwd, withFlag } from "./cwd-flag.js";
 import { recoveryCard } from "./recovery-card.js";
 import { checkBoundSourceIdentity } from "./source-gate.js";
@@ -601,6 +602,13 @@ function runDecision(args                 )                    {
         : linkGoalplanCriteria(plan, args.workPhaseId ?? "", args.criteria);
     if (result.kind === "rejected") return { kind: "rejected", reason: result.reason };
     if (result.kind === "unchanged") return { kind: "unchanged", reason: result.reason };
+    // State from before the record existed: fix the cycle's work-phase while the plan still
+    // names it. A question or an answer changes which one the plan would pick.
+    const state = readState(args.cwd, session);
+    const current = effectiveActiveWorkPhaseId(plan);
+    if (current && state.cycleWorkPhaseId === undefined && ["A", "B", "C"].includes(state.phase)) {
+      writeState(args.cwd, { ...state, cycleWorkPhaseId: current });
+    }
     writeGoalplan(args.cwd, result.plan);
     return { kind: "changed" };
   });
@@ -861,7 +869,7 @@ function rebindRefusal(cwd        , session        , supersede                  
   // An Interview comes before its first plan, so it may bind one.
   const interviewing = state.phase === "I" && !state.slug;
   if (state.phase !== "IDLE" && !interviewing) {
-    return `a cycle is open at phase ${state.phase}; close it through D before binding another plan`;
+    return `${openCycle(state.phase)} before binding another plan`;
   }
   const unfinished = state.slug !== "" && !evaluateCompletion(cwd, session).ok;
   if (supersede !== undefined) return unfinished ? null : "no unfinished goalplan is bound to this session; omit --supersede";
@@ -886,7 +894,7 @@ function runGoalplanCliInner(args                 , env                   )     
     const slug = deriveSlug(objective);
     const existing = readGoalplan(args.cwd, slug);
     if (existing) {
-      return { output: `loop init: a plan already exists at slug '${slug}' (use show/validate)`, code: 1 };
+      return { output: `loop init: a plan already exists at slug '${slug}' (use show/validate). The slug comes from the objective's first 48 characters, so start a new objective differently.\nNothing was written.`, code: 1 };
     }
     const schema = schemaRefusal(Math.floor(args.schemaVersion ?? 1));
     if (schema) return { output: `loop init: --schema-version ${args.schemaVersion} is refused: ${schema}. Omit the flag.\nNothing was written.`, code: 1 };
@@ -907,6 +915,19 @@ function runGoalplanCliInner(args                 , env                   )     
         return { output: `loop init: ${gate.reason}\nNothing was written.`, code: 1 };
       }
     }
+    let superseded = "";
+    if (args.supersede !== undefined && args.session) {
+      // First of all writes: a failure here leaves no new plan behind.
+      const old = readState(args.cwd, args.session).slug;
+      try {
+        appendGoalplanLedger(args.cwd, old, {
+          ts: new Date().toISOString(), slug: old, event: "plan_superseded", detail: `replaced by ${slug}: ${args.supersede}`,
+        });
+      } catch (err) {
+        return { output: `loop init: could not record the reason in the ledger of '${old}': ${err instanceof Error ? err.message : String(err)}\nNothing was written.`, code: 1 };
+      }
+      superseded = `\nsuperseded: ${old}`;
+    }
     const plan = buildGoalplan({
       objective,
       criteria: args.criteria.map((scenario) => ({ scenario })),
@@ -926,19 +947,10 @@ function runGoalplanCliInner(args                 , env                   )     
       event: "created",
       detail: `init objective="${objective}" criteria=${args.criteria.length}`,
     });
-    let superseded = "";
     // 030.3: bind the slug to a session so the Stop hook can resolve the goalplan
     // strictly by state.slug (no directory-scan heuristic).
     if (typeof args.session === "string" && args.session.length > 0) {
       const state = readState(args.cwd, args.session);
-      if (args.supersede !== undefined) {
-        // Recorded before the session moves on, so the old plan never ends without a reason.
-        appendGoalplanLedger(args.cwd, state.slug, {
-          ts: new Date().toISOString(), slug: state.slug, event: "plan_superseded",
-          detail: `replaced by ${slug}: ${args.supersede}`,
-        });
-        superseded = `\nsuperseded: ${state.slug}`;
-      }
       writeState(args.cwd, { ...state, slug });
     }
     return { output: renderMutationReceipt(readGoalplan(args.cwd, slug) ?? plan, "init", args.session ?? "unbound", args.session, args.cwdFlag) + superseded, code: 0 };
