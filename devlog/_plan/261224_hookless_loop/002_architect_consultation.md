@@ -13,7 +13,7 @@ Handle `01a2a7a4-3a34-75e0-b955-5122badd981b`, read-only, 2026-12-24, against e8
 | A7 | Review rounds get verdicts only from a hook. | Amended. Retire review rounds and their observer. The A>B attestation already carries the reviewer verdict. |
 | A8 | Worker evidence counters come only from hooks, and old ones can block forever. | Amended. Retire the counters and the completion condition that reads them. The main agent reruns the check itself and names the child work in the C>D `did`. |
 | A9 | Spawn handling disappears. | Accepted. Packet rules live in the delegation reference. |
-| A10 | Orphaned background completions are never adopted. | Accepted. `drain` adopts them. |
+| A10 | Orphaned background completions are never adopted. | Accepted. `drain` reports them and `drain --adopt` takes them (wp3 review). |
 | A11 | Turn and dedupe fields become inert. | Accepted. Tolerated on read, no longer written, `memory allow-write` is retired. |
 
 ## Protections that end with the hooks (amends D9)

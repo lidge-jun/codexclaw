@@ -30,7 +30,7 @@ No version bump and no release. The downstream `noslopdesign` repository is not 
 | Attest table in `recovery-card.ts` | wp2 creates it, wp4 adds `research`. |
 | `catalog-discovery.yaml`, `catalog-configurator.md`, `visual-qa.md` | wp5 owns the design-related edits, after wp3 and wp4 have landed. |
 | Saved subagent model settings | `subagents_get` stays. The delegation reference tells the main agent to read and pass them. |
-| Background results from another live session | `drain` labels them. No new ownership logic. |
+| Background results from another live session | `drain` returns only the caller's jobs and counts the rest. `--adopt` takes them explicitly. |
 | Extra ending protections named by 020 | Stop caps, chat `orchestrate` command, reviewer verdict tied to the plan digest, hook-captured answers. 030 carries the rows, wp6 the changelog. |
 
 ## Verification matrix
