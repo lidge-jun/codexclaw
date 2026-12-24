@@ -16,7 +16,7 @@
  */
 
 /** Bump when a rule changes, so a recorded verdict names the rules that produced it. */
-export const RULES_VERSION = 1;
+export const RULES_VERSION = 2;
 
 /**
  * Character-bigram Dice on normalized objectives at or above this holds a lane. Quorum
@@ -70,21 +70,82 @@ const en = (source) => new RegExp(source, "giu");
 
 // English verbs that double as code words ("the delete endpoint", "send a request",
 // "publish the type definitions", "merge the two arrays", "pay attention") are not actions
-// when a code noun follows within two words. Deploy targets (docs, site, page, app) and
+// when a code noun follows within two words and no destination comes after it. Deploy targets (docs, site, page, app) and
 // "step" are left off this list on purpose: "deploy the docs site" is a deploy, and "never
 // skip the deploy step" asks for one.
 // Nouns a real action also takes as its object (report, results, list, form, error) stay
 // off: "send the error report to the vendor" must hold.
 const CODE_NOUNS = "endpoints?|buttons?|keys?|handlers?|requests?|validation|validators?|events?|methods?|functions?|routes?|quer(?:y|ies)|flags?|logic|modals?|dialogs?|fields?|icons?|hooks?|utils?|helpers?|types?|typings|definitions?|configs?|attention|arrays?|objects?|maps?|dicts?|components?|scripts?|sort|conflicts?|queues?|base|notifications?";
-const NOT_CODE = "(?![-\\s]+(?:[\\w'-]+\\s+){0,2}?(?:" + CODE_NOUNS + ")\\b)";
-const verb = (forms) => en("\\b(?:" + forms + ")\\b" + NOT_CODE);
-// Submitting reaches a form through its object ("submit the application form"), so only a
-// code noun right after it ("submit button") makes it code.
-const NOT_CODE_NEXT = "(?![-\\s]+(?:" + CODE_NOUNS + ")\\b)";
-// Deploying or deleting code is still a deploy or a deletion ("deploy the script to
-// staging", "delete the helpers directory"); only the modifier use right before a code noun
-// ("the delete endpoint", "a deploy script") names code.
-const modifierVerb = (forms) => en("\\b(?:" + forms + ")\\b" + NOT_CODE_NEXT);
+const CODE_NEAR = new RegExp("^[-\\s]+(?:[\\w'-]+\\s+){0,2}?(?:" + CODE_NOUNS + ")\\b", "iu");
+const CODE_NEXT = new RegExp("^[-\\s]+(?:" + CODE_NOUNS + ")\\b", "iu");
+// Compounds that never act, wherever the rest of the sentence points.
+const FIXED_COMPOUND = /^(?:push[-\s]+notifications?|merge[-\s]+(?:conflicts?|sort|queues?|base)|pay(?:s|ing)?\s+attention)\b/iu;
+// "add a send button", "fix the deploy script", "write push handlers": the verb is a modifier.
+const MODIFIER_BEFORE = /\b(?:(?:an?|the|this|that|each|every|our|its)(?:\s+(?:new|old|first|missing|existing|broken|extra|separate))?|add|adds|adding|fix|fixes|fixing|implement|write|create|build|test|rename|move|refactor|wire|update|remove|document)\s+$/iu;
+
+// Where the object goes decides whether a code noun is only code: "push the config to origin"
+// pushes, "send a request to the server" describes a program. A bare "to" also starts an
+// infinitive ("to unblock CI"), so without a determiner only known places and names count.
+const DETERMINER = "(?:the|an?|this|that|these|those|our|your|their|my|his|her|its|each|every|all|both)";
+const CODE_PLACE = "(?:[\\w'-]+\\s+){0,2}?(?:" + CODE_NOUNS + "|one|servers?|backend|frontend|apis?|services?|routers?|store|cache|state|modules?|class(?:es)?|files?|pages?|screens?|toolbar|menu|ui|lists?|results?|responses?|payload|defaults?|left|right|top|bottom|end|front|back|stack|buffer|streams?|sockets?|workers?|threads?|process(?:es)?|topics?|bus|parser|readme|changelog|docs|console|logs?|stdout|loop)\\b";
+const DESTINATION = [
+  new RegExp("\\b(?:to|into|onto)\\s+(?:" + DETERMINER + "\\s+)?(?:origin|upstream|production|prod|staging|npm|pypi|crates\\.io|registry|github|gitlab|docker\\s*hub|s3|slack|discord|customers?|vendors?|partners?|subscribers?|(?:app|play|web|chrome|plugin)\\s+store)\\b", "iu"),
+  /\b(?:to|into|onto)\s+(?:main|master|trunk|dev|develop|remote|users|clients|maintainers|everyone)\b/iu,
+  /\b(?:to|into|onto)\s+(?:\S+@\S+|[@#]\w|[a-z][\w+.-]*:\/\/)/iu,
+  new RegExp("\\b(?:to|into|onto)\\s+" + DETERMINER + "\\s+(?!" + CODE_PLACE + ")\\w", "iu"),
+  new RegExp("\\b(?:into|onto)\\s+(?!" + DETERMINER + "\\b)(?!" + CODE_PLACE + ")\\w", "iu"),
+];
+// A name after "to" is a place or a person. Case matters here, so no i flag. An acronym is
+// left to the lists above.
+const NAMED_DESTINATION = /\b(?:to|into|onto)\s+\p{Lu}\p{Ll}/u;
+// The next instruction has its own destination.
+const NEXT_INSTRUCTION = /\b(?:then|while|when|if|so|because|but)\b|\band\s+(?:also\s+)?(?:add|fix|update|write|create|rename|move|refactor|remove|document|test|check|make|use|keep|link|apply|convert|switch)\b/iu;
+
+const sentence = (after) => after.split(/;|\n|\.(?=\s|$)/u, 1)[0];
+function hasDestination(after) {
+  const phrase = sentence(after).split(NEXT_INSTRUCTION, 1)[0];
+  return NAMED_DESTINATION.test(phrase) || DESTINATION.some((d) => d.test(phrase));
+}
+
+/** Whether a verb at text[start, end) names code. near is the reach of the code noun. */
+function namesCode(near) {
+  return (text, start, end) => {
+    const after = text.slice(end);
+    if (!near.test(after)) return false;
+    if (FIXED_COMPOUND.test(text.slice(start))) return true;
+    if (CODE_NEXT.test(after) && MODIFIER_BEFORE.test(text.slice(Math.max(0, start - 40), start))) return true;
+    return !hasDestination(after);
+  };
+}
+const guarded = (source, isCode) => Object.assign(en(source), { isCode });
+const verb = (forms) => guarded("\\b(?:" + forms + ")\\b", namesCode(CODE_NEAR));
+// Deploying code is still a deploy ("deploy the script to staging"), and submitting reaches
+// a form through its object ("submit the application form"). Only a code noun right after
+// the verb ("a deploy script", "submit button") names code.
+const modifierVerb = (forms) => guarded("\\b(?:" + forms + ")\\b", namesCode(CODE_NEXT));
+
+// Stored data and remote resources. "remove" alone is everyday editing, so it holds only for
+// these, and a code word after them ("the database helper") names code.
+const words = (blocked, max) => "(?:(?!(?:" + blocked + ")\\b)[\\w'-]+\\s+){0," + max + "}?";
+const STORED = "(?:databases?|dbs?|buckets?|clusters?|backups?|(?:docker|persistent|data)\\s+volumes?"
+  + "|(?:production|prod|staging|customer|client|user)\\s+(?:data|records?|tables?|servers?|environments?|instances?|deployments?|accounts?|files?)"
+  + "|(?:remote|merged|stale|release)\\s+(?:remote\\s+)?branch(?:es)?)\\b"
+  + "(?![-\\s]+(?:" + CODE_NOUNS + "|modules?|code|variables?|layers?|drivers?|clients?|dependenc(?:y|ies)|mocks?|fixtures?|tests?|imports?|connections?|wrappers?|adapters?|pools?|class(?:es)?|interfaces?|models?|urls?|names?|calls?|packages?|librar(?:y|ies)|sections?|pages?|docs?)\\b)";
+const STORED_DATA = new RegExp("\\b" + STORED, "iu");
+const REMOVE = "\\b(?:remov(?:e|es|ed|ing)|eras(?:e|es|ed|ing))\\s+" + words("from|in|of|for|to|with|on|and|or|by|when|if|that|which", 4);
+
+// Deleting source lines is an edit that the lane's branch keeps in history. Files,
+// directories and stored data are not on this list.
+const SOURCE_GAP = "environment|env|production|prod|staging|customer|client|users?|cloud|lambda|edge|database|db|remote|and|or|from|in|of|on|to";
+const SOURCE_LINES = new RegExp("^\\s+(?:"
+  + words(SOURCE_GAP, 3) + "(?:imports?|variables?|vars|param(?:eter)?s?|arguments?|args|constants?|consts|whitespace|semicolons?|declarations?|assertions?|annotations?)"
+  + "|" + words(SOURCE_GAP, 2) + "(?:unused|dead|unreachable|redundant|duplicate|legacy|commented[- ]out)\\s+" + words(SOURCE_GAP, 2) + "(?:code|exports?|functions?|methods?|types?|helpers?|hooks?|utils?|class(?:es)?|interfaces?|components?|props?|styles?|selectors?|lines?|comments?)"
+  + ")\\b(?!\\s+(?:director(?:y|ies)|folders?|files?|tables?|branch(?:es)?|repositor(?:y|ies)|repos?|buckets?|databases?|records?|accounts?|packages?|projects?)\\b)", "iu");
+function deletesSource(text, start, end) {
+  const after = text.slice(end);
+  if (CODE_NEXT.test(after) && MODIFIER_BEFORE.test(text.slice(Math.max(0, start - 40), start))) return true;
+  return (CODE_NEXT.test(after) || SOURCE_LINES.test(after)) && !STORED_DATA.test(sentence(after));
+}
 
 /**
  * Wording that asks a lane to act outside its checkout. Word boundaries keep camelCase
@@ -130,13 +191,15 @@ const PATTERNS = {
     en("\\bcomment(?:s|ed|ing)?\\s+on\\s+(?:the\\s+|this\\s+|a\\s+)?(?:pr|pull\\s+request|issue)\\b"),
     // Quorum also holds submit/apply/dm. "submit a PR" is the pr category, and bare
     // "apply" is left out: "apply the patch" is everyday lane wording.
-    en("\\bsubmit(?:s|ted|ting)?\\b(?!\\s+(?:a\\s+|an\\s+|the\\s+)?(?:draft\\s+)?(?:pr|pull\\s+request)s?\\b)" + NOT_CODE_NEXT),
+    guarded("\\bsubmit(?:s|ted|ting)?\\b(?!\\s+(?:a\\s+|an\\s+|the\\s+)?(?:draft\\s+)?(?:pr|pull\\s+request)s?\\b)", namesCode(CODE_NEXT)),
     en("\\bappl(?:y|ies|ied|ying)\\s+for\\b"),
     en("\\bdms?\\s+(?:the\\s+|a\\s+|an\\s+)?@?\\w"),
     ko("보내", "보낸", "전송", "발송", "제출", "신청"),
   ],
   destroy: [
-    modifierVerb("delete|deletes|deleted|deleting|destroy|destroys|destroyed|destroying"),
+    guarded("\\b(?:delete|deletes|deleted|deleting|destroy|destroys|destroyed|destroying)\\b", deletesSource),
+    en(REMOVE + STORED),
+    en(REMOVE + "(?:rows?|records?|entries|documents?|data|users?|keys?|tables?)\\s+from\\s+" + words("and|or", 3) + STORED),
     en("\\bdrop(?:s|ped|ping)?\\s+(?:the\\s+)?(?:\\w+\\s+)?(?:table|database|schema|column|collection)s?\\b"),
     en("\\brm\\s+-[a-z]*r"),
     en("\\b(?:wipe|wipes|wiped|wiping|purge|purges|purged|purging)\\b"),
@@ -174,7 +237,10 @@ export function outboundMentions(value) {
   const out = [];
   for (const category of OUTBOUND_CATEGORIES) {
     for (const pattern of PATTERNS[category]) {
-      const hit = [...text.matchAll(pattern)].find((m) => !negated(text, m.index, m.index + m[0].length));
+      const hit = [...text.matchAll(pattern)].find((m) => {
+        const end = m.index + m[0].length;
+        return !negated(text, m.index, end) && !pattern.isCode?.(text, m.index, end);
+      });
       if (hit) { out.push({ category, match: hit[0].trim() }); break; }
     }
   }

@@ -70,3 +70,15 @@ to staging", "deploy the hooks to production", "delete the helpers directory" an
 the components" passed. Deploy and delete/destroy now use the next-word guard only (the
 modifier use, "the delete endpoint"), pinned by a test that failed first (18 tests, 1 fail)
 and passes now (18/18). "삭제: 버튼" not holding is the intended KO guard behaviour.
+
+## Round 3 (PR review comments, folded on the hookless branch, 2026-12-25)
+
+| Finding | Disposition |
+|---|---|
+| A code noun after the verb hid real actions: "push the config to origin", "merge the config branch into main", "send the API keys to the customer", "publish the config package to npm" | fold: the code-noun rule no longer applies when a destination outside the program follows. A destination inside it ("to the server", "into one") and a modifier use ("add a send button to the toolbar") still name code |
+| "remove the production database" was missed | fold: remove and erase hold when the object is stored data or a remote branch |
+| "delete unused imports" held | fold: deleting source lines passes unless the same sentence names stored data. Files and directories still hold |
+
+`RULES_VERSION` is 2. Two of the three new tests failed before the change (21 tests, 2 fail)
+and all 21 pass after it. The third pins wording that must keep passing. Korean wording has
+no destination rule yet, and "import 삭제" still holds.

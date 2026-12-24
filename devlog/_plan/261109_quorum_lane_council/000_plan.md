@@ -1,5 +1,9 @@
 # 261109 Lane council: role stances before a lane fan-out (Quorum)
 
+> Note, 2026-12-25: codexclaw no longer registers lifecycle hooks. The council never used
+> one. Where this record mentions a hook as a boundary, no such mechanism exists now, and
+> the coordinator running the command is the only trigger.
+
 A coordinator that fans work out across lanes today learns only whether each packet is
 coherent: lane id, branch and write-scope collisions, loop and merge authority. Nothing
 asks whether two lanes chase the same objective under different branches, or whether a

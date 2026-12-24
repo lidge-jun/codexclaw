@@ -347,4 +347,4 @@ With `--council` (LANE-COUNCIL-01, `scripts/lane-council.mjs`, after Quorum) the
 script gives each `dispatch` lane of a valid set deterministic CEO, Reviewer, QA and CSO
 stances: duplicate objectives reject, near duplicates and undeclared outbound actions
 (`authority.merge/push/openPr`, `authority.outbound`) hold. It is an advisory preflight,
-the same tier as the validator.
+the same tier as the validator. No hook starts it: the coordinator runs the command.

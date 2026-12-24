@@ -177,13 +177,17 @@ all evaluated lanes pass, 2 = some hold, 1 = invalid or some rejected; `--json` 
 Matching is lexical, English and Korean. A negation that governs the verb ("do not
 merge", "병합은 하지 마요", "merge is not allowed") suppresses that one mention only. A verb
 followed within two words by a code noun ("the delete endpoint", "send a request",
-"결제 모듈") names code, not an action. Unclear wording holds; the cost of a false hold is one
+"결제 모듈") names code. An English sentence that also names a destination outside the
+program ("push the config to origin", "send the API keys to the customer") still holds.
+Deleting source lines ("delete unused imports") passes, and removing stored data ("remove
+the production database") holds. Unclear wording holds; the cost of a false hold is one
 rewrite or question.
 
 ## Known limitation
 
 The packet validator checks record coherence; it neither intercepts dispatch nor
 enforces prose authorization at the orchestration boundary. The council is an advisory
-preflight of the same kind: it reads only packet fields, so wording placed elsewhere in a
-creation prompt escapes it, and semantic duplicates below the similarity line need a
-reviewer.
+preflight of the same kind. codexclaw registers no lifecycle hooks, so the council runs
+only when the coordinator runs the command. It reads only packet fields, so wording placed
+elsewhere in a creation prompt escapes it, and semantic duplicates below the similarity
+line need a reviewer.

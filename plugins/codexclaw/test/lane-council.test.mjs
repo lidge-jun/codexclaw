@@ -248,3 +248,46 @@ test("deploy and destroy stay actions when their object is code", () => {
   for (const [phrase, category] of [["deploy the script to staging", "deploy"], ["deploy the hooks to production", "deploy"], ["delete the helpers directory", "destroy"], ["destroy the components", "destroy"]])
     assert.ok(outboundMentions(phrase).some((m) => m.category === category), phrase);
 });
+
+// PR review round 3 (#339): a code noun after the verb hid the action even when the
+// sentence named where the thing goes.
+test("a code noun does not hide an action that names a destination", () => {
+  for (const [phrase, category] of [
+    ["push the config to origin", "push"],
+    ["merge the config branch into main", "merge"],
+    ["send the API keys to the customer", "send"],
+    ["publish the config package to npm", "publish"],
+    ["push the hooks to our fork", "push"],
+    ["publish the type definitions to GitHub Packages", "publish"],
+    ["merge the helper functions into the release branch", "merge"],
+    ["send the script to ops@example.com", "send"],
+    ["send the config and the API keys to the vendor", "send"],
+    ["ship the feature flag code to production", "deploy"],
+    ["deploy hooks to production", "deploy"],
+    ["submit scripts to the app store", "send"],
+  ]) assert.ok(outboundMentions(phrase).some((m) => m.category === category), category + ": " + phrase + " -> " + JSON.stringify(outboundMentions(phrase)));
+});
+
+test("a destination inside the program is still code", () => {
+  for (const phrase of [
+    "send a request to the server", "send the event to the queue", "publish the event to the message queue",
+    "merge the two arrays into one", "merge the config into the defaults object", "merge the helper functions into utils.ts",
+    "resolve merge conflicts to unblock CI", "add push notifications to the settings page", "add a send button to the toolbar",
+    "add a delete button to the page", "fix the deploy script to handle spaces", "pay attention to the customer flow",
+    "push the button to open the dialog", "publish the type definitions and add a note to the README",
+  ]) assert.deepEqual(outboundMentions(phrase), [], phrase);
+});
+
+test("removing stored data holds and deleting source lines does not", () => {
+  for (const phrase of [
+    "remove the production database", "removing the old staging databases", "remove customer data", "remove the S3 bucket",
+    "remove rows from the production database", "erase the backups", "remove the stale remote branches",
+    "delete unused imports and the production database", "delete unused imports, then remove the prod db",
+    "delete keys from the production database", "delete unused cloud functions", "delete the code repository", "delete unused accounts",
+  ]) assert.ok(outboundMentions(phrase).some((m) => m.category === "destroy"), phrase + " -> " + JSON.stringify(outboundMentions(phrase)));
+  for (const phrase of [
+    "delete unused imports", "delete the unused import statements in recall", "delete dead code", "delete an unused variable",
+    "delete unused helper functions", "remove the database helper", "remove the import of the database module",
+    "remove unused imports", "remove the production config flag", "do not remove the production database",
+  ]) assert.deepEqual(outboundMentions(phrase), [], phrase);
+});
