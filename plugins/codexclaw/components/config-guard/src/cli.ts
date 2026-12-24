@@ -92,7 +92,7 @@ function runConfig(argv: readonly string[], codexHome: string): number {
         return 2;
       }
       // The side effect is shown BEFORE the write, so the decision is made with it in view.
-      process.stdout.write(`주의: ${resolved.caution}\n`);
+      process.stdout.write(`Note: ${resolved.caution}\n`);
     }
     const res = applyManagedKey({ codexHome }, id, value);
     if (!res.ok) {
@@ -124,14 +124,14 @@ export function resolveCodexHome(env: NodeJS.ProcessEnv = process.env): string {
  * read as a footnote to a success rather than as a feature the user just lost.
  */
 export function renderSoftFailureWarning(key: string, rec: FlagRecord | undefined): string {
-  const impact = SOFT_FEATURE_IMPACT[key] ?? "이 플래그에 의존하는 기능이 비활성화된다.";
+  const impact = SOFT_FEATURE_IMPACT[key] ?? "Features that depend on this flag stay off.";
   const lines = [
-    `codexclaw: 경고 — '${key}' 를 켤 수 없었다${rec?.failure ? ` (exit ${rec.failure.exitCode})` : ""}`,
-    `  영향: ${impact}`,
+    `codexclaw: warning: could not enable '${key}'${rec?.failure ? ` (exit ${rec.failure.exitCode})` : ""}`,
+    `  effect: ${impact}`,
   ];
   if (rec?.failure?.message) lines.push(`  codex: ${rec.failure.message}`);
-  lines.push(`  확인: codex features list | grep ${key}`);
-  lines.push(`  수동: codex features enable ${key}`);
+  lines.push(`  check: codex features list | grep ${key}`);
+  lines.push(`  by hand: codex features enable ${key}`);
   return `${lines.join("\n")}\n`;
 }
 

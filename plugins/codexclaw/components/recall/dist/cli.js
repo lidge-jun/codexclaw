@@ -419,6 +419,11 @@ export function main(argv          )         {
   if ((kind === "chat" || kind === "memory") && sub === "search") {
     return kind === "chat" ? runChatSearch(argv.slice(2)) : runMemorySearch(argv.slice(2));
   }
+  // Remove in the release after the one that drops lifecycle hooks.
+  if (kind === "memory" && sub === "allow-write") {
+    process.stderr.write("cxc memory allow-write was removed. A memory write no longer needs a grant, because no hook blocks it; write only when the user asks.\n");
+    return 1;
+  }
   if (kind === "memory" && sub === "status") {
     return runMemoryStatus(argv.slice(2));
   }

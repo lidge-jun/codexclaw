@@ -318,7 +318,14 @@ function checkPabcdHealth(projectRoot: string): CheckResult {
     catch { corrupt.push(f); }
   }
   if (corrupt.length > 0) {
-    return { name: "pabcd-state", severity: "WARN", evidence: corrupt.length + " corrupt session file(s): " + corrupt.join(", "), repair: "cxc reset --state" };
+    // Renaming keeps the bytes, the other sessions and the ledger.
+    const steps = corrupt.map((f) => `rename "${join(stateDir, f)}" to "${f}.corrupt"`);
+    return {
+      name: "pabcd-state",
+      severity: "WARN",
+      evidence: corrupt.length + " corrupt session file(s): " + corrupt.join(", "),
+      repair: steps.join("; ") + ". Only that session starts again at IDLE",
+    };
   }
   return { name: "pabcd-state", severity: "PASS", evidence: files.length + " session file(s), all parseable" };
 }

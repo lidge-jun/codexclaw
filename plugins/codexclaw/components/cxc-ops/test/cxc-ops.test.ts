@@ -295,6 +295,7 @@ test("doctor repair field appears in rendered output for non-PASS checks", () =>
   const sessDir = join(root, ".codexclaw", "sessions");
   mkdirSync(sessDir, { recursive: true });
   writeFileSync(join(sessDir, "corrupt.json"), "NOT JSON");
+  writeFileSync(join(sessDir, "good.json"), "{}");
   // Override process.cwd to point at root
   const origCwd = process.cwd;
   process.cwd = () => root;
@@ -302,7 +303,9 @@ test("doctor repair field appears in rendered output for non-PASS checks", () =>
     const report = runDoctor(root);
     const pabcdCheck = report.checks.find(c => c.name === "pabcd-state");
     assert.equal(pabcdCheck?.severity, "WARN");
-    assert.ok(pabcdCheck?.repair);
+    assert.ok(pabcdCheck?.repair?.includes(join(sessDir, "corrupt.json")), pabcdCheck?.repair);
+    assert.match(pabcdCheck!.repair!, /corrupt\.json\.corrupt/);
+    assert.doesNotMatch(pabcdCheck!.repair!, /cxc reset|good\.json/);
     const rendered = renderDoctor(report);
     assert.match(rendered, /repair:/);
   } finally {

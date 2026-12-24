@@ -199,10 +199,19 @@ test("a stale half-written exit file with no pid eventually fails instead of han
   assert.equal(reconcile(rec).status, "failed", "no pid must not mean 'running forever'");
 });
 
-test("the retired switch verbs print usage and write nothing", () => {
+test("the retired switch verbs exit 1, print one line and write nothing", () => {
   for (const verb of ["on", "off", "status", "removal"]) {
     const cwd = workspace();
-    assert.match(run([verb], cwd).out, /cxc bg run/);
+    const { out, code } = run([verb], cwd);
+    assert.equal(code, 1);
+    assert.match(out, new RegExp("^cxc bg " + verb + " was removed.*$"));
     assert.deepEqual(readdirSync(cwd), []);
+  }
+});
+
+test("help and messages are in English", () => {
+  const cwd = workspace();
+  for (const argv of [["--help"], ["list"], ["get", "none"], ["cancel", "none"], ["run"]]) {
+    assert.doesNotMatch(run(argv, cwd).out, /[가-힣]/, argv.join(" "));
   }
 });

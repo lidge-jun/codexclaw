@@ -65,10 +65,10 @@ export const CONFIG_MANAGED_KEYS                        = [
     key: "dedicated_tools",
     autoEnable: true,
     caution:
-      "memories/{list,read,search,add_ad_hoc_note} 네 도구가 열립니다. " +
-      "add_ad_hoc_note는 메모리에 새 노트를 만드는 쓰기 경로이지만, " +
-      "codexclaw 는 요청 없는 쓰기를 막지 않습니다. 스킬 지침만 명시 요청을 요구합니다. " +
-      "설치가 이 키를 켜고, 'cxc disable' 이 설치 이전 값으로 되돌립니다.",
+      "This opens four tools, memories/{list,read,search,add_ad_hoc_note}. " +
+      "add_ad_hoc_note writes new notes to memory, and codexclaw does not block a write nobody asked for. " +
+      "Only the skill instructions require an explicit request. " +
+      "Installation turns this key on, and 'cxc disable' restores the earlier value.",
   },
 ];
 

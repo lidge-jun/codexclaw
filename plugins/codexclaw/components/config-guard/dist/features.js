@@ -39,8 +39,8 @@ export const SOFT_FEATURES                      = new Set(["default_mode_request
 // a future addition from silently reintroducing the swallow this table exists to end.
 export const SOFT_FEATURE_IMPACT                                   = {
   default_mode_request_user_input:
-    "Default 모드에서 질문선택지 UI(request_user_input)가 모델에게 노출되지 않는다. " +
-    "Plan 모드에서는 계속 동작한다.",
+    "The model cannot show multiple-choice questions (request_user_input) in Default mode. " +
+    "Plan mode is not affected.",
 };
 
 

@@ -24,14 +24,14 @@ import { cancel, runBackground } from "./spawn.ts";
 import { outPath, readTextOrNull } from "./store.ts";
 
 const USAGE = [
-  "cxc bg run [--note \"...\"] -- <command...>   백그라운드로 실행하고 id를 반환",
-  "cxc bg list [--json]                        이 디렉터리의 백그라운드 작업",
-  "cxc bg get <id> [--tail N]                  상태와 출력 꼬리",
-  "cxc bg cancel <id>                          중지",
+  "cxc bg run [--note \"...\"] -- <command...>   run in the background and print the job id",
+  "cxc bg list [--json]                        background jobs of this directory",
+  "cxc bg get <id> [--tail N]                  status and the last lines of output",
+  "cxc bg cancel <id>                          stop the job",
   "cxc bg drain [--session <id>] [--cwd <dir>] [--adopt] [--json]",
-  "                                            이 세션의 끝난 작업을 받아가고 전달 표시 (Codex 안에서는 --session 생략,",
-  "                                            --cwd 는 세션 상태가 있는 디렉터리). 다른 세션의 작업은 개수만 알리고",
-  "                                            --adopt 를 줄 때만 가져온다",
+  "                                            collect this session's finished jobs and mark them delivered. Omit --session",
+  "                                            inside Codex. --cwd is the directory with the session state. Jobs of other",
+  "                                            sessions are only counted; --adopt takes them.",
 ].join("\n");
 
 const SPECS: Readonly<Record<string, ArgvSpec>> = {
@@ -42,6 +42,14 @@ const SPECS: Readonly<Record<string, ArgvSpec>> = {
   drain: { values: ["--session", "--cwd"], switches: ["--adopt", "--json"] },
 };
 
+/** Verbs of 0.2.48 that went away with the hooks, and what to use now. */
+const REMOVED: Readonly<Record<string, string>> = {
+  on: "Nothing wakes the agent now, so there is no switch; collect finished jobs with cxc bg drain.",
+  off: "Nothing wakes the agent now, so there is no switch; collect finished jobs with cxc bg drain.",
+  status: "Use cxc bg list for the jobs of this directory.",
+  removal: "There is no hook left to remove; cxc disable turns codexclaw off.",
+};
+
 function flagValue(args: string[], name: string): string | null {
   const i = args.indexOf(name);
   if (i < 0 || i + 1 >= args.length) return null;
@@ -49,10 +57,10 @@ function flagValue(args: string[], name: string): string | null {
 }
 
 function formatList(records: BgRecord[]): string {
-  if (records.length === 0) return "백그라운드 작업 없음";
+  if (records.length === 0) return "No background jobs.";
   return records
     .map((r) => {
-      const delivered = r.deliveredAt === null ? "미전달" : "전달됨";
+      const delivered = r.deliveredAt === null ? "not delivered" : "delivered";
       return describeRecord(r) + (r.status === "running" ? "" : "  [" + delivered + "]");
     })
     .join("\n");
@@ -72,6 +80,7 @@ export function run(argv: string[], cwd: string): { out: string; code: number } 
   const verb = argv[0] ?? "";
   const args = argv.slice(1);
   if (wantsHelp(argv)) return { out: USAGE, code: 0 };
+  if (Object.hasOwn(REMOVED, verb)) return { out: "cxc bg " + verb + " was removed. " + REMOVED[verb], code: 1 };
   if (Object.hasOwn(SPECS, verb)) {
     const error = argvError(args, SPECS[verb]);
     if (error !== null) return { out: "bg " + verb + ": " + error + "\n" + USAGE, code: 1 };
@@ -96,7 +105,7 @@ export function run(argv: string[], cwd: string): { out: string; code: number } 
   if (verb === "get") {
     const id = args[0] ?? "";
     const rec = readRecord(cwd, id);
-    if (rec === null) return { out: "없는 id: " + id, code: 1 };
+    if (rec === null) return { out: "No job with id: " + id, code: 1 };
     const fresh = reconcile(rec);
     const tailArg = flagValue(args, "--tail");
     const tail = tailArg === null ? 20 : Math.max(0, Number.parseInt(tailArg, 10) || 0);
@@ -109,7 +118,7 @@ export function run(argv: string[], cwd: string): { out: string; code: number } 
   if (verb === "cancel") {
     const rec = readRecord(cwd, args[0] ?? "");
     // Cancelling something already gone is not an error; contract 010 pins this to 0.
-    if (rec === null) return { out: "없는 id: " + (args[0] ?? ""), code: 0 };
+    if (rec === null) return { out: "No job with id: " + (args[0] ?? ""), code: 0 };
     const next = cancel(rec);
     return { out: next.id + " " + next.status, code: 0 };
   }
@@ -148,7 +157,7 @@ export function run(argv: string[], cwd: string): { out: string; code: number } 
       + (more ? "\nMore results are waiting. Run cxc bg drain again." : "");
     if (json) return { out: JSON.stringify({ delivered: text.length > 0, text, others, adoptCommand }), code: 0 };
     const offer = adoptCommand === null ? [] : ["Not from this session: " + others + " finished. To take them: " + adoptCommand];
-    return { out: [text.length > 0 ? text : "미전달 완료 없음", ...offer].join("\n"), code: 0 };
+    return { out: [text.length > 0 ? text : "No finished jobs to deliver.", ...offer].join("\n"), code: 0 };
   }
 
   return { out: USAGE, code: 0 };
