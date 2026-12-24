@@ -12,7 +12,7 @@
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, extname, resolve, relative } from "node:path";
 import { pathToFileURL } from "node:url";
-import { parseCss, inlineStyleRules, colorIn, isChromatic, hue, lineAt, emit, parseColor, contrast } from "./lint-core.mjs";
+import { parseCss, inlineStyleRules, colorIn, isChromatic, hue, lineAt, emit, parseColor, contrast, keyframesIn } from "./lint-core.mjs";
 
 const EXT = new Set([".html", ".htm", ".css", ".jsx", ".tsx", ".vue", ".svelte"]);
 const BUTTONISH = /(^|[\s>+~,(])(button|\.btn[\w-]*|\.button[\w-]*|\.cta[\w-]*|\[role=["']?button["']?\]|input\[type=["']?(submit|button)["']?\]|a\.(btn|button|cta)[\w-]*)(?=$|[\s.:#[>+~,)])/i;
@@ -206,9 +206,82 @@ export function lintStatic(file, text) {
       open.push({ tag: m[2].toLowerCase(), card });
     });
   }
+  scrollChecks(text, rules, isMarkup, add);
   const tells = new Set(findings.filter((f) => f.level !== "INFO").map((f) => f.id + f.message.slice(0, 18)));
   if (tells.size >= 3) add("INFO", "FE-SLOP-CONSENSUS-01", 1, `${tells.size} distinct tells in one file; three or more in a section means redesign it, not patch`);
   return findings;
+}
+
+// FE-SCROLL-* (scroll-interaction.md). Advisory by design: only objective breakage is FAIL
+// (a timeline reset by declaration order here; content that never becomes visible in --render).
+// Snap, smooth scroll, pinning and guards are craft choices and report INFO/WARN.
+const LAYOUT_PROPS = /(^|[;{\s])(height|width|top|left|right|bottom|margin[\w-]*|padding[\w-]*|font-size|box-shadow|background-position)\s*:/;
+function scrollChecks(text, rules, isMarkup, add) {
+  const css = isMarkup ? [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join("\n") : text;
+  const kf = keyframesIn(css);
+  const reduceKills = /prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{[\s\S]{0,600}?(animation(-name)?\s*:\s*none|animation-timeline\s*:\s*none)/i.test(css);
+  const inNoPref = (r) => r.at.some((a) => /prefers-reduced-motion\s*:\s*no-preference/i.test(a));
+  const timed = rules.filter((r) => r.decls["animation-timeline"] && !/^(auto|none)$/i.test(r.decls["animation-timeline"].trim()));
+  const timedSel = new Set(timed.map((r) => r.selector.trim()));
+  let usesView = false;
+  for (const r of timed) {
+    const sel = r.selector.slice(0, 60), tl = r.decls["animation-timeline"];
+    if (/view\(|--/.test(tl)) usesView = true;
+    if (/^0(\.0+)?$/.test((r.decls.opacity || "").trim()) || /hidden/.test(r.decls.visibility || ""))
+      add("WARN", "FE-SCROLL-BASE-01", r.line, `\`${sel}\` hides its base state (opacity 0 / visibility hidden) next to a scroll timeline; put hidden values only in the \`from\` keyframe`);
+    const sh = r.body.search(/(^|[;\s])animation\s*:/), lh = r.body.search(/animation-timeline\s*:/);
+    if (sh >= 0 && lh >= 0 && lh < sh)
+      add("FAIL", "FE-SCROLL-GUARD-01", r.line, `\`${sel}\` declares animation-timeline before the \`animation\` shorthand, which resets it to auto (runs on the clock)`);
+    if (!r.at.some((a) => /@supports[^{]*(animation-timeline|scroll\(|view\()/i.test(a)) && !r.inline)
+      add("INFO", "FE-SCROLL-GUARD-01", r.line, `scroll timeline on \`${sel}\` outside @supports (animation-timeline: ...); old browsers run the shorthand once at load`);
+    const state = /progress|shadow|stuck|header|scroll-?hint/i.test(r.selector);
+    if (!state && !inNoPref(r) && !reduceKills)
+      add("INFO", "FE-SCROLL-GUARD-01", r.line, `scroll animation on \`${sel}\` not inside @media (prefers-reduced-motion: no-preference); duration overrides do not stop scroll timelines`);
+    if (/view\(/.test(tl) && /^\s*-?\d/.test(r.decls["animation-range"] || ""))
+      add("INFO", "FE-SCROLL-GUARD-01", r.line, `bare percentage animation-range on a view() timeline (\`${r.decls["animation-range"]}\`); write range names (entry/cover/contain)`);
+    const names = (r.decls["animation-name"] || r.decls.animation || "").split(/[\s,]+/).filter((n) => kf[n]);
+    for (const n of names) if (LAYOUT_PROPS.test(kf[n]))
+      add("INFO", "FE-SCROLL-PERF-01", r.line, `scroll-linked keyframes \`${n}\` animate layout/paint properties; use transform/opacity/clip-path`);
+  }
+  for (const r of rules) {
+    const sel = r.selector.trim();
+    if (timedSel.has(sel) && !r.decls["animation-timeline"] && (/^0(\.0+)?$/.test((r.decls.opacity || "").trim()) || /hidden/.test(r.decls.visibility || "")))
+      add("WARN", "FE-SCROLL-BASE-01", r.line, `\`${sel.slice(0, 60)}\` is hidden in its base rule and only revealed by a scroll timeline; print, reduced motion and unsupported browsers will never show it`);
+    const hiddenX = (r.decls["overflow-x"] || "").trim() === "hidden" || (r.decls.overflow || "").trim().split(/\s+/)[0] === "hidden";
+    if (usesView && hiddenX && /(^|,|\s)(html|body|main|:root|\.(wrapper|page|site|app|container|layout)[\w-]*)\s*$/i.test(sel))
+      add("WARN", "FE-SCROLL-GUARD-01", r.line, `\`overflow: hidden\` on \`${sel.slice(0, 40)}\` becomes the scroller of every view() inside it and freezes them; use overflow-x: clip`);
+    const snap = (r.decls["scroll-snap-type"] || "").toLowerCase();
+    if (/(y|block|both)\s+mandatory/.test(snap) && /(^|,|\s)(html|body|:root|main)\s*$/i.test(sel))
+      add("INFO", "FE-SCROLL-NATIVE-01", r.line, `page-level \`scroll-snap-type: ${snap}\` on \`${sel}\` is a deliberate choice; fine for decks and stories, consider proximity for reading pages`);
+    if (/smooth/i.test(r.decls["scroll-behavior"] || "") && !inNoPref(r))
+      add("INFO", "FE-SCROLL-NATIVE-01", r.line, `\`scroll-behavior: smooth\` on \`${sel.slice(0, 40)}\` outside @media (prefers-reduced-motion: no-preference)`);
+  }
+  // sticky/fixed header + in-page anchors without an offset
+  const stickyHeader = rules.some((r) => /sticky|fixed/.test(r.decls.position || "") && /(^|[\s,.#])(header|nav|topbar|top-bar|site-header|navbar)\b/i.test(r.selector));
+  const anchors = isMarkup && /href=["']#[\w-]+/.test(text);
+  const offset = rules.some((r) => r.decls["scroll-padding-top"] || r.decls["scroll-padding"] || r.decls["scroll-padding-block"] || r.decls["scroll-padding-block-start"] || r.decls["scroll-margin-top"] || r.decls["scroll-margin-block-start"] || r.decls["scroll-margin"]) || /scroll-(pt|mt)-/.test(text);
+  if (stickyHeader && anchors && !offset)
+    add("INFO", "FE-SCROLL-ANCHOR-01", 1, "sticky/fixed header with in-page #anchors but no scroll-padding-top / scroll-margin-top; targets and focus land under the header");
+  if (isMarkup) {
+    const js = [...text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+    for (const m of js) {
+      const src = m[1], base = m.index + m[0].indexOf(src);
+      const at = (i) => lineAt(text, base + i);
+      const call = (i) => { const rest = src.slice(i, i + 700); const end = rest.search(/\)\s*;|\)\s*\n\s*(?:\w|\}|$)/); return end > 0 ? rest.slice(0, end + 1) : rest; };
+      for (const h of src.matchAll(/addEventListener\(\s*["'](wheel|mousewheel|touchmove|DOMMouseScroll)["']/g)) {
+        const c = call(h.index);
+        if (/preventDefault/.test(c) || /passive\s*:\s*false/.test(c)) add("WARN", "FE-SCROLL-NATIVE-01", at(h.index), `\`${h[1]}\` listener that cancels native scrolling (scroll hijack)`);
+      }
+      for (const h of src.matchAll(/addEventListener\(\s*["']scroll["']/g)) {
+        const c = call(h.index);
+        if (!/passive\s*:\s*true/.test(c)) add("INFO", "FE-SCROLL-PERF-01", at(h.index), "scroll listener without { passive: true }");
+        if (/getBoundingClientRect|offsetTop|offsetHeight|scrollHeight/.test(c)) add("WARN", "FE-SCROLL-PERF-01", at(h.index), "layout read inside a scroll listener; use IntersectionObserver, scroll timelines or rAF-batched reads");
+      }
+      const lib = src.match(/new\s+Lenis\s*\(|ScrollSmoother\.create|new\s+LocomotiveScroll/);
+      if (lib && !/prefers-reduced-motion/.test(src)) add("INFO", "FE-SCROLL-NATIVE-01", at(lib.index), `smooth-scroll library (${lib[0].replace(/\s+|\(/g, "")}) without a prefers-reduced-motion branch; fine when it serves the concept, add the reduced-motion branch`);
+      else if (lib) add("INFO", "FE-SCROLL-NATIVE-01", at(lib.index), "smooth-scroll library present: verify anchors, keyboard scrolling and nested scrollers");
+    }
+  }
 }
 
 async function loadChromium() {
@@ -283,6 +356,196 @@ function pageProbe(vw) {
   return { out, buttons: texty.slice(0, 12).map((b, i) => { b.setAttribute("data-uilint-btn", String(i)); return i; }) };
 }
 
+/** Runs in the page (synchronous, so it also works with JavaScript disabled). Installs
+ *  window.__uilint, which finds text that has a layout box but stays invisible (effective opacity
+ *  < 0.1 or visibility hidden), groups it into blocks and records what tryReveals() learned. */
+function revealKit() {
+  const skip = "script,style,noscript,template,[aria-hidden=true],[hidden],dialog:not([open]),details:not([open]) > :not(summary),[role=tooltip],[role=tabpanel],[role=menu],[aria-roledescription=slide],[popover]:not(:popover-open),.sr-only,.visually-hidden,[inert]";
+  const control = "a[href],button,summary,input,select,[tabindex],[role=button],[role=menuitem],[aria-haspopup]";
+  const navigation = "nav,[role=navigation],[role=menubar]";
+  const blocks = [], known = new Map(), state = new Map(), clicked = new Set();
+  const hidden = (el) => { let op = 1; for (let n = el; n && n.nodeType === 1; n = n.parentElement) op *= +getComputedStyle(n).opacity; return op < 0.1 || getComputedStyle(el).visibility === "hidden"; };
+  const rendered = (el) => el.getClientRects().length > 0;
+  const hiddenTexts = () => [...document.querySelectorAll("body *")].filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1) && !el.closest(skip) && rendered(el) && hidden(el));
+  const desc = (el) => el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + (typeof el.className === "string" && el.className.trim() ? "." + el.className.trim().split(/\s+/).slice(0, 2).join(".") : "");
+  /** The control a reader would hover or focus to open this block. */
+  const openerOf = (root) => {
+    if (root.matches('a[href^="#"]')) return null; // skip link: only its own focus shows it
+    const nav = root.closest(navigation);
+    for (let up = root.parentElement, depth = 0; up && up !== document.body && depth < 3; up = up.parentElement, depth++) {
+      if (up.matches(control)) return up;
+      const near = [...up.children].filter((c) => !c.contains(root) && rendered(c) && !hidden(c));
+      const hit = near.map((c) => (c.matches(control) ? c : c.querySelector(control))).filter((c) => c && !hidden(c)).pop() || (nav && near.pop());
+      if (hit) return hit;
+    }
+    return null;
+  };
+  /** Closed aria-controls toggles whose panel is, holds or sits inside this block. */
+  const togglesOf = (root) => [...document.querySelectorAll("[aria-expanded=false][aria-controls]")].filter((c) => c.getAttribute("aria-controls").split(/\s+/).some((id) => { const p = document.getElementById(id); return p && (p.contains(root) || root.contains(p)); }));
+  /** Finish the transitions and finite animations a reveal starts. Scroll timelines stay as they are. */
+  const settle = (root) => {
+    for (const a of document.getAnimations()) {
+      const target = a.effect && a.effect.target;
+      const ours = target && root && (root.contains(target) || target.contains(root));
+      if (a instanceof CSSTransition || (ours && a.timeline === document.timeline && Number.isFinite(a.effect.getComputedTiming().endTime))) a.finish();
+    }
+  };
+  const within = (b) => hiddenTexts().filter((el) => b.root.contains(el));
+  // A link that opens a panel must not leave the page.
+  window.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("a[href],[type=submit],form button:not([type])")) e.preventDefault(); });
+  window.__uilint = {
+    /** New hidden blocks (inside an opened one when given) and the ways to try each. */
+    collect(parent, js) {
+      const scope = parent === null ? document.body : blocks[parent].root;
+      const found = new Map();
+      for (const el of hiddenTexts()) {
+        if (!scope.contains(el) || state.get(el) === "pass") continue;
+        let root = el;
+        while (root.parentElement && root.parentElement !== document.body && hidden(root.parentElement)) root = root.parentElement;
+        if (parent !== null && root.contains(scope)) continue;
+        found.set(root, [...(found.get(root) || []), el]);
+      }
+      return [...found].map(([root, texts]) => {
+        if (!known.has(root)) { known.set(root, blocks.length); blocks.push({ root }); }
+        const id = known.get(root), toggles = togglesOf(root);
+        const self = [root, ...root.querySelectorAll("*")].find((el) => el.matches('a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,[tabindex]:not([tabindex="-1"])'));
+        Object.assign(blocks[id], { texts, opener: openerOf(root), self, toggle: toggles.find((c) => rendered(c) && !hidden(c)) });
+        const b = blocks[id];
+        // Its toggle exists only at another width, so this width cannot tell whether it opens.
+        if (toggles.length && !toggles.some(rendered)) for (const el of texts) state.set(el, state.get(el) || "warn");
+        return { id, ways: [b.opener && "hover", b.opener && "focus", self && "self", js && b.toggle && "click"].filter(Boolean) };
+      });
+    },
+    focus(id, way) { const b = blocks[id]; (way === "self" ? b.self : b.opener).focus({ preventScroll: true, focusVisible: true }); },
+    /** Center of the control, or null when a real click there would land on something else. */
+    point(id, way) {
+      const el = way === "click" ? blocks[id].toggle : blocks[id].opener;
+      el.scrollIntoView({ block: "center", behavior: "instant" });
+      const r = el.getClientRects()[0];
+      if (!r) return null;
+      const x = r.left + r.width / 2, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y);
+      return way === "click" && !(hit && el.contains(hit)) ? null : { x, y };
+    },
+    needsClick(id) { return blocks[id].toggle.getAttribute("aria-expanded") !== "true"; },
+    noteClick(id) { clicked.add(blocks[id].toggle); },
+    domClick(id) { blocks[id].toggle.click(); },
+    /** A spot in the shared container that is on no control. "soft" marks blocks that may be a
+     *  popup or row actions; ordinary text in the flow is content. null: hovering the control is
+     *  what opens the block, or it is a dropdown in a navigation. */
+    containerPoint(id) {
+      const { root, opener, texts } = blocks[id];
+      if (opener.contains(root)) return null;
+      let box = opener; while (!box.contains(root)) box = box.parentElement;
+      let popup = false;
+      for (let n = root; n && n !== box; n = n.parentElement) if (/absolute|fixed/.test(getComputedStyle(n).position)) popup = true;
+      if (popup && root.closest(navigation)) return null;
+      const r = box.getBoundingClientRect(), own = root.getBoundingClientRect();
+      const spots = [[own.left + own.width / 2, own.top + own.height / 2]];
+      for (let i = 1; i < 16; i++) for (let j = 1; j < 8; j++) spots.push([r.left + r.width * i / 16, r.top + r.height * j / 8]);
+      for (const [x, y] of spots) {
+        if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || !box.contains(hit)) continue;
+        const c = hit.closest(control);
+        if (opener.contains(hit) || (c && c !== box && box.contains(c) && !root.contains(c))) continue;
+        return { x, y, soft: popup || texts.every((el) => el.closest(control)) };
+      }
+      return null;
+    },
+    /** How many texts of the block are visible now. */
+    shown(id) { settle(blocks[id].root); return blocks[id].texts.filter((el) => rendered(el) && !hidden(el)).length; },
+    mark(id, verdict) {
+      settle(blocks[id].root);
+      for (const el of blocks[id].texts) if (rendered(el) && !hidden(el) && state.get(el) !== "pass") state.set(el, verdict);
+      return within(blocks[id]).length;
+    },
+    left(id) { return blocks[id].texts.filter((el) => state.get(el) !== "pass").length; },
+    uncheck(id) { for (const el of blocks[id].texts) if (!state.has(el)) state.set(el, "unchecked"); },
+    reset() {
+      if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+      for (const c of clicked) if (c.getAttribute("aria-expanded") === "true") c.click();
+      clicked.clear();
+      settle(null);
+    },
+    report() {
+      const groups = {};
+      for (const el of hiddenTexts()) {
+        const kind = state.get(el) || "fail";
+        const g = groups[kind] || (groups[kind] = { count: 0, ex: desc(el) + ' "' + el.textContent.trim().slice(0, 40) + '"' });
+        g.count++;
+      }
+      return groups;
+    },
+  };
+}
+
+const REVEAL_CAP = 60;
+
+/** Try to open each hidden block the way a reader could: hover or focus the control next to it,
+ *  focus the block itself, or (with JavaScript on) click its aria-controls toggle. Blocks inside
+ *  an opened block are tried while it is open. Returns the hidden text by outcome. */
+async function tryReveals(page, js) {
+  const call = (fn, ...args) => page.evaluate(`window.__uilint.${fn}(${args.map((a) => JSON.stringify(a)).join(",")})`);
+  const wait = (ms) => page.waitForTimeout(ms);
+  const tried = new Set();
+  const act = async ({ id, way }) => {
+    if (way === "focus" || way === "self") await call("focus", id, way);
+    else {
+      if (way === "click" && !(await call("needsClick", id))) return;
+      const at = await call("point", id, way);
+      if (at) await page.mouse.move(at.x, at.y);
+      if (way === "click") { await call("noteClick", id); if (at) await page.mouse.click(at.x, at.y); else await call("domClick", id); }
+    }
+    await wait(60);
+  };
+  const restart = async (path) => {
+    await page.mouse.move(-10, -10);
+    await call("reset");
+    await wait(30);
+    for (const step of path) await act(step);
+  };
+  /** Hovering a control proves little when hovering anywhere around it does the same. */
+  const hoverVerdict = async (id, path) => {
+    await restart(path);
+    for (let i = 0; await call("shown", id); i++) { if (i === 6) return "pass"; await wait(100); }
+    const at = await call("containerPoint", id);
+    if (!at) return "pass";
+    await page.mouse.move(at.x, at.y);
+    await wait(60);
+    return !(await call("shown", id)) ? "pass" : at.soft ? "warn" : "fail";
+  };
+  const visit = async (found, path, limit) => {
+    for (const { id, ways } of found) {
+      if (!ways.length) continue;
+      if (!tried.has(id) && tried.size >= REVEAL_CAP) { await call("uncheck", id); continue; }
+      tried.add(id);
+      for (const way of ways) {
+        const step = { id, way };
+        await restart(path);
+        await act(step);
+        for (let i = 0; way === "click" && i < 5 && !(await call("shown", id)); i++) await wait(100);
+        if (!(await call("shown", id))) continue;
+        let verdict = way === "hover" ? await hoverVerdict(id, path) : "pass";
+        if (verdict === "fail") continue;
+        if (limit === "warn") verdict = "warn";
+        if (way === "hover") { await restart(path); await act(step); }
+        if (await call("mark", id, verdict)) {
+          await wait(300); // items that appear one after another
+          await call("mark", id, verdict);
+          await visit(await call("collect", id, js), [...path, step], verdict);
+        }
+        if (!(await call("left", id))) break;
+      }
+    }
+  };
+  await page.evaluate(`(${revealKit.toString()})()`);
+  try {
+    await visit(await call("collect", null, js), [], "pass");
+    await restart([]);
+    return { stopped: "", groups: await call("report") };
+  } catch (e) { return { stopped: String(e.message).split("\n")[0].slice(0, 80), groups: {} }; }
+}
+
 function effectiveContrastProbe() {
   const cv = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   const norm = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = "rgba(0,0,0,0)"; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
@@ -327,6 +590,27 @@ export async function lintRender(targets) {
         }
       } catch (e) { findings.push({ level: "WARN", id: "FE-VISUAL-AUDIT-02", file: t, line: 0, message: `@${vw}px could not render: ${String(e.message).slice(0, 80)}` }); }
       await page.close();
+    }
+    // FE-SCROLL-BASE-01: content must stay readable when motion is reduced and when JS is off.
+    for (const [label, opts] of [["reduced motion", { reducedMotion: "reduce" }], ["JavaScript off", { javaScriptEnabled: false }]]) {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...opts });
+      const page = await ctx.newPage();
+      try {
+        page.setDefaultTimeout(10000);
+        await page.goto(url, { waitUntil: "load", timeout: 30000 });
+        const height = Math.min(await page.evaluate("document.documentElement.scrollHeight"), 40000);
+        for (let y = 0; y <= height; y += 700) { await page.mouse.wheel(0, 700); await page.waitForTimeout(40); }
+        await page.waitForTimeout(400);
+        const { stopped, groups } = await tryReveals(page, opts.javaScriptEnabled !== false);
+        const report = (level, group, why) => { if (group) findings.push({ level, id: "FE-SCROLL-BASE-01", file: t, line: 0, message: `@1280px ${label}: ${group.count} text elements ${why}, e.g. ${group.ex}` }); };
+        if (stopped) findings.push({ level: "WARN", id: "FE-SCROLL-BASE-01", file: t, line: 0, message: `@1280px ${label}: the hidden text check stopped early (${stopped}); check the page by hand` });
+        else {
+          report("FAIL", groups.fail, "stay invisible after scrolling the page and trying nearby controls; the base state must be the visible state");
+          report("WARN", groups.warn, "appear only when hovering their container, or belong to a toggle that is not rendered at this width; check them by hand");
+          report("WARN", groups.unchecked, `were not checked because the page is over the limit of ${REVEAL_CAP} blocks; check them by hand`);
+        }
+      } catch {}
+      await ctx.close();
     }
   }
   await browser.close();
