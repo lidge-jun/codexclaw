@@ -6,6 +6,8 @@ All notable changes to codexclaw are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-25
+
 ### Upgrade notes
 
 - **Restart Codex.** Sessions that were open during the upgrade keep the old hook list until they restart. The old hook commands exit without doing anything.

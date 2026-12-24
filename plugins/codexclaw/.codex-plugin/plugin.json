@@ -1,6 +1,6 @@
 {
   "name": "codexclaw",
-  "version": "0.2.48+codex.20261121145900",
+  "version": "0.3.0+codex.20261224220000",
   "description": "cli-jaw-style dev discipline (dev skills + PABCD) and multi-model subagents for the OpenAI Codex runtime, with optional opencodex provider routing.",
   "author": {
     "name": "lidge-jun",
