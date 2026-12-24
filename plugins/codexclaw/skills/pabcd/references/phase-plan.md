@@ -14,7 +14,8 @@ ARCHITECT-SCOPE-01 (DEFAULT). Consult an architect when the plan changes at leas
 Other plans need no consultation and no note about its absence. Explicit user limits win, and a consultation they prevent is
 recorded as a gap.
 
-1. Dispatch a read-only `architect` with `dev` and `dev-architecture` attached. Ask for decision IDs, path:line evidence,
+1. Finish the research and its synthesis first. Then dispatch a read-only `architect` with `dev` and `dev-architecture` attached,
+   and give it the research record. Ask for decision IDs, path:line evidence,
    alternatives and open assumptions.
 2. Accept, amend or reject each decision with a reason, then write the plan. Main owns it.
 3. If you amended or rejected a decision, send the plan to the same architect and resolve what comes back as `MISALIGNED`.

@@ -392,7 +392,7 @@ function hasPabcdCloseRow(
  */
 function withPlanHint(phase       , output        )         {
   return phase === "P"
-    ? `${output} [P: research before the plan. Size it (skip, standard, deep), send the questions out, compare options, then write. P -> A needs "research" in the attest (cxc-pabcd research-gate)]`
+    ? `${output} [P: research before the plan. Size it (skip, standard, deep), send the lanes out together, compare options, then write. P -> A needs "research" in the attest (cxc-pabcd research-gate)]`
     : output;
 }
 

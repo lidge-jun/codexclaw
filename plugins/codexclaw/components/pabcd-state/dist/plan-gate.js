@@ -14,8 +14,8 @@
  */
 
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { basename, isAbsolute, join, relative, resolve } from "node:path";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 
 import { PLACEHOLDER_DID,                  } from "./attest.js";
 import { devlogLabel } from "./state-root.js";
@@ -42,7 +42,10 @@ const RESEARCH_EXAMPLE =
 const TABLE_RULE = /^\s*\|(?=.*-)[\s|:-]+$/;
 const OPENED_SOURCE = /(?:https?:\/\/\S+|[\w./-]+:\d+).*\bopened \d{4}-\d{2}-\d{2}\b/i;
 const NOT_A_SOURCE = /\b(?:not|never)(?: yet)? opened\b|https?:\/\/(?:[\w-]+\.)*example\.(?:com|org|net)\b/i;
-const PLACEHOLDER_TEXT = /<\w[^<>]*\s[^<>]*>/;
+/** Template text such as <first option>. A type like Map<string, number>, a link, <br> and code spans are content. */
+const PLACEHOLDER_TEXT = /(?<![\p{L}\p{N}_])<(?!https?:|br\b)\p{L}[^<>]*>/iu;
+const hasPlaceholder = (line        ) => PLACEHOLDER_TEXT.test(line.replace(/`[^`]*`/g, ""));
+const MIN_LANES = { standard: 2, deep: 3 };
 
 /** Lines of one "## title" section, up to the next heading of level 1 or 2. */
 function sectionLines(text        , title        )           {
@@ -55,18 +58,37 @@ function sectionLines(text        , title        )           {
 
 /** Table body rows and list items. Headers, table rules and unfilled template lines do not count. */
 function sectionEntries(lines          )           {
-  return lines.filter((line, i) => !PLACEHOLDER_TEXT.test(line) && !/^\s*(?:[-*]|\d+\.)\s+None:?\s*$/i.test(line) && (
+  return lines.filter((line, i) => !hasPlaceholder(line) && !/^\s*(?:[-*]|\d+\.)\s+None:?\s*$/i.test(line) && (
     /^\s*(?:[-*]|\d+\.)\s+\S/.test(line)
-    || (/^\s*\|.*\w/.test(line) && !TABLE_RULE.test(line) && !TABLE_RULE.test(lines[i + 1] ?? ""))));
+    || (/^\s*\|.*[\p{L}\p{N}]/u.test(line) && !TABLE_RULE.test(line) && !TABLE_RULE.test(lines[i + 1] ?? ""))));
 }
 
-function recordProblems(text        , deep         )           {
+/** Distinct handles of rows "| question | explorer <handle> or aside <session id> | answer |". */
+function laneHandles(lines          )              {
+  const handles = new Set        ();
+  for (const line of sectionEntries(lines)) {
+    const [, question = "", handle = "", answer = ""] = line.split(/(?<!\\)\|/).map((cell) => cell.replaceAll("`", "").trim());
+    const id = /^(?:explorer|aside)\s+(\S.*)$/i.exec(handle)?.[1];
+    if (question && id && !PLACEHOLDER_DID.test(id) && answer && !PLACEHOLDER_DID.test(answer)) handles.add(handle.toLowerCase());
+  }
+  return handles;
+}
+
+function recordProblems(text        , size                     )           {
   const problems           = [];
+  const lanes = sectionLines(text, "Lanes");
+  const noTool = lanes.some((line) => {
+    const why = /^\s*No lane tool:\s*(\S.*)$/i.exec(line)?.[1].trim();
+    return why !== undefined && !PLACEHOLDER_DID.test(why) && !hasPlaceholder(why);
+  });
+  if (!noTool && laneHandles(lanes).size < MIN_LANES[size]) {
+    problems.push('"## Lanes" needs at least ' + MIN_LANES[size] + ' table rows "| question | explorer <agent handle> or aside <session id> | one-line answer |" with different handles, or a line "No lane tool:" with the reason neither can run');
+  }
   const hasEntryOrNone = (title        ) => {
     const lines = sectionLines(text, title);
-    return sectionEntries(lines).length > 0 || lines.some((line) => /^\s*None:\s*\S/i.test(line) && !PLACEHOLDER_TEXT.test(line));
+    return sectionEntries(lines).length > 0 || lines.some((line) => /^\s*None:\s*\S/i.test(line) && !hasPlaceholder(line));
   };
-  if (!sectionLines(text, "Sources").some((line) => OPENED_SOURCE.test(line) && !NOT_A_SOURCE.test(line))) {
+  if (!sectionLines(text, "Sources").some((line) => OPENED_SOURCE.test(line) && !NOT_A_SOURCE.test(line) && !hasPlaceholder(line))) {
     problems.push('"## Sources" needs a line with a real URL or path:line and "opened YYYY-MM-DD". Example URLs and sources that were not opened do not count');
   }
   if (sectionEntries(sectionLines(text, "Alternatives")).length < 2) {
@@ -75,7 +97,7 @@ function recordProblems(text        , deep         )           {
   if (!hasEntryOrNone("Decisions changed")) {
     problems.push('"## Decisions changed" needs a list item or table row, or a line starting "None:" with the reason');
   }
-  if (deep && !hasEntryOrNone("Counter-evidence")) {
+  if (size === "deep" && !hasEntryOrNone("Counter-evidence")) {
     problems.push('"## Counter-evidence" needs a list item or table row, or a line starting "None:" that says what was searched');
   }
   return problems;
@@ -101,11 +123,13 @@ function checkResearch(att             , unit        )                          
   }
   let content        ;
   try {
-    content = readFileSync(join(unit, record));
+    const file = realpathSync(join(unit, record));
+    if (dirname(file) !== realpathSync(unit)) return refuse("research.record " + record + " links to a file outside " + att.planUnit);
+    content = readFileSync(file);
   } catch {
     return refuse("research.record " + record + " cannot be read in " + att.planUnit);
   }
-  const problems = recordProblems(content.toString("utf8"), entry.size === "deep");
+  const problems = recordProblems(content.toString("utf8"), entry.size);
   if (problems.length > 0) return refuse("research.record " + record + " is incomplete: " + problems.join("; "));
   return { ok: true, research: { size: entry.size, record, sha256: createHash("sha256").update(content).digest("hex") } };
 }

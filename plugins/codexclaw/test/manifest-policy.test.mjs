@@ -168,7 +168,7 @@ test("the loop skill opens with research before the plan", () => {
   const first = loop.slice(loop.indexOf("## First move"), loop.indexOf("## Read before the action"));
   assert.ok(first.length > 0, "the section comes before the reference table");
   assert.ok(first.includes(command) && gate.includes(command), "both carry the same command");
-  const steps = ["open questions", "explorer", "aside exec", "Without a working", "compare at least two options", "Then write the plan", "skips this"];
+  const steps = ["Before any architect", "open questions", "at least two read-only lanes together", "explorer", "DIR=", "aside exec", "Without `aside`", "compare at least two options", "record the lanes", "then write the plan", "skips this"];
   const at = steps.map((step) => first.indexOf(step));
   assert.ok(at.every((index, i) => index > (at[i - 1] ?? -1)), "steps in order: " + at.join(", "));
 });

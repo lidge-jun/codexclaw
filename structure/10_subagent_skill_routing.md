@@ -152,8 +152,10 @@ For architect, an exposed native type remains authoritative. A schema without
 dev/dev-architecture skills and explicit read-only constraints. It needs no
 exception approval or registration and makes no native sandbox claim. A typed
 schema missing architect still requires authorized native setup; no explorer or
-reviewer alias is substituted. Both routes retain same-architect plan reflection
-and an independent reviewer. The canonical rules live in
+reviewer alias is substituted. An architect is consulted only under ARCHITECT-SCOPE-01, after
+the research, and reflects on the plan only when main changed one of its decisions. An
+independent reviewer is always required. The canonical rules live in
+`plugins/codexclaw/skills/pabcd/references/phase-plan.md` and
 `plugins/codexclaw/skills/pabcd/references/delegation.md`.
 
 Resolved: the production role prompt, skill mentions, and task stay in `message` as one

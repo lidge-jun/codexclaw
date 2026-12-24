@@ -85,6 +85,20 @@ The run measured one site that the owner likes. Its strength comes from choosing
 letting time, colour and copy follow it. This is one observation and an opinion, so only the process question goes into the plan. D11 keeps
 the site itself out of every shipped skill.
 
+## Lanes
+
+All seven were `aside exec` runs on 2026-12-24. The ids come from their JSON files.
+
+| Lane | Handle | Answer |
+|---|---|---|
+| Hook design | aside iSk8KXceRTGO9DHD | Use fewer hooks, keep a small native gate, and fail closed only where it matters |
+| Protection without hooks | aside wc5VCZkzp3f3zpGP | Rules cannot protect a directory tree. A custom permission profile can, but not in true full access |
+| Long-running loops | aside DQvc0Jj3vgYbGLgE | The native goal replaces a Stop hook, and one CLI command can gate each phase change |
+| Harness size | aside jq8q5xr4lL0bNEEC | Less context helps strong models and hurts weaker ones. No evidence that hooks are disappearing |
+| Research before planning | aside 9hKA8s1Fvs1WShlf | An observable trigger, a source limit, a file record and a tool that refuses weak evidence |
+| Design skills | aside Q9etv3RJjC1XMXhO | A concrete reference plus a render-and-fix loop has better evidence than rule lists |
+| One fresh example | aside h17o4gIHgVOSnTRX | Its strength comes from one product story that time, colour and copy all follow |
+
 ## Sources
 
 | ID | Source | Opened | Supports |

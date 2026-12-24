@@ -140,7 +140,8 @@ codexclaw translation:
   a subagent repeating the same answer against the same directive, check the dispatch
   lane first — it is almost always a read-only packet on a `worker`.
 - **Research and architect in P.** P>A needs a research entry (RESEARCH-GATE-01, owner `pabcd/references/research-gate.md`).
-  An architect is consulted only under ARCHITECT-SCOPE-01 (owner `pabcd/references/phase-plan.md`). Main keeps every final decision,
+  Standard sends at least two research lanes, deep three, and the record names their handles.
+  An architect comes after the synthesis and is consulted only under ARCHITECT-SCOPE-01 (owner `pabcd/references/phase-plan.md`). Main keeps every final decision,
   and the independent A review is always required. The architect rule is E7 guidance without a runtime check.
 - **Audit (A) is never skipped.** Before B, the main session must dispatch an independent
   reviewer subagent via `spawn_agent` for an adversarial review pass. Untested code is

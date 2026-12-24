@@ -21,13 +21,13 @@ apart from its Aside command line, any gate on other edges.
 
 Only conditions that can be checked are used. "Unfamiliar" is not one of them (001, S20).
 
-| Size | Condition | Caps |
+| Size | Condition | Research |
 |---|---|---|
 | skip | All of these hold. `git revert` undoes the change. It adds no dependency and relies on no outside fact that can change (version, price, limit, host behaviour). It follows a pattern in the repository or fixes a reproduced cause. | none |
-| standard | Everything between skip and deep | 2 lanes, 6 opened sources, no second round |
-| deep | Undoing needs more than `git revert` (data migration, published API, format read by other versions, security or release boundary), or opened sources disagree on a point that decides the plan, or the user asks for it | 4 lanes, 12 opened sources, one second round |
+| standard | Everything between skip and deep | 2 lanes sent together, up to 6 opened sources, no second round |
+| deep | Undoing needs more than `git revert` (data migration, published API, format read by other versions, security or release boundary), or opened sources disagree on a point that decides the plan, or the user asks for it | 3 or 4 lanes sent together, up to 12 opened sources, one second round |
 
-Caps are limits, never targets. The source limits come from gstack (S17). The lane limits are our choice, and the lane time limit
+Source counts are limits, never targets. The lane count is a minimum that P>A checks. The source limits come from gstack (S17). The lane limits are our choice, and the lane time limit
 of 10 minutes comes from the seven runs of this unit, which finished in roughly 4 to 7 minutes. A user's ban on external research is a valid skip
 reason. C0 and C1 work never enters P and never meets this gate.
 
@@ -35,12 +35,13 @@ reason. C0 and C1 work never enters P and never meets this gate.
 
 1. Read the repository, its devlog and any earlier record first.
 2. Write the open questions. Each names the decision it could change. Drop a question that cannot change one.
-3. If one or two page reads answer everything, the main agent does them. Otherwise it sends lanes and keeps reading code.
-4. One lane looks for the strongest evidence against the option that currently leads. In a standard run without lanes, the
-   main agent makes that one search itself.
+3. Send all lanes in one go and keep reading code while they run. Standard always sends two: current best practice with
+   alternatives, and failure reports or counter-evidence against the option that currently leads. Deep adds one or two for its
+   remaining questions. Few open questions do not replace a lane.
+4. Do not research in place of a lane. If one fails, give its question to the other kind of lane.
 5. The main agent reads the returned gists, opens a full lane file only if it can change a decision, and reopens the source
    behind every decision that changed.
-6. It writes the record and then the plan. It stops when no open question can change a decision, or at a cap.
+6. It compares the options and writes the record. An architect, when needed, comes now and receives the record. Then it writes the plan. It stops when no open question can change a decision, or at a cap.
 
 A later cycle of the same unit names the same record. It adds rows only when its stale check raises a new question.
 
@@ -48,10 +49,10 @@ A later cycle of the same unit names the same record. It adds rows only when its
 
 | Lane | Use | Fallback |
 |---|---|---|
-| Low-cost `explorer` subagent with `cxc-search` | Public pages, repositories, code reading | The main agent searches directly |
+| Low-cost `explorer` subagent with `cxc-search` | Public pages, repositories, code reading | An Aside lane |
 | `aside exec` in the background | Signed-in or script-heavy pages, wide surveys | An explorer lane when `command -v aside` fails, the exit code is not 0, or the JSON outcome is not `completed` |
 
-If no web access works, the record lists the local sources that were opened and names the unanswered question as a risk.
+If neither lane can run, the main agent searches directly and the record says `No lane tool:` with the reason. If no web access works, the record lists the local sources that were opened and names the unanswered question as a risk.
 
 ### Record
 
@@ -59,6 +60,12 @@ A numbered document directly inside the plan unit, usually `001_research.md`. A 
 `000_plan.md` and name that file.
 
 ```md
+## Lanes
+| Lane | Handle | Answer |
+|---|---|---|
+| <best practice and alternatives> | explorer <agent handle> | <one-line answer> |
+| <failure reports or counter-evidence> | aside <session id> | <one-line answer> |
+
 ## Sources
 | ID | Source | Opened | Supports |
 |---|---|---|---|
@@ -77,7 +84,8 @@ A numbered document directly inside the plan unit, usually `001_research.md`. A 
 - <strongest case against the choice, and the answer to it>
 ```
 
-The unedited template is refused. Text in angle brackets that contains a space counts as an unfilled placeholder. A local file with a line
+The unedited template is refused. Text in angle brackets counts as an unfilled placeholder, except after a letter or digit (`Map<string, number>`), in a
+code span, in a link and in `<br>`. A local file with a line
 number is a valid source. `example.com`, `example.org` and `example.net` URLs and sources marked "not opened" are not.
 
 `Decisions changed` may contain one line that starts with `None:` and gives the reason. That keeps an honest empty result cheaper
@@ -183,7 +191,10 @@ const RESEARCH_EXAMPLE =
 const TABLE_RULE = /^\s*\|(?=.*-)[\s|:-]+$/;
 const OPENED_SOURCE = /(?:https?:\/\/\S+|[\w./-]+:\d+).*\bopened \d{4}-\d{2}-\d{2}\b/i;
 const NOT_A_SOURCE = /\b(?:not|never)(?: yet)? opened\b|https?:\/\/(?:[\w-]+\.)*example\.(?:com|org|net)\b/i;
-const PLACEHOLDER_TEXT = /<\w[^<>]*\s[^<>]*>/;
+/** Template text such as <first option>. A type like Map<string, number>, a link, <br> and code spans are content. */
+const PLACEHOLDER_TEXT = /(?<![\p{L}\p{N}_])<(?!https?:|br\b)\p{L}[^<>]*>/iu;
+const hasPlaceholder = (line: string) => PLACEHOLDER_TEXT.test(line.replace(/`[^`]*`/g, ""));
+const MIN_LANES = { standard: 2, deep: 3 };
 
 /** Lines of one "## title" section, up to the next heading of level 1 or 2. */
 function sectionLines(text: string, title: string): string[] {
@@ -196,18 +207,37 @@ function sectionLines(text: string, title: string): string[] {
 
 /** Table body rows and list items. Headers, table rules and unfilled template lines do not count. */
 function sectionEntries(lines: string[]): string[] {
-  return lines.filter((line, i) => !PLACEHOLDER_TEXT.test(line) && (
+  return lines.filter((line, i) => !hasPlaceholder(line) && !/^\s*(?:[-*]|\d+\.)\s+None:?\s*$/i.test(line) && (
     /^\s*(?:[-*]|\d+\.)\s+\S/.test(line)
-    || (/^\s*\|.*\w/.test(line) && !TABLE_RULE.test(line) && !TABLE_RULE.test(lines[i + 1] ?? ""))));
+    || (/^\s*\|.*[\p{L}\p{N}]/u.test(line) && !TABLE_RULE.test(line) && !TABLE_RULE.test(lines[i + 1] ?? ""))));
 }
 
-function recordProblems(text: string, deep: boolean): string[] {
+/** Distinct handles of rows "| question | explorer <handle> or aside <session id> | answer |". */
+function laneHandles(lines: string[]): Set<string> {
+  const handles = new Set<string>();
+  for (const line of sectionEntries(lines)) {
+    const [, question = "", handle = "", answer = ""] = line.split(/(?<!\\)\|/).map((cell) => cell.replaceAll("`", "").trim());
+    const id = /^(?:explorer|aside)\s+(\S.*)$/i.exec(handle)?.[1];
+    if (question && id && !PLACEHOLDER_DID.test(id) && answer && !PLACEHOLDER_DID.test(answer)) handles.add(handle.toLowerCase());
+  }
+  return handles;
+}
+
+function recordProblems(text: string, size: "standard" | "deep"): string[] {
   const problems: string[] = [];
+  const lanes = sectionLines(text, "Lanes");
+  const noTool = lanes.some((line) => {
+    const why = /^\s*No lane tool:\s*(\S.*)$/i.exec(line)?.[1].trim();
+    return why !== undefined && !PLACEHOLDER_DID.test(why) && !hasPlaceholder(why);
+  });
+  if (!noTool && laneHandles(lanes).size < MIN_LANES[size]) {
+    problems.push('"## Lanes" needs at least ' + MIN_LANES[size] + ' table rows "| question | explorer <agent handle> or aside <session id> | one-line answer |" with different handles, or a line "No lane tool:" with the reason neither can run');
+  }
   const hasEntryOrNone = (title: string) => {
     const lines = sectionLines(text, title);
-    return sectionEntries(lines).length > 0 || lines.some((line) => /^\s*None:\s*\S/i.test(line));
+    return sectionEntries(lines).length > 0 || lines.some((line) => /^\s*None:\s*\S/i.test(line) && !hasPlaceholder(line));
   };
-  if (!sectionLines(text, "Sources").some((line) => OPENED_SOURCE.test(line) && !NOT_A_SOURCE.test(line))) {
+  if (!sectionLines(text, "Sources").some((line) => OPENED_SOURCE.test(line) && !NOT_A_SOURCE.test(line) && !hasPlaceholder(line))) {
     problems.push('"## Sources" needs a line with a real URL or path:line and "opened YYYY-MM-DD". Example URLs and sources that were not opened do not count');
   }
   if (sectionEntries(sectionLines(text, "Alternatives")).length < 2) {
@@ -216,7 +246,7 @@ function recordProblems(text: string, deep: boolean): string[] {
   if (!hasEntryOrNone("Decisions changed")) {
     problems.push('"## Decisions changed" needs a list item or table row, or a line starting "None:" with the reason');
   }
-  if (deep && !hasEntryOrNone("Counter-evidence")) {
+  if (size === "deep" && !hasEntryOrNone("Counter-evidence")) {
     problems.push('"## Counter-evidence" needs a list item or table row, or a line starting "None:" that says what was searched');
   }
   return problems;
@@ -228,7 +258,7 @@ function checkResearch(att: Attestation, unit: string): { ok: true; research: Re
   const refuse = (reason: string) => ({ ok: false as const, reason: reason + " (RESEARCH-GATE-01, cxc-pabcd research-gate.md)." });
   if (!entry) return refuse('P -> A requires "research": ' + RESEARCH_EXAMPLE);
   if (entry.size === "skip") {
-    if (!entry.reason || PLACEHOLDER_DID.test(entry.reason)) {
+    if (!entry.reason || PLACEHOLDER_DID.test(entry.reason) || /^<[^<>]*>$/.test(entry.reason)) {
       return refuse('research.size "skip" requires "reason": name the repository pattern, the reproduction or the user limit that makes research unnecessary');
     }
     return { ok: true, research: { size: "skip", reason: entry.reason } };
@@ -242,11 +272,13 @@ function checkResearch(att: Attestation, unit: string): { ok: true; research: Re
   }
   let content: Buffer;
   try {
-    content = readFileSync(join(unit, record));
+    const file = realpathSync(join(unit, record));
+    if (dirname(file) !== realpathSync(unit)) return refuse("research.record " + record + " links to a file outside " + att.planUnit);
+    content = readFileSync(file);
   } catch {
     return refuse("research.record " + record + " cannot be read in " + att.planUnit);
   }
-  const problems = recordProblems(content.toString("utf8"), entry.size === "deep");
+  const problems = recordProblems(content.toString("utf8"), entry.size);
   if (problems.length > 0) return refuse("research.record " + record + " is incomplete: " + problems.join("; "));
   return { ok: true, research: { size: entry.size, record, sha256: createHash("sha256").update(content).digest("hex") } };
 }
@@ -283,6 +315,7 @@ Each one is followed by `(RESEARCH-GATE-01, cxc-pabcd research-gate.md).` and le
 | Unknown size | `research.size must be "skip", "standard" or "deep", got "<value>"` |
 | Skip with an empty or placeholder reason | `research.size "skip" requires "reason": name the repository pattern, ...` |
 | Missing record, a path, or an unnumbered name | `research.size "<size>" requires "record": the file name of a numbered document ...` |
+| Record that links outside the unit | `research.record <name> links to a file outside <planUnit>` |
 | Unreadable record | `research.record <name> cannot be read in <planUnit>` |
 | Missing parts, all listed together | `research.record <name> is incomplete: ...` |
 
@@ -532,6 +565,19 @@ Rows 5 and 6 are checked by a person or reviewer. No automated gate covers them.
 Disclosed losses. Plans outside the four architect conditions lose a second design opinion before audit. When every architect
 decision was accepted, the reflection step disappears and the A reviewer carries that check alone. Caps are not enforced, so an agent
 can exceed them unnoticed. Each P>A now costs one more field.
+
+## Lanes are required (2026-12-25)
+
+A behaviour test ran one small feature three times with each skill version. The old skill researched before planning in 0 of 3 runs, the first wp4
+version in 3 of 3. It only read one or two pages itself, sent no explorer, did not use Aside, and called an architect before any research. The owner wants
+research sent out. The exception for one or two page reads is gone, and P>A checks a `Lanes` section.
+
+- Standard needs two rows with different handles, deep three. A line starting `No lane tool:` with a reason replaces them.
+- The architect comes after the synthesis and receives the record.
+- A record that links to a file outside the unit is refused. Table rows in Korean count.
+- Known gap: the gate cannot tell a real handle from an invented one. The A reviewer and the main agent remain the control.
+- Cost: every standard plan now pays for two lanes, also when one page would have answered it. Skip is unchanged.
+- An open plan that already has a record needs the section at its next P>A.
 
 ## As built (2026-12-25)
 

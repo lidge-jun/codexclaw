@@ -17,19 +17,20 @@ Use [cxc-dev](../dev/SKILL.md) for safety, proof, complete selected reads, peer 
 
 ## First move: research, then plan
 
-After entry, open P and research before you write a plan or edit code:
+After entry, open P. Before any architect call, plan or code edit:
 
-1. Read the code and devlog. Write the open questions that could change the plan.
-2. Send them out together and keep reading. Use low-cost `explorer` subagents for public pages and code. For signed-in or script-heavy pages and wide surveys, run Aside as a background command. One or two page reads need no lane.
+1. Read the code. Write the open questions that could change the plan.
+2. Send at least two read-only lanes together: best practice with alternatives, and failure reports or counter-evidence. The loop request covers them. Use low-cost `explorer` subagents, or Aside in the background for signed-in pages and wide surveys:
 
    ```sh
+   DIR="$HOME/.cache/codexclaw/lanes/<slug>-1" # holds your lane.prompt.txt
    aside exec --json --timeout 10m "$(cat "$DIR/lane.prompt.txt")" > "$DIR/lane.json" 2> "$DIR/lane.log"
    ```
 
-   Without a working `aside`, use an explorer or search directly.
-3. Combine the answers, compare at least two options and record what changed. Then write the plan.
+   Without `aside`, use explorers.
+3. Combine the answers, compare at least two options, record the lanes, then write the plan.
 
-[Research gate](../pabcd/references/research-gate.md) owns sizes, briefs and the record that P>A checks (RESEARCH-GATE-01). A small fix that `git revert` undoes, needs no outside fact and follows a repository pattern or reproduced cause skips this with a one-sentence reason.
+[Research gate](../pabcd/references/research-gate.md) owns briefs and the P>A record (RESEARCH-GATE-01). A revertible fix with no outside facts and a known pattern or cause skips this in one sentence.
 
 ## Read before the action
 

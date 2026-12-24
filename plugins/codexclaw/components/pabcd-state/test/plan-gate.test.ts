@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { validatePlanArtifacts } from "../src/plan-gate.ts";
@@ -65,14 +65,19 @@ test("plan-gate: valid unit passes; planPaths entries verified on disk", () => {
 
 // RESEARCH-GATE-01. Each case changes one thing about a record that passes.
 const SOURCE = "| S1 | https://nodejs.org/api/fs.html | opened 2026-12-24 | reads are synchronous |";
+const LANE_1 = "| best practice | explorer 019a-aa01 | read the whole file |";
+const LANE_2 = "| failure reports | aside 65LwGS2xw340GGcW | none for small files |";
+const LANE_3 = "| deprecation | `explorer /root/dep` | still supported |";
 const RECORD = [
   "# 001 Research", "",
+  "## Lanes", "| Lane | Handle | Answer |", "|---|---|---|", LANE_1, LANE_2, "",
   "## Sources", "| ID | Source | Opened | Supports |", "|---|---|---|---|", SOURCE, "",
   "## Alternatives", "- keep the current reader, no cost", "- stream the file, more code", "",
   "## Decisions changed", "| Decision | Before | After | Caused by |", "|---|---|---|---|", "| reader | stream | sync | S1 |", "",
 ].join("\n");
+const DEEP = RECORD.replace(LANE_2, LANE_2 + "\n" + LANE_3);
 const COUNTER = "\n## Counter-evidence\n- large files block the loop, but records are small\n";
-const TEMPLATE = /```md\n(## Sources[\s\S]*?)```/.exec(
+const TEMPLATE = /```md\n(## Lanes[\s\S]*?)```/.exec(
   readFileSync(new URL("../../../skills/pabcd/references/research-gate.md", import.meta.url), "utf8"),
 )?.[1] ?? "";
 
@@ -138,10 +143,10 @@ test("research gate: only an opened, real source counts", () => {
 });
 
 test("research gate: empty tables, fenced templates and the shipped template report every missing part at once", () => {
-  const empty = RECORD.replace(SOURCE + "\n", "").replace("| reader | stream | sync | S1 |\n", "").replace(/^- .*\n/gm, "");
+  const empty = RECORD.replace(SOURCE + "\n", "").replace("| reader | stream | sync | S1 |\n", "").replace(/^- .*\n/gm, "").replace(LANE_1 + "\n" + LANE_2 + "\n", "");
   assert.match(TEMPLATE, /## Counter-evidence/);
   for (const text of [empty, "```md\n" + RECORD + "```\n", TEMPLATE]) {
-    assert.match(refusedRecord(text), /"## Sources".*"## Alternatives".*"## Decisions changed"/);
+    assert.match(refusedRecord(text), /"## Lanes".*"## Sources".*"## Alternatives".*"## Decisions changed"/);
   }
   assert.match(refusedRecord(TEMPLATE, "deep"), /"## Counter-evidence"/);
   const sourced = refusedRecord(TEMPLATE.replace(/^\| S1 .*$/m, SOURCE));
@@ -152,7 +157,7 @@ test("research gate: empty tables, fenced templates and the shipped template rep
 test("research gate: None needs a reason and headings are not alternatives", () => {
   const changed = (line: string) => RECORD.replace(/\| Decision [\s\S]*$/, line + "\n");
   assert.equal(record(changed("None: the sources confirmed the plan")).ok, true);
-  for (const line of ["None:", "- None:", "None: <reason goes here>"]) {
+  for (const line of ["None:", "- None:", "None: <reason goes here>", "None: <reason>"]) {
     assert.match(refusedRecord(changed(line)), /"## Decisions changed"/, line);
   }
   assert.match(refusedRecord(RECORD.replace(/^- /gm, "### ")), /"## Alternatives" needs at least two list items or table rows/);
@@ -160,6 +165,53 @@ test("research gate: None needs a reason and headings are not alternatives", () 
 
 test("research gate: only deep needs counter-evidence", () => {
   assert.equal(record(RECORD).ok, true);
-  assert.match(refusedRecord(RECORD, "deep"), /incomplete: "## Counter-evidence"/);
-  assert.equal(record(RECORD + COUNTER, "deep").ok, true);
+  assert.match(refusedRecord(DEEP, "deep"), /incomplete: "## Counter-evidence"/);
+  assert.equal(record(DEEP + COUNTER, "deep").ok, true);
+});
+
+test("research gate: standard needs two lanes with their own handle, deep three", () => {
+  const lanes = (text: string, size?: string) => assert.match(refusedRecord(text, size), /incomplete: "## Lanes" needs at least [23] table rows/);
+  lanes(RECORD.replace(LANE_2 + "\n", ""));
+  lanes(RECORD + COUNTER, "deep");
+  for (const bad of [
+    LANE_1, LANE_2.replace("aside 65LwGS2xw340GGcW", "read it myself"), LANE_2.replace("65LwGS2xw340GGcW", "TBD"),
+    LANE_2.replace("65LwGS2xw340GGcW", "<session id>"), LANE_2.replace("65LwGS2xw340GGcW", ""), LANE_2.replace("none for small files", ""),
+  ]) lanes(RECORD.replace(LANE_2, bad));
+});
+
+test("research gate: a stated missing lane tool replaces the lanes", () => {
+  const without = (line: string, base = RECORD) => base.replace(LANE_1 + "\n" + LANE_2, line);
+  const why = "No lane tool: this host has no spawn tool and aside is not installed";
+  assert.equal(record(without(why)).ok, true);
+  assert.equal(record(without(why) + COUNTER, "deep").ok, true);
+  for (const line of ["No lane tool:", "No lane tool: n/a", "No lane tool: <reason>", "one page was enough"]) {
+    assert.match(refusedRecord(without(line)), /"## Lanes"/, line);
+  }
+});
+
+test("research gate: Korean rows and generic types are content, one-word template text is not", () => {
+  const options = (...rows: string[]) => RECORD.replace("- keep the current reader, no cost\n- stream the file, more code", rows.join("\n"));
+  assert.notEqual(options("x"), RECORD);
+  assert.equal(record(options("| 방법 | 비용 |", "|---|---|", "| 그대로 둔다 | 없음 |", "| 나눠 읽는다 | 코드 증가 |")).ok, true);
+  assert.equal(record(options("- keep Map<string, number>", "- use `<table>` rows<br>and <https://nodejs.org/>")).ok, true);
+  assert.match(refusedRecord(options("- <first>", "- <second>")), /"## Alternatives"/);
+});
+
+test("research gate: a record that links outside the unit is refused", { skip: process.platform === "win32" ? "symlink rights" : false }, () => {
+  const cwd = freshCwd();
+  try {
+    const unit = join(cwd, "devlog", "_plan", "000000_l");
+    mkdirSync(unit, { recursive: true });
+    writeFileSync(join(cwd, "outside.md"), RECORD);
+    writeFileSync(join(unit, "002_real.md"), RECORD);
+    symlinkSync(join(cwd, "outside.md"), join(unit, "001_research.md"));
+    symlinkSync(join(unit, "002_real.md"), join(unit, "003_inside.md"));
+    symlinkSync(unit, join(cwd, "unit-link"));
+    const go = (planUnit: string, name: string) =>
+      validatePlanArtifacts({ from: "P", to: "A", did: "x", planUnit, research: { size: "standard", record: name } }, cwd);
+    const out = go("devlog/_plan/000000_l", "001_research.md");
+    assert.match(out.ok ? "" : out.reason, /^research\.record 001_research\.md links to a file outside/);
+    assert.equal(go("devlog/_plan/000000_l", "003_inside.md").ok, true);
+    assert.equal(go("unit-link", "002_real.md").ok, true, "a linked unit is still the unit");
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
