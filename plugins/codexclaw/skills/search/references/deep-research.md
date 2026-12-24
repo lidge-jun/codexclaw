@@ -79,7 +79,7 @@ on topic X and open each", use the Aside browser CLI when it is installed, runni
 and permitted on this macOS host:
 
 ```bash
-perl -e 'alarm shift; exec @ARGV' 900 aside exec "<brief>" > <evidence>/aside-<lane>.log 2>&1
+aside exec --json --timeout 15m "<brief>" > <evidence>/aside-<lane>.json 2> <evidence>/aside-<lane>.log
 ```
 
 The brief carries three clauses, in this order: (1) the fence for the default
@@ -93,9 +93,10 @@ ask_user_question tool and a question ends the run. If a step needs an approval,
 login gesture or missing input, stop cleanly and report which step was skipped."
 Add `--permission full-access` only when the user authorized it for the session
 and the task needs files outside Aside's roots; keep clause (3) and say so in the
-evidence. Aside exit 0 does not mean every step ran: read the log for skipped steps. Aside output obeys the same proof rule:
+evidence. Aside exit 0 does not mean every step ran: read the JSON `answer` for skipped steps. Aside output obeys the same proof rule:
 a row marked OPENED with URL and date is Tier 2; anything else is a candidate.
-Strip ANSI and keep the log under the unit's evidence. Portable selection policy
+Keep the JSON and the log under the unit's evidence. After a timeout the session keeps running: stop it with
+`aside session stop <session.id>` from the JSON. Portable selection policy
 stays in `dev/references/browser-routing.md`; Aside is never a required dependency.
 
 ## Source hierarchy and fit

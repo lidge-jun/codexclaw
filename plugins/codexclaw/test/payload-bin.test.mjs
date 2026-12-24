@@ -101,7 +101,7 @@ test("CR-B sandbox: payload-only install runs the full orchestrate lifecycle wit
     "--session",
     "cli",
     "--attest",
-    JSON.stringify({ from: "P", to: "A", did: "x", planUnit: "devlog/_plan/x" }),
+    JSON.stringify({ from: "P", to: "A", did: "x", planUnit: "devlog/_plan/x", research: { size: "skip", reason: "test fixture, no outside facts" } }),
   ]);
   assert.equal(toA.status, 0, `out: ${toA.stdout} err: ${toA.stderr}`);
 });

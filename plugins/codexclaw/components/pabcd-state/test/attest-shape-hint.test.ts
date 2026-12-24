@@ -42,6 +42,7 @@ test("inline --attest without from/to names the real edge and a worked example",
   assert.match(r.output, /"did":"\.\.\."/);
   // The extra key for THIS edge, not a menu of every key the FSM has.
   assert.match(r.output, /planUnit/);
+  assert.match(r.output, /"research":\{"size":"standard"/);
   // Positive form: a menu of every key would also "not mention auditVerdict"
   // only by accident. Assert the bound-session note is edge-correct instead.
   assert.match(r.output, /needs "workPhaseId"\./);
@@ -104,6 +105,7 @@ test("orchestrate help ships a copy-paste object for every gated edge", () => {
   for (const platform of ["linux", "win32"] as const) {
     const help = renderOrchestrateHelp(platform);
     assert.match(help, /"from":"P","to":"A"/, `${platform}: P->A example`);
+    assert.match(help, /"research":\{"size":"standard","record":"001_research\.md"\}/, platform);
   }
   // The posix branch carries the full ladder. B->C had no example at all and
   // C->D omitted testReceiptPath until 260825 wp1, so the skill table could not
@@ -155,9 +157,10 @@ test("a legal edge from the same phase still gets the worked example", () => {
 import { stopNextCommand } from "../src/recovery-card.ts";
 
 test("every gated next command carries the keys its edge actually requires", () => {
-  // P>A needs planUnit; C>D needs testReceiptPath; every gated edge needs
+  // P>A needs planUnit and research; C>D needs testReceiptPath; every gated edge needs
   // workPhaseId when a goalplan is bound. All three were absent.
   assert.match(stopNextCommand("P", "linux") ?? "", /planUnit/);
+  assert.match(stopNextCommand("P", "linux") ?? "", /"research":/);
   assert.match(stopNextCommand("P", "linux") ?? "", /workPhaseId/);
   assert.match(stopNextCommand("A", "linux") ?? "", /workPhaseId/);
   assert.match(stopNextCommand("B", "linux") ?? "", /workPhaseId/);
@@ -201,7 +204,7 @@ test("the pabcd attest table names every key its edge's gate requires", () => {
   // A file-wide grep would pass on any incidental mention in a 37k-character
   // document. Bind to the ROW, so a key documented for the wrong edge fails.
   const required: Record<string, string[]> = {
-    "P->A": ["from", "to", "did", "planUnit"],
+    "P->A": ["from", "to", "did", "planUnit", "research"],
     "A->B": ["from", "to", "did", "auditOutput", "auditVerdict"],
     "B->C": ["from", "to", "did"],
     "C->D": ["from", "to", "did", "checkOutput", "exitCode"],

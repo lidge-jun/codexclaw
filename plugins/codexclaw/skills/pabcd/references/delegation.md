@@ -255,8 +255,8 @@ registration or restart. Never register secretly or substitute explorer/reviewer
 for a required architect. Logical read-only scope is an instruction, not a native
 sandbox. If native protection is required but unavailable, report the gap.
 
-Consultation, same-architect reflection and independent review follow
-[formal P](phase-plan.md#architect-consultation-for-formal-p).
+When ARCHITECT-SCOPE-01 applies, consultation, same-architect reflection and independent
+review follow [formal P](phase-plan.md#architect-consultation-for-formal-p).
 Do not discard real consultation evidence or claim a blocker solely because the
 schema lacks a role field. Preserve existing approvals across continuations.
 Missing output, failed calls or unavailable required protection remain gaps.
@@ -277,8 +277,8 @@ waits do not prove failed calls.
 Preserve actual call-failure evidence. Managed recovery follows
 [configured first fallback](#configured-first-fallback); unmanaged recovery follows
 [retirement and handoff](../../loop/references/waiting.md#retirement-and-handoff)
-(DISPATCH-RETIRE-01). Main self-check cannot replace missing consultation: report
-it and stop dependent completion. Do not silently change models, register roles
+(DISPATCH-RETIRE-01). When ARCHITECT-SCOPE-01 applies, main self-check cannot replace
+missing consultation: report it and stop dependent completion. Do not silently change models, register roles
 or bypass host/user restrictions.
 
 ## Speculative dispatch (DISPATCH-SPECULATE-01, HEURISTIC)

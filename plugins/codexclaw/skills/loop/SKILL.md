@@ -15,11 +15,28 @@ A leaf follows its packet, owns no goal/FSM and needs a grant to spawn. Dispatch
 
 Use [cxc-dev](../dev/SKILL.md) for safety, proof, complete selected reads, peer contact, async questions and installed-skill discovery. Select owners by task/class/risk/phase; preserve explicit-only and leaf-safe restrictions and resolve missing mandatory references before work.
 
+## First move: research, then plan
+
+After entry, open P and research before you write a plan or edit code:
+
+1. Read the code and devlog. Write the open questions that could change the plan.
+2. Send them out together and keep reading. Use low-cost `explorer` subagents for public pages and code. For signed-in or script-heavy pages and wide surveys, run Aside as a background command. One or two page reads need no lane.
+
+   ```sh
+   aside exec --json --timeout 10m "$(cat "$DIR/lane.prompt.txt")" > "$DIR/lane.json" 2> "$DIR/lane.log"
+   ```
+
+   Without a working `aside`, use an explorer or search directly.
+3. Combine the answers, compare at least two options and record what changed. Then write the plan.
+
+[Research gate](../pabcd/references/research-gate.md) owns sizes, briefs and the record that P>A checks (RESEARCH-GATE-01). A small fix that `git revert` undoes, needs no outside fact and follows a repository pattern or reproduced cause skips this with a one-sentence reason.
+
 ## Read before the action
 
 | Action | Owner |
 |---|---|
 | PABCD work or planning | [cxc-pabcd](../pabcd/SKILL.md) |
+| Research before a plan | [Research gate](../pabcd/references/research-gate.md) |
 | HOTL entry, resumption or completion diagnosis; `cxc loop status`, `cxc loop finish` | [Runtime lifecycle](references/runtime-lifecycle.md) |
 | Goalplan schema, CLI or amendment | [Durable goalplan](references/durable-goalplan.md) |
 | Multi-cycle roadmap | [Implementation units](../pabcd/references/implementation-units.md) |
@@ -43,7 +60,7 @@ Use [cxc-dev](../dev/SKILL.md) for safety, proof, complete selected reads, peer 
 
 ## Docs-first multi-cycle entry
 
-LOOP-DOCS-FIRST-01 (DEFAULT): this entry is STRICT for HOTL. Two or more work-phases start with a goalplan skeleton and docs-only roadmap cycle. D locks the roadmap; implementation starts next cycle. Later P consumes/revalidates one prewritten decade doc. Scope discovered later pays this debt at next P. No production patches, deploys or implementation-complete claims in the roadmap cycle. Single-cycle work skips it; cxc-dev owns C0/C1 exceptions.
+LOOP-DOCS-FIRST-01 (DEFAULT): this entry is STRICT for HOTL. Two or more work-phases start with a goalplan skeleton and docs-only roadmap cycle. D locks the roadmap; implementation starts next cycle. Research once in the roadmap cycle. Later P names the same record and adds to it only when its stale check raises a new question. Later P consumes/revalidates one prewritten decade doc. Scope discovered later pays this debt at next P. No production patches, deploys or implementation-complete claims in the roadmap cycle. Single-cycle work skips it; cxc-dev owns C0/C1 exceptions.
 
 LOOP-READS-PABCD-01 (STRICT): before multi-cycle execution read implementation units above for roadmap contents/numbering; skeletons or empty decade docs do not satisfy it.
 

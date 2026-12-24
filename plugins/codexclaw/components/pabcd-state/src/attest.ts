@@ -46,6 +46,8 @@ export interface Attestation {
   planUnit?: string;
   /** P>A (260714 wp2): plan doc paths this loop's work-phases execute from. Verified on disk by plan-gate.ts. */
   planPaths?: string[];
+  /** P>A (RESEARCH-GATE-01): research size plus its record or skip reason. Checked by plan-gate.ts. */
+  research?: { size: string; reason?: string; record?: string };
   /** Gated edges (260714 wp4): the ONE work-phase this cycle advances. Must match the
    *  bound goalplan's effective active work-phase (LOOP-UNIT-CHAIN-01 binding). */
   workPhaseId?: string;
@@ -63,7 +65,7 @@ export interface Attestation {
 export const GATED_TRANSITIONS: ReadonlySet<string> = new Set(["P>A", "A>B", "B>C", "C>D"]);
 
 /** Obvious placeholders that do not count as a real narrative. */
-const PLACEHOLDER_DID = /^(tbd|todo|n\/?a|none|done|ok|\.+|-+)$/i;
+export const PLACEHOLDER_DID = /^(tbd|todo|n\/?a|none|done|ok|\.+|-+)$/i;
 
 export interface AttestResult {
   ok: boolean;
@@ -116,6 +118,12 @@ export function coerceAttest(obj: unknown): Attestation | null {
   if (Array.isArray(rec.planPaths)) {
     const paths = rec.planPaths.filter((p): p is string => typeof p === "string").map((p) => p.trim()).filter((p) => p.length > 0);
     if (paths.length > 0) att.planPaths = paths;
+  }
+  if (rec.research && typeof rec.research === "object" && !Array.isArray(rec.research)) {
+    const research = rec.research as Record<string, unknown>;
+    att.research = { size: typeof research.size === "string" ? research.size.trim().toLowerCase() : "" };
+    if (typeof research.reason === "string") att.research.reason = research.reason.trim();
+    if (typeof research.record === "string") att.research.record = research.record.trim();
   }
   if (typeof rec.workPhaseId === "string") att.workPhaseId = rec.workPhaseId.trim();
   if (typeof rec.testReceiptPath === "string") att.testReceiptPath = rec.testReceiptPath.trim();

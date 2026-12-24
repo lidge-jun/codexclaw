@@ -266,7 +266,7 @@ test("AGENT-GATED: P->A WITH valid --attest advances + ledger reason 'cli'", () 
   try {
     seedSession(cwd, "s2", "P");
     const planUnit = seedPlanUnit(cwd);
-    const r = runOrchestrateCli({ verb: "A", attest: { from: "P", to: "A", did: "audited", planUnit }, session: "s2", cwd, json: false });
+    const r = runOrchestrateCli({ verb: "A", attest: { from: "P", to: "A", did: "audited", planUnit, research: { size: "skip", reason: "test fixture, no outside facts" } }, session: "s2", cwd, json: false });
     assert.equal(r.code, 0);
     assert.equal(readState(cwd, "s2").phase, "A");
     const led = ledgerLines(cwd);
@@ -290,9 +290,31 @@ test("PLAN-GATE: P->A without planUnit is refused; with a seeded unit it advance
     assert.match(ghost.output, /does not exist/);
     // seeded unit passes
     const planUnit = seedPlanUnit(cwd);
-    const ok = runOrchestrateCli({ verb: "A", attest: { from: "P", to: "A", did: "audited", planUnit }, session: "sg", cwd, json: false });
+    const ok = runOrchestrateCli({ verb: "A", attest: { from: "P", to: "A", did: "audited", planUnit, research: { size: "skip", reason: "test fixture, no outside facts" } }, session: "sg", cwd, json: false });
     assert.equal(ok.code, 0, ok.output);
     assert.equal(readState(cwd, "sg").phase, "A");
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test("RESEARCH-GATE-01: a refused P->A changes nothing; an accepted one records the research entry", () => {
+  const cwd = freshCwd();
+  try {
+    seedSession(cwd, "sr", "P");
+    const planUnit = seedPlanUnit(cwd);
+    const go = (research?: { size: string; reason?: string; record?: string }) =>
+      runOrchestrateCli({ verb: "A", attest: { from: "P", to: "A", did: "wrote the plan", planUnit, ...(research ? { research } : {}) }, session: "sr", cwd, json: false });
+    const before = readFileSync(join(cwd, STATE_DIR, "sessions", "sr.json"), "utf8");
+    const bare = go();
+    assert.equal(bare.code, 1);
+    assert.match(bare.output, /P -> A requires "research"/);
+    assert.equal(go({ size: "standard", record: "001_research.md" }).code, 1);
+    assert.equal(readFileSync(join(cwd, STATE_DIR, "sessions", "sr.json"), "utf8"), before);
+    assert.deepEqual(ledgerLines(cwd), []);
+    const research = { size: "skip", reason: "follows src/client.ts:42" };
+    const ok = go(research);
+    assert.equal(ok.code, 0, ok.output);
+    assert.equal(readState(cwd, "sr").phase, "A");
+    assert.deepEqual(ledgerLines(cwd).at(-1)?.research, research);
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
 
@@ -404,7 +426,7 @@ test("G2: explicit --session targeting an EXISTING file still works", () => {
   try {
     seedSession(cwd, "real-sess", "P");
     const planUnit = seedPlanUnit(cwd);
-    const r = runOrchestrateCli({ verb: "A", attest: { from: "P", to: "A", did: "audited", planUnit }, session: "real-sess", cwd, json: false });
+    const r = runOrchestrateCli({ verb: "A", attest: { from: "P", to: "A", did: "audited", planUnit, research: { size: "skip", reason: "test fixture, no outside facts" } }, session: "real-sess", cwd, json: false });
     assert.equal(r.code, 0);
     assert.equal(readState(cwd, "real-sess").phase, "A");
   } finally { rmSync(cwd, { recursive: true, force: true }); }
@@ -474,7 +496,7 @@ test("G3: mutating verb WITHOUT --session refuses even when sessions exist (fork
     assert.equal(readState(cwd, "victim").phase, "P");
     // Explicit --session still works.
     const planUnit = seedPlanUnit(cwd);
-    const ok = runOrchestrateCli({ verb: "A", attest: { from: "P", to: "A", did: "owner audit", planUnit }, cwd, json: false, session: "victim" });
+    const ok = runOrchestrateCli({ verb: "A", attest: { from: "P", to: "A", did: "owner audit", planUnit, research: { size: "skip", reason: "test fixture, no outside facts" } }, cwd, json: false, session: "victim" });
     assert.equal(ok.code, 0);
     assert.equal(readState(cwd, "victim").phase, "A");
   } finally { rmSync(cwd, { recursive: true, force: true }); }
@@ -2651,7 +2673,7 @@ test("wp7 preservation: CLI D-close keeps dependsOn and outcome", () => {
   assert.deepEqual(taskFields(saved), expectedTaskFields);
 });
 
-test("260914: P entry echoes architect consultation; other verbs do not", () => {
+test("P entry says research comes before the plan; other verbs do not", () => {
   const cwd = freshCwd(); // not a repo: captureSourceIdentity is "unavailable", so B>C is not delta-gated
   try {
     const id = "wp3-hint";
@@ -2662,22 +2684,22 @@ test("260914: P entry echoes architect consultation; other verbs do not", () => 
     assert.equal(toP.code, 0, toP.output);
     assert.equal(readState(cwd, id).phase, "P");
     assert.doesNotMatch(toP.output, /implementation ownership|main implements by default/);
-    assert.match(toP.output, /architect proposal -> main executable plan -> same-architect reflection before A/);
+    assert.match(toP.output, /research before the plan\. .*P -> A needs "research" in the attest/);
 
     // status is read-only and must not echo the pointer while parked at P.
     const statusAtP = runOrchestrateCli({ verb: "status", attest: null, session: id, cwd, json: false });
     assert.equal(statusAtP.code, 0, statusAtP.output);
     assert.equal(readState(cwd, id).phase, "P");
     assert.doesNotMatch(statusAtP.output, /implementation ownership/);
-    assert.doesNotMatch(statusAtP.output, /architect/i);
+    assert.doesNotMatch(statusAtP.output, /research before the plan|architect/i);
 
     // P -> A does not carry the pointer.
     const planUnit = seedPlanUnit(cwd);
-    const toA = runOrchestrateCli({ verb: "A", attest: { from: "P", to: "A", did: "audited", planUnit }, session: id, cwd, json: false });
+    const toA = runOrchestrateCli({ verb: "A", attest: { from: "P", to: "A", did: "audited", planUnit, research: { size: "skip", reason: "test fixture, no outside facts" } }, session: id, cwd, json: false });
     assert.equal(toA.code, 0, toA.output);
     assert.equal(readState(cwd, id).phase, "A");
     assert.doesNotMatch(toA.output, /implementation ownership/);
-    assert.doesNotMatch(toA.output, /architect/i);
+    assert.doesNotMatch(toA.output, /research before the plan|architect/i);
 
     // A -> B keeps the original output without an ownership or architect hint.
     const toB = runOrchestrateCli({
@@ -2688,32 +2710,32 @@ test("260914: P entry echoes architect consultation; other verbs do not", () => 
     assert.equal(toB.code, 0, toB.output);
     assert.equal(readState(cwd, id).phase, "B");
     assert.doesNotMatch(toB.output, /implementation ownership|main implements by default/);
-    assert.doesNotMatch(toB.output, /architect/i);
+    assert.doesNotMatch(toB.output, /research before the plan|architect/i);
 
     // status at B stays clean too.
     const statusAtB = runOrchestrateCli({ verb: "status", attest: null, session: id, cwd, json: false });
     assert.equal(statusAtB.code, 0, statusAtB.output);
     assert.equal(readState(cwd, id).phase, "B");
     assert.doesNotMatch(statusAtB.output, /implementation ownership/);
-    assert.doesNotMatch(statusAtB.output, /architect/i);
+    assert.doesNotMatch(statusAtB.output, /research before the plan|architect/i);
 
     // B -> C does not carry the pointer.
     const toC = runOrchestrateCli({ verb: "C", attest: { from: "B", to: "C", did: "implemented the slice" }, session: id, cwd, json: false });
     assert.equal(toC.code, 0, toC.output);
     assert.equal(readState(cwd, id).phase, "C");
     assert.doesNotMatch(toC.output, /implementation ownership/);
-    assert.doesNotMatch(toC.output, /architect/i);
+    assert.doesNotMatch(toC.output, /research before the plan|architect/i);
 
     // C -> D closes to IDLE and does not carry the pointer.
     const toD = runOrchestrateCli({ verb: "D", attest: { from: "C", to: "D", did: "checks passed", checkOutput: "tests 1 pass 1", exitCode: 0 }, session: id, cwd, json: false });
     assert.equal(toD.code, 0, toD.output);
     assert.equal(readState(cwd, id).phase, "IDLE");
     assert.doesNotMatch(toD.output, /implementation ownership/);
-    assert.doesNotMatch(toD.output, /architect/i);
+    assert.doesNotMatch(toD.output, /research before the plan|architect/i);
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
 
-test("260914: I->P agent override echoes architect consultation", () => {
+test("I->P agent override says research comes before the plan", () => {
   const cwd = freshCwd();
   try {
     // Same unready-interview fixture as the override tests above (line ~615).
@@ -2729,6 +2751,6 @@ test("260914: I->P agent override echoes architect consultation", () => {
     assert.equal(readState(cwd, "s1").phase, "P");
     assert.match(r.output, /agent override/);
     assert.doesNotMatch(r.output, /implementation ownership|main implements by default/);
-    assert.match(r.output, /architect proposal -> main executable plan -> same-architect reflection before A/);
+    assert.match(r.output, /research before the plan\. .*P -> A needs "research" in the attest/);
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });

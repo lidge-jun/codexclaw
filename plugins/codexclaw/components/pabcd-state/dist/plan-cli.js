@@ -169,6 +169,7 @@ export function runPlanCli(args             )                {
         "  (010, 020, ...) per phase. <devlog> is `cxc devlog path`: devlog/ in the checkout",
         "  in repo mode, the external project devlog otherwise. P>A requires such a unit to",
         "  exist on disk with numbered docs — a chat-message plan does not satisfy Plan.",
+        "  P>A also requires a research entry: a skip reason, or a record such as 001_research.md.",
         "  --date is for callers that already carry their own prefix; omit it to stamp today.",
         "  init refuses to overwrite an existing unit.",
       ].join("\n"),
@@ -215,7 +216,7 @@ export function runPlanCli(args             )                {
     output:
       (notices.length > 0 ? `${notices.join("\n")}\n` : "") +
       `plan init: scaffolded ${shown} (000_plan.md + ${args.phases} phase doc(s)).\n` +
-      `Write every doc to diff-level BEFORE P -> A; the P>A gate requires planUnit to carry numbered docs.` +
+      `Write every doc to diff-level BEFORE P -> A; the P>A gate requires planUnit to carry numbered docs and a research entry.` +
       (shown === unitDir ? `\nplanUnit for P -> A: ${unitDir}` : ""),
     code: 0,
   };

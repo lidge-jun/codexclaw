@@ -116,6 +116,7 @@ test("selected router references resolve to real owner files", () => {
     pabcd: [
       "references/phase-control.md",
       "references/phase-plan.md",
+      "references/research-gate.md",
       "references/plan-output.md",
       "references/phase-audit.md",
       "references/phase-check.md",
@@ -127,6 +128,7 @@ test("selected router references resolve to real owner files", () => {
     loop: [
       "../dev/SKILL.md",
       "../pabcd/SKILL.md",
+      "../pabcd/references/research-gate.md",
       "references/runtime-lifecycle.md",
       "references/durable-goalplan.md",
       "references/waiting.md",
@@ -156,4 +158,17 @@ test("selected router references resolve to real owner files", () => {
   assert.ok(readFileSync(waitTarget, "utf8").trim().length > 0, "empty wait target");
   assert.ok(dev.includes("references/skill-catalog.md"));
   assert.ok(existsSync(join(skillsDir, "dev", "references", "skill-catalog.md")));
+});
+
+test("the loop skill opens with research before the plan", () => {
+  const skillsDir = join(pluginRoot, "skills");
+  const loop = readFileSync(join(skillsDir, "loop", "SKILL.md"), "utf8");
+  const gate = readFileSync(join(skillsDir, "pabcd", "references", "research-gate.md"), "utf8");
+  const command = 'aside exec --json --timeout 10m "$(cat "$DIR/lane.prompt.txt")" > "$DIR/lane.json" 2> "$DIR/lane.log"';
+  const first = loop.slice(loop.indexOf("## First move"), loop.indexOf("## Read before the action"));
+  assert.ok(first.length > 0, "the section comes before the reference table");
+  assert.ok(first.includes(command) && gate.includes(command), "both carry the same command");
+  const steps = ["open questions", "explorer", "aside exec", "Without a working", "compare at least two options", "Then write the plan", "skips this"];
+  const at = steps.map((step) => first.indexOf(step));
+  assert.ok(at.every((index, i) => index > (at[i - 1] ?? -1)), "steps in order: " + at.join(", "));
 });

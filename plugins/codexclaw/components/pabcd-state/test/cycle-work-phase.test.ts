@@ -17,7 +17,7 @@ function twoPhases(f: Fixture): string {
   return plan.slug;
 }
 const ATTEST = {
-  A: { from: "P", to: "A", did: "wrote the plan", planUnit: "devlog/_plan/261224_x" },
+  A: { from: "P", to: "A", did: "wrote the plan", planUnit: "devlog/_plan/261224_x", research: { size: "skip", reason: "test fixture, no outside facts" } },
   B: { from: "A", to: "B", did: "audited the plan", auditOutput: "VERDICT: PASS", auditVerdict: "pass" },
   C: { from: "B", to: "C", did: "changed the source" },
   D: { from: "C", to: "D", did: "checked it", checkOutput: "ok", exitCode: 0 },

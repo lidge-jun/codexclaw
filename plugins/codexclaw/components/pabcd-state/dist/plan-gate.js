@@ -5,19 +5,24 @@
  * filesystem side: P>A only advances when the attestation names a real
  * devlog/_plan unit that already contains numbered plan docs
  * (DIFFLEVEL-ROADMAP-01 / LEXICO-SPLIT-01). A chat-message plan or a one-line
- * `did` no longer satisfies P — the plan must exist as files.
+ * `did` no longer satisfies P — the plan must exist as files. It also checks the
+ * research entry (RESEARCH-GATE-01): a skip reason, or a record with its parts.
  *
  * Caller gates the edge (state.phase === "P" && verb === "A"); `att` may be
  * null (bare `cxc orchestrate A`) — the gate still fires so the FIRST error
  * names planUnit. Fail-closed on the P>A edge; other edges never call this.
  */
 
-import { existsSync, readdirSync, statSync } from "node:fs";
-import { isAbsolute, relative, resolve } from "node:path";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { basename, isAbsolute, join, relative, resolve } from "node:path";
 
-
-
+import { PLACEHOLDER_DID,                  } from "./attest.js";
 import { devlogLabel } from "./state-root.js";
+
+
+
+
 
 /**
  * REVIEW-BINDING-01 (060): success carries the normalized unit path, so P>A can
@@ -31,6 +36,80 @@ import { devlogLabel } from "./state-root.js";
 /** Numbered plan doc: 000_plan.md, 010_phase1_x.md, ... (3-digit repo convention). */
 const NUMBERED_DOC_RE = /^\d{3}_.+\.md$/;
 
+const RESEARCH_EXAMPLE =
+  '"research":{"size":"skip","reason":"<why no research can change this plan>"} or ' +
+  '"research":{"size":"standard|deep","record":"001_research.md"}';
+const TABLE_RULE = /^\s*\|(?=.*-)[\s|:-]+$/;
+const OPENED_SOURCE = /(?:https?:\/\/\S+|[\w./-]+:\d+).*\bopened \d{4}-\d{2}-\d{2}\b/i;
+const NOT_A_SOURCE = /\b(?:not|never)(?: yet)? opened\b|https?:\/\/(?:[\w-]+\.)*example\.(?:com|org|net)\b/i;
+const PLACEHOLDER_TEXT = /<\w[^<>]*\s[^<>]*>/;
+
+/** Lines of one "## title" section, up to the next heading of level 1 or 2. */
+function sectionLines(text        , title        )           {
+  const lines = text.replace(/\r\n/g, "\n").replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, "").split("\n");
+  const start = lines.findIndex((line) => line.trim().toLowerCase() === "## " + title.toLowerCase());
+  if (start < 0) return [];
+  const length = lines.slice(start + 1).findIndex((line) => /^#{1,2}\s/.test(line));
+  return lines.slice(start + 1, length < 0 ? undefined : start + 1 + length);
+}
+
+/** Table body rows and list items. Headers, table rules and unfilled template lines do not count. */
+function sectionEntries(lines          )           {
+  return lines.filter((line, i) => !PLACEHOLDER_TEXT.test(line) && !/^\s*(?:[-*]|\d+\.)\s+None:?\s*$/i.test(line) && (
+    /^\s*(?:[-*]|\d+\.)\s+\S/.test(line)
+    || (/^\s*\|.*\w/.test(line) && !TABLE_RULE.test(line) && !TABLE_RULE.test(lines[i + 1] ?? ""))));
+}
+
+function recordProblems(text        , deep         )           {
+  const problems           = [];
+  const hasEntryOrNone = (title        ) => {
+    const lines = sectionLines(text, title);
+    return sectionEntries(lines).length > 0 || lines.some((line) => /^\s*None:\s*\S/i.test(line) && !PLACEHOLDER_TEXT.test(line));
+  };
+  if (!sectionLines(text, "Sources").some((line) => OPENED_SOURCE.test(line) && !NOT_A_SOURCE.test(line))) {
+    problems.push('"## Sources" needs a line with a real URL or path:line and "opened YYYY-MM-DD". Example URLs and sources that were not opened do not count');
+  }
+  if (sectionEntries(sectionLines(text, "Alternatives")).length < 2) {
+    problems.push('"## Alternatives" needs at least two list items or table rows. Headings and paragraphs do not count. Keeping the current behaviour counts as one');
+  }
+  if (!hasEntryOrNone("Decisions changed")) {
+    problems.push('"## Decisions changed" needs a list item or table row, or a line starting "None:" with the reason');
+  }
+  if (deep && !hasEntryOrNone("Counter-evidence")) {
+    problems.push('"## Counter-evidence" needs a list item or table row, or a line starting "None:" that says what was searched');
+  }
+  return problems;
+}
+
+/** RESEARCH-GATE-01: proves that a record exists and has its parts, never that a source was read. */
+function checkResearch(att             , unit        )                                                                        {
+  const entry = att.research;
+  const refuse = (reason        ) => ({ ok: false         , reason: reason + " (RESEARCH-GATE-01, cxc-pabcd research-gate.md)." });
+  if (!entry) return refuse('P -> A requires "research": ' + RESEARCH_EXAMPLE);
+  if (entry.size === "skip") {
+    if (!entry.reason || PLACEHOLDER_DID.test(entry.reason) || /^<[^<>]*>$/.test(entry.reason)) {
+      return refuse('research.size "skip" requires "reason": name the repository pattern, the reproduction or the user limit that makes research unnecessary');
+    }
+    return { ok: true, research: { size: "skip", reason: entry.reason } };
+  }
+  if (entry.size !== "standard" && entry.size !== "deep") {
+    return refuse('research.size must be "skip", "standard" or "deep", got "' + entry.size + '"');
+  }
+  const record = entry.record ?? "";
+  if (basename(record) !== record || !NUMBERED_DOC_RE.test(record)) {
+    return refuse('research.size "' + entry.size + '" requires "record": the file name of a numbered document directly inside planUnit, for example 001_research.md');
+  }
+  let content        ;
+  try {
+    content = readFileSync(join(unit, record));
+  } catch {
+    return refuse("research.record " + record + " cannot be read in " + att.planUnit);
+  }
+  const problems = recordProblems(content.toString("utf8"), entry.size === "deep");
+  if (problems.length > 0) return refuse("research.record " + record + " is incomplete: " + problems.join("; "));
+  return { ok: true, research: { size: entry.size, record, sha256: createHash("sha256").update(content).digest("hex") } };
+}
+
 export function validatePlanArtifacts(att                    , cwd        )                     {
   if (!att?.planUnit) {
     return {
@@ -41,7 +120,8 @@ export function validatePlanArtifacts(att                    , cwd        )     
         "Scaffold one with `cxc plan init <slug>` if missing, write the docs, then re-attest. " +
         "Put the JSON in a file and pass --attest-file <path> (required on Windows, where " +
         "inline JSON cannot survive shell argument parsing): " +
-        `{"from":"P","to":"A","did":"...","planUnit":"${devlogLabel(cwd, "_plan", "...")}"}`,
+        `{"from":"P","to":"A","did":"...","planUnit":"${devlogLabel(cwd, "_plan", "...")}","research":{"size":"standard","record":"001_research.md"}}. ` +
+        'When no research can change the plan, use "research":{"size":"skip","reason":"..."}.',
     };
   }
   const unit = isAbsolute(att.planUnit) ? att.planUnit : resolve(cwd, att.planUnit);
@@ -75,8 +155,10 @@ export function validatePlanArtifacts(att                    , cwd        )     
       return { ok: false, reason: `planPaths entry ${p} does not exist on disk.` };
     }
   }
+  const research = checkResearch(att, unit);
+  if (!research.ok) return research;
   // Normalized relative to cwd: the round binding compares paths, and an absolute
   // attestation and a relative one naming the same unit must not read as different.
   const rel = relative(resolve(cwd), unit);
-  return { ok: true, unit: rel === "" ? "." : rel };
+  return { ok: true, unit: rel === "" ? "." : rel, research: research.research };
 }

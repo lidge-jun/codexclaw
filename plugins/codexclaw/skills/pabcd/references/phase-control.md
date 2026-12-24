@@ -63,7 +63,7 @@ edge — including ungated entry edges — before `did`, `planUnit`, or
 |------|---------------------|-------|
 | IDLE->P | none — pass no `--attest` at all | If you pass one anyway it is still parsed, so it still needs `from`/`to` |
 | I->P | none — unless overriding an unready interview, which needs `from`, `to`, `did`, `override` | |
-| P->A | `from`, `to`, `did` with plan pointer, `planUnit` | `planUnit` must be a real `<cxc devlog path>/_plan/YYMMDD_slug/` holding numbered docs (`devlog/_plan/...` in repo/local mode; the absolute path printed by `cxc plan init` in external mode) |
+| P->A | `from`, `to`, `did` with plan pointer, `planUnit`, `research` | `research` is a skip reason or a record, see [Research gate](research-gate.md). `planUnit` must be a real `<cxc devlog path>/_plan/YYMMDD_slug/` holding numbered docs (`devlog/_plan/...` in repo/local mode; the absolute path printed by `cxc plan init` in external mode) |
 | A->B | `from`, `to`, `did`, `auditOutput`, `auditVerdict` (`pass`/`near-pass`/`fail`); near-pass adds `auditResidual` | FAIL never advances |
 | B->C | `from`, `to`, `did` with implementation delta | |
 | C->D | `from`, `to`, `did`, `checkOutput`, `exitCode` (required, must be 0) | a goalplan-bound session also needs `testReceiptPath` from `cxc receipt test` |
@@ -76,7 +76,7 @@ D waits until that work-phase's open decisions are answered.
 Copy-paste objects. Replace the values; keep every key:
 
 ```json
-{"from":"P","to":"A","did":"wrote the diff-level plan at <path>","planUnit":"<resolved-devlog>/_plan/260825_slug","workPhaseId":"wp1"}
+{"from":"P","to":"A","did":"wrote the diff-level plan at <path>","planUnit":"<resolved-devlog>/_plan/260825_slug","research":{"size":"standard","record":"001_research.md"},"workPhaseId":"wp1"}
 {"from":"A","to":"B","did":"folded 2 blockers, rebutted 1","auditOutput":"<pasted reviewer verdict tail>","auditVerdict":"near-pass","auditResidual":"GO-WITH-FIXES; blocker 1 folded, blocker 2 rebutted because ...","workPhaseId":"wp1"}
 {"from":"B","to":"C","did":"implemented <files>; <n> tests added","workPhaseId":"wp1"}
 {"from":"C","to":"D","did":"verified at <sha>","checkOutput":"<pasted tail of the command>","exitCode":0,"testReceiptPath":"<receipt-path-printed-by-cxc-receipt-test>","workPhaseId":"wp1"}

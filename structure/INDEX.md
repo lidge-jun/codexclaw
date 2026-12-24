@@ -336,7 +336,7 @@ Subagent role TOMLs live under `plugins/codexclaw/agents/`: `explorer`, `reviewe
 | `executor` | `worker` | scoped yes | bounded implementation inside an assigned write scope |
 | `architect` | `architect` | no | design proposals and executable-plan reflection; main owns decisions |
 
-The subagent config component selects per-role model, effort and prompt overrides; default mode inherits the main Codex model. Architect attaches the existing `dev` and `dev-architecture` skills. Formal P (including compact C2 and plan-only P plans) and changed-decision rechecks follow `skills/pabcd/references/phase-plan.md`, `phase-audit.md` and `delegation.md`; `plan-output.md` records the actual consultation and same-architect reflection against the executable-plan revision. P hook/CLI hints expose that sequence. These are agent-followed instructions, not new runtime enforcement.
+The subagent config component selects per-role model, effort and prompt overrides; default mode inherits the main Codex model. Architect attaches the existing `dev` and `dev-architecture` skills. Plans that meet ARCHITECT-SCOPE-01 and changed-decision rechecks follow `skills/pabcd/references/phase-plan.md`, `phase-audit.md` and `delegation.md`; `plan-output.md` records the consultation and main's answers. These are agent-followed instructions. The one runtime part of P is the research entry that P>A checks (RESEARCH-GATE-01, `components/pabcd-state/src/plan-gate.ts`).
 
 ---
 

@@ -63,7 +63,7 @@ test("a loop runs from its first command to LOOP DONE without any lifecycle even
   for (const workPhaseId of ["wp1", "wp2"]) {
     assert.equal(next(), "cxc orchestrate P", workPhaseId);
     ok("orchestrate", "P");
-    ok("orchestrate", "A", ...attest({ from: "P", to: "A", did: "wrote 000_plan.md", planUnit: "devlog/_plan/261224_slices", workPhaseId }));
+    ok("orchestrate", "A", ...attest({ from: "P", to: "A", did: "wrote 000_plan.md", planUnit: "devlog/_plan/261224_slices", research: { size: "skip", reason: "test fixture, no outside facts" }, workPhaseId }));
     ok("orchestrate", "B", ...attest({ from: "A", to: "B", did: "audited the plan", auditOutput: "VERDICT: PASS", auditVerdict: "pass", workPhaseId }));
     const early = cxc("orchestrate", "C", ...attest({ from: "B", to: "C", did: "claimed without a change", workPhaseId }));
     assert.equal(early.code, 1, "an unchanged source does not pass B");

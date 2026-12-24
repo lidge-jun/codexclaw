@@ -19,7 +19,7 @@ For a new authorized HOTL goal, follow this order:
 ```text
 create_goal
   -> cxc loop init, criteria, work-phases
-  -> each work-phase: P -> A -> B -> C -> D
+  -> each work-phase: P (research, then plan) -> A -> B -> C -> D
   -> cxc loop finish prints LOOP DONE
   -> update_goal status complete
 ```

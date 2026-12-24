@@ -122,6 +122,8 @@ export interface LedgerEntry {
   closedWorkPhaseId?: string | null;
   /** #315: B>C accepted on the plan unit alone — its path and digests before/after B. */
   planDelta?: { path: string; before: string; after: string };
+  /** RESEARCH-GATE-01: size and reason, or record name and digest, accepted at P>A. */
+  research?: { size: string; reason?: string; record?: string; sha256?: string };
 }
 
 export const STATE_DIR = ".codexclaw";

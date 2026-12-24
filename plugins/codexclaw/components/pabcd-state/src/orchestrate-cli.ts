@@ -18,7 +18,7 @@ import { withCwd } from "./cwd-flag.ts";
 import { inspectState, resolveReadSession, siblingRoots } from "./session-resolve.ts";
 import { coerceAttest, validateWorkPhaseBinding, GATED_TRANSITIONS, type Attestation } from "./attest.ts";
 import { canEnter, transition, isLegalEdge, VALID_TRANSITIONS } from "./fsm.ts";
-import { validatePlanArtifacts } from "./plan-gate.ts";
+import { validatePlanArtifacts, type ResearchProof } from "./plan-gate.ts";
 import { compareSource, describeSource } from "./source-identity.ts";
 import { resolveSessionSource } from "./session-source.ts";
 import { checkBoundSourceIdentity } from "./source-gate.ts";
@@ -114,12 +114,12 @@ export function renderOrchestrateHelp(platform: NodeJS.Platform = process.platfo
     ? [
         "Attestation examples (PowerShell single quotes do NOT protect embedded double",
         "quotes and cmd.exe ignores them entirely, so write the JSON to a file):",
-        "  '{\"from\":\"P\",\"to\":\"A\",\"did\":\"wrote and audited the plan\",\"planUnit\":\"devlog/_plan/260714_slug\",\"workPhaseId\":\"wp1\"}' | Set-Content -Encoding utf8 .codexclaw/attest.json",
+        "  '{\"from\":\"P\",\"to\":\"A\",\"did\":\"wrote and audited the plan\",\"planUnit\":\"devlog/_plan/260714_slug\",\"research\":{\"size\":\"standard\",\"record\":\"001_research.md\"},\"workPhaseId\":\"wp1\"}' | Set-Content -Encoding utf8 .codexclaw/attest.json",
         "  cxc orchestrate A --attest-file .codexclaw/attest.json",
       ]
     : [
         "Attestation examples:",
-        "  cxc orchestrate A --attest '{\"from\":\"P\",\"to\":\"A\",\"did\":\"wrote and audited the plan\",\"planUnit\":\"devlog/_plan/260714_slug\",\"workPhaseId\":\"wp1\"}'",
+        "  cxc orchestrate A --attest '{\"from\":\"P\",\"to\":\"A\",\"did\":\"wrote and audited the plan\",\"planUnit\":\"devlog/_plan/260714_slug\",\"research\":{\"size\":\"standard\",\"record\":\"001_research.md\"},\"workPhaseId\":\"wp1\"}'",
         "  cxc orchestrate B --attest '{\"from\":\"A\",\"to\":\"B\",\"did\":\"audit passed\",\"auditOutput\":\"VERDICT: PASS\",\"auditVerdict\":\"pass\",\"workPhaseId\":\"wp1\"}'",
         "  cxc orchestrate C --attest '{\"from\":\"B\",\"to\":\"C\",\"did\":\"implemented <files>\",\"workPhaseId\":\"wp1\"}'",
         "  cxc orchestrate D --attest '{\"from\":\"C\",\"to\":\"D\",\"did\":\"verified\",\"checkOutput\":\"tests passed\",\"exitCode\":0,\"testReceiptPath\":\".codexclaw/evidence/<session>/test-receipt.json\",\"workPhaseId\":\"wp1\"}'",
@@ -305,7 +305,7 @@ export function renderAttestShapeHint(verb: OrchestrateVerb, from: Phase | null,
   }
   const fromText = from ?? "<see status>";
   const extras: Partial<Record<OrchestrateVerb, string>> = {
-    A: ', plus "planUnit":"devlog/_plan/YYMMDD_slug"',
+    A: ', plus "planUnit":"devlog/_plan/YYMMDD_slug" and "research":{"size":"standard","record":"001_research.md"} (or {"size":"skip","reason":"..."})',
     B: ', plus "auditOutput":"<reviewer verdict tail>" and "auditVerdict":"pass|near-pass|fail"',
     D: ', plus "checkOutput":"<command output tail>" and "exitCode":0',
   };
@@ -388,11 +388,11 @@ function hasPabcdCloseRow(
 }
 
 /**
- * Repeat the formal-P architect consultation pointer on entry to P. Advice only; no new phase gate.
+ * Name the first work of P on entry to it. The P>A gate checks the research entry it announces.
  */
-function withArchitectHint(phase: Phase, output: string): string {
+function withPlanHint(phase: Phase, output: string): string {
   return phase === "P"
-    ? `${output} [formal P: architect proposal -> main executable plan -> same-architect reflection before A (cxc-pabcd phase-plan)]`
+    ? `${output} [P: research before the plan. Size it (skip, standard, deep), send the questions out, compare options, then write. P -> A needs "research" in the attest (cxc-pabcd research-gate)]`
     : output;
 }
 
@@ -528,12 +528,14 @@ export function runOrchestrateCli(args: OrchestrateCliArgs | OrchestrateCliHelpA
   // so the FIRST error names planUnit. Fail-closed on this edge only.
   // 060: keep the unit this edge validated, so A>B records the digest of that one.
   let validatedUnit: string | null = null;
+  let planResearch: ResearchProof | null = null;
   if (state.phase === "P" && to === "A") {
     const planCheck = validatePlanArtifacts(args.attest, args.cwd);
     if (!planCheck.ok) {
       return { code: 1, output: `orchestrate ${args.verb}: ${renderPhaseContext(state, sessionId)}; ${planCheck.reason}` };
     }
     validatedUnit = planCheck.unit;
+    planResearch = planCheck.research;
   }
   // Work-phase binding gate (260714 wp4, LOOP-UNIT-CHAIN-01): on every gated edge
   // of a goalplan-bound session, the attest must name the ONE effective active
@@ -597,7 +599,7 @@ export function runOrchestrateCli(args: OrchestrateCliArgs | OrchestrateCliHelpA
         scanEvidence: { scanRounds: state.interview?.scanRounds ?? 0, highContradictionCount: gate.highContradictionCount },
         ...(args.attest?.did ? { evidence: args.attest.did } : {}),
       });
-      return { code: 0, output: withArchitectHint("P", `orchestrate P: I → P (agent override, session ${sessionId})`) };
+      return { code: 0, output: withPlanHint("P", `orchestrate P: I → P (agent override, session ${sessionId})`) };
     } else {
       // Not ready and no override: advise-block with gate warnings.
       return {
@@ -1033,6 +1035,7 @@ export function runOrchestrateCli(args: OrchestrateCliArgs | OrchestrateCliHelpA
     reason: "cli",
     ...(args.attest?.did ? { evidence: args.attest.did } : {}),
     ...(planDelta ? { planDelta } : {}),
+    ...(planResearch ? { research: planResearch } : {}),
   });
-  return { code: 0, output: withArchitectHint(result.state.phase, `orchestrate ${args.verb}: current=${state.phase} -> ${result.state.phase} (${state.phase} → ${result.state.phase}, session ${sessionId})`) };
+  return { code: 0, output: withPlanHint(result.state.phase, `orchestrate ${args.verb}: current=${state.phase} -> ${result.state.phase} (${state.phase} → ${result.state.phase}, session ${sessionId})`) };
 }

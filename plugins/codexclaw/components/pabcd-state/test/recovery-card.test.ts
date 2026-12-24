@@ -93,7 +93,7 @@ test("a half-finished D close repeats the D command for the recorded work-phase"
 
 test("each open phase prints its own command, bound and unbound", (t) => {
   const f = nativeFixture(t);
-  const expected = { P: /^cxc orchestrate A .*"planUnit"/, A: /^cxc orchestrate B .*"auditVerdict"/, B: /^cxc orchestrate C /,
+  const expected = { P: /^cxc orchestrate A .*"planUnit".*"research":\{"size":"skip\|standard\|deep"/, A: /^cxc orchestrate B .*"auditVerdict"/, B: /^cxc orchestrate C /,
     C: /^cxc receipt test -- <check command>, then cxc orchestrate D .*"testReceiptPath":"[^"<]*test-receipt\.json"/ } as const;
   for (const [phase, next] of Object.entries(expected) as Array<[keyof typeof expected, RegExp]>) {
     bound(f, () => {}, { phase });
@@ -229,7 +229,7 @@ test("the printed commands run as printed, from another directory and through a 
   assert.equal(readState(f.linked, ID).phase, "P");
   mkdirSync(join(f.linked, "devlog", "_plan", "261224_x"), { recursive: true });
   writeFileSync(join(f.linked, "devlog", "_plan", "261224_x", "000_plan.md"), "# plan\n");
-  shell(next().replace("YYMMDD_slug", "261224_x"));
+  shell(next().replace("YYMMDD_slug", "261224_x").replace("skip|standard|deep", "skip").replace("<skip only>", "one local step, no outside facts"));
   shell(next().replace("<reviewer verdict tail>", "VERDICT: PASS").replace("pass|near-pass", "pass"));
   writeFileSync(join(f.linked, "work.txt"), "done\n");
   shell(next());

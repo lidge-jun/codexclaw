@@ -72,7 +72,7 @@ function cycleToB(cwd: string, sessionId: string): string {
   assert.equal(devlog.code, 0, devlog.output);
   const unit = join(devlog.output.trim(), "_plan", readdirPlan(join(devlog.output.trim(), "_plan")));
   writeFileSync(join(unit, "000_plan.md"), "# roadmap\n\nfirst draft\n");
-  r = orchestrate(cwd, sessionId, "a", { from: "P", to: "A", did: "wrote the roadmap", planUnit: unit });
+  r = orchestrate(cwd, sessionId, "a", { from: "P", to: "A", did: "wrote the roadmap", planUnit: unit, research: { size: "skip", reason: "test fixture, no outside facts" } });
   assert.equal(r.code, 0, r.output);
   r = orchestrate(cwd, sessionId, "b", { from: "A", to: "B", did: "audited the roadmap", auditOutput: "reviewer: PASS; no blockers", auditVerdict: "pass" });
   assert.equal(r.code, 0, r.output);
@@ -243,7 +243,7 @@ test("#315 review: codexclaw's own writes and non-plan files never count as plan
       execFileSync("git", ["commit", "-qm", "plan"], { cwd });
       writeState(cwd, defaultState("dot"));
       assert.equal(orchestrate(cwd, "dot", "p", { from: "IDLE", to: "P", did: "plan" }).code, 0);
-      assert.equal(orchestrate(cwd, "dot", "a", { from: "P", to: "A", did: "plan written", planUnit: "." }).code, 0);
+      assert.equal(orchestrate(cwd, "dot", "a", { from: "P", to: "A", did: "plan written", planUnit: ".", research: { size: "skip", reason: "test fixture, no outside facts" } }).code, 0);
       assert.equal(orchestrate(cwd, "dot", "b", { from: "A", to: "B", did: "audited", auditOutput: "reviewer: PASS", auditVerdict: "pass" }).code, 0);
       const idle = orchestrate(cwd, "dot", "c", TO_C);
       assert.equal(idle.code, 1, idle.output);
@@ -280,7 +280,7 @@ test("#315 review: retargeting a symlinked plan unit between unchanged directori
       symlinkSync(join(outside, "a"), join(outside, "unit"));
       writeState(cwd, defaultState("link"));
       assert.equal(orchestrate(cwd, "link", "p", { from: "IDLE", to: "P", did: "plan" }).code, 0);
-      assert.equal(orchestrate(cwd, "link", "a", { from: "P", to: "A", did: "plan written", planUnit: join(outside, "unit") }).code, 0);
+      assert.equal(orchestrate(cwd, "link", "a", { from: "P", to: "A", did: "plan written", planUnit: join(outside, "unit"), research: { size: "skip", reason: "test fixture, no outside facts" } }).code, 0);
       assert.equal(orchestrate(cwd, "link", "b", { from: "A", to: "B", did: "audited", auditOutput: "reviewer: PASS", auditVerdict: "pass" }).code, 0);
       unlinkSync(join(outside, "unit"));
       symlinkSync(join(outside, "b"), join(outside, "unit"));
@@ -320,7 +320,7 @@ test("#315 follow-up: a plan unit outside the plan root never counts as B>C evid
       writeFileSync(join(elsewhere, "000_plan.md"), "# not under devlog/_plan\n");
       writeState(cwd, defaultState("outside"));
       assert.equal(orchestrate(cwd, "outside", "p", { from: "IDLE", to: "P", did: "plan" }).code, 0);
-      assert.equal(orchestrate(cwd, "outside", "a", { from: "P", to: "A", did: "plan written", planUnit: elsewhere }).code, 0);
+      assert.equal(orchestrate(cwd, "outside", "a", { from: "P", to: "A", did: "plan written", planUnit: elsewhere, research: { size: "skip", reason: "test fixture, no outside facts" } }).code, 0);
       assert.equal(orchestrate(cwd, "outside", "b", { from: "A", to: "B", did: "audited", auditOutput: "reviewer: PASS", auditVerdict: "pass" }).code, 0);
       writeFileSync(join(elsewhere, "000_plan.md"), "# edited somewhere unrelated\n");
       const refused = orchestrate(cwd, "outside", "c", TO_C);
@@ -345,7 +345,7 @@ test("#315 follow-up: the issue's setup, devlog/_plan/<unit> as a git-excluded s
       writeFileSync(join(cwd, ".git", "info", "exclude"), "devlog/\n.codexclaw/\n");
       writeState(cwd, defaultState("scratch"));
       assert.equal(orchestrate(cwd, "scratch", "p", { from: "IDLE", to: "P", did: "plan" }).code, 0);
-      assert.equal(orchestrate(cwd, "scratch", "a", { from: "P", to: "A", did: "plan written", planUnit: "devlog/_plan/261023_roadmap" }).code, 0);
+      assert.equal(orchestrate(cwd, "scratch", "a", { from: "P", to: "A", did: "plan written", planUnit: "devlog/_plan/261023_roadmap", research: { size: "skip", reason: "test fixture, no outside facts" } }).code, 0);
       assert.equal(orchestrate(cwd, "scratch", "b", { from: "A", to: "B", did: "audited", auditOutput: "reviewer: PASS", auditVerdict: "pass" }).code, 0);
       assert.equal(orchestrate(cwd, "scratch", "c", TO_C).code, 1, "an idle B is still refused");
       writeFileSync(join(scratch, "010_phase1.md"), "# phase 1\n");
@@ -366,7 +366,7 @@ test("#315 follow-up: the issue's setup, devlog/_plan/<unit> as a git-excluded s
 function bindAndEnterB(cwd: string, sessionId: string, planUnit: string): void {
   writeState(cwd, defaultState(sessionId));
   assert.equal(orchestrate(cwd, sessionId, "p", { from: "IDLE", to: "P", did: "plan" }).code, 0);
-  const a = orchestrate(cwd, sessionId, "a", { from: "P", to: "A", did: "plan written", planUnit });
+  const a = orchestrate(cwd, sessionId, "a", { from: "P", to: "A", did: "plan written", planUnit, research: { size: "skip", reason: "test fixture, no outside facts" } });
   assert.equal(a.code, 0, a.output);
   assert.equal(orchestrate(cwd, sessionId, "b", { from: "A", to: "B", did: "audited", auditOutput: "reviewer: PASS", auditVerdict: "pass" }).code, 0);
 }

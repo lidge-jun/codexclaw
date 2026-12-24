@@ -532,3 +532,12 @@ Rows 5 and 6 are checked by a person or reviewer. No automated gate covers them.
 Disclosed losses. Plans outside the four architect conditions lose a second design opinion before audit. When every architect
 decision was accepted, the reflection step disappears and the A reviewer carries that check alone. Caps are not enforced, so an agent
 can exceed them unnoticed. Each P>A now costs one more field.
+
+## As built (2026-12-25)
+
+- The loop skill carries the research steps, the Aside command and the fallback itself, before its reference table. The plan had only a table row.
+- With `--json`, Aside writes the session id and the `timed out` outcome to the JSON file and leaves the log empty. The shipped text reads
+  `session.id` from `lane.json`. Checked with one run that was stopped after 2 seconds.
+- The gate also refuses `- None:` without a reason, `None: <placeholder text>`, and a skip reason that is only a placeholder in angle brackets.
+- The hint on entering P names the order of work, research before the plan.
+- `cycle-work-phase.test.ts` and the test that runs the printed commands also needed a research entry.

@@ -32,11 +32,11 @@ const STOP_NEXT_COMMAND                                 = {
   I: '`cxc orchestrate P --attest \'{"from":"I","to":"P","did":"interview complete with recorded requirements"}\'`',
   // 260825 wp1: these are the commands agents copy straight out of a Stop block,
   // so an example missing a required key spends the agent's next turn on a
-  // refusal. P>A needs planUnit; every gated edge needs workPhaseId when a
+  // refusal. P>A needs planUnit and research; every gated edge needs workPhaseId when a
   // goalplan is bound; C>D needs testReceiptPath. The bound-only keys are shown
   // with a marker rather than omitted — a key you must delete is cheaper to fix
   // than a key you never knew existed.
-  P: '`cxc orchestrate A --attest \'{"from":"P","to":"A","did":"diff-level plan written with files and acceptance criteria","planUnit":"devlog/_plan/YYMMDD_slug","workPhaseId":"<bound goalplan only>"}\'`',
+  P: '`cxc orchestrate A --attest \'{"from":"P","to":"A","did":"diff-level plan written with files and acceptance criteria","planUnit":"devlog/_plan/YYMMDD_slug","research":{"size":"skip|standard|deep","record":"<standard or deep: 001_research.md>","reason":"<skip only>"},"workPhaseId":"<bound goalplan only>"}\'`',
   A: '`cxc orchestrate B --attest \'{"from":"A","to":"B","did":"audit loop closed: blockers folded into plan","auditOutput":"<reviewer verdict tail>","auditVerdict":"pass|near-pass","auditResidual":"<near-pass only: residual blockers + disposition>","workPhaseId":"<bound goalplan only>"}\'`',
   B: '`cxc orchestrate C --attest \'{"from":"B","to":"C","did":"implementation completed and verifier reviewed it","workPhaseId":"<bound goalplan only>"}\'`',
   C: '`cxc orchestrate D --attest \'{"from":"C","to":"D","did":"checks passed","checkOutput":"<test tail>","exitCode":0,"testReceiptPath":"<bound goalplan only: cxc receipt test output path>","workPhaseId":"<bound goalplan only>"}\'`',
