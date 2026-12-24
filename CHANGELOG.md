@@ -9,7 +9,6 @@ All notable changes to codexclaw are documented here. The format follows
 ### Fixed
 
 - **Recall index isolation.** The chat recall index now lives in `~/.codexclaw/recall/index-v3.sqlite`, one file per schema. Until now every build shared `recall/index.sqlite` and replaced whatever another schema had written, so an older codexclaw or sibling plugin could empty it. Opening an index no longer replaces a file with another schema, and `cxc chat index --rebuild` refuses one with a newer schema. The first `cxc chat search` after the upgrade rebuilds the index once. The old `index.sqlite` stays on disk for older builds, and you can delete it once none use it. `cxc doctor` gains a `recall-index` check that reports the old file and warns about an empty index, and a `--no-refresh` search on an empty index falls back to the raw scan with a warning.
-||||||| e8ce9d2f
 ### Added
 
 - **Scroll interaction.** New `dev-design` reference `scroll-interaction.md`: 2026 platform status (scroll-driven animations in all engines since Firefox 159; scroll-triggered animations and scroll-state queries Chrome-only), the visible-base-state rule (FE-SCROLL-BASE-01), guards and declaration order, a verb-per-moment chooser, anchors and focus under sticky headers, and compositor-only performance. It opens with an explicit creative-license section: pinning, snapping, smooth scroll and atmosphere are allowed when they serve the concept. `motion.md`'s reveal recipe no longer hides the base state.
