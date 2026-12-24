@@ -2,7 +2,7 @@
 name: cxc-dev-design
 description: "Use for UI design and frontend work: direction, UX states, copy, code, audits. Triggers: make it look good, redesign, landing, CSS, responsive, React, Tailwind, onboarding, empty state, logo, anti-slop, 디자인, 깔끔하게, 모던하게, 프론트엔드, UI 작업, 반응형, 카피."
 metadata:
-  last-verified: "2026-11-21"
+  last-verified: "2026-12-25"
   short-description: "One design skill: direction, copy, build and audit for anti-slop, accessible UI."
 ---
 
@@ -18,10 +18,18 @@ Before selecting depth or claiming completion, read [dev](../dev/SKILL.md#01-pat
 |---|---|---|
 | **Direction** | The brief is vague ("깔끔하게", "Linear처럼"), a new surface, a design system, brand, logo, IA, UX states | [Intent discovery](references/direction/intent-discovery.md), then [Design Read](references/direction/design-read.md) |
 | **Copy** | Any visible words: headline, CTA, microcopy, errors, empty states | [Copy process](references/copy/copy-process.md) |
-| **Build** | HTML/CSS/components, responsive, motion, accessibility wiring, framework code | [Routing defaults](references/build/routing-defaults.md), [anti-slop](references/build/anti-slop.md), [aesthetics](references/build/aesthetics.md) |
+| **Build** | HTML/CSS/components, responsive, motion, accessibility wiring, framework code | [Routing defaults](references/build/routing-defaults.md), [aesthetics](references/build/aesthetics.md) |
 | **Audit** | Review an existing UI, pre-ship check, "why does this look AI-made" | [Visual audit loop](references/build/visual-audit-loop.md), [slop consensus](references/build/slop-consensus-2026.md), [lint](scripts/README.md) |
 
 Mode boundaries and handoffs: [direction roles](references/direction/role-boundaries.md), [build roles](references/build/role-boundaries.md). A narrow build task does not reopen direction; an open-ended visual brief never skips it.
+
+## Reading order
+
+| Task | Before building | After the first capture |
+|---|---|---|
+| Landing or brand page | [Intent discovery](references/direction/intent-discovery.md), [Design Read](references/direction/design-read.md), [copy process](references/copy/copy-process.md), [aesthetics](references/build/aesthetics.md), [anti-slop](references/build/anti-slop.md) | Lint, pre-flight |
+| App screen | [Routing defaults](references/build/routing-defaults.md), [CRUD UI](references/build/crud-ui.md). Dashboards add [density](references/build/product-density.md) | Lint, the rule each finding names, pre-flight |
+| Small fix | The one reference for the thing being changed | Render the changed state |
 
 ## House defaults (owner-validated 2026-11-21)
 
@@ -53,7 +61,6 @@ Owner blind A/B and a 254-site survey back these; details in each rule.
 | API consumption, security UI | [Backend contracts](references/build/backend-contracts.md) |
 | Any render or executable artifact; production C2+ | [Render grounding](references/build/render-grounding.md), [full pre-flight](references/build/preflight-full.md) |
 
-C2 app screens need only CRUD UI plus anti-slop; add style references for marketing or C3+.
 Other surfaces: rendering bug RCA `dev-debugging`, build/deploy `dev-devops`, file placement
 `dev-scaffolding`, data views `dev-data`, documents and diagrams `dev-visualizer`, Korean
 prose polish `kwrite`.
