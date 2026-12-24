@@ -45,7 +45,7 @@ transition records the test tail and a zero exit code as evidence — see the
 ## Node version
 
 Use Node.js 24, which is what the CI matrix pins. The build and the suite rely on built-in
-TypeScript type stripping, and the hooks and CLI run under `node` directly.
+TypeScript type stripping, and the CLI and MCP server run under `node` directly.
 
 Node 22 does not strip types without an explicit flag, so running `npm test` under it fails on
 every file at once:

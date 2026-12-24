@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml"><img src="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tests-2%2C691-brightgreen" alt="2,691 tests">
+  <img src="https://img.shields.io/badge/tests-2%2C754-brightgreen" alt="2,754 tests">
   <img src="https://img.shields.io/badge/skills-30-blue" alt="30 skills">
   <img src="https://img.shields.io/badge/hooks-0-blue" alt="0 hooks">
   <a href="https://lidge-jun.github.io/codexclaw/"><img src="https://img.shields.io/badge/docs-codexclaw-black" alt="Documentation"></a>
@@ -28,7 +28,7 @@ codexclaw는 Codex 런타임을 체계적인 개발 환경으로 바꾼다. 별�
 
 ## 주요 기능
 
-**Dev Skill Family** — 표준 부모 스킬(`dev`)이 관리하는 12개 작업 영역별 라우터(`dev-architecture`, `dev-backend`, `dev-design`, `dev-testing`, `dev-security`, `dev-debugging`, `dev-data`, `dev-devops`, `dev-code-reviewer`, `dev-scaffolding`, `dev-visualizer`, `dev-design`)로 구성된다. 모든 라우터는 부모 스킬의 규칙 등급, 검증 게이트, 안전 규칙을 물려받는다. 고유 규칙 ID는 155개다.
+**Dev Skill Family** — 표준 부모 스킬(`dev`)이 관리하는 11개 작업 영역별 라우터(`dev-architecture`, `dev-backend`, `dev-design`, `dev-testing`, `dev-security`, `dev-debugging`, `dev-data`, `dev-devops`, `dev-code-reviewer`, `dev-scaffolding`, `dev-visualizer`)로 구성된다. 모든 라우터는 부모 스킬의 규칙 등급, 검증 게이트, 안전 규칙을 물려받는다.
 
 **PABCD Workflow** — Plan / Audit / Build / Check / Done을 증명 기반 전환 게이트가 있는 파일 기반 FSM으로 구현했다. `cxc orchestrate` 명령으로 단계를 진행하며, 각 전환에는 구조화된 근거가 붙는다. 영속적인 goalplan 원장이 여러 사이클에 걸쳐 작업 단계, 성공 기준, 수집한 증거를 추적한다.
 
@@ -39,13 +39,21 @@ IDLE ── P ── A ── B ── C ── D ── IDLE
        └────┴────┴──── I (Interview, context preserved)
 ```
 
+**조사부터 하는 루프** — `$cxc-loop`를 요청하면 에이전트가 목표를 끝낼 때까지 PABCD 사이클을 이어 간다. 계획을 세우기 전에 먼저 조사한다. 보통 계획은 읽기 전용 조사 두 갈래를 한꺼번에 보내고, 깊은 조사가 필요한 계획은 서너 갈래를 보낸다. 쉽게 되돌릴 수 있는 작은 수정은 조사를 건너뛰는 이유를 한 문장으로 적는다. 조사는 비용이 낮은 explorer 서브에이전트가 맡고, Aside가 설치돼 있으면 백그라운드에서 Aside를 쓸 수도 있다. `P>A`는 조사 항목이 없는 계획을 거절한다. 기록이 있고 빠진 항목이 없는지만 확인하며, 출처를 실제로 읽었는지는 알 수 없다. 자세한 내용은 [조사 게이트](plugins/codexclaw/skills/pabcd/references/research-gate.md)에 있다.
+
+다음 턴은 Codex의 네이티브 목표가 시작한다. `cxc loop status`는 현재 단계, 아직 충족하지 못한 기준, 다음 명령을 보여 주며 컨텍스트가 압축된 뒤에도 쓸 수 있다. `cxc loop finish`는 모든 작업 단계가 끝나고 모든 기준에 증거가 있을 때만 `LOOP DONE`을 출력한다. 에이전트가 이 명령을 실행하지 않고 목표를 끝내더라도 막는 장치는 없다.
+
+**디자인 과정** — 새 페이지를 만들거나 레이아웃이 정해지지 않았을 때 `dev-design`은 그 제품에만 있는 장면이나 사실 하나에서 출발한다. 세 가지 레이아웃을 흔한 레이아웃과 비교하고, 실제 사례 하나를 살펴본다. 그다음 페이지를 만들지 않은 에이전트에게 두 번에서 네 번까지 비평을 받는다. 린트는 마지막에 돌린다. 작은 수정에는 이 과정을 거치지 않는다.
+
+**백그라운드 작업** — `cxc bg run -- <command>`로 작업을 시작하고 `cxc bg drain`으로 현재 세션의 끝난 결과를 받는다. 작업이 끝나도 에이전트를 깨우지 않는다. 같은 폴더에 있는 다른 세션의 결과는 개수만 알려 주며 `--adopt`를 붙여야 가져온다.
+
 **Multi-Model Subagents** — 역할 기반 디스패치(explorer / reviewer / executor / architect)를 제공하며 역할마다 모델과 프롬프트를 따로 지정할 수 있다. 설정은 세션이 끝나도 유지되며 메인 에이전트가 `cxc subagents get <role>`로 읽어 스폰할 때마다 전달한다. 로컬 GUI(Vite + React)에서 설정을 시각적으로 관리할 수 있고, opencodex를 감지하면 프로바이더 링크 바도 표시한다. (대시보드는 지금은 리포 체크아웃에서 빌드해 쓰고, 후속 릴리스에 번들한다.)
 
-Architect는 정식 P 단계마다 설계를 제안하고 메인의 실행 계획이 설계와 맞는지 확인한다. 메인이 실행 계획과 최종 결정을 맡고, 독립 reviewer가 A 감사를 맡는다. 같은 계획에서는 문맥을 재사용하며, 기록된 설계 결정이 바뀔 때만 다시 확인한다. 이는 에이전트가 따르는 지침이며 런타임 강제 검사가 아니다. [계획 흐름](plugins/codexclaw/skills/pabcd/references/phase-plan.md)을 참고한다.
+Architect는 다른 코드가 의존하는 계약, 저장된 데이터 형식, 보안 경계, 모듈의 책임 소재 가운데 하나를 바꾸는 계획이거나 사용자가 요청했을 때만 참여한다. 조사가 끝난 뒤에 의견을 내고, 메인이 그 결정을 고치거나 거절했을 때만 계획을 다시 본다. 계획은 메인이 책임지며, 독립 reviewer의 감사는 그대로 거친다. 이는 에이전트가 따르는 지침이며 런타임이 강제하지 않는다. [계획 흐름](plugins/codexclaw/skills/pabcd/references/phase-plan.md)을 참고한다.
 
 Architect는 현재 호출 도구가 지원하는 형식에 맞춰 사용한다. `agent_type: "architect"`가 있으면 해당 네이티브 역할을 쓴다. `agent_type` 필드가 없는 V1에서는 message나 텍스트 item에 `CXC-ROLE: architect`를 넣고 `dev`·`dev-architecture` 스킬과 읽기 전용 작업 범위를 명시한다. 이 논리 역할은 예외 승인이나 등록이 필요 없으며, 네이티브 읽기 전용 샌드박스를 선택했다는 뜻은 아니다. `agent_type`은 있지만 architect가 없는 도구에서는 승인된 `cxc subagents register architect` 실행 후 새 세션에서 역할을 확인한다. explorer/reviewer로 바꾸거나 호출 중 자동 등록하지 않는다. 설계 검토와 독립 감사는 별도로 수행한다.
 
-**Recall** — 사용자에게 다시 묻기 전에 디스크 아티팩트에서 과거 Codex 대화와 메모리 저장소를 검색한다. 세션이 바뀌거나 컨텍스트가 압축돼도 이전 맥락을 이어 간다.
+**Recall** — 사용자에게 다시 묻기 전에 디스크 아티팩트에서 과거 Codex 대화와 메모리 저장소를 검색한다. 세션이 바뀌거나 컨텍스트가 압축돼도 이전 맥락을 이어 간다. 대화 색인은 `~/.codexclaw/recall/index-v3.sqlite`에 있다. 색인 형식마다 파일이 따로 있어 오래된 codexclaw가 비울 수 없다. 첫 검색 때 색인을 만든다.
 
 **Repo Map** — `cxc map <dir>`는 tree-sitter 파싱과 PageRank 순위 계산으로 낯선 코드베이스의 구조 개요를 만든다. 에이전트가 `rg`로 깊이 파고들기 전에 전체 구조를 파악할 수 있다. (리포 체크아웃 전용 — 번들된 Python 툴체인이 필요하다.)
 
@@ -60,9 +68,9 @@ codex plugin marketplace add https://github.com/lidge-jun/codexclaw
 codex plugin add codexclaw@codexclaw
 ```
 
-설치 후 Codex를 재시작한다. codexclaw는 [수명 주기 훅을 등록하지 않으므로](https://lidge-jun.github.io/codexclaw/reference/hooks/) 승인할 것이 없다. 채팅에서 바로 쓸 수 있고, 터미널 표면도 같이 배송된다 — 페이로드에 자체 `cxc` 디스패처가 들어 있어 에이전트의 `cxc orchestrate` 명령이 모든 설치에서 동작한다:
+설치 후 Codex를 재시작한다. codexclaw는 [수명 주기 훅을 등록하지 않으므로](https://lidge-jun.github.io/codexclaw/reference/hooks/) 승인할 것이 없다. 이전 버전의 자동 차단은 훅과 함께 사라졌으며, 무엇이 사라지고 무엇이 남았는지는 이 링크의 문서에 정리했다. 채팅에서 바로 쓸 수 있고, 터미널 표면도 같이 배송된다 — 페이로드에 자체 `cxc` 디스패처가 들어 있어 에이전트의 `cxc orchestrate` 명령이 모든 설치에서 동작한다:
 
-- `orchestrate status` — PABCD 상태 머신 확인
+- "PABCD 상태를 보여 줘."
 - "Interview me first, then draft a diff-level plan."
 - "Plan this with codexclaw PABCD and use multi-model subagents."
 
@@ -74,15 +82,17 @@ codex plugin marketplace upgrade codexclaw   # 업데이트
 codex plugin remove codexclaw@codexclaw      # 제거
 ```
 
-업그레이드한 뒤에는 Codex를 재시작한다.
+업그레이드한 뒤에는 Codex를 재시작한다. 업그레이드할 때 열려 있던 세션은 재시작하기 전까지 예전 훅 목록을 그대로 쓴다.
 0.1.1 이상으로 업그레이드하면 페이로드 CLI(`bin/cxc.mjs`)가 함께 배송된다. 기존 설치는 업그레이드(또는 재설치)해야 새 최상위 디렉터리를 받는다.
-그다음 새 스레드를 연다. 스킬과 CLI는 세션이 시작될 때 읽힌다. `cxc --version`이 실행 중인 빌드를 출력한다. 스킬은 설치된 CLI보다 새 기기에서 올 수 있으므로(다른 기기에서 시작한 GOAT 스레드) 설치된 CLI에 없는 동사를 스킬이 부를 수 있다. `cxc loop pr-record`는 0.2.43 이상이 필요하고, 0.2.42 완료 게이트는 그 기록을 읽지 않는다. 그 호스트를 업그레이드한다. 0.2.43 이후 빌드는 자신보다 새 동사나 기록을 만나면 버전과 이 명령을 함께 알려 준다.
+그다음 새 스레드를 연다. 스킬과 CLI는 세션이 시작될 때 읽힌다. `cxc --version`이 실행 중인 빌드를 출력한다. 스킬은 설치된 CLI보다 새 기기에서 올 수 있으므로(다른 기기에서 시작한 GOAT 스레드) 설치된 CLI에 없는 동사를 스킬이 부를 수 있다. `cxc loop pr-record`는 0.2.43 이상이 필요하고, 0.2.42 CLI는 그 기록을 읽지 않는다. 그 호스트를 업그레이드한다. 0.2.43 이후 빌드는 자신보다 새 동사나 기록을 만나면 버전과 이 명령을 함께 알려 준다.
 
 CLI는 두 층이다. 모든 설치에 페이로드 디스패처가 들어 있어 PATH 설정이 필요 없다. `cxc`가 PATH에 없으면 이렇게 실행한다:
 
 ```bash
-node "<plugin-root>/bin/cxc.mjs" orchestrate status --session <id>
+node "<plugin-root>/bin/cxc.mjs" orchestrate status
 ```
+
+Codex 안에서는 `--session`을 생략한다. 일반 터미널에서는 `--session <id>`를 붙인다.
 
 PATH 수준 `cxc`는 리포 체크아웃에서 쓰는 선택 사항이다(`cxc map`과 `cxc gui`도 여기서 열린다):
 
@@ -160,9 +170,9 @@ plugins/codexclaw/
 │
 ├── bin/cxc.mjs                  payload CLI dispatcher (ships with every install)
 │
-├── skills/                      28 skills
+├── skills/                      30 skill folders, 6 of them redirects from old names
 │   ├── dev/                     canonical parent — work classifier, routing, verification gate
-│   ├── dev-*/                   12 surface routers (architecture → uiux-design)
+│   ├── dev-*/                   11 surface routers (architecture → visualizer)
 │   ├── pabcd/                   PABCD workflow phases + attestation
 │   ├── loop/                    durable goalplan + completion check
 │   ├── interview/               IPABCD requirements discovery
@@ -170,13 +180,14 @@ plugins/codexclaw/
 │   ├── recall/                  past-session + memory store search
 │   └── repo-map/                tree-sitter + PageRank structure map
 │
-├── components/                  8 isolated feature modules (src + dist)
+├── components/                  9 isolated feature modules (src + dist)
 │   ├── pabcd-state/             FSM engine, session files, orchestrate CLI, attest gates
 │   ├── subagent-config/         per-role model/prompt store + MCP surface
 │   ├── recall/                  disk-artifact search across sessions + memory
 │   ├── skill-search/            remote catalog query (jaw / clawhub / hermes)
 │   ├── provider-bridge/         read-only opencodex detection
 │   ├── messenger-bridge/        Telegram/Discord adapter (cxc serve)
+│   ├── bg-wake/                 background jobs (cxc bg)
 │   ├── config-guard/            plugin enable/disable/status
 │   └── cxc-ops/                 doctor + reset utilities
 │
@@ -213,8 +224,11 @@ _PATH 수준 `cxc` 진입점(`bin/codexclaw.mjs` + `cli/` 워크스페이스)은
 
 ```bash
 cxc orchestrate P|A|B|C|D|status|reset   # PABCD phase control
-cxc loop <verb>                            # durable goalplan: init/show/validate/steer/ready and lifecycle verbs
-cxc scan record --session <id>            # record an interview contradiction-scan round
+cxc loop status                           # current position and next command
+cxc loop finish                           # LOOP DONE, or the reasons it is not
+cxc loop <verb>                           # durable goalplan: init/show/validate/steer/ready and more
+cxc scan record                           # record interview questions, answers and scan rounds
+cxc bg run|list|get|cancel|drain          # background jobs
 cxc map <dir>                             # tree-sitter structure map (repo checkout only)
 cxc skill search <query>                  # remote skill discovery
 cxc skill show <id>                       # load a discovered skill

@@ -6,19 +6,46 @@ All notable changes to codexclaw are documented here. The format follows
 
 ## [Unreleased]
 
-### Fixed
+### Upgrade notes
 
-- **Recall index isolation.** The chat recall index now lives in `~/.codexclaw/recall/index-v3.sqlite`, one file per schema. Until now every build shared `recall/index.sqlite` and replaced whatever another schema had written, so an older codexclaw or sibling plugin could empty it. Opening an index no longer replaces a file with another schema, and `cxc chat index --rebuild` refuses one with a newer schema. The first `cxc chat search` after the upgrade rebuilds the index once. The old `index.sqlite` stays on disk for older builds, and you can delete it once none use it. `cxc doctor` gains a `recall-index` check that reports the old file and warns about an empty index, and a `--no-refresh` search on an empty index falls back to the raw scan with a warning.
+- **Restart Codex.** Sessions that were open during the upgrade keep the old hook list until they restart. The old hook commands exit without doing anything.
+- **The first `cxc chat search` builds the recall index again**, once. On a large history this takes a while. The old `recall/index.sqlite` stays on disk for older builds, and you can delete it once none use it.
+- **`P>A` needs a `research` field.** For a small change, add `"research":{"size":"skip","reason":"<why no research is needed>"}` to the attestation. Otherwise name the research record.
+- **Saved subagent settings are no longer applied for you.** The settings stay on disk. The main agent reads them with `cxc subagents get <role>` and passes model, effort and prompt to each spawn. A forgotten setting means that the child inherits the session's model.
+
+### Breaking changes
+
+- **No lifecycle hooks.** The manifest declares `"hooks": {}` and Codex starts no codexclaw process for a command, edit, prompt, session start or stop. There is nothing to approve after an install.
+- **The automatic protections ended with the hooks.** Among them are the blocks on memory writes, on deleting managed worktrees and on git writes outside the bound worktree, the denial of an early goal completion, the subagent recursion guard, and the stop caps. The [hooks page](https://lidge-jun.github.io/codexclaw/reference/hooks/) lists every one with what remains, and an optional permission profile.
+- **Nothing appears or continues on its own.** Recall context, interview prompts and phase reminders are no longer injected. A finished background job no longer wakes the agent. Codex's native goal continues a loop.
+- **Removed commands.** `orchestrate` typed as a chat command, `cxc hooks`, `cxc config interview`, `cxc memory allow-write`, `cxc evidence`, `cxc bg on|off|status` and the review-round command. `CODEXCLAW_PABCD`, `pabcd.enabled` and `CODEXCLAW_RECALL_MAINTENANCE` have no effect.
+- **`P>A` refuses a plan without a `research` entry.** See Added.
+- **A PR record no longer completes a loop.** Every work phase closes through D and every criterion needs evidence, which may be the PR URL.
+- **`cxc loop init` protects open work.** It refuses to replace an open cycle or an unfinished plan. `--supersede "<reason>"` gives up an unfinished plan and records why. New plans cannot declare schema version 2 or later, because no command records the final review that those versions need.
+- **`dev-design` dropped its ready-made looks.** 18 files of style menus, preset values and finished compositions are gone.
+
 ### Added
 
-- **Scroll interaction.** New `dev-design` reference `scroll-interaction.md`: 2026 platform status (scroll-driven animations in all engines since Firefox 159; scroll-triggered animations and scroll-state queries Chrome-only), the visible-base-state rule (FE-SCROLL-BASE-01), guards and declaration order, a verb-per-moment chooser, anchors and focus under sticky headers, and compositor-only performance. It opens with an explicit creative-license section: pinning, snapping, smooth scroll and atmosphere are allowed when they serve the concept. `motion.md`'s reveal recipe no longer hides the base state.
-- **SEO and GEO.** `seo-baseline.md` is rewritten from 2026 vendor guidance and studies: GEO means visible, server-rendered facts plus answer-first copy; FAQ rich results ended 2026-05-07; schema shows no measured citation lift; llms.txt is ignored by Google Search; search and training crawlers are separate (OAI-SearchBot / GPTBot, Claude-SearchBot / ClaudeBot, Google-Extended, Bing AI preferences from 2027-02-01); IndexNow and the Search Console / Bing AI performance reports.
-- **Pinned stage and cutout motion.** FE-SCROLL-PIN-01 (screen holds while 3-6 steps advance: step budget, visible progress, chip links, text swaps vs scrubbed visuals, unpin on mobile, short screens and reduced motion). FE-MOTION-CUTOUT-01 (the vooy.com pattern: in-place clip, key out, VP9-alpha + HEVC-alpha + poster, moved by code).
-- **Advisory lint.** New `seo-lint.mjs` (meta, structure, JSON-LD honesty, crawler access, sitemap, agent-operable markup) and FE-SCROLL-* checks in `ui-lint.mjs`, including a `--render` pass at 1280px that fails text left invisible with reduced motion or JavaScript off. Menus that open by hovering or focusing their control pass. `aria-controls` panels pass only when a click opens them, so they fail with JavaScript off. Popups and row actions shown only by hovering their container, panels whose control is not rendered at 1280px, and blocks past the first 60 are WARN. Text under `role=menu`, `role=tabpanel`, `role=tooltip`, `aria-hidden` or `inert` is not checked. FAIL is reserved for objective breakage; scroll craft and SEO polish report WARN/INFO.
+- **Loop commands.** `cxc loop status` prints the phase, the active work phase, the unmet criteria and the next command. `cxc loop finish` prints `LOOP DONE` only for a complete plan, and otherwise exits 1 with the reasons. Inside Codex, `cxc` commands that change state find and verify the session themselves, so `--session` can be omitted.
+- **Research before the plan.** A standard plan sends two read-only lanes together, a deep one three or four. The record names each lane, the opened sources, the alternatives and the decisions that changed. Lanes are explorer subagents or, when installed, `aside exec` in the background. The check proves that a complete record exists. It cannot prove that a source was read or that a lane handle is real.
+- **`cxc bg drain`.** It returns the finished jobs of the current session. Jobs of other sessions appear as a count, and only `--adopt` takes them.
+- **Interview records.** `cxc scan record --asked/--answer` stores the questions and replies that a hook used to capture.
+- **Design process.** For a new page or an open layout, `dev-design` starts from one scene or fact of the product, compares three layouts with the usual one, studies one reference and goes through two to four critique rounds with an agent that did not build the page. App screens and small fixes have a shorter reading list.
+- **Scroll guidance.** `scroll-interaction.md` covers the 2026 browser status, visible base states, reduced motion, anchors under sticky headers, performance and pinned sections. `motion.md` describes cutout clips. Scroll effects are optional.
+- **SEO and AI search guidance.** `seo-baseline.md` is rewritten from 2026 vendor guidance and studies. It covers server-rendered facts, structured data, separate search and training crawlers, and IndexNow.
+- **Design lint.** The new `seo-lint.mjs` checks metadata, structure, JSON-LD, crawler access and sitemaps. `ui-lint.mjs` checks scroll effects, and with `--render` it fails text that stays invisible with reduced motion or JavaScript off. FAIL is reserved for objective breakage.
+
+### Changed
+
+- **The architect is consulted only when needed**, for a plan that changes a contract, a stored data format, a security boundary or module ownership, or when you ask. It comes after the research. The independent audit is still required.
+- **`cxc doctor`** reports the state of the recall index and no longer checks hook trust.
 
 ### Fixed
 
-- **Release dispatch.** The Release workflow waits for CI and Packed install lifecycle on the exact commit, up to 150 minutes, instead of failing when dispatched right after the merge. A failed, cancelled or missing run still stops the release, and pull request runs on the same commit do not count. Right before publishing, the workflow reads the tag from origin again and stops if a pushed tag moved or was deleted, or if a dispatched version's tag already exists (#332).
+- **Recall index isolation.** The chat index now lives in `~/.codexclaw/recall/index-v3.sqlite`, one file per schema. Until now every build shared one file and replaced what another schema had written, so an older codexclaw or a sibling plugin could empty it. `cxc chat index --rebuild` refuses an index with a newer schema, and `cxc doctor` suggests a rebuild only for a damaged one. A `--no-refresh` search on an empty index falls back to the raw scan with a warning.
+- **Loop position.** The work phase of a cycle is fixed at `P>A`, so an open question no longer moves the cycle to another phase. `cxc orchestrate status` reports a damaged state file instead of a clean IDLE.
+- **Design skill downstream.** `dev-design` no longer contains references that the noslopdesign sync rejects (#334).
+- **Release dispatch.** The Release workflow waits up to 150 minutes for CI and Packed install lifecycle on the exact commit, instead of failing when dispatched right after the merge. A failed, cancelled or missing run still stops the release. Right before publishing, it reads the tag from origin again and stops if a pushed tag moved or was deleted, or if a dispatched version's tag already exists (#332).
 
 ## [0.2.48] - 2026-11-21
 

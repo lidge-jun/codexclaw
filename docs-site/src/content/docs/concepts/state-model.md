@@ -26,7 +26,7 @@ type Phase = "IDLE" | "I" | "P" | "A" | "B" | "C" | "D";
 | `.codexclaw/sessions/<sessionId>.json` | The session `State` object. |
 | `.codexclaw/ledger.jsonl` | Append-only `LedgerEntry` rows, one per transition. |
 | `.codexclaw/interview/freeze.json` | Interview-plan freeze manifest. |
-| `.codexclaw/interviews/<id>.jsonl` | Interview Q/A capture + scan-evidence events. |
+| `.codexclaw/interviews/<id>.jsonl` | Interview questions, answers and scan rounds, written by `cxc scan record`. |
 | `.codexclaw/subagents.json` | Subagent role → model/prompt config. |
 | `.codexclaw/bridge.db` | Optional messenger bridge SQLite DB for channels, allowlists, bindings, jobs, and named agents. |
 
@@ -41,22 +41,23 @@ under `sessions/`; there is no top-level `state.json`.
 interface State {
   phase: Phase;
   sessionId: string;
-  slug: string;
+  slug: string;                       // bound goalplan, or empty
   updatedAt: string;
   flags: { interview: boolean; auditPassed: boolean; checkPassed: boolean };
   supersededBy: string | null;
-  injectedTurns: string[];
-  lastInjectedPhase: Phase | null;
-  orchestrationActive: boolean;
   interview: InterviewTracker | null;
-  stopBlockPhase: Phase | null;
-  stopBlockCount: number;
+  phaseEntrySource: SourceIdentity | null;  // source tree on entry to B
+  phaseEntryPlan?: PlanEntry | null;        // plan folder on entry to B
+  boundSourceRoot?: string;                 // linked worktree, when one is bound
+  planUnit: string | null;
+  cycleWorkPhaseId?: string;                // fixed at P>A
+  checkEpoch: string | null;                // ties a test receipt to this Check
+  dcloseRecovery: DcloseRecoveryMarker | null;
 }
 ```
 
-The `flags` are pre-flip gates: `auditPassed` gates `A → B`, `checkPassed` gates `C → D`, and
-`interview` gates the `I → P` soft-gate. `stopBlockPhase` / `stopBlockCount` bound the Stop
-continuation so a loop can never trap a session.
+`auditPassed` gates `A → B`, `checkPassed` gates `C → D`, and `interview` gates the `I → P` soft-gate.
+Files from older versions may hold extra fields. They are ignored.
 
 ## Transition ledger
 
@@ -70,11 +71,13 @@ interface LedgerEntry {
   to: Phase;
   reason: string;
   evidence?: string;
-  actor?: "human" | "agent";        // who drove the transition
-  override?: boolean;               // human overrode the I->P soft-gate
+  actor?: "human" | "agent";        // current versions write "agent"
+  override?: boolean;               // the user chose to leave an unready interview
   scanEvidence?: { scanRounds: number; highContradictionCount: number };
+  research?: { size: string; reason?: string; record?: string; sha256?: string };  // accepted at P->A
 }
 ```
 
-The `actor`, `override`, and `scanEvidence` fields distinguish a human chat free-pass from an
-agent/CLI attest-gated transition, and record interview scan evidence at an `I → P` override.
+The CLI is the only surface that moves a phase, so new rows say `actor: "agent"`. Older ledgers may hold
+`"human"` rows from the former chat command. `override` and `scanEvidence` record an `I → P` override.
+The interface above shows the main fields.

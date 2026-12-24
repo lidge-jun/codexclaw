@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml"><img src="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tests-2%2C691-brightgreen" alt="2,691 tests">
+  <img src="https://img.shields.io/badge/tests-2%2C754-brightgreen" alt="2,754 tests">
   <img src="https://img.shields.io/badge/skills-30-blue" alt="30 skills">
   <img src="https://img.shields.io/badge/hooks-0-blue" alt="0 hooks">
   <a href="https://lidge-jun.github.io/codexclaw/"><img src="https://img.shields.io/badge/docs-codexclaw-black" alt="Documentation"></a>
@@ -28,7 +28,7 @@ codexclaw turns the Codex runtime into a disciplined development environment. It
 
 ## Features
 
-**Dev Skill Family** — 12 surface-specific routers (`dev-architecture`, `dev-backend`, `dev-design`, `dev-testing`, `dev-security`, `dev-debugging`, `dev-data`, `dev-devops`, `dev-code-reviewer`, `dev-scaffolding`, `dev-visualizer`, `dev-design`) governed by a canonical parent (`dev`). Every router inherits the parent's rule classes, verification gate, and safety rules. 155 unique rule IDs across the family.
+**Dev Skill Family** — 11 surface-specific routers (`dev-architecture`, `dev-backend`, `dev-design`, `dev-testing`, `dev-security`, `dev-debugging`, `dev-data`, `dev-devops`, `dev-code-reviewer`, `dev-scaffolding`, `dev-visualizer`) governed by a canonical parent (`dev`). Every router inherits the parent's rule classes, verification gate, and safety rules.
 
 **PABCD Workflow** — Plan / Audit / Build / Check / Done, implemented as a file-backed FSM with attestation-gated transitions. Phases advance through `cxc orchestrate` commands; each transition carries structured evidence. A durable goalplan ledger tracks work phases, success criteria, and captured proof across multiple cycles.
 
@@ -39,9 +39,17 @@ IDLE ── P ── A ── B ── C ── D ── IDLE
        └────┴────┴──── I (Interview, context preserved)
 ```
 
+**Research-first loop** — ask for `$cxc-loop` and the agent keeps working through PABCD cycles until the goal is complete. It researches before it plans. A standard plan sends two read-only research lanes together, a deep one three or four, and a small revertible fix states in one sentence why it skips research. Lanes are low-cost explorer subagents or, when installed, Aside in the background. `P>A` refuses a plan without that research entry. It checks that the record exists and is complete, and cannot tell whether a source was really read. See the [research gate](plugins/codexclaw/skills/pabcd/references/research-gate.md).
+
+Codex's native goal starts the next turn. `cxc loop status` prints the current phase, the unmet criteria and the next command, also after compaction. `cxc loop finish` prints `LOOP DONE` only when every work phase is done and every criterion has evidence. Nothing blocks an agent that ends the goal without running it.
+
+**Design process** — for a new page or an open layout, `dev-design` starts from one scene or fact that only this product has. It compares three layouts with the usual one, studies one real reference, and has an agent that did not build the page criticize it for two to four rounds. Lint runs last. Small fixes skip this.
+
+**Background jobs** — `cxc bg run -- <command>` starts a job and `cxc bg drain` collects the finished results of the current session. A finished job wakes nobody. Results of other sessions in the same folder are only counted, and `--adopt` takes them.
+
 **Multi-Model Subagents** — role-based dispatch (explorer / reviewer / executor / architect) with per-role model and prompt overrides. Configuration persists across sessions. The main agent reads it with `cxc subagents get <role>` and passes it to each spawn. A local GUI (Vite + React) provides visual config and, when opencodex is detected, a provider link bar. (Dashboard: build from a repo checkout for now; bundled in a follow-up release.)
 
-Architect proposes design and checks main's plan for alignment in each formal P plan; main owns the executable plan and decisions, and the independent reviewer retains A audit. It reuses one context per plan and rechecks only recorded design-decision changes. This is agent-followed guidance, not runtime enforcement. See the [planning lifecycle](plugins/codexclaw/skills/pabcd/references/phase-plan.md).
+An architect is consulted only when a plan changes a contract others depend on, a stored data format, a security boundary or module ownership, or when you ask for one. It comes after the research and sees the plan again only if main changed or rejected one of its decisions. Main owns the plan, and an independent reviewer still audits it. This is agent-followed guidance, not runtime enforcement. See the [planning lifecycle](plugins/codexclaw/skills/pabcd/references/phase-plan.md).
 
 Architect follows the live spawn schema. When native `agent_type: "architect"` is exposed, use it. On V1 without an `agent_type` field, use `CXC-ROLE: architect` in the supported message or text item, attach `dev` and `dev-architecture`, and state the read-only task constraints. This logical role needs no exception approval or registration; it does not claim a native read-only sandbox. A typed schema missing architect still needs authorized `cxc subagents register architect`, a fresh session and a live-schema check, without aliasing explorer/reviewer. Registration is never performed by dispatch. Design consultation and independent audit remain separate.
 
@@ -53,7 +61,7 @@ CLI list/get/set/reset accept trailing `--global`. MCP `subagents_get`/`subagent
 
 
 
-**Recall** — searches past Codex conversations and the memory store from disk artifacts before asking the user, so context survives session boundaries and compaction.
+**Recall** — searches past Codex conversations and the memory store from disk artifacts before asking the user, so context survives session boundaries and compaction. The chat index is `~/.codexclaw/recall/index-v3.sqlite`, one file per index format, so an older codexclaw cannot empty it. The first search builds it.
 
 **Repo Map** — `cxc map <dir>` runs tree-sitter parsing + PageRank ranking to produce a structure overview of unfamiliar code, letting the agent orient before deep `rg` dives. (Repo checkout only — requires the vendored Python toolchain.)
 
@@ -68,9 +76,9 @@ codex plugin marketplace add https://github.com/lidge-jun/codexclaw
 codex plugin add codexclaw@codexclaw
 ```
 
-Then restart Codex. codexclaw registers [no lifecycle hooks](https://lidge-jun.github.io/codexclaw/reference/hooks/), so there is nothing to approve. Everything runs from chat, and the terminal surface ships too — the payload includes its own `cxc` dispatcher, so agent-driven `cxc orchestrate` commands work on every install:
+Then restart Codex. codexclaw registers [no lifecycle hooks](https://lidge-jun.github.io/codexclaw/reference/hooks/), so there is nothing to approve. The automatic blocks of earlier versions ended with the hooks, and that page lists each one with what remains. Everything runs from chat, and the terminal surface ships too — the payload includes its own `cxc` dispatcher, so agent-driven `cxc orchestrate` commands work on every install:
 
-- `orchestrate status` — check the PABCD state machine
+- "Show me the PABCD status."
 - "Interview me first, then draft a diff-level plan."
 - "Plan this with codexclaw PABCD and use multi-model subagents."
 
@@ -102,15 +110,17 @@ codex plugin marketplace upgrade codexclaw   # update
 codex plugin remove codexclaw@codexclaw      # uninstall
 ```
 
-Restart Codex after an upgrade.
+Restart Codex after an upgrade. A session that was open during the upgrade keeps its old hook list until then.
 Upgrading to 0.1.1+ also delivers the payload CLI (`bin/cxc.mjs`); existing installs must upgrade (or re-add) to receive new top-level directories.
-Then open a new thread: skills and the CLI load when a session starts. `cxc --version` prints the running build. Skills can come from a newer machine than the installed CLI (a GOAT thread started elsewhere), so a skill may name a verb the installed CLI lacks: `cxc loop pr-record` needs 0.2.43+, and a 0.2.42 completion gate ignores the records it writes. Upgrade that host; builds after 0.2.43 name their version and this command when they meet a verb or record newer than themselves.
+Then open a new thread: skills and the CLI load when a session starts. `cxc --version` prints the running build. Skills can come from a newer machine than the installed CLI (a GOAT thread started elsewhere), so a skill may name a verb the installed CLI lacks: `cxc loop pr-record` needs 0.2.43+, and a 0.2.42 CLI ignores the records it writes. Upgrade that host; builds after 0.2.43 name their version and this command when they meet a verb or record newer than themselves.
 
 The CLI has two tiers. Every install ships the payload dispatcher — no PATH setup needed. When `cxc` isn't on PATH, run it like this:
 
 ```bash
-node "<plugin-root>/bin/cxc.mjs" orchestrate status --session <id>
+node "<plugin-root>/bin/cxc.mjs" orchestrate status
 ```
+
+Inside Codex, omit `--session`. In a plain terminal, pass `--session <id>`.
 
 A PATH-level `cxc` is an optional convenience from a repository checkout (also unlocks `cxc map` and `cxc gui`):
 
@@ -189,9 +199,9 @@ plugins/codexclaw/
 │
 ├── bin/cxc.mjs                  payload CLI dispatcher (ships with every install)
 │
-├── skills/                      28 skills
+├── skills/                      30 skill folders, 6 of them redirects from old names
 │   ├── dev/                     canonical parent — work classifier, routing, verification gate
-│   ├── dev-*/                   12 surface routers (architecture → uiux-design)
+│   ├── dev-*/                   11 surface routers (architecture → visualizer)
 │   ├── pabcd/                   PABCD workflow phases + attestation
 │   ├── loop/                    durable goalplan + completion check
 │   ├── interview/               IPABCD requirements discovery
@@ -199,13 +209,14 @@ plugins/codexclaw/
 │   ├── recall/                  past-session + memory store search
 │   └── repo-map/                tree-sitter + PageRank structure map
 │
-├── components/                  8 isolated feature modules (src + dist)
+├── components/                  9 isolated feature modules (src + dist)
 │   ├── pabcd-state/             FSM engine, session files, orchestrate CLI, attest gates
 │   ├── subagent-config/         per-role model/prompt store + MCP surface
 │   ├── recall/                  disk-artifact search across sessions + memory
 │   ├── skill-search/            remote catalog query (jaw / clawhub / hermes)
 │   ├── provider-bridge/         read-only opencodex detection
 │   ├── messenger-bridge/        Telegram/Discord adapter (cxc serve)
+│   ├── bg-wake/                 background jobs (cxc bg)
 │   ├── config-guard/            plugin enable/disable/status
 │   └── cxc-ops/                 doctor + reset utilities
 │
@@ -242,8 +253,11 @@ Each router carries its own modular references (loaded on demand, never preloade
 
 ```bash
 cxc orchestrate P|A|B|C|D|status|reset   # PABCD phase control
-cxc loop <verb>                            # durable goalplan: init/show/validate/steer/ready and lifecycle verbs
-cxc scan record --session <id>            # record an interview contradiction-scan round
+cxc loop status                           # current position and next command
+cxc loop finish                           # LOOP DONE, or the reasons it is not
+cxc loop <verb>                           # durable goalplan: init/show/validate/steer/ready and more
+cxc scan record                           # record interview questions, answers and scan rounds
+cxc bg run|list|get|cancel|drain          # background jobs
 cxc map <dir>                             # tree-sitter structure map (repo checkout only)
 cxc skill search <query>                  # remote skill discovery
 cxc skill show <id>                       # load a discovered skill

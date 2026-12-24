@@ -27,43 +27,41 @@ opt-in loopback messenger bridge (`cxc serve`, §2 scoped exception, 2026-07-03)
 
 Every hard design call in codexclaw comes back to one question:
 
-> **Can a hook actually enforce this, or are we only writing instructions the model
-> may choose to follow?**
+> **Can a command refuse this, or are we only writing instructions the model may choose
+> to follow?**
 
-Codex gives a plugin exactly four enforcement surfaces, all via hooks:
+codexclaw registers no lifecycle hook (since 2026-12-25). It sees nothing between two
+`cxc` calls. The only place where it can refuse something is a command that the agent
+runs: a phase change, a receipt, loop completion, or a repository test.
 
-1. `UserPromptSubmit` — append `additionalContext` (inject a directive).
-2. `PreToolUse` — `permissionDecision: "deny"` a tool call.
-3. `Stop` — `decision: "block"` with a continuation reason.
-4. `SessionStart` — emit one-time context.
-
-Everything else — which skill the model reads, whether it consults `dev-backend`,
-whether a subagent honors its role prompt — is **model-autonomous**. There is no hook
-that fires on "skill load" or "reference read."
+Everything else is **model-autonomous**: which skill the model reads, whether it consults
+`dev-backend`, whether a subagent honors its packet, whether the agent runs
+`cxc loop finish` before it ends the goal.
 
 The philosophy:
 
-- **Enforce at the surfaces hooks own.** Goal-budget guard, interview-in-goal deny,
-  and PABCD Stop-continuation are real because a hook can intercept them.
+- **Put checks at the moment a phase changes.** The attestation, the research entry, the
+  source change, the test receipt and loop completion are real because a command refuses
+  without them.
 - **Everywhere else, make the autonomous choice the easy choice.** Strong frontmatter
-  triggers, an explicit routing table, and skill mentions injected into the spawn
-  payload raise the probability the model does the right thing — but we name them as
-  *guidance*, not *enforcement*, and we never claim a prose contract is "enforced by a
-  hook" when no hook arms it. (That false claim is exactly the L14.1 defect.)
-- **When a contract reads as enforced, prove the arming hook exists.** If it does not,
-  either wire the hook or downgrade the wording to guidance.
+  triggers, an explicit routing table and one `next` line from `cxc loop status` raise the
+  probability that the model does the right thing. We call this *guidance*.
+- **When a contract reads as enforced, name the command that refuses.** If there is none,
+  downgrade the wording to guidance.
+- **Do not pay for checks on every action.** Hooks that ran around each command timed out
+  under load and skipped their protection at that moment
+  (`devlog/_plan/261224_hookless_loop/000_plan.md`).
 
-This is the single most common source of "false DONE" in this repo. Treat any
-"the hook enforces X" sentence as a claim that must point at a live `PreToolUse` /
-`Stop` / `UserPromptSubmit` branch.
+A false "enforced" sentence is the most common source of "false DONE" in this repo. The
+tiers are in `40_enforcement_methods.md`.
 
 ---
 
 ## 2. Boundary invariants (non-negotiable)
 
 - codexclaw is **loaded by Codex**; it does not patch or replace Codex binaries.
-- Hooks **append context or deny tool calls**; they never swallow or rewrite the
-  user's prompt.
+- codexclaw **registers no lifecycle hook**. It never sees, blocks or rewrites a prompt,
+  a command or an edit.
 - State is **project-local `.codexclaw/`** files only — no jaw-style server, no shared
   database, no network service. One scoped exception (owner directive 2026-07-02,
   `devlog/_fin/260702_codex_recall/`): user-level **rebuildable derived caches** under
@@ -77,12 +75,13 @@ This is the single most common source of "false DONE" in this repo. Treat any
   jaw-style orchestrator: it never dispatches subagents, never writes the goal DB,
   and nothing else in codexclaw depends on it running. The no-server invariant
   still bans *required*, *non-loopback*, or *orchestration* servers.
-- The native goal DB is **read-only** to codexclaw. Only the main session calls
-  `create_goal`; codexclaw reads `thread_goals` to gate behavior, never writes it.
+- The native goal belongs to Codex. Only the main session calls `create_goal` and
+  `update_goal`. codexclaw neither reads nor writes the goal DB. It reads the thread
+  database, read-only, to verify the session.
 - The provider bridge is **detect-only**. codexclaw observes whether `ocx` is present;
   it never runs `ocx ensure`/`ocx sync` or mutates provider state.
 - `$cxc-*` are **skill mentions / autocomplete**, not slash commands. Native plugin
-  mentions render as `$codexclaw:cxc-*`; bare `$cxc-*` is a hook-parsed shorthand.
+  mentions render as `$codexclaw:cxc-*`; bare `$cxc-*` is a shorthand for people.
 - `cxc` is a **local CLI alias** for plugin ops, not a server API.
 
 If a feature needs to break one of these, it is no longer codexclaw — it is a
@@ -121,34 +120,31 @@ codexclaw runs two workflows that must not bleed into each other:
   dispatches contradiction-rescan subagents, and ends by asking the user to *proceed*
   or *keep interviewing*. Interviews are for when direction is uncertain.
 - **HOTL — goal PABCD loop.** Human-on-the-loop. Under an active native goal the agent
-  drives full P→A→B→C→D cycles autonomously and does **not** interview mid-goal —
-  `request_user_input` is denied while a goal is active. Goals are for when direction
+  drives full P→A→B→C→D cycles autonomously and does **not** interview mid-goal. This is
+  guidance, and nothing blocks a question. Goals are for when direction
   is settled and execution is the work.
 
-The boundary rule: **a goal suppresses the interview.** This is why the originally
-planned "I-phase Stop guard" was dropped — it had no valid domain (goal-active already
-suppresses interview; goal-inactive must pause for the human per the Stop-continuation
-contract). Recording that dropped idea here keeps a future maintainer from
-"rediscovering" it as a gap.
+The boundary rule: **a goal suppresses the interview.** A question that blocks work under a
+goal is recorded with `cxc loop ask` and answered with `cxc loop decide`.
 
 ---
 
 ## 5. Subagent doctrine
 
-- **Roles are prompt sources, not registered agents.** Codex plugin manifests expose
-  `skills`/`hooks`/`mcpServers`/`apps` — there is no `agents` field. So role TOMLs
-  (`explorer`/`reviewer`/`executor`) are canonical *prompts* injected inline at spawn
-  time (the "B-opt2" pattern), mapped onto the two built-in agent types codex offers:
+- **Roles are prompt sources, not registered agents.** Codex plugin manifests have
+  no `agents` field. So role TOMLs (`explorer`/`reviewer`/`executor`) are canonical
+  *prompts* that the main agent puts into the spawn message (the "B-opt2" pattern), mapped onto the two built-in agent types codex offers:
   `explorer` (read-only) and `worker` (scoped write).
 - **The store owns the model; the TOML owns the prompt.** `model = "default"` is an
   inherit sentinel. The durable per-role model lives in `.codexclaw/subagents.json`;
   default mode omits the `model` key so the subagent inherits the main model, and an
-  explicit `promptOverride` replaces the TOML body.
+  explicit `promptOverride` replaces the TOML body. The main agent reads the settings and
+  passes them. A setting it does not pass has no effect.
 - **Routing should travel as an attachment, not a hope.** When a subagent is dispatched
   for a surface, the matching `cxc-*` skill should be attached to the spawn so the
   subagent actually loads that discipline — "go read dev-backend" in prose is the weak
-  form; a skill mention in the spawn `items` is the strong form. (This is the L14
-  routing target — see `10_subagent_skill_routing.md`.)
+  form. On V1 a skill mention or `items` entry loads the skill. On V2 the packet names the
+  full `SKILL.md` path, and the child has to read it.
 - **Use subagents to widen evidence, not to rubber-stamp.** Audit/A-gate work fans out
   to read-only explorers; their output is contradictions/gaps with file:line, never
   questions or solutions. Integrate, then close (`SUB-CLOSE`); inconclusive results are

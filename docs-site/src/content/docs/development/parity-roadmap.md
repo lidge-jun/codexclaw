@@ -13,22 +13,23 @@ means intentionally postponed. The docs never describe a planned feature as if i
 | Area | Status |
 |---|---|
 | FSM legal-transition table + attest gate | <span class="cxc-badge cxc-badge--current">current</span> |
-| `$cxc-orchestrate` chat grammar + hook wiring | <span class="cxc-badge cxc-badge--current">current</span> |
 | `cxc orchestrate` CLI over the same file state | <span class="cxc-badge cxc-badge--current">current</span> |
-| `status` / `reset` / `D` affordances + phase footer | <span class="cxc-badge cxc-badge--current">current</span> |
-| Stop-continuation loop with termination guards | <span class="cxc-badge cxc-badge--current">current</span> |
-| `$cxc-goalplan` / `$cxc-loop` skill contracts | <span class="cxc-badge cxc-badge--current">current</span> |
+| `status` / `reset` / `D` commands | <span class="cxc-badge cxc-badge--current">current</span> |
+| `cxc loop status` and `cxc loop finish` over the native goal | <span class="cxc-badge cxc-badge--current">current</span> |
+| `$cxc-loop` skill contract | <span class="cxc-badge cxc-badge--current">current</span> |
 | Interview scan-evidence ledger + `I → P` soft-gate | <span class="cxc-badge cxc-badge--current">current</span> |
 | Subagent role config + MCP tools | <span class="cxc-badge cxc-badge--current">current</span> |
 | opencodex detect-only bridge | <span class="cxc-badge cxc-badge--current">current</span> |
-| Live spawn-wrapper consuming the role resolver | <span class="cxc-badge cxc-badge--current">current</span> |
-| Interview PostToolUse answer capture + scan-evidence ledger | <span class="cxc-badge cxc-badge--current">current</span> |
+| Interview questions, answers and scan rounds through `cxc scan record` | <span class="cxc-badge cxc-badge--current">current</span> |
+| Research entry required at `P → A` | <span class="cxc-badge cxc-badge--current">current</span> |
 | `cxc subagents` / `cxc provider` CLI | <span class="cxc-badge cxc-badge--current">current</span> |
-| Render observation tracking hook | <span class="cxc-badge cxc-badge--current">current</span> |
-| Skill-attach spawn hook + edit-lint hook | <span class="cxc-badge cxc-badge--current">current</span> |
-| PostCompact state recovery hook | <span class="cxc-badge cxc-badge--current">current</span> |
-| `cxc map` session-start affordance hook | <span class="cxc-badge cxc-badge--current">current</span> |
-| SubagentStop evidence-verify hook | <span class="cxc-badge cxc-badge--current">current</span> |
+| Background jobs with `cxc bg drain` | <span class="cxc-badge cxc-badge--current">current</span> |
+
+## Retired
+
+| Area | Reason |
+|---|---|
+| All lifecycle hooks and the chat `orchestrate` command | They ran on every command and timed out under load. See [No lifecycle hooks](/codexclaw/reference/hooks/) |
 
 ## Planned
 
@@ -43,7 +44,7 @@ means intentionally postponed. The docs never describe a planned feature as if i
 |---|---|---|
 | codex-rs slash-command fork | <span class="cxc-badge cxc-badge--deferred">deferred</span> | Stay inside the plugin boundary. |
 | cli-jaw server / employee model | <span class="cxc-badge cxc-badge--deferred">deferred</span> | codexclaw is a plugin, not a daemon. |
-| jawcode runtime harness clone | <span class="cxc-badge cxc-badge--deferred">deferred</span> | Use Codex-native hooks and file state. |
+| jawcode runtime harness clone | <span class="cxc-badge cxc-badge--deferred">deferred</span> | Use skills, the CLI, the native goal and file state. |
 | opencodex provider proxy / `ocx ensure` | <span class="cxc-badge cxc-badge--deferred">deferred</span> | Detect-only; provider work belongs to opencodex. |
 | Filesystem-grep chat search | <span class="cxc-badge cxc-badge--deferred">deferred</span> | Native thread search is a runtime concern (chat-search retired). |
 

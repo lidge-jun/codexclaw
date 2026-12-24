@@ -1,10 +1,10 @@
 ---
 title: PABCD Workflow
-description: Triggers, the orchestrate grammar, the attest gate, the D-close rule, and Stop continuation.
+description: Phases, the attest gate, research before the plan, and the loop.
 ---
 
 PABCD is codexclaw's work loop: Plan → Audit → Build → Check → Done, with an optional Interview
-phase up front (IPABCD). The same file state backs every way you drive it.
+phase up front (IPABCD). The state lives in files, and the `cxc` command moves it.
 
 ```mermaid
 stateDiagram-v2
@@ -19,35 +19,53 @@ stateDiagram-v2
   D --> IDLE: close
 ```
 
-## Three ways to drive it
+## How to drive it
 
-1. **Natural-language trigger** — describe planning/auditing/building work and the
-   `UserPromptSubmit` hook injects the matching phase directive.
-2. **Chat orchestrate grammar** — type `orchestrate <phase>` (or `$cxc-orchestrate`) in chat. A
-   human chat command is a free-pass source.
-3. **`cxc orchestrate` CLI** — the agent/CLI path is attest-gated.
+Ask in chat, for example "plan this with PABCD" or "keep going with `$cxc-loop` until it is done". The agent
+runs `cxc orchestrate <phase>` and supplies the evidence. The CLI is the only surface that moves a phase. A
+chat message such as `orchestrate P` is a request to the agent and changes no state by itself.
+
+Inside Codex the command verifies the session through `CODEX_THREAD_ID`. In a plain terminal, pass
+`--session <id>`.
 
 ## The attest gate
 
-Forward transitions require an `--attest` block; narration alone does not advance the state. A
-plain `cxc orchestrate <phase>` from an agent without attestation is rejected.
+Transitions after P require an `--attest` object. Narration alone does not advance the state.
+
+| Edge | Needs besides `from`, `to` and `did` |
+|---|---|
+| `P → A` | `planUnit` (a real plan folder with numbered documents) and `research` |
+| `A → B` | `auditOutput` and `auditVerdict`. `near-pass` also needs `auditResidual`, and `fail` never advances |
+| `B → C` | A source or plan change during B |
+| `C → D` | `checkOutput` and `exitCode` 0. With a goalplan also `testReceiptPath` from `cxc receipt test` |
+
+With a goalplan bound to the session, each of these edges also needs `workPhaseId`.
 
 ```bash
-cxc orchestrate A --attest '{"from":"P","to":"A","did":"the plan you wrote"}'
+cxc orchestrate A --attest '{"from":"P","to":"A","did":"the plan you wrote","planUnit":"devlog/_plan/260714_slug","research":{"size":"standard","record":"001_research.md"}}'
 ```
 
-The `C → D` transition additionally needs the check output and a zero exit code:
+The gate checks form. It cannot tell whether the audit was independent or the text is true. When you decide to
+leave an unfinished interview, the agent records that with `"override":true` and your reason.
 
-```bash
-cxc orchestrate D --attest '{"from":"C","to":"D","did":"what you checked","checkOutput":"289/289 pass","exitCode":0}'
-```
+## Research before the plan
 
-## Human free-pass vs agent gate
+| Size | When | Lanes |
+|---|---|---|
+| `skip` | `git revert` undoes the change, it needs no new dependency or outside fact, and it follows a known pattern or fixes a reproduced cause | None. One sentence gives the reason |
+| `standard` | Everything between | Two read-only lanes together |
+| `deep` | Undoing needs more than `git revert`, opened sources disagree on a deciding point, or you ask for it | Three or four lanes together |
 
-- A **human chat** command transitions freely (`actor: "human"`), and a human may override the
-  `I → P` soft-gate. The override and its scan evidence are recorded in the ledger.
-- An **agent / CLI** transition (`actor: "agent"`) is attest-gated and cannot rubber-stamp a
-  phase.
+A lane is a low-cost explorer subagent or, when installed, Aside in the background. One lane looks for best
+practice and alternatives, another for failure reports and counter-evidence. The record names each lane, the
+sources it opened, at least two alternatives and the decisions that changed. If no lane tool is available, the
+agent searches directly and the record says why.
+
+`P → A` refuses a plan without this record or a skip reason. It cannot prove that a source was read or that a
+lane really ran.
+
+An architect is consulted after the research, and only when the plan changes a contract others depend on, a
+stored data format, a security boundary or module ownership, or when you ask. No command checks this.
 
 ## D is a closing action
 
@@ -59,36 +77,20 @@ cxc orchestrate status
 cxc orchestrate reset
 ```
 
-## Stop continuation
+## The loop
 
-### Disable PABCD hooks
+`$cxc-loop` repeats PABCD cycles until the goal is complete.
 
-Set `CODEXCLAW_PABCD=off` (also accepts `0` or `false`), or add this to the project-root `codexclaw.json`:
+1. The agent creates a native Codex goal and a goalplan with `cxc loop init`, criteria and work phases.
+2. Each work phase runs one full cycle. Codex's goal starts the next turn, so codexclaw runs nothing in between.
+3. At the start of each goal turn and after compaction, `cxc loop status` prints the phase, the active work
+   phase, the unmet criteria and the next command.
+4. `cxc loop finish` prints one line that starts with `LOOP DONE` when every live work phase is done, every criterion
+   has evidence and no cycle is open. Otherwise it exits 1 and lists the reasons.
+5. The agent ends the native goal only after that line.
 
-```json
-{ "pabcd": { "enabled": false } }
-```
+Nothing enforces step 5. An agent can call `update_goal` without running `cxc loop finish`, and codexclaw no longer
+limits turns without progress. The [hooks page](/codexclaw/reference/hooks/) lists the earlier automatic guards.
 
-The environment setting takes precedence: `on`, `1`, or `true` enables PABCD hooks even when the project setting is false. Values are case-insensitive and surrounding spaces are ignored. An unrecognized value uses the project setting. PABCD hooks are enabled by default when the setting is absent or the config is malformed.
-
-This switch silences PABCD hook dispatch in this component. Worktree, memory-write, automation-ownership, apply-patch lint, and independent goal safety guards remain active. It does not erase session state or disable CLI commands. `cxc config interview off` changes only Interview promotion; it does not disable PABCD hooks.
-
-Under an **active native goal**, the `Stop` hook returns
-`{"decision":"block","reason":...}` to keep the agent advancing — both mid-cycle
-(continue the current phase) and at IDLE with no in-flight cycle
-(GOAL-IDLE-CONTINUE-01: arm the next work-phase with `cxc orchestrate P` or close the
-goal honestly). Termination stays total via three guards:
-
-- **No active goal** — a plain interactive session never enters the loop (IDLE or
-  mid-cycle without a goal pauses for the human).
-- **Context-pressure bail** — do not pile on during compaction recovery.
-- **Stagnation cap** — after a bounded number of consecutive blocks at the same phase with no
-  transition, the loop releases. A real transition resets the counter. This cap is the
-  single total-termination bound: the old unconditional `stop_hook_active` release was
-  removed (it capped an armed loop at one continuation per turn).
-
-`update_goal {status:"complete"}` is gated deterministically (GOAL-COMPLETE-GATE-01):
-a PreToolUse hook denies it while a PABCD cycle is in flight, or while a session-bound
-goalplan fails the E8 `cxc loop validate` gate (unmet criteria, undone work phases,
-evidence-free `met` marks, or an empty unregistered plan). `status:"blocked"` always
-passes as the honest escape hatch.
+When a question to you blocks the remaining work, the agent records it with `cxc loop ask`, and
+`cxc loop decide` records your answer. `cxc bg drain` collects background jobs that finished in the meantime.

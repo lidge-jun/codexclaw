@@ -15,10 +15,10 @@ Four roles cover the common subagent workflow:
 - **executor** — focused implementation.
 - **architect** — read-only design proposals and checks of main-owned executable plans.
 
-Formal P keeps the required design sequence: architect proposal, main's executable
-plan, then reflection by the same architect before independent review. The existing
-C0/C1 fast path and explicit user limits still apply. See the
-[workflow guide](/codexclaw/guides/pabcd/) for phase requirements.
+An architect is consulted only when the plan changes a contract others depend on, a stored data format, a
+security boundary or module ownership, or when you ask for one. It comes after the
+[research](/codexclaw/guides/pabcd/#research-before-the-plan) and receives the research record. It sees the plan again only
+when main amended or rejected one of its decisions. An independent reviewer always audits the plan.
 
 ## Architect on V1 and native-role hosts
 
@@ -37,8 +37,7 @@ The logical V1 role describes task scope; it does not select a native read-only
 sandbox. If native isolation is explicitly required, report its absence. Architect
 model/effort/prompt settings and explicit caller overrides retain their existing
 rules on both routes. Registration preserves user edits and does not pin a model.
-The architect still supplies a proposal and checks the same plan; a separate
-reviewer performs the independent audit. The registrar also supports `register executor`.
+A separate reviewer performs the independent audit. The registrar also supports `register executor`.
 
 ## MCP tools
 
@@ -67,20 +66,17 @@ Only `role` is required. `mode: "default"` uses the main model; `mode: "model"` 
 The [GUI dashboard](/codexclaw/guides/gui/) wraps these tools with model pickers and prompt
 editors so you can set roles without hand-editing JSON.
 
-The `pre-tool-use-attaching-skills` hook wires into live `spawn_agent` calls on both
-surfaces, but it does not choose skills. Dispatchers explicitly name each required
-skill with preferred `[$cxc-<name>](skill://<abs SKILL.md>)` links or the plugin-native
-`$codexclaw:cxc-<name>` fallback. When the spawn message is plaintext, the hook normalizes
-known broken/bare mentions and inlines recognized SKILL.md bodies on V2-shaped spawns.
-Native ChatGPT-backend V2 can give the hook ciphertext. Recognized canonical
-Fernet-shaped messages are preserved byte-for-byte: no skill text, affordance or
-leaf guard is appended to them. The hook reports the omitted prompt guards;
-structural checks identify an opaque frame but do not authenticate or decrypt it.
-For plaintext messages where no skill body can be inlined, the hook appends a
-`[CXC-SKILL-AFFORDANCE]` telling the child to self-load named skills. Configured
-omitted `model`/`reasoning_effort` injection remains available for non-full-history
-spawns. It never invents role baselines or inferred surface skills. Role config,
-resolver, and spawn-wrapper are all shipped (L9).
+## What the main agent does before a spawn
+
+codexclaw does not change a spawn call. Saved settings reach a child only when the main agent passes them:
+
+1. Read the role with `cxc subagents get <role>` or `subagents_get`. Pass `model` and `reasoning_effort`, and put the
+   prompt override at the top of the task. A full-history fork accepts neither model nor effort.
+2. Name every skill the child must read, with the full path of its `SKILL.md`.
+3. State what the child may write and add "You are a leaf. Do not spawn agents."
+4. Treat the child's report as unverified and rerun the decisive check.
+
+A skipped step is not detected. The child then inherits the session's model or misses an instruction.
 
 ## First fallback
 
@@ -108,9 +104,8 @@ required; main-agent work does not satisfy it.
 ### Execution and evidence
 
 CXC's managed dispatch protocol selects candidates and records attempts. The main
-agent still calls native spawn/wait tools. SessionStart supplies the protocol when
-fallbacks are configured; the delegation skill documents the sequence. Existing
-direct native calls remain possible and are not automatically retried by a hook.
+agent still calls native spawn/wait tools. The delegation reference documents the
+sequence. Direct native calls remain possible and are not retried automatically.
 Settings alone do not establish that a native host delivered every failure code.
 
 `cxc subagents dispatch` accepts one JSON object on stdin. Begin with
@@ -137,5 +132,4 @@ work before reporting `outcome:complete`, which cannot be reopened for recovery.
 OCX retains its own retries and global/per-model fallback. The two-attempt limit
 applies to CXC-issued native attempts, not every downstream provider request.
 Requested and observed models are recorded separately; an unobserved actual model
-stays unknown. No quota balance, even split, or universal native-hook delivery is
-implied by configuring a fallback.
+stays unknown. Configuring a fallback implies no quota balance or even split.

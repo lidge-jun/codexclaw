@@ -1,17 +1,12 @@
 ---
 title: Troubleshooting
-description: Common codexclaw issues — hooks not running, stale state, provider detection, and the GUI.
+description: Common codexclaw issues after an upgrade, with loop state, recall, provider detection and the GUI.
 ---
 
-## Hooks do not run
+## Codex still reports a codexclaw hook
 
-Codex runs hooks only after you trust them.
-
-- Re-open Codex's hook review and trust codexclaw's hooks.
-- After a [dev install](/codexclaw/development/dogfood-dev-install/), hooks whose declaration
-  changed are marked Modified — re-trust them. A rebuilt `dist/` alone does not break trust.
-- codexclaw never forges hook trust. If a hook still does not run, confirm `${PLUGIN_ROOT}`
-  resolves and the component `dist/` is built (`npm run build`).
+Current versions register [no lifecycle hook](/codexclaw/reference/hooks/). A session that was open during
+the upgrade keeps its old hook list and may report a missing file. Restart Codex.
 
 ## A session is stuck at a phase
 
@@ -19,15 +14,28 @@ Codex runs hooks only after you trust them.
 - Close or reset: `cxc orchestrate reset` returns the phase to `IDLE`.
 - Remember `D` is a closing action; you should not see a session resting at `D`.
 
-## The Stop loop will not release
+## The loop stops or repeats
 
-The continuation only blocks under an active goal with an in-flight cycle, and it is bounded:
+- Run `cxc loop status`. It prints the phase, the unmet criteria and the next command.
+- Codex continues only while its native goal is active. A blocked or paused goal has to be resumed by you.
+- `cxc loop finish` prints the reasons when the plan is not complete.
+- codexclaw no longer limits repeated turns. To stop a loop, pause or end the Codex goal.
 
-- It releases at `IDLE` / no active goal.
-- It releases under context pressure.
-- It releases after the stagnation cap (consecutive blocks at the same phase with no transition).
+## `P>A` is refused because of research
 
-If it still blocks unexpectedly, reset the phase and confirm no goal is active.
+The attestation needs a `research` field. See
+[Research before the plan](/codexclaw/guides/pabcd/#research-before-the-plan).
+
+## A finished background job does not appear
+
+Nothing wakes the agent. Run `cxc bg drain` in the folder where the job was started. If the job belongs to
+another session, the output shows the command that takes it with `--adopt`.
+
+## Recall finds nothing
+
+- The first `cxc chat search` builds `~/.codexclaw/recall/index-v3.sqlite`. Let it finish.
+- `cxc doctor` reports an empty index under `recall-index`.
+- `cxc chat search "<words>" --days 0 --scan` reads the session files directly.
 
 ## Provider detection looks wrong
 

@@ -98,18 +98,18 @@ CodexClaw is a separate, unofficial project.
 </div>
 
 _The terminal above uses the `cxc` CLI. Every install has one: the plugin payload ships a
-dispatcher (`node "<pluginRoot>/bin/cxc.mjs" …` — the SessionStart banner names the exact
-invocation), and a repo checkout can put `cxc` on `PATH`. See
+dispatcher (`node "<pluginRoot>/bin/cxc.mjs" …`), and a repo checkout can put `cxc` on `PATH`. See
 [Installation](/codexclaw/getting-started/installation/)._
 
 **codexclaw** (`cxc`) is a single [OpenAI Codex](https://openai.com/codex) plugin. It reuses the
 Codex runtime and adds development discipline on top: a `cxc-dev` work classifier, an IPABCD
-work loop driven by hooks and file state, multi-model subagent configuration over MCP, a shipped
+work loop driven by the `cxc` command and file state, multi-model subagent configuration over MCP, a shipped
 GUI dashboard (built from the repo checkout until the bundled dashboard ships), and an optional
 detect-only [opencodex](https://github.com/lidge-jun/opencodex) provider bridge.
 
 It is not a Codex fork, not a harness, and not a provider proxy. Everything ships through the
-standard Codex plugin surfaces: skills, hooks, an MCP server, and local components. The `cxc`
+standard Codex plugin surfaces: skills, an MCP server, and local components. It registers
+[no lifecycle hook](/codexclaw/reference/hooks/). The `cxc`
 CLI has two tiers for v0.1.1: the marketplace payload ships a dispatcher (`bin/cxc.mjs`) so
 every install has a terminal surface, and a repository checkout can additionally place `cxc` on
 `PATH` (npm link or alias). The only
@@ -133,10 +133,9 @@ stock `codex exec` and does not orchestrate subagents.
 Codex runtime
   └─ codexclaw plugin
        ├─ skills   →  cxc-dev discipline + dev-* routers + PABCD/loop/interview
-       ├─ hooks    →  PABCD state, goal guards, provider detection
        ├─ MCP      →  subagent model/prompt config
        ├─ GUI      →  dashboard (build from source) + opt-in messenger bridge
-       └─ cxc CLI  →  ships in payload (bin/cxc.mjs); PATH cxc via checkout
+       └─ cxc CLI  →  PABCD state, loop status and finish; ships in payload (bin/cxc.mjs)
 ```
 
 </section>
@@ -147,11 +146,11 @@ Codex runtime
 
 | Surface | Status | Count / scope | Primary docs |
 |---------|--------|---------------|--------------|
-| Skills | <span class="cxc-badge cxc-badge--current">current</span> | 28 skills: the `dev` classifier parent plus 12 surface routers, `pabcd`, `loop`, `interview`, `search`, `recall`, `qa`, `repo-map`, and research/search helpers. | [Skills](/codexclaw/guides/skills/) |
-| Hooks | <span class="cxc-badge cxc-badge--current">current</span> | 28 registered files, 29 handlers: `SessionStart` x8, `UserPromptSubmit` x5, `PreToolUse` x7, `PostToolUse` x2, `Stop` x2, `SubagentStop` x2, `PostCompact` x3. | [Hooks](/codexclaw/reference/hooks/) |
+| Skills | <span class="cxc-badge cxc-badge--current">current</span> | 30 skill folders, 6 of them redirects from old names: the `dev` classifier parent plus 11 surface routers, `pabcd`, `loop`, `interview`, `search`, `recall`, `qa`, `repo-map`, and research/search helpers. | [Skills](/codexclaw/guides/skills/) |
+| Lifecycle hooks | none | codexclaw registers no Codex lifecycle hook. | [No lifecycle hooks](/codexclaw/reference/hooks/) |
 | MCP | <span class="cxc-badge cxc-badge--current">current</span> | Subagent model and prompt config: `subagents_get`, `subagents_set`, `catalog_list`. | [MCP Tools](/codexclaw/reference/api-mcp/) · [Subagents](/codexclaw/guides/subagents/) |
-| Components | <span class="cxc-badge cxc-badge--current">current</span> | 8 component packages: config guard, ops, recall, PABCD state, provider bridge, subagent config, messenger bridge, skill search. GUI is separate. | [How It Works](/codexclaw/concepts/how-it-works/) |
-| `cxc` CLI | <span class="cxc-badge cxc-badge--current">current</span> | Payload dispatcher + PATH checkout bin: `enable`, `disable`, `uninstall`, `status`, `orchestrate`, `freeze`, `metric`, `divergence`, `loop`, `goalplan`, `plan`, `scan`, `doctor`, `reset`, `hooks`, `subagents`, `map`, `provider`, `chat`, `memory`, `skill`, `gui`, `serve`, `service`. | [Commands](/codexclaw/reference/commands/) |
+| Components | <span class="cxc-badge cxc-badge--current">current</span> | 9 component packages: background jobs, config guard, ops, recall, PABCD state, provider bridge, subagent config, messenger bridge, skill search. GUI is separate. | [How It Works](/codexclaw/concepts/how-it-works/) |
+| `cxc` CLI | <span class="cxc-badge cxc-badge--current">current</span> | Payload dispatcher + PATH checkout bin: phase control, the loop, background jobs, recall, subagent settings and health checks. | [Commands](/codexclaw/reference/commands/) |
 | GUI | <span class="cxc-badge cxc-badge--current">current</span> | Dashboard (build from a repo checkout until bundled) plus opt-in loopback messenger bridge through `cxc serve`; not a jaw-style orchestrator. | [GUI Dashboard](/codexclaw/guides/gui/) |
 
 </section>
@@ -169,19 +168,16 @@ codex plugin add codexclaw@codexclaw
 codex plugin list
 ```
 
-The marketplace install activates skills, hooks, MCP, and the payload CLI dispatcher — the
-SessionStart banner names the exact invocation when `cxc` is not on `PATH` (see
+The marketplace install activates the skills, the MCP server and the payload CLI dispatcher. When
+`cxc` is not on `PATH`, run `node "<pluginRoot>/bin/cxc.mjs"` instead (see
 [Installation](/codexclaw/getting-started/installation/)):
 
 ```bash
 cxc doctor
 
-# Start a PABCD work-phase from the terminal
-cxc orchestrate P --attest '{"from":"IDLE","to":"P","did":"plan the change"}'
+# Start a PABCD work-phase (a plain terminal also needs --session <id>)
+cxc orchestrate P
 ```
-
-The project gate is green at 1,631 tests. Build and test commands are documented separately so the
-landing page stays a control surface, not a release note.
 
 :::note[Status honesty]
 These docs mark features `current`, `planned`, or `deferred`. A `planned` feature has a decided
@@ -202,7 +198,7 @@ design but no shipped runtime yet. The docs never describe a planned feature as 
   </a>
   <a class="cxc-index__row" href="/codexclaw/concepts/how-it-works/">
     <span class="cxc-index__title">How It Works</span>
-    <span class="cxc-index__desc">The plugin boundary: skills, hooks, MCP, file state — no fork, no harness.</span>
+    <span class="cxc-index__desc">The plugin boundary: skills, CLI, MCP, file state — no fork, no harness.</span>
     <span class="cxc-index__arrow" aria-hidden="true">-&gt;</span>
   </a>
   <a class="cxc-index__row" href="/codexclaw/guides/pabcd/">
@@ -212,7 +208,7 @@ design but no shipped runtime yet. The docs never describe a planned feature as 
   </a>
   <a class="cxc-index__row" href="/codexclaw/guides/skills/">
     <span class="cxc-index__title">Skills</span>
-    <span class="cxc-index__desc">28 skills: the cxc-dev classifier, surface routers, search, recall, QA.</span>
+    <span class="cxc-index__desc">The cxc-dev classifier, surface routers, search, recall, QA.</span>
     <span class="cxc-index__arrow" aria-hidden="true">-&gt;</span>
   </a>
   <a class="cxc-index__row" href="/codexclaw/guides/subagents/">

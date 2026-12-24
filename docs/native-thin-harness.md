@@ -40,16 +40,15 @@ Installed skill count is not a context-cost proxy. References are never bulk-pre
 The methodology is capability-responsive:
 
 - model judgment chooses work class, architecture, test strategy, and whether a task packet is dispatchable
-- mechanics enforce only invariants that must not depend on probabilistic obedience, such as state transitions, attestation, Stop continuation, source identity, and evidence-backed completion
+- mechanics enforce only invariants that must not depend on probabilistic obedience, such as state transitions, attestation, the research entry, source identity, and evidence-backed completion
 - C0/C1 retain fast paths; higher-risk work earns deeper process
 
-Phase hooks carry compact owner pointers and current work-phase scope; the agent
-loads applicable skills and references. Natural-language hints do not enter or
-advance a phase: explicit user commands or authorized agent CLI calls do that.
-Session identity, legal transitions, attestation/source/receipt checks and bounded
-Stop continuation remain separate mechanical responsibilities, including active-
-goal arming at IDLE. Existing spawn skill-body transport remains until measured
-self-loading parity is established.
+codexclaw registers no lifecycle hook since 2026-12-25. The checks run inside the commands that
+move a phase or finish a loop: session identity, legal transitions, attestation, research,
+source and receipt. Codex's native goal continues the work, and `cxc loop status` prints the
+position on request. Natural-language hints do not enter or advance a phase. The agent
+runs the command, loads the applicable skills and references, and writes the full packet
+for each subagent.
 
 A bare cxc-loop execution request means scoped HOTL. Explicit interview-only,
 plan-only, HITL, read-only, no-goal/no-FSM and no-delegation limits scope all
@@ -73,7 +72,7 @@ Use native Codex spawn surfaces. Configurable logical roles are explorer, review
 
 ## Extension admission contract
 
-A new component, hook, role, MCP, daemon, or always-on context block must declare:
+A new component, role, MCP, daemon, or always-on context block must declare:
 
 ```yaml
 native_gap: why current Codex capabilities are insufficient
@@ -88,7 +87,7 @@ evidence: eval or regression proving outcome improvement
 
 Review rules:
 
-- a new hook is for a machine-enforced invariant, not probabilistic judgment
+- lifecycle hooks are out of scope: the build, doctor and tests refuse one in the manifest. An invariant belongs in a command that changes state
 - a new agent role is rejected unless the three stable roles plus attached skills cannot express the packet
 - a new MCP must close a real native capability gap and remain dormant when unused
 - a required daemon or proxy is presumed out of scope
@@ -97,11 +96,9 @@ Review rules:
 
 ## Hot-path and failure requirements
 
-Hook count alone is not a performance metric. Measure session-once and hot-path hooks separately, including invocation frequency, no-op rate, process creation, filesystem IO, and platform-specific p50/p95. Security and PABCD invariants may intentionally cost more, but they still require an explicit budget and regression fixture.
+Nothing may run per command, edit, prompt or session. Work belongs in a command that the agent or user calls. Measure such a command by process start, filesystem IO and platform-specific p50/p95. The measurements behind this rule are in `devlog/_plan/261224_hookless_loop/000_plan.md`.
 
-Evaluation scripts are opt-in and run outside ordinary sessions. Compiled hook
-replay measures synthetic invocation cost, not host matcher/trust activation.
-Installed version, selected configuration, and actual routed model/service tier
+Evaluation scripts are opt-in and run outside ordinary sessions. Installed version, selected configuration, and actual routed model/service tier
 are separate claims. Missing execution proof is unknown, never an inferred pass;
 raw artifacts and parent/child provenance must be reviewed before adoption.
 
