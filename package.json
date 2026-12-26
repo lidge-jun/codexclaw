@@ -9,6 +9,9 @@
     "url": "git+https://github.com/lidge-jun/codexclaw.git"
   },
   "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
   "bin": {
     "codexclaw": "bin/codexclaw.mjs",
     "cxc": "bin/codexclaw.mjs"
@@ -25,6 +28,6 @@
     "smoke": "node plugins/codexclaw/scripts/platform-smoke.mjs"
   },
   "overrides": {
-    "postcss": "^8.5.23"
+    "postcss": "^8.5.35"
   }
 }
