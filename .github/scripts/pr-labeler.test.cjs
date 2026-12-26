@@ -259,21 +259,33 @@ describe("pr-labeler workflow", () => {
   const workflowPath = path.join(__dirname, "../workflows/pr-labeler.yml");
   const workflow = fs.readFileSync(workflowPath, "utf8");
 
-  function pullRequestTargetTypes() {
-    const match = workflow.match(/pull_request_target:\s*\n(?:[ \t].*\n)*?[ \t]+types:\s*\[([^\]]+)\]/);
-    assert.ok(match, "expected pull_request_target types array in pr-labeler.yml");
+  function pullRequestTypes() {
+    const match = workflow.match(/pull_request:\s*\n(?:[ \t].*\n)*?[ \t]+types:\s*\[([^\]]+)\]/);
+    assert.ok(match, "expected pull_request types array in pr-labeler.yml");
     return match[1].split(",").map((type) => type.trim());
   }
 
   it("listens for labeled and unlabeled so human overrides cancel stale sync runs", () => {
-    const types = pullRequestTargetTypes();
-    assert.ok(types.includes("labeled"), "missing pull_request_target type: labeled");
-    assert.ok(types.includes("unlabeled"), "missing pull_request_target type: unlabeled");
-    assert.ok(types.includes("synchronize"), "missing pull_request_target type: synchronize");
+    const types = pullRequestTypes();
+    assert.ok(types.includes("labeled"), "missing pull_request type: labeled");
+    assert.ok(types.includes("unlabeled"), "missing pull_request type: unlabeled");
+    assert.ok(types.includes("synchronize"), "missing pull_request type: synchronize");
   });
 
-  it("keeps trusted default-branch checkout, concurrency cancel, and minimal permissions", () => {
-    assert.match(workflow, /ref:\s*\$\{\{\s*github\.event\.repository\.default_branch\s*\}\}/);
+  it("uses pull_request, because GitHub blocks pull_request_target in public repositories", () => {
+    assert.doesNotMatch(workflow, /^\s*pull_request_target:/m);
+  });
+
+  it("runs only for branches of this repository and not for Dependabot", () => {
+    const condition = workflow.match(/^    if: (.+)$/m)?.[1];
+    assert.equal(
+      condition,
+      "github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'",
+    );
+  });
+
+  it("keeps base-commit checkout, concurrency cancel, and minimal permissions", () => {
+    assert.match(workflow, /ref:\s*\$\{\{\s*github\.event\.pull_request\.base\.sha\s*\}\}/);
     assert.match(workflow, /cancel-in-progress:\s*true/);
     assert.match(workflow, /issues:\s*write/);
     // The issues label endpoints are shared with pull requests: writing a label
