@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- A headline across the full width. Below it a large picture runs from the first color area into the next.
+<!-- A headline across the full width. A large picture starts right under it and runs into the next color area.
 For a wide scene or a real product screen. Give the section after it the --second color.
 Phone: name, headline, fact, action, then the picture to the right edge. -->
 <html lang="{language}">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{title}</title>
 <link rel="stylesheet" href="base.css">
 <style>
-.first{--size:clamp(3rem,9vw,9.5rem);grid-template:auto minmax(24rem,1fr)/1fr 2.2fr;gap:clamp(1.5rem,3vw,3rem);padding:5rem 0 0 var(--edge);background:linear-gradient(var(--ground) calc(100% - 7rem),var(--second) 0)}
+.first{--size:clamp(3rem,9vw,9.5rem);grid-template:auto minmax(24rem,1fr)/1fr 2.2fr;gap:1rem clamp(1.5rem,3vw,3rem);padding:5rem 0 0 var(--edge);background:linear-gradient(var(--ground) calc(100% - 7rem),var(--second) 0)}
 h1{grid-column:1/-1;padding-right:var(--edge)}
 .side{padding-bottom:8rem}
 @media(max-width:48em){

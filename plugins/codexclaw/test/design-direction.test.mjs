@@ -73,13 +73,14 @@ test("a direction is chosen from three finished first screens, and the critic is
 /** What is wrong with a starter, as a list of reasons. */
 function starterFaults(html, css) {
   const out = [], at = (s) => html.indexOf(s), style = css + html.slice(at("<style>"), at("</style>")), body = html.slice(at("</style>"));
+  if (/\.words\s*[,{][^}]*grid-area/.test(style) && !/class="words"><h1>.*class="action".*<\/div>/.test(body)) out.push("a moved block holds headline and action together");
   const h1 = body.indexOf("<h1"), lead = body.indexOf('class="lead"'), action = body.indexOf('class="action"');
   if (h1 < 0 || action < 0 || body.split("<h1").length !== 2 || body.split('class="action"').length !== 2) out.push("needs one headline and one action");
   if (!(h1 < lead && lead < action)) out.push("the headline comes first, then the fact, then the action");
   // Without these the screen shows the document order.
   if (/[\s;{]order\s*:|-reverse|tabindex|\bfloat\s*:/.test(style + body)) out.push("order is changed");
   for (const [, sel, decls] of style.matchAll(/([^{}]+)\{([^{}]*)\}/g))
-    if (/(^|[\s,])(h1|\.words|\.side|\.lead|\.action)\b/.test(sel) && /grid-(row|area)|position|transform|translate|margin[^:]*:[^;]*-\d/.test(decls)) out.push("text is moved: " + sel.trim());
+    if (/(^|[\s,])(h1|\.words|\.side|\.lead|\.action)\b/.test(sel) && (/grid-row|position|transform|translate|margin[^:]*:[^;]*-\d/.test(decls) || (/grid-area/.test(decls) && !/^\s*\.words\s*(,\s*\.view\s*)?$/.test(sel)))) out.push("text is moved: " + sel.trim());
   if (!/@media\(max-width:48em\)/.test(style)) out.push("no phone layout");
   if (!/<!--[^>]*\nPhone: /.test(html)) out.push("phone order is not written down");
   if (/#[0-9a-f]{3,8}\b|\b(rgb|hsl|oklch|oklab|lab|lch|color)a?\(|:\s*(white|black)\b/i.test(style) || /font-family:(?!var\()/.test(style)) out.push("sets a color or a font");

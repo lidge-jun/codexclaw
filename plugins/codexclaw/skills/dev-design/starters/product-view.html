@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- The headline above a real product screen, with one item of that screen enlarged in front of it.
+For software. Both pictures are captures of the real product with true content.
+Phone: name, headline, fact, action, the upper left part of the screen, the enlarged item. -->
+<html lang="{language}">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{title}</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.first{--size:clamp(2.75rem,6.4vw,6.75rem);grid-template:auto minmax(26rem,1fr)/3fr 2fr;gap:2.5rem 4vw;padding:6rem var(--edge) 0;background:linear-gradient(var(--ground) calc(100% - 15rem),var(--second) 0)}
+.side{align-self:end}
+.view{grid-column:1/-1}
+.view img{object-position:left top}
+.view .item{inset:auto -1.5rem 12% auto;width:40%;height:48%;outline:.5rem solid var(--second)}
+@media(max-width:48em){
+.first{grid-template:auto auto minmax(26rem,1fr)/minmax(0,1fr);gap:0;padding:5rem 0 0 var(--edge)}
+h1,.side{padding-right:var(--edge)}
+.view{margin-top:2rem}
+.view .item{right:var(--edge);width:78%;height:40%}
+}
+</style>
+<header class="name"><a href="/">{name}</a></header>
+<main><section class="first">
+<h1>{headline}</h1>
+<div class="side"><p class="lead">{one fact}</p><a class="action" href="{target}">{action}</a></div>
+<div class="view"><img src="{product picture}" alt="{what it shows}"><img class="item" src="{enlarged item picture}" alt="{what it shows}"></div>
+</section></main>

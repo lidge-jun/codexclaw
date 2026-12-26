@@ -29,26 +29,25 @@ If "make it better" could mean refine or redesign, refine and say so.
 Then name the surface, because it decides what good means:
 
 - **Persuade** (landing, brand, campaign, service page): the visitor wants it and acts. Build three
-  finished first screens and choose by looking, as in
-  [finding a direction](references/direction/direction-process.md).
-- **Operate** (app, dashboard, admin, tool): the next task is faster. Open on the working screen in
-  a familiar layout, with no hero. Read [app screens](references/build/app-screens.md).
+  first screens and choose by looking. Read [finding a direction](references/direction/direction-process.md).
+- **Operate** (app, dashboard, admin, tool): the next task is faster. A familiar layout, no hero.
+  Read [app screens](references/build/app-screens.md).
 - **Read** (docs, article, public service): the answer is found and understood. No further file.
 
 ## 2. Collect real material
 
-List the facts, product screens, photos, logos, fonts and tokens you actually have. Look in the
-repository first. Ask once for what is missing and would change the page. If nobody answers, design
+List the facts, product screens, photos, logos, fonts and tokens you have. Look in the repository
+first. Ask once for what is missing and would change the page. If nobody answers, design
 without it and name the gap in the report, never disguise it on the page.
 
-A persuading page needs a picture of the thing, the place or the people. Use the owner's, then make
-one with the host's image tool, then take a licensed photograph and note its source. Never show a
+Most persuading pages need a picture of the thing, the place or the people. Use the owner's, or make
+one with the host's image tool, or take a licensed photograph and note its source. Never show a
 made picture as a customer, a result or a real product screen.
 
 ## 3. Build the whole page
 
-Build it with real content before polishing any part. Use the project's stack, components and
-tokens. Detect installed versions before using version-specific APIs.
+Build it with real content before polishing any part. Use the project's stack, components and tokens,
+in their installed versions.
 
 - Hierarchy comes from size, space and weight. Remove a label, subtitle or box that explains what
   the layout already shows. Accessible names stay.
@@ -73,8 +72,7 @@ no other browser on the user's machine unless they agree. Exercise the main acti
 3. Could another product use the words and the picture unchanged? Then make those specific.
 4. What is broken, clipped, unreadable or untrue?
 
-For Redesign and New, let an agent that did not build it answer first, from the brief and the captures
-only. Its preference is one opinion and no proof of taste. Fix the three most important problems and
+For Redesign and New, let an agent that did not build it answer first. Its preference is one opinion and no proof of taste. Fix the three most important problems and
 render again. Do two rounds, at most four. Then compare the page with
 [signs of generated design](references/build/anti-slop.md) once.
 
