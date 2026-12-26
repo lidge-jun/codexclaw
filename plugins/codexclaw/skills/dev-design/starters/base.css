@@ -1,4 +1,4 @@
-/* Shared by the starters. Set on :root, taken from the product's material or place:
+/* Shared by the worked examples. Set on :root, as the direction asks:
    --ground --ink, the first color area and its text. --second --on-second, the next.
    --action --on-action, the button. --voice --text, the headline and text fonts. */
 *{box-sizing:border-box;margin:0}

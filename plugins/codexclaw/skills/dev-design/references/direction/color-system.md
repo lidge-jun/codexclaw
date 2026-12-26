@@ -4,7 +4,7 @@ When the user provides a brand color (or you need to generate a palette from scr
 
 ### Palette Modifier Vocabulary
 
-Palette modifiers describe color structure, not aesthetic movements. Apply one only after domain, contrast, semantic-color, and material requirements are known. On a persuading page start from the material or the place (FE-COLOR-MATERIAL-01 in `references/build/color-system.md`). The budget rules below are for working screens.
+Palette modifiers describe color structure, not aesthetic movements. Apply one only after domain, contrast, semantic-color, and material requirements are known. On a persuading page the scheme is open and needs a reason (FE-COLOR-MATERIAL-01 in `references/build/color-system.md`). The budget rules below are for working screens.
 
 - **black-and-white:** Only black, white, and their opacity mixtures; name this explicitly instead of using `monochrome` when hue is absent.
 - **greyscale:** A multi-step neutral ramp without chromatic hue as the principal palette; semantic status colors may remain where meaning requires them.

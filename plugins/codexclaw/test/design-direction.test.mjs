@@ -60,8 +60,12 @@ test("shipped skills do not name the owner's reference site or the comparison br
 test("a direction is chosen from three finished first screens, and the critic is asked for a preference first", () => {
   const process = text(join(design, DIRECTION));
   const step = (n) => process.split(/^## /m).find((s) => s.startsWith(n + ".")).replace(/\s+/g, " ");
-  assert.match(step(2), /calculators, tables and tool demos go below, unless the brief asks/);
-  assert.match(step(3), /real words, pictures and colors\. They differ in composition, in scale and in where the color areas lie/);
+  assert.match(step(2), /Each starts from a different source\. The same idea in another palette is the same version/);
+  assert.match(step(3), /real words, pictures and colors/);
+  assert.match(step(3), /calculators, tables and tool demos go below, unless the brief asks/);
+  assert.match(step(3), /At most one version may begin from one\. Open it with `base\.css` after the three plans are written/);
+  assert.match(step(4), /1\. Ignore color and words\. If two have the same regions and the same main event, replace one/);
+  assert.match(step(4), /combination of idea, content and composition, never by a single region/);
   assert.match(step(4), /1440 x 900 and 390 x 844 and look at them side by side/);
   assert.match(step(4), /Without a browser, say that you chose without seeing them/);
   assert.match(step(7), /questions of step 4 in the main file in their order/);
@@ -73,14 +77,13 @@ test("a direction is chosen from three finished first screens, and the critic is
 /** What is wrong with a starter, as a list of reasons. */
 function starterFaults(html, css) {
   const out = [], at = (s) => html.indexOf(s), style = css + html.slice(at("<style>"), at("</style>")), body = html.slice(at("</style>"));
-  if (/\.words\s*[,{][^}]*grid-area/.test(style) && !/class="words"><h1>.*class="action".*<\/div>/.test(body)) out.push("a moved block holds headline and action together");
   const h1 = body.indexOf("<h1"), lead = body.indexOf('class="lead"'), action = body.indexOf('class="action"');
   if (h1 < 0 || action < 0 || body.split("<h1").length !== 2 || body.split('class="action"').length !== 2) out.push("needs one headline and one action");
   if (!(h1 < lead && lead < action)) out.push("the headline comes first, then the fact, then the action");
   // Without these the screen shows the document order.
   if (/[\s;{]order\s*:|-reverse|tabindex|\bfloat\s*:/.test(style + body)) out.push("order is changed");
   for (const [, sel, decls] of style.matchAll(/([^{}]+)\{([^{}]*)\}/g))
-    if (/(^|[\s,])(h1|\.words|\.side|\.lead|\.action)\b/.test(sel) && (/grid-row|position|transform|translate|margin[^:]*:[^;]*-\d/.test(decls) || (/grid-area/.test(decls) && !/^\s*\.words\s*(,\s*\.view\s*)?$/.test(sel)))) out.push("text is moved: " + sel.trim());
+    if (/(^|[\s,])(h1|\.band|\.side|\.lead|\.action)\b/.test(sel) && /grid-(row|area)|position|transform|translate|margin[^:]*:[^;]*-\d/.test(decls)) out.push("text is moved: " + sel.trim());
   if (!/@media\(max-width:48em\)/.test(style)) out.push("no phone layout");
   if (!/<!--[^>]*\nPhone: /.test(html)) out.push("phone order is not written down");
   if (/#[0-9a-f]{3,8}\b|\b(rgb|hsl|oklch|oklab|lab|lch|color)a?\(|:\s*(white|black)\b/i.test(style) || /font-family:(?!var\()/.test(style)) out.push("sets a color or a font");
@@ -90,16 +93,26 @@ function starterFaults(html, css) {
 
 test("starters put the headline before the action and bring no colors, fonts or copy", () => {
   const css = text(join(design, "starters/base.css")), process = text(join(design, DIRECTION));
-  assert.ok(starters.length >= 5);
   for (const f of starters) {
     assert.deepEqual(starterFaults(text(join(design, "starters", f)), css), [], f);
-    assert.ok(process.includes("| `" + f.slice(0, -5) + "` |"), f + " is not listed in the direction file");
+    assert.ok(process.includes("`" + f.slice(0, -5) + "`"), f + " is not listed in the direction file");
   }
   // The check itself must see a starter that breaks the rule.
-  const good = text(join(design, "starters", "beside.html")), action = /<a class="action".*?<\/a>/.exec(good)[0];
+  const good = text(join(design, "starters", "type-leads.html")), action = /<a class="action".*?<\/a>/.exec(good)[0];
   assert.match(starterFaults(good.replace(action, "").replace("<h1>", action + "<h1>"), css).join(), /headline comes first/);
-  assert.match(starterFaults(good.replace("</style>", ".words{display:flex;flex-direction:column-reverse}</style>"), css).join(), /order is changed/);
+  assert.match(starterFaults(good.replace("</style>", ".band{display:flex;flex-direction:column-reverse}</style>"), css).join(), /order is changed/);
   assert.match(starterFaults(good.replace("</style>", ".action{position:absolute;top:0}</style>"), css).join(), /text is moved/);
+});
+
+test("floor, craft and direction are told apart, and no look is prescribed", () => {
+  const build = section(3).replace(/\s+/g, " ");
+  assert.match(build, /\*\*Floor, always holds\*\*: WCAG 2\.2 AA.*headline before the action/);
+  assert.match(build, /\*\*Craft, holds unless the direction gives a reason\*\*.*One main event/);
+  assert.match(build, /\*\*Direction, always open\*\*: composition, color, type, image, material, density, alignment axis, rhythm/);
+  const [defects, worn] = text(join(design, "references/build/anti-slop.md")).split("## Worn-out devices");
+  assert.match(worn, /Observed \d{4}-\d\d-\d\d\. Check again by \d{4}-\d\d-\d\d/);
+  assert.match(worn, /If the direction has a reason, keep it/);
+  assert.doesNotMatch(defects, /centered|card grid|gradient|eyebrow/i, "taste of the day is not a defect");
 });
 
 test("a familiar layout is allowed, and nothing is chosen from grey boxes", () => {

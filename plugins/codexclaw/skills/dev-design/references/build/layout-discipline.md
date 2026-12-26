@@ -1,40 +1,30 @@
 # Section layouts
 
-Checks for a page that already exists.
+Craft checks for a page that already exists. They hold unless the direction gives a reason. The
+composition itself is open.
 
 ## First screen
 
 - It holds the offer and one action, visible at 1440 and 390 px without scrolling (FE-HERO-01).
   Prices with conditions, calculators, tables, tool demos, logo walls and trust strips go below,
   unless the brief asks for them there or the tool itself is the offer.
-- Headline and picture belong to one scene. Plan their sizes together so neither crushes the other.
-- **Alignment (FE-HERO-ALIGN-01, DEFAULT).** Text starts at the left, and center needs a reason in the
-  composition, such as a picture with a central axis. A headline must not sit beside an empty half: a picture or a color area carries it.
-- **Split (FE-HERO-SPLIT-01, DEFAULT).** Words beside a large picture are fine. The defect is a boxed,
-  generic screenshot or device frame that shows nothing real.
+- One main event, and the headline says the same thing. Plan their sizes together so neither crushes
+  the other.
+- **Axis (FE-HERO-ALIGN-01, DEFAULT).** One axis, chosen with the composition: left, center, right or
+  another. An empty half beside the headline is there on purpose or not at all.
+- **Pictures (FE-HERO-SPLIT-01, DEFAULT).** Any place is fine. The defect is a generic screenshot or
+  device frame that shows nothing real.
 
 Apps, dashboards and tools do not open with a hero.
 
-## Labels above headings (FE-EYEBROW-01)
-
-None by default. Keep one only when it says something the heading does not.
-
 ## Rhythm of sections
-On a persuading page neighbors differ in size, form and strength. A strong section, such as a full
-picture or a color area, is followed by a quiet one, and three neighbors never have equal strength. Repeat a layout only for
-content that repeats.
 
-## Zigzag Alternation Cap
-- Max 2 consecutive left-image/right-text alternating sections
-- 3rd consecutive = fail. Break with full-width, vertical-stack, bento, or different family
-
-## Section headers
-
-Heading, then body at up to 65ch.
+Decide which sections are strong and which are quiet, and be able to say why. Equal strength
+throughout, or one layout repeated for content that does not repeat, usually means nobody decided.
+Body text runs up to 65ch.
 
 ## Bento Rules
 - Cell count: EXACTLY as many cells as content items. No empty cells.
-- Rhythm: no one-sided repetition (6 left-image/right-text rows)
 
 ### Bento Composition (FE-BENTO-01, DEFAULT)
 
@@ -96,7 +86,7 @@ Every section type MUST declare its behavior at each viewport tier. "Tailwind ha
 - **Mobile**: Always stack. Consistent order (no alternation). Pick image-then-text or text-then-image and keep it.
 
 ### CTA Section
-- **Desktop**: one action with a color area or a picture of its own.
+- **Desktop**: one action, found at once.
 - **Tablet**: Same, tighter padding.
 - **Mobile**: Full-width button. Remove decorative elements. Consider sticky bottom bar (see `mobile-ux.md`).
 

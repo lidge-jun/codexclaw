@@ -29,7 +29,8 @@ If "make it better" could mean refine or redesign, refine and say so.
 Then name the surface, because it decides what good means:
 
 - **Persuade** (landing, brand, campaign, service page): the visitor wants it and acts. Build three
-  first screens and choose by looking. Read [finding a direction](references/direction/direction-process.md).
+  first screens from three different sources and choose by looking. Read
+  [finding a direction](references/direction/direction-process.md).
 - **Operate** (app, dashboard, admin, tool): the next task is faster. A familiar layout, no hero.
   Read [app screens](references/build/app-screens.md).
 - **Read** (docs, article, public service): the answer is found and understood. No further file.
@@ -37,29 +38,29 @@ Then name the surface, because it decides what good means:
 ## 2. Collect real material
 
 List the facts, product screens, photos, logos, fonts and tokens you have. Look in the repository
-first. Ask once for what is missing and would change the page. If nobody answers, design
-without it and name the gap in the report, never disguise it on the page.
+first. Ask once for what is missing and would change the page. If nobody answers, design without it
+and name the gap in the report, never disguise it on the page.
 
-Most persuading pages need a picture of the thing, the place or the people. Use the owner's, or make
-one with the host's image tool, or take a licensed photograph and note its source. Never show a
-made picture as a customer, a result or a real product screen.
+For a picture use the owner's, or make one with the host's image tool, or take a licensed photograph
+and note its source. Never show a made picture as a customer, a result or a real product screen.
 
 ## 3. Build the whole page
 
 Build it with real content before polishing any part. Use the project's stack, components and tokens,
 in their installed versions.
 
-- Hierarchy comes from size, space and weight. Remove a label, subtitle or box that explains what
-  the layout already shows. Accessible names stay.
-- Sections are bands with an inner width. Cards are for repeated items and never nest.
-- On working screens controls are neutral and each color has one meaning. On persuading pages color
-  comes from the material or the place and covers whole areas.
-- Show the real thing: a product state, a photograph, a chart of real data. A gradient, an icon
-  tile or a fake window does not replace it.
-- Every state exists: loading, empty with the next action, error with a way out, success, disabled.
-- Semantic HTML, keyboard operation, visible focus, 4.5:1 text contrast, 44 px touch targets,
-  reduced motion. Content is visible without JavaScript effects.
-- Korean text: `word-break: keep-all`, a Hangul font you tested, no negative tracking in body text.
+- **Floor, always holds**: WCAG 2.2 AA, with full keyboard use, visible focus and 4.5:1 text contrast.
+  True content. Use on a phone. Reduced motion, and content visible without JavaScript effects.
+  Working states: loading, empty with the next action, error with a way out, success, disabled. The
+  headline before the action, on screen and in the document.
+- **Craft, holds unless the direction gives a reason**: hierarchy by size, space and weight. Plain
+  contrast of scale, grouping, alignment, legible type. One main event in the first view and an action
+  found at once. 44 px touch targets. No label or box that repeats what the layout shows. Korean text
+  in a tested Hangul font with `word-break: keep-all` and no negative tracking in body text.
+- **Direction, always open**: composition, color, type, image, material, density, alignment axis,
+  rhythm. This skill prefers no look.
+
+Working screens keep neutral controls and one meaning per color, so that state stands out.
 
 ## 4. Look, then fix
 
@@ -69,12 +70,12 @@ no other browser on the user's machine unless they agree. Exercise the main acti
 1. Beside the version before it, or the first screen you did not choose: which one would you choose,
    and what attracts you?
 2. What is this, and what can I do?
-3. Could another product use the words and the picture unchanged? Then make those specific.
+3. Could another product use the words and the main event unchanged? Then make those specific.
 4. What is broken, clipped, unreadable or untrue?
 
-For Redesign and New, let an agent that did not build it answer first. Its preference is one opinion and no proof of taste. Fix the three most important problems and
-render again. Do two rounds, at most four. Then compare the page with
-[signs of generated design](references/build/anti-slop.md) once.
+For Redesign and New, let an agent that did not build it answer first. Its preference is one opinion
+and no proof of taste. Fix the three most important problems and render again. Do two rounds, at most
+four. Then read the [defects and worn-out devices](references/build/anti-slop.md) once.
 
 ## 5. Check
 

@@ -43,7 +43,7 @@ IDLE ── P ── A ── B ── C ── D ── IDLE
 
 Codex's native goal starts the next turn. `cxc loop status` prints the current phase, the unmet criteria and the next command, also after compaction. `cxc loop finish` prints `LOOP DONE` only when every work phase is done and every criterion has evidence. Nothing blocks an agent that ends the goal without running it.
 
-**Design process** — for a new page or an open layout, `dev-design` starts from one scene or fact that only this product has. It builds three finished first screens, compares them side by side, and has an agent that did not build the page criticize it for two to four rounds. Lint runs last. Small fixes skip this.
+**Design process** — for a new page or an open layout, `dev-design` starts from one scene or fact that only this product has. It builds three finished first screens from different sources, compares them side by side, and has an agent that did not build the page criticize it for two to four rounds. Lint runs last. Small fixes skip this.
 
 **Background jobs** — `cxc bg run -- <command>` starts a job and `cxc bg drain` collects the finished results of the current session. A finished job wakes nobody. Results of other sessions in the same folder are only counted, and `--adopt` takes them.
 

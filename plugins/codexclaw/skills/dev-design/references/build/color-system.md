@@ -41,7 +41,7 @@ never primitives; hardcoded colors in component CSS are a review finding
   --primary-foreground: oklch(0.18 0 0);
   --accent: oklch(0.70 0.18 260);
 }
-/* on a working screen --primary stays ink (FE-COLOR-RESTRAINT-01); on a persuading page it comes from the material */
+/* on a working screen --primary stays ink (FE-COLOR-RESTRAINT-01); on a persuading page the direction decides */
 .button-primary {
   --button-bg: var(--primary);
   --button-bg-hover: color-mix(in oklch, var(--primary) 88%, var(--background));
@@ -70,7 +70,7 @@ one channel per surface:
    status (information/success/warning/danger; Atlassian pattern) when the
    emphasis carries meaning.
 
-One-sided accent bars are not a channel (FE-SIDE-ACCENT-01 in
+One-sided accent bars are no channel here (FE-SIDE-ACCENT-01 in
 [anti-slop.md](anti-slop.md)). These channels are for status and data panels of working screens. For
 their controls (buttons, tabs, nav items, chips) selection stays neutral per FE-COLOR-RESTRAINT-01
 below; an accent ring on a selected control is not allowed, a focus ring is.
@@ -108,11 +108,10 @@ chroma above 0.003 fails.
 
 ## Color on Persuading Pages (FE-COLOR-MATERIAL-01, DEFAULT)
 
-Color comes from the material or the place: the surface of the product, the light in the photograph,
-the wall, the street. It covers whole areas, such as a full section, half of the first screen or the
-picture itself, and may change from section to section. The action takes the color that stands out
-most against its area, and rival actions do not share a view. A page of white and grey with colored
-details is unfinished. Text contrast rules stay as they are.
+The scheme is open. Write down its reason: the material of the product, a place, a picture, a text,
+data or the brand. The budget for working screens below does not apply, so color may cover whole areas
+and change from section to section, and black and white is a scheme too. The action is found at once
+against its area. Text contrast rules stay as they are.
 
 ## Neutral Controls and Color Budget on Working Screens (FE-COLOR-RESTRAINT-01, DEFAULT)
 

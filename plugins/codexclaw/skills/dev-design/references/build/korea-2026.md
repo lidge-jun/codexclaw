@@ -129,8 +129,8 @@ Korean AI product home (Brunch-class editorial products observed on sans).
 
 - **Heroes**: Toss and KakaoBank open with full-bleed brand film or photography and often
   no CTA (17 of 30 Korean sites had no hero CTA). That is a count of brands people already know. A
-  page that introduces an offer shows its action, and its Korean headline starts at the left unless
-  the composition gives a reason to center it (FE-HERO-ALIGN-01). Portals (Naver, Kurly,
+  page that introduces an offer shows its action. The axis is open and comes from the composition
+  (FE-HERO-ALIGN-01). Portals (Naver, Kurly,
   Musinsa, Yanolja) are dense photo grids with quick-menu icon docks, not heroes.
 - **Type**: Pretendard on 14 of 30; otherwise a house face (Toss Product Sans, Karrot Sans,
   KakaoBig). Median hero weight 600.

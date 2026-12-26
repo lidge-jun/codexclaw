@@ -2,8 +2,8 @@
 
 The arrangement of visual elements by importance so the viewer's eye follows a deliberate path: most important → supporting → peripheral. Hierarchy is created through six levers: **size, weight, color, spacing, position, density**.
 
-The numbers and tables below are starting values for checking a finished page, and the chosen first
-screen may break them.
+This is craft: the numbers and tables below are starting values for checking a finished page, and
+they hold unless the direction gives a reason.
 
 ## 1. Size Scale
 
@@ -18,7 +18,7 @@ Level 6 (legal/fine print): 0.75rem
 
 - Adjacent levels must differ by at least 1.25x ratio (L1:L2 ≥ 1.5x, L2:L3 ≥ 1.25x)
 - Never use more than 4 levels on a single viewport screen
-- On a persuading page either the headline or the picture is plainly the largest thing. About eight times body size is a usual headline there
+- On a persuading page the main event is plainly the largest or strongest thing, whether it is a headline, a picture or a figure
 
 ## 2. Weight Contrast
 
@@ -48,7 +48,7 @@ Accent:               var(--color-accent)           — focus, links in prose an
 ```
 
 - Working screens: accent on 1-2 elements per viewport, controls neutral (FE-COLOR-RESTRAINT-01)
-- Persuading pages: whole areas carry color from the material or the place, and the action stands out against its area (FE-COLOR-MATERIAL-01)
+- Persuading pages: the scheme is open, and the action is found at once against its area (FE-COLOR-MATERIAL-01)
 
 ## 4. Spacing as Hierarchy
 
@@ -88,17 +88,17 @@ Tight (label-to-input, icon-to-text):   0.25rem - 0.5rem
 | Pricing | Complete, easy to compare | Decision |
 | Testimonial | Sparse (1 quote + photo) | Emotional pause, breathing room |
 
-- A strong section is followed by a quiet one, and neighbors differ in size and form
+- Contrast of density between neighbors is a tool. Decide where it is used
 
 ## 7. Pre-commit Checklist
 
 - [ ] Exactly 1 element per viewport is the obvious focal point
 - [ ] Size ratio between heading levels ≥ 1.25x
 - [ ] Weight difference between heading and body ≥ 200
-- [ ] Working screen: accent on ≤ 2 elements. Persuading page: color covers whole areas
+- [ ] Working screen: accent on ≤ 2 elements
 - [ ] Section gaps > internal gaps > element gaps (nesting principle)
 - [ ] First screen holds the offer and one action
-- [ ] Strong and quiet sections alternate
+- [ ] Strong and quiet sections are a decision
 - [ ] F or Z reading pattern identifiable by squinting
 - [ ] Color hierarchy has ≥ 3 distinct levels
 
