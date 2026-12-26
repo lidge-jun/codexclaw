@@ -13,15 +13,16 @@ A brand face in use stays and needs no comparison, unless the person asks for a 
    real headline in each at its real size, and writes one page. Memory only returns the families everybody uses.
 
    ```sh
-   node scripts/type-sheet.mjs --text "<headline>" --draw 16 --size 120 --ground "#fff" --ink "#111"
+   node <skill>/scripts/type-sheet.mjs --text "<headline>" --draw 16 --size 120 --ground "#fff" --ink "#111"
    ```
 
    `--category` takes display, serif, sans-serif, monospace or handwriting. The writing system comes from the text.
-   Without `--seed` every run draws others, so run it again until several fit step 1.
+   Without `--seed` every run draws others, so run it again until several fit step 1. Keep a capture of the wide sheet they
+   came from.
 3. Make a **close sheet** with the best of them, faces from another place as local files, and those that came to mind
    first: `--draw 0` and their ids or files. Each row says whether the face was drawn, named or local.
 4. Open the sheets in the host's browser and look, at 1440 px. For the phone make the close sheet again with the size used there. Then set the last two or three on the real ground
-   beside the subject. Capture the close sheet for the report.
+   beside the subject. Capture the close sheet too, and show both in the report.
 5. Keep the one whose letters in this headline you would know again. Check the words you really have: some faces are
    good in one word and weak in the next. If it is one that came to mind first, say what it does better here than the
    others on the sheet. "Clean", "modern" and "easy to read" fit all of them and are no reason.

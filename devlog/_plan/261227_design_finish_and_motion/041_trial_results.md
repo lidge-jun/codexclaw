@@ -21,7 +21,7 @@ builders got the rebuilt scroll-sheet.mjs (73a11ddd, then 5328b94b), because the
 |---|---|---|
 | Does every scene stand as a finished screen without the opening? | Yes. The mouth of the bellows, and the reed plate, fill the window as the first one does | Yes for the hands. The parts scene stands, and is the weakest: the row of reeds floats between two closed fronts |
 | Can the scenes be told apart at thumbnail size? | Yes: blue bench, dark room with a glowing frame, pale maple | Yes: whole instrument, parts at both edges, white hands on dark blue |
-| Does the subject do what the list says? | Yes. One end comes off, the view goes in, one reed is replaced. One canvas, so the measured box stays 50/50 and only the captures show it | Yes on the desktop. The drawn instrument goes from middle 50/62 and 72 x 64 % to 65/50 and 169 x 109 %, one plate flies on into the hands. On the phone the plate does not fly |
+| Does the subject do what the list says? | Yes. One end comes off, the view goes in, one reed is replaced. One canvas, so the measured box stays 50/50 and only the captures show it | Yes on the desktop. The drawn instrument goes from middle 50/62 and 72 x 64 % to 65/50 and 169 x 109 % (measured by the tester on the drawing itself, the sheet prints the wider drawing area), one plate flies on into the hands. On the phone the plate does not fly |
 | Words | below, then low left, then below in two groups | above centre, then a list in the middle, then left |
 
 Neither builder copied the code of the guide. A renders the travel, B measures its own places from the layout, as the guide
@@ -33,7 +33,16 @@ teaches. So the trials show that the shot list and the finishing step work. They
   wood. A gold bar that does not meet its frame. Rivets over the edge of their clamps. Headlines cut through while they leave.
 - **B**: three ways of drawing side by side. A hard edge between paper and blue. No gap where the plate leaves the row. Two phone positions
   without any picture.
-- **Both**: the button to ask for a repair leads nowhere useful, because the brief gave no contact.
+- **Contact**: the brief gave none. On A both buttons lead to the section in which the second one already stands. On B the button opens a
+  form that writes an enquiry and offers it as a text file, which cannot be sent from the page.
+
+Seen in review besides:
+
+- The opening of B is a headline and a sentence centred above a picture, which opening.md lists as a habit that needs a reason. Its plan gives
+  one: a full width lets the instrument open.
+- A says how leaks are found. That is general practice of the trade and no statement of the client, and its own notes say so. Both names are
+  invented working names, reported as such.
+- Hahmlet, chosen on B, stands among the first thoughts of A. So the draw does not keep a known face away. It puts others beside it.
 
 Both builders were told to use no other agent, so the look with fresh eyes, which the skill asks for, did not take place. These
 findings are the kind it is for. Four signs were added to "Unfinished": too few pixels for double size, several ways of drawing side by side,

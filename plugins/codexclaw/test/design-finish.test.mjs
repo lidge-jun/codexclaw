@@ -2,7 +2,7 @@
 // The pages repeat, in small form and with a neutral subject, what real pages did. No browser is started.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -57,6 +57,20 @@ test("finish-lint: a declared face that cannot load counts as missing", () => {
   try {
     writeFileSync(file, html); assert.deepEqual(lintFinish(file, html).findings.map((f) => f.id), [FACE]);
     writeFileSync(join(dir, "kettle.woff2"), "x"); assert.deepEqual(lintFinish(file, html).findings, []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("finish-lint: a font address counts from the file it stands in", () => {
+  const dir = mkdtempSync(join(tmpdir(), "cxc-base-")), file = join(dir, "index.html");
+  const rule = (src) => '@font-face { font-family: "Kettle Display"; src: ' + src + '; } h1 { font-family: "Kettle Display", serif; font-size: 90px; }';
+  const html = page("", "<canvas></canvas>", { head: '<link rel="stylesheet" href="css/site.css">' }).replace("h1 { font-size: clamp(3rem, 9vw, 8rem); }", "");
+  try {
+    for (const d of ["css/fonts", "fonts"]) mkdirSync(join(dir, d), { recursive: true });
+    for (const f of ["fonts/up.woff2", "css/fonts/beside.woff2", "fonts/kettle display.woff2"]) writeFileSync(join(dir, f), "x");
+    writeFileSync(file, html);
+    const of = (src) => { writeFileSync(join(dir, "css/site.css"), rule(src)); return lintFinish(file, html).findings.map((f) => f.level + " " + f.id); };
+    for (const good of ['url("../fonts/up.woff2")', "url(fonts/beside.woff2)", "url('../fonts/kettle%20display.woff2')", 'url("gone.eot"), url("../fonts/up.woff2") format("woff2")', "url(data:font/woff2;base64,d09GMg)", 'url("/fonts/up.woff2")', 'url("https://example.com/k.woff2")']) assert.deepEqual(of(good), [], good);
+    for (const bad of ['url("fonts/up.woff2")', 'local("Kettle Display")', 'url("gone.woff2"), url("gone.woff")']) assert.deepEqual(of(bad), ["FAIL " + FACE], bad);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

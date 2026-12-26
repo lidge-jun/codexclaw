@@ -55,8 +55,8 @@ way, two are one.
 Each in its own file and finished with the same effort: the opening, the next shot and what happens between
 them.
 
-Give each film to its own subagent if you have them, with its plan, the brief, facts, assets, the opening rules,
-floor, craft and step 4 of the main file, the principles above, this step and its files, and nothing about the
+Give each film to its own subagent if you can, with its plan, the brief, facts, assets, `opening.md`, the first
+rules, floor, craft and step 4 of the main file, the principles, this step and its files, and nothing about the
 other films. Never limit its means, files or time, in the plan either.
 Then do step 4 of the main file on every page with fresh eyes and send
 back what is thin.

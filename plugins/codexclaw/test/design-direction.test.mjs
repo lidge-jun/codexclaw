@@ -208,7 +208,7 @@ test("a change is made with any tool, and a page of only still pictures is avoid
 test("an object, place or person is made convincing, and a thin version is built again", () => {
   const process = text(join(design, DIRECTION)).replace(/\s+/g, " "), asset = text(join(design, "references/build/asset-requirements.md")).replace(/\s+/g, " ");
   assert.match(process, /An object, place or person convinces at normal and at double size, however it is made\. A few plain shapes in its place are a sketch and no version\. Letters alone may be the idea/);
-  assert.match(process, /the opening rules, floor, craft and step 4 of the main file, the principles above, this step and its files, and nothing about the other films\. Never limit its means, files or time, in the plan either/);
+  assert.match(process, /Give each film to its own subagent if you can, with its plan, the brief, facts, assets, .opening\.md., the first rules, floor, craft and step 4 of the main file, the principles, this step and its files, and nothing about the other films\. Never limit its means, files or time, in the plan either/);
   assert.match(process, /Then do step 4 of the main file on every page with fresh eyes and send back what is thin/);
   assert.match(router.replace(/\s+/g, " "), /When a means fails, try another/);
   assert.match(asset, /FE-ASSET-SKETCH-01.*A few plain shapes in CSS or SVG in place of a real object, place or person are a sketch and no finished version/);

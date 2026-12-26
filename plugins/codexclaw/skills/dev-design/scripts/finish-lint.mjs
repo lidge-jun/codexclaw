@@ -23,8 +23,15 @@ const SHAPE = /^(path|circle|rect|line|ellipse|polygon|polyline|use)$/;
 const up = (n, test) => { for (; n && n.tag !== "#root"; n = n.parent) if (test(n)) return n; return null; };
 const names = (list) => (list || "").split(/,(?![^(]*\))/).map((f) => f.replace(/["']/g, "").trim().toLowerCase()).filter(Boolean);
 
-/** A font file beside a local page that is not there. Addresses with a scheme or a leading slash cannot be checked. */
-const lost = (page, url) => !/^([a-z]+:|\/|#)/i.test(url) && !/^https?:/i.test(page) && existsSync(page) && !existsSync(resolvePath(dirname(page), url.split(/[?#]/)[0]));
+/** Is this font file missing? CSS counts addresses from its own file. With a scheme or a leading slash it cannot be checked. */
+const lost = (from, url) => {
+  if (/^([a-z]+:|\/|#)/i.test(url) || /^https?:/i.test(from) || !existsSync(from)) return false;
+  let path = url.split(/[?#]/)[0]; try { path = decodeURIComponent(path); } catch { /* as it is */ }
+  return !existsSync(resolvePath(dirname(from), path));
+};
+/** The faces that one sheet or style element really brings: at least one address in src that is not missing. */
+const facesOf = (from, text) => [...text.matchAll(/@font-face\s*\{([^}]*)\}/gi)].map((m) => ({ name: names((m[1].match(/font-family\s*:\s*([^;]+)/i) || [])[1])[0], urls: [...m[1].matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^"')\s]*))/gi)].map((u) => u[1] ?? u[2] ?? u[3]) }))
+  .filter((f) => f.name && f.urls.some((u) => !lost(from, u)));
 
 /** {findings, notes} for one complete page. file: its path or URL, used to find local stylesheets. */
 export function lintFinish(file, html) {
@@ -51,7 +58,7 @@ export function lintFinish(file, html) {
   if (!spoken || !(spoken.st.size >= DISPLAY) || up(spoken, (n) => n.st.hidden || n.st.clipped)) { notes.push("typeface and thin page: the headline is under " + DISPLAY + " px or hidden, so they are not judged"); return none; }
 
   // --- typeface
-  const faces = [...css.matchAll(/@font-face\s*\{([^}]*)\}/gi)].map((m) => ({ name: names((m[1].match(/font-family\s*:\s*([^;]+)/i) || [])[1])[0], url: (m[1].match(/src\s*:[^}]*?url\(\s*["']?([^"')]+)/i) || [])[1] })).filter((f) => f.name && f.url && !lost(file, f.url)).map((f) => ({ ...f, embedded: true }));
+  const faces = [...sheets.flatMap((s) => facesOf(s.file, s.text)), ...styles.flatMap((s) => facesOf(file, s.text))];
   const given = new Set(faces.map((f) => f.name));
   // Rules with functional selectors are not in the tree. One that could hit the headline or something around it leaves the font open
   const functional = rules.filter((r) => /:(is|where|not|has)\(/.test(r.selector) && ("font" in r.decls || "font-family" in r.decls));
@@ -72,7 +79,7 @@ export function lintFinish(file, html) {
     else if (seen !== "given" && !reason) add("WARN", "FE-TYPEFACE-01", h1.line, "the headline runs in a system font; choose a typeface for it, or give the reason in a comment, /* system-font: <reason> */");
     const setsFont = rules.flatMap((r) => [r.decls.font, r.decls["font-family"]]).filter(Boolean).map((v) => resolve(v, tokens)).join(" , ").toLowerCase();
     const attrs = all.map((n) => (n.attrs["font-family"] || "") + " " + (n.attrs.style || "")).join(" ").toLowerCase(), said = code.toLowerCase();
-    for (const f of new Set(faces.filter((f) => f.embedded).map((f) => f.name)))
+    for (const f of given)
       if (![setsFont, attrs, said].some((s) => s.includes(f))) add("WARN", "FE-TYPEFACE-02", lineAt(html, Math.max(0, html.search(/@font-face/i))), 'the page embeds "' + f + '" and no text uses it');
   }
 

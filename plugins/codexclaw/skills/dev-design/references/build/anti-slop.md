@@ -1,7 +1,7 @@
 # Defects and worn-out devices (FE-AI-TELL-01, DEFAULT)
 
-Read once, against the finished captures. The first part is the floor and does not age. The second is
-a dated observation and does. For the second part "none" is a valid result.
+Open it with the captures of the whole scroll. Work through "Unfinished" in every round. Read the other two parts once: the defects are the
+floor and do not age, the worn-out devices are a dated observation and do. For those two "none" is a valid result.
 
 ## Unfinished (FE-FINISH-01, DEFAULT)
 
