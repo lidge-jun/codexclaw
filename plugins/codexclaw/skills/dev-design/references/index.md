@@ -21,7 +21,7 @@ These files check and repair a page that exists. Open one only for the topic in 
 | Color tokens, contrast, neutral controls | [color-system](build/color-system.md) |
 | Dark mode | [theme-switching](build/theme-switching.md) |
 | Glass and translucent chrome | [liquid-glass](build/liquid-glass.md) |
-| Motion, scroll | [motion](build/motion.md), [scroll-interaction](build/scroll-interaction.md) |
+| Motion, scroll | [motion](build/motion.md), [scroll-interaction](build/scroll-interaction.md), [one subject through the scenes](build/scroll-motion.md) |
 | New CSS and HTML features with support status | [platform-2026](build/platform-2026.md) |
 | React rules, forms, state, error boundaries | [platform-runtime](build/platform-runtime.md) |
 | Images, screens, generated assets, icons | [asset-requirements](build/asset-requirements.md) |

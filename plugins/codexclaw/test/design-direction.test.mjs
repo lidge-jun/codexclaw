@@ -209,7 +209,7 @@ test("an object, place or person is made convincing, and a thin version is built
   const process = text(join(design, DIRECTION)).replace(/\s+/g, " "), asset = text(join(design, "references/build/asset-requirements.md")).replace(/\s+/g, " ");
   assert.match(process, /An object, place or person convinces at normal and at double size, however it is made\. A few plain shapes in its place are a sketch and no version\. Letters alone may be the idea/);
   assert.match(process, /the opening rules, floor, craft and step 4 of the main file, the principles above, this step and its files, and nothing about the other films\. Never limit its means, files or time, in the plan either/);
-  assert.match(process, /Then do step 4 of the main file on every page with fresh eyes, or have it done, and send back what is thin/);
+  assert.match(process, /Then do step 4 of the main file on every page with fresh eyes and send back what is thin/);
   assert.match(router.replace(/\s+/g, " "), /When a means fails, try another/);
   assert.match(asset, /FE-ASSET-SKETCH-01.*A few plain shapes in CSS or SVG in place of a real object, place or person are a sketch and no finished version/);
   // The cheap way out: drawing in code offered as one more tool, without its condition
@@ -276,7 +276,6 @@ test("the reading set has no kit, no recipe, no composition cards and no branch 
 test("the shot list is written before the scroll reference and in no words of technique", () => {
   const process = text(join(design, DIRECTION)).replace(/\s+/g, " "), scroll = text(scrollFile).replace(/\s+/g, " ");
   assert.match(process, /in the words of the subject and without naming a technique/);
-  assert.match(process, /Only with the shots written, read .references\/build\/scroll-interaction\.md./);
   assert.match(scroll.slice(0, 200), /Open this after the shot list is written/);
   assert.doesNotMatch(process, /\b(pin(ned|s)?|parallax|reveals?|scrub(bed)?|fades?|sticky|snap|wipe|zoom|morph)\b/i, "the plan is not primed with effects");
 });
@@ -371,4 +370,36 @@ test("copy starts from facts and the opening holds the offer", () => {
   const copy = text(join(design, "references/copy/copy-process.md"));
   assert.match(copy, /1\. \*\*List the facts\.\*\*/);
   assert.match(copy, /opening holds the offer and one action/);
+});
+
+test("the guide for scroll motion keeps one subject and one layout per shot, and its tested code is the code it shows", () => {
+  const file = join(design, "references/build/scroll-motion.md"), guide = text(file), flat = guide.replace(/\s+/g, " "), process = text(join(design, DIRECTION)).replace(/\s+/g, " ");
+  assert.match(process, /Only with the shots written, read .references\/build\/scroll-interaction\.md. and, if the subject holds or travels, .scroll-motion\.md./);
+  assert.match(flat, /a page needs none of it if the list has no such shot/);
+  assert.match(flat, /each shot is laid out first as a finished screen of its own, with its own ground, words and a \*\*slot\*\*/);
+  assert.match(flat, /That is one composition, however much happens in it/);
+  assert.match(flat, /complete on a phone, with reduced motion and without script/);
+  assert.match(flat, /GSAP is worth its weight when/);
+  const code = [...guide.matchAll(/^```(js|css)\n([\s\S]*?)^```/gm)].map((m) => m[2]), page = text(join(dirname(fileURLToPath(import.meta.url)), "design-fixtures", "scroll-motion.html"));
+  const js = code.find((c) => c.includes("function travel")).split("\ntravel(document")[0].trim(), css = code.find((c) => c.includes(".travels > .subject")).trim();
+  assert.ok(page.includes(js), "the script of the proof page"); assert.ok(page.includes(css), "the styles of the proof page");
+  assert.doesNotMatch(guide, /^#+ .*(hero|effect)|\b(exactly|at least|at most) (two|three|four|\d+) (moves|effects|scenes)/im);
+});
+
+test("the path rests on every slot, changes only at the borders and stays in order", () => {
+  const guide = text(join(design, "references/build/scroll-motion.md")), source = guide.slice(guide.indexOf("function path("), guide.indexOf("// One subject for the whole film"));
+  const path = new Function(source + "; return path;")();
+  const film = (heights, places = [], H = 900, below = 0) => { let top = 0; const slots = heights.map((h, i) => { const s = { x: i, y: top + h * (places[i] ?? 0.5), w: 1, turn: 0, mid: top + h / 2, end: top + h }; top += h; return s; }); return path(slots, 0, H, Math.max(0, top + below - H)); };
+  const spans = (p) => p.moves.map((m) => [m.from, m.to]);
+  assert.deepEqual(spans(film([900, 300, 900, 900])), [[150, 600], [600, 1050], [1425, 1875]], "a section lower than the window");
+  assert.deepEqual(spans(film([900, 900, 900, 300])).at(-1), [1800, 2100], "over at the end of the page");
+  const low = film([900, 900, 900], [0.5, 0.8, 0.2]);
+  assert.deepEqual(low.at.map((s) => Math.round(s.y - s.c)), [450, 720, 180], "the subject stands where the shot was composed");
+  assert.equal(film([900], [0.99]).at.length, 1);
+  let seed = 1; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let n = 0; n < 20000; n++) {
+    const p = film(Array.from({ length: 5 }, () => 270 + random() * 2000), Array.from({ length: 5 }, random), 900, random() * 900);
+    let last = 0;
+    for (const m of p.moves) { assert.ok(m.a.c >= last && m.from >= m.a.c && m.to > m.from && m.b.c >= m.to, JSON.stringify(m)); last = m.to; }
+  }
 });

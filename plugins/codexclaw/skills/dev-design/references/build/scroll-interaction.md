@@ -65,7 +65,7 @@ Add the technique you used to the shot list as a last column.
 | One place, new words or data | A `position: sticky` frame in a taller parent. An observer sets what shows. In the document all stands in order |
 | The next scene covers this one | `position: sticky` on this scene, an opaque ground on the next. A scene taller than the window gets a negative `top` |
 | The object stays while its state changes | `position: sticky` on the object, its state in a `data-` attribute for steps or in keyframes on a named timeline for a flow |
-| The thing travels on | `translate` or `offset-path` over a timeline of the common parent. Without the effect it stands at its last place |
+| The thing travels on | One element outside the sections that goes from slot to slot, see [scroll motion](scroll-motion.md). Each slot also holds a finished picture |
 | The thing turns, opens or is entered | A made change, played by the scroll position: [3D, live or rendered](motion.md#live-3d), film or drawing in code. A still stands without script |
 
 ### Fragments

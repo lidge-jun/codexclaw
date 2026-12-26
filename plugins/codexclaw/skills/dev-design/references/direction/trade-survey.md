@@ -4,7 +4,7 @@ The survey gives facts, needs and what must stay findable. It is no model for co
 or feeling. What you have just seen pulls your page toward it, so close the sites before the ideas.
 
 Search by trade, job, place and competitor names, never by a look such as a color, mood, style or
-typeface. List five to eight current sites in the language and market of the brief, ordinary
+typeface. List five to eight sites in the language and market of the brief, ordinary
 businesses included. Open each at desktop and phone width. A search result alone is not seen. Note
 with URL and date:
 

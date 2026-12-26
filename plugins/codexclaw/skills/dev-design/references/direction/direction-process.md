@@ -58,7 +58,8 @@ them.
 Give each film to its own subagent if you have them, with its plan, the brief, facts, assets, the opening rules,
 floor, craft and step 4 of the main file, the principles above, this step and its files, and nothing about the
 other films. Never limit its means, files or time, in the plan either.
-Then do step 4 of the main file on every page with fresh eyes, or have it done, and send back what is thin.
+Then do step 4 of the main file on every page with fresh eyes and send
+back what is thin.
 If time ends, hand over fewer and say which is missing. A thin third version is worse than a missing one.
 
 The opening is the start of something and no hero for its own sake. It holds the name, the offer and one
@@ -66,7 +67,8 @@ action, without scrolling, and makes a promise that the next shot keeps. Prices,
 demos come later, unless the brief asks for them or the tool is the offer. Decide where the words go before
 you make or cut a picture, and first read "Material" in `references/build/asset-requirements.md`.
 
-Only with the shots written, read `references/build/scroll-interaction.md`.
+Only with the shots written, read `references/build/scroll-interaction.md` and, if the subject holds or
+travels, `scroll-motion.md`.
 
 The headline is one idea, what the visitor gets or can do. A Korean headline is written in Korean, about 14
 syllables without spaces, and broken by hand where the meaning divides.

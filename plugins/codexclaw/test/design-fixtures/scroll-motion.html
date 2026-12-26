@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Scroll motion proof</title>
+<!-- Proof page for references/build/scroll-motion.md. It has no look on purpose. The test compares its code with the guide. -->
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font: 20px/1.5 sans-serif; }
+.shot { min-height: 150svh; display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 5vw; }
+.shot:nth-of-type(1) { background: #fff; }
+.shot:nth-of-type(2) { background: #cfe3ff; }
+.shot:nth-of-type(3) { background: #ffe2b8; }
+.shot:nth-of-type(4) { background: #ddd; min-height: 100svh; }
+.thing { display: block; width: 100%; aspect-ratio: 1; background: linear-gradient(90deg, #a00 50%, #333 50%); }
+[data-slot] { width: 34vw; }
+.shot:nth-of-type(1) [data-slot] { grid-column: 2; grid-row: 1; }
+.shot:nth-of-type(1) .words { grid-column: 1; grid-row: 1; }
+.shot:nth-of-type(2) [data-slot] { width: 20vw; }
+.shot:nth-of-type(3) [data-slot] { grid-column: 2; grid-row: 1; width: 42vw; }
+.shot:nth-of-type(3) .words { grid-column: 1; grid-row: 1; align-self: start; }
+.shot:nth-of-type(4) [data-slot] { width: 26vw; }
+.hold { min-height: 220svh; background: #eee; }
+.hold .held { position: sticky; top: 0; height: 100svh; display: grid; place-items: center; }
+.hold .thing { width: 30vw; }
+@media (max-width: 800px) { .shot { grid-template-columns: 1fr; } .shot > * { grid-column: 1 !important; grid-row: auto !important; } [data-slot] { width: 70vw !important; } }
+.film { position: relative; isolation: isolate; overflow: clip; }
+.subject { display: none; }
+.travels > .subject {
+  display: block; position: absolute; left: 0; top: 0; z-index: 1;
+  pointer-events: none; will-change: translate, transform;
+}
+.travels [data-slot] > * { opacity: 0; }  /* unseen, but its alt text is still read */
+.words { position: relative; z-index: 2; }
+.words.behind { z-index: 0; }
+</style>
+</head>
+<body>
+<section class="hold"><div class="held"><span class="thing" data-held></span></div><p>Words that go by while the block above is held.</p></section>
+<main class="film">
+<div class="subject" data-subject aria-hidden="true"><span class="thing"></span></div>
+<section class="shot"><div data-slot><span class="thing"></span></div><div class="words"><h1>First</h1><p><a href="#third">To the third</a></p></div></section>
+<section class="shot"><div data-slot data-turn="-24"><span class="thing" style="rotate: -24deg"></span></div><div class="words"><h2>Second</h2></div></section>
+<section class="shot" id="third"><div data-slot data-turn="45"><span class="thing" style="rotate: 45deg"></span></div><div class="words"><h2>Third</h2></div></section>
+<section class="shot"><div data-slot><span class="thing"></span></div><div class="words"><h2>Last</h2></div></section>
+</main>
+<footer style="height: 60svh">End</footer>
+<script>
+// Where the subject stands at which scroll position. No page needed, so it can be tested.
+// slots, in px of the film: x, y middle of the slot, w width, turn, mid and end: middle and lower edge of its section
+function path(slots, top, height, max) {
+  const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
+  const at = slots.map((s) => {
+    const share = clamp(0.5 + (s.y - s.mid) / height, 0.15, 0.85);  // its height in the window when the section is centred
+    return { ...s, c: clamp(top + s.y - height * share, 0, max) };
+  }).sort((a, b) => a.c - b.c).filter((s, i, all) => s.c !== all[i + 1]?.c);
+  const moves = at.slice(1).map((b, i) => {
+    const a = at[i], length = Math.min(height / 2, b.c - a.c);
+    const from = Math.max(a.c, clamp(top + a.end - height / 2 - length / 2, a.c, b.c - length));
+    return { a, b, from, to: Math.min(b.c, from + length) };
+  });
+  return { at, moves };
+}
+
+// One subject for the whole film. onShot(p) gets 0 in the first shot, 1 in the second and what lies between.
+// ready: a promise for a subject that is drawn, such as the first frame of a canvas. Returns a function that ends it all.
+function travel(film, subject, onShot = () => {}, ready = Promise.all([...subject.querySelectorAll('img')].map((i) => i.decode()))) {
+  const root = document.scrollingElement, slots = [...film.querySelectorAll('[data-slot]')].filter((s) => s.closest('section'));
+  const may = matchMedia('(min-width: 801px) and (min-height: 601px) and (prefers-reduced-motion: no-preference)');
+  const ended = new AbortController(), signal = ended.signal, sizes = new ResizeObserver(() => again());
+  let playing = [], plan = null, max = 0, waiting = 0, building = 0, usable = false;
+  function rest() {
+    for (const a of playing) a.cancel();
+    playing = []; plan = null;
+    removeEventListener('scroll', scrolled);
+    film.classList.remove('travels'); subject.style.width = '';
+  }
+  function follow() {
+    waiting = 0;
+    if (!plan) return;
+    if (!window.ScrollTimeline) for (const a of playing) a.currentTime = (root.scrollTop / max) * 1000;
+    onShot(plan.moves.reduce((n, m) => n + Math.min(1, Math.max(0, (root.scrollTop - m.from) / (m.to - m.from))), 0));
+  }
+  function build() {
+    building = 0; rest();
+    max = root.scrollHeight - root.clientHeight;
+    if (!usable || !may.matches || !slots.length || max < 1) return;  // the pictures in the slots stay
+    const box = film.getBoundingClientRect(), widest = Math.max(...slots.map((s) => s.offsetWidth));
+    plan = path(slots.map((s) => {
+      const r = s.getBoundingClientRect(), section = s.closest('section').getBoundingClientRect();
+      return { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2, w: r.width, turn: Number(s.dataset.turn || 0), mid: (section.top + section.bottom) / 2 - box.top, end: section.bottom - box.top };
+    }), box.top + root.scrollTop, root.clientHeight, max);
+    film.classList.add('travels');
+    subject.style.width = widest + 'px';  // the largest size is the real one, so nothing is blown up
+    const { at, moves } = plan, last = at.at(-1);
+    const down = (s, offset) => ({ offset, translate: '0 calc(' + s.y + 'px - 50%)' });
+    const place = (s, offset) => ({ offset, easing: 'ease-in-out', transform: 'translateX(' + (s.x - widest / 2) + 'px) scale(' + s.w / widest + ') rotate(' + s.turn + 'deg)' });
+    const timing = window.ScrollTimeline ? { timeline: new ScrollTimeline({ source: root }), fill: 'both' } : { duration: 1000, fill: 'both' };
+    playing = [
+      subject.animate([down(at[0], 0), ...at.map((s) => down(s, s.c / max)), down(last, 1)], timing),
+      subject.animate([place(at[0], 0), ...moves.flatMap((m) => [place(m.a, m.from / max), place(m.b, m.to / max)]), place(last, 1)], timing),
+    ];
+    if (!window.ScrollTimeline) for (const a of playing) a.pause();
+    addEventListener('scroll', scrolled, { passive: true });
+    follow();
+  }
+  function again() { building ||= requestAnimationFrame(build); }
+  const scrolled = () => { waiting ||= requestAnimationFrame(follow); };
+  addEventListener('resize', again, { signal });
+  may.addEventListener('change', again, { signal });
+  for (const part of [document.body, film, subject, ...slots]) sizes.observe(part);  // fonts and pictures that arrive late
+  ready.then(() => { if (!signal.aborted) { usable = true; again(); } }, () => {});
+  return () => { ended.abort(); sizes.disconnect(); cancelAnimationFrame(waiting); cancelAnimationFrame(building); rest(); };
+}
+
+travel(document.querySelector('.film'), document.querySelector('.subject'), (shot) => { document.querySelector('.subject').dataset.shot = shot.toFixed(2); });
+</script>
+</body>
+</html>

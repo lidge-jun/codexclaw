@@ -24,7 +24,8 @@ export function motion(a, b, height) {
   if (!a || !a.box) return "comes in";
   if (a.element !== b.element) return "another element";
   const dx = b.box.x - a.box.x, dy = b.box.y - a.box.y, dw = b.box.w - a.box.w, page = -(b.scroll - a.scroll) / height, near = (v) => Math.abs(v) < 0.012;
-  if (near(dx) && near(dw) && near(dy)) return Math.abs((b.angle || 0) - (a.angle || 0)) > 2 ? "held, turns" : "held";
+  const turned = Math.abs((b.angle || 0) - (a.angle || 0)) > 2; // the box of a turned thing is wider, so then only its middle counts
+  if (near(dx) && near(dy) && (turned || near(dw))) return turned ? "held, turns" : "held";
   if (near(dx) && near(dw) && near(dy - page)) return "scrolls with the page";
   return "travels";
 }
@@ -34,7 +35,8 @@ async function fill({ src, at, width, height, subject }, motionOf) {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = [], figures = [...document.querySelectorAll("figure")];
   for (let i = 0; i < at; i++) {
     const frame = figures[i].querySelector("iframe"), note = figures[i].querySelector("figcaption");
-    await new Promise((r) => { frame.onload = r; frame.src = src; });
+    figures[i].scrollIntoView({ block: "center" }); // what waits to be seen in a frame looks at the window of this sheet
+    await Promise.race([new Promise((r) => { frame.onload = r; frame.src = src; }), wait(20000)]);
     const win = frame.contentWindow; let doc;
     try { doc = win.document; doc.documentElement.dataset.sheet = ""; } catch { note.textContent = "This sheet has to be opened over http."; return out; }
     await Promise.race([doc.fonts.ready, wait(5000)]);
@@ -47,7 +49,7 @@ async function fill({ src, at, width, height, subject }, motionOf) {
       const b = own.length === 4 && own.every(Number.isFinite) ? { left: r.left + own[0] * r.width, top: r.top + own[1] * r.height, width: own[2] * r.width, height: own[3] * r.height } : r;
       const shown = Math.max(0, Math.min(win.innerWidth, b.left + b.width) - Math.max(0, b.left)) * Math.max(0, Math.min(win.innerHeight, b.top + b.height) - Math.max(0, b.top));
       const m = style.transform === "none" ? null : new win.DOMMatrix(style.transform), turn = parseFloat(style.rotate) || 0;
-      return { n, shown: style.visibility === "hidden" || Number(style.opacity) === 0 ? 0 : shown, angle: Math.round(turn + (m ? (Math.atan2(m.b, m.a) * 180) / Math.PI : 0)), canvas: el.tagName === "CANVAS" && own.length !== 4,
+      return { n, shown: el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? shown : 0, angle: Math.round(turn + (m ? (Math.atan2(m.b, m.a) * 180) / Math.PI : 0)), canvas: el.tagName === "CANVAS" && own.length !== 4,
         box: { x: (b.left + b.width / 2) / win.innerWidth, y: (b.top + b.height / 2) / win.innerHeight, w: b.width / win.innerWidth, h: b.height / win.innerHeight } };
     }).sort((a, b) => b.shown - a.shown)[0];
     const now = { scroll: Math.round(win.scrollY), element: seen?.n, angle: seen?.angle, box: seen?.shown ? seen.box : null, canvas: seen?.canvas };
@@ -55,7 +57,7 @@ async function fill({ src, at, width, height, subject }, motionOf) {
     const pct = (v) => Math.round(v * 100) + "%";
     note.textContent = i + 1 + ". " + now.scroll + " px" + (seen ? now.box ? " | middle " + pct(now.box.x) + " " + pct(now.box.y) + ", size " + pct(now.box.w) + " x " + pct(now.box.h) + ", " + now.angle + "\u00b0, element " + (now.element + 1) + " | " + (i ? now.state : "start") + (now.canvas ? " (whole canvas)" : "") : " | subject out of sight" : " | no subject marked");
   }
-  document.title = "Ready: " + document.title;
+  scrollTo(0, 0); document.title = "Ready: " + document.title;
   return out;
 }
 

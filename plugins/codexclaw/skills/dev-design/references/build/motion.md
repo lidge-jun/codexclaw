@@ -46,7 +46,8 @@ record is on the page, and every motion on the page is in the record. Fix the si
 - Animate `transform` and `opacity`. Use `clip-path` or a small `filter` only after profiling. Do not
   animate `width`, `height`, `top` or `left`.
 - List the properties. Never write `transition: all` or `transition-all`.
-- Enter with ease-out, for example `cubic-bezier(.16, 1, .3, 1)`. Use `linear` for scroll-linked motion.
+- Enter with ease-out, for example `cubic-bezier(.16, 1, .3, 1)`. Use `linear` for scroll-linked motion,
+  except where a subject changes its side or size between two shots.
 - The resting style is the visible one. Put hidden values in `from` or `@starting-style`.
 - Wrap movement in `@media (prefers-reduced-motion: no-preference)`. Under `reduce`, a short color or
   opacity change may stay.
