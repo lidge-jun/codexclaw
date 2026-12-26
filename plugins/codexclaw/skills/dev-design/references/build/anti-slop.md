@@ -12,7 +12,8 @@ and one careless place is enough. Write each finding as place, what one sees, re
   light, a joint that does not meet, a side that was never made, a part that floats, lettering on it that is false.
 - **Its place**: a cut-out that does not belong to its ground, a visible edge of the picture, light or sharpness that jumps
   from one state to the next, one rich part beside one empty part.
-- **Between two scenes**: an empty window, two scenes half visible, words over words, the subject jumping, vanishing or
+- **Between two scenes**: an empty window, two scenes half visible, words over words or cut by an edge or a header, a layer that
+  shines through the next scene, the subject jumping, vanishing or
   doubled, a fade in place of the change that the shot list promised.
 - **Later scenes**: less care than in the opening, the same layout again with other words, an old state left standing.
 - **The end**: the subject has no last state, the page just stops, the action stands alone in an empty area.

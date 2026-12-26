@@ -66,17 +66,16 @@ can. No script judges visual quality, keyboard order, screen readers or real dev
 ## Scroll sheet
 
 ```sh
-node scripts/scroll-sheet.mjs <page.html> [--at 12] [--width 1440] [--height 900] [--columns 4] [--subject ".name"] [--serve 0]
+node scripts/scroll-sheet.mjs --stop                                              # a function to run in the page
+node scripts/scroll-sheet.mjs sheet.html <capture>... [--notes notes.json] [--columns 4]
 ```
 
-Writes one page beside yours that shows the whole scroll at once, in frames of the real window size. Open it in the host's
-browser over http. `--serve 0` starts a server for that folder on this machine and prints the address. Run it again with
-`--width 390 --height 844`. Below each frame stand the scroll position and where the subject is: place, size, angle, and held,
-travels, scrolls or out of sight. Mark the subject with `data-subject` or name it with `--subject`. In a canvas the page may
-write the box of what it draws to `data-box="x y w h"`, else the whole canvas is measured and the note says so. The sheet
-judges nothing. It is an aid: also scroll the page itself. Parts that appear when they are seen look at the window of the sheet, so make that window
-as tall as the sheet for the capture. With live 3D take fewer positions, because a browser keeps only some such scenes alive.
-Delete the sheet before you hand over.
+Shows the whole scroll at once. Open the page in the host's browser at 1440 x 900 and define the printed function there. For
+each position run `await stop(i, 12, ".subject")`, keep the result and save a capture. Then the script puts the captures on one page
+and writes below each where the subject is: place, size, angle, and held, travels, scrolls or out of sight. Do it again at
+390 x 844. Mark the subject with `data-subject` or name it by selector. In a canvas the page may write the box of what it draws to
+`data-box="x y w h"`, else the whole canvas is measured and the line says so. An element that another one covers still counts as in view.
+The sheet judges nothing, and it replaces no scrolling by hand.
 
 ## Type sheet
 

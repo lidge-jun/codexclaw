@@ -389,7 +389,7 @@ test("the guide for scroll motion keeps one subject and one layout per shot, and
 test("the path rests on every slot, changes only at the borders and stays in order", () => {
   const guide = text(join(design, "references/build/scroll-motion.md")), source = guide.slice(guide.indexOf("function path("), guide.indexOf("// One subject for the whole film"));
   const path = new Function(source + "; return path;")();
-  const film = (heights, places = [], H = 900, below = 0) => { let top = 0; const slots = heights.map((h, i) => { const s = { x: i, y: top + h * (places[i] ?? 0.5), w: 1, turn: 0, mid: top + h / 2, end: top + h }; top += h; return s; }); return path(slots, 0, H, Math.max(0, top + below - H)); };
+  const film = (heights, places = [], H = 900, below = 0) => { let top = 0; const slots = heights.map((h, i) => { const s = { x: i, y: top + h * (places[i] ?? 0.5), w: 1, h: 180, turn: 0, mid: top + h / 2, end: top + h }; top += h; return s; }); return path(slots, 0, H, Math.max(0, top + below - H)); };
   const spans = (p) => p.moves.map((m) => [m.from, m.to]);
   assert.deepEqual(spans(film([900, 300, 900, 900])), [[150, 600], [600, 1050], [1425, 1875]], "a section lower than the window");
   assert.deepEqual(spans(film([900, 900, 900, 300])).at(-1), [1800, 2100], "over at the end of the page");

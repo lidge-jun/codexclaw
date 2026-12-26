@@ -1,4 +1,4 @@
-// scroll-sheet.test.mjs - the sheet of the whole scroll: how movement is named, the page it writes, the small server. No browser.
+// scroll-sheet.test.mjs - the sheet of the whole scroll: how movement is named, the notes, the page it writes. No browser.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -6,52 +6,52 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
-import { request } from "node:http";
 
 const script = join(dirname(fileURLToPath(import.meta.url)), "..", "skills", "dev-design", "scripts", "scroll-sheet.mjs");
-const { motion, serve, sheet } = await import(pathToFileURL(script).href);
-const at = (scroll, x, y, w = 0.4, more = {}) => ({ scroll, element: 0, angle: 0, box: { x, y, w, h: 0.5 }, ...more });
+const { lines, motion, sheet } = await import(pathToFileURL(script).href);
+const at = (scroll, x, y, w = 0.4, more = {}) => ({ scroll, window: [1440, 900], inView: 1, element: 1, angle: 0, canvas: false, box: { x, y, w, h: 0.5 }, ...more });
+const gone = (scroll) => ({ scroll, window: [1440, 900], inView: 0, box: null });
 
 test("scroll-sheet: movement is named by what happens in the window", () => {
-  assert.equal(motion(at(0, 0.7, 0.5), at(450, 0.7, 0.5), 900), "held");
-  assert.equal(motion(at(0, 0.7, 0.5), at(450, 0.7, 0.5, 0.4, { angle: 40 }), 900), "held, turns");
-  assert.equal(motion(at(0, 0.7, 0.5), at(450, 0.7, 0), 900), "scrolls with the page");
-  assert.equal(motion(at(0, 0.7, 0.5), at(450, 0.3, 0.5), 900), "travels");
-  assert.equal(motion(at(0, 0.7, 0.5), at(450, 0.7, 0.5, 0.8), 900), "travels", "a change of size is one too");
-  assert.equal(motion(at(0, 0.7, 0.5), at(450, 0.7, 0.5, 0.4, { element: 1 }), 900), "another element", "a new picture in the same place is not the same subject");
-  assert.equal(motion(at(0, 0.7, 0.5), { ...at(450, 0, 0), box: null }, 900), "out of sight");
-  assert.equal(motion({ ...at(0, 0, 0), box: null }, at(450, 0.7, 0.5), 900), "comes in");
+  const from = at(0, 0.7, 0.5);
+  assert.equal(motion(from, at(450, 0.7, 0.5)), "held");
+  assert.equal(motion(from, at(450, 0.7, 0.5, 0.5, { angle: 40 })), "held, turns", "the box of a turned thing is wider");
+  assert.equal(motion(from, at(450, 0.7, 0)), "scrolls with the page");
+  assert.equal(motion(from, at(450, 0.7, 0.3)), "held for a part, then scrolls");
+  assert.equal(motion(from, at(450, 0.3, 0.5)), "travels");
+  assert.equal(motion(from, at(450, 0.7, 0.5, 0.8)), "travels", "a change of size is one too");
+  assert.equal(motion(from, at(450, 0.7, 0.5, 0.4, { element: 2 })), "another element", "a new picture in the same place is not the same subject");
+  assert.equal(motion(from, gone(450)), "out of sight");
+  assert.equal(motion(gone(0), at(450, 0.7, 0.5)), "comes in");
 });
 
-test("scroll-sheet: the page holds one frame per position, valid script, and an escaped name", () => {
-  const html = sheet('a<b>".html', { at: 5, width: 390, height: 844, subject: ".x</script>" });
-  assert.equal(html.match(/<iframe /g).length, 5);
-  assert.ok(html.includes("width: 390px; height: 844px") && !html.includes("a<b>"));
-  const code = html.match(/<script>([\s\S]*?)<\/script>/g);
-  assert.equal(code.length, 1, "a selector cannot end the script");
-  assert.doesNotThrow(() => new Function(code[0].replace(/<\/?script>/g, "")));
+test("scroll-sheet: a slow turn shows, and so do several subjects at once", () => {
+  const slow = lines(Array.from({ length: 6 }, (_, i) => at(i * 200, 0.7, 0.5, 0.4, { angle: i - 12 })));
+  assert.match(slow[1], /\| held \|/); assert.match(slow[5], /held, turns/);
+  assert.match(lines([at(0, 0.7, 0.5), at(200, 0.7, 0.5, 0.4, { inView: 3, canvas: true })])[1], /element 1, 3 in view, whole canvas$/);
+  assert.match(lines([gone(0)])[0], /subject out of sight/);
 });
 
-test("scroll-sheet: writes beside the page, refuses wrong options, and changes nothing else", () => {
-  const dir = mkdtempSync(join(tmpdir(), "cxc-scroll-")), page = join(dir, "index.html"), run = (...a) => spawnSync(process.execPath, [script, ...a], { encoding: "utf8", timeout: 60000 });
+test("scroll-sheet: the function for the page is complete in itself", () => {
+  const out = spawnSync(process.execPath, [script, "--stop"], { encoding: "utf8" });
+  assert.equal(out.status, 0);
+  assert.equal(typeof new Function("return " + out.stdout)(), "function");
+  assert.doesNotMatch(out.stdout, /iframe|motion\(|readFileSync/);
+});
+
+test("scroll-sheet: writes one page from captures, and refuses what does not fit together", () => {
+  const dir = mkdtempSync(join(tmpdir(), "cxc-scroll-")), run = (...a) => spawnSync(process.execPath, [script, ...a], { encoding: "utf8", timeout: 60000 }), out = join(dir, "sheet.html");
   try {
-    writeFileSync(page, "<h1>Kettle</h1>");
-    for (const wrong of [[], [join(dir, "none.html")], [page, "--at", "1"], [page, "--at", "99"], [page, "--with", "390"], [page, "--width"]]) assert.equal(run(...wrong).status, 3, wrong.join(" "));
-    const ok = run(page, "--width", "390", "--height", "844");
-    assert.equal(ok.status, 0, ok.stderr);
-    assert.ok(existsSync(join(dir, "index.sheet-390.html")));
-    assert.equal(readFileSync(page, "utf8"), "<h1>Kettle</h1>");
+    mkdirSync(join(dir, "my shots")); const shots = [0, 1].map((i) => { const f = join(dir, "my shots", "p" + i + ".png"); writeFileSync(f, "x"); return f; });
+    const notes = join(dir, "notes.json"); writeFileSync(notes, JSON.stringify([at(0, 0.7, 0.5)]));
+    for (const wrong of [[], [out], [out, shots[0]], [out, shots[0], join(dir, "none.png")], [out, ...shots, "--column", "3"], [out, ...shots, "--columns", "0"], [out, ...shots, "--notes", notes], [out, ...shots, "--notes", shots[0]]]) assert.equal(run(...wrong).status, 3, wrong.join(" "));
+    assert.ok(!existsSync(out), "nothing half written");
+    writeFileSync(notes, JSON.stringify([at(0, 0.7, 0.5), at(450, 0.7, 0.5)]));
+    const ok = run(out, ...shots, "--notes", notes);
+    assert.equal(ok.status, 0, ok.stderr); assert.match(ok.stdout, /2\. 450 px \| middle 70% 50%, size 40% x 50%, 0° \| held/);
+    const html = readFileSync(out, "utf8");
+    assert.equal(html.match(/<img /g).length, 2); assert.ok(html.includes('src="my%20shots/p1.png"'));
+    assert.equal(run(out, ...shots).status, 0, "captures alone are enough");
   } finally { rmSync(dir, { recursive: true, force: true }); }
-});
-
-test("scroll-sheet: the server gives files of its folder only, on this machine", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "cxc-serve-")), inside = join(dir, "site");
-  mkdirSync(inside); writeFileSync(join(inside, "index.html"), "page"); writeFileSync(join(dir, "secret.txt"), "secret");
-  const server = await serve(inside, 0), { port, address } = server.address();
-  const get = (path) => new Promise((ok, no) => request({ host: "127.0.0.1", port, path }, (r) => { let s = ""; r.on("data", (d) => (s += d)).on("end", () => ok([r.statusCode, s])); }).on("error", no).end());
-  try {
-    assert.equal(address, "127.0.0.1");
-    assert.deepEqual(await get("/"), [200, "page"]);
-    for (const path of ["/../secret.txt", "/%2e%2e/secret.txt", "/..%2fsecret.txt", "/none.html", "/%"]) { const [status, body] = await get(path); assert.equal(status, 404, path); assert.doesNotMatch(body, /secret/); }
-  } finally { server.close(); rmSync(dir, { recursive: true, force: true }); }
+  assert.ok(!sheet(['a"><b>.png', "c.png"], ["<i>"], 4).includes("<b>"));
 });

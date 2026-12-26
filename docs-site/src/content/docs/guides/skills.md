@@ -82,7 +82,7 @@ codexclaw ships 24 skill folders. Six old names were removed. Use the new ones: 
 | `cxc-dev-backend` | `dev-backend` | API, server, database, queues, and backend operations. |
 | `cxc-dev-data` | `dev-data` | Pipelines, ETL/ELT, SQL, schema, backfills, and reports. |
 | `cxc-dev-debugging` | `dev-debugging` | Runtime root-cause debugging method. |
-| `cxc-dev-design` | `dev-design` | Finding a direction, planning a page as a film with one subject that changes, choosing a typeface, UX states, copy, frontend build, WCAG 2.2 AA checks, critique rounds, audits, lint. |
+| `cxc-dev-design` | `dev-design` | Finding a direction, planning a page as a film with one subject that changes, choosing a typeface from a sheet, UX states, copy, frontend build, WCAG 2.2 AA checks, finishing the whole scroll, audits, lint. |
 | `cxc-dev-testing` | `dev-testing` | Test strategy, QA, Playwright, contracts, CI, and coverage. |
 | `cxc-qa` | `qa` | Manual surface-driving QA evidence for web, TUI, CLI, API, and desktop GUI surfaces. |
 | `cxc-dev-code-reviewer` | `dev-code-reviewer` | Review verdicts, findings, and risk assessment. |

@@ -8,8 +8,11 @@ All notable changes to codexclaw are documented here. The format follows
 
 ### Skills
 
-- **`dev-design` plans a page around one subject.** The subject of the opening goes on from scene to scene and really changes, made with any tool from 3D to code. Pages of only still pictures and pictures that are only enlarged are avoided, and "one picture per section" is gone from the asset reference. The survey of the trade gives facts, and each version feels very different from the surveyed sites.
-- **`dev-design` chooses the typeface with the idea.** A new reference, `typeface.md`, tells how to compare real candidates, where to look, how to subset and embed, and how to prove that no fallback is shown. It recommends no family. The ranking of Korean web fonts was removed.
+- **`dev-design` plans a page around one subject.** The subject goes on from scene to scene and really changes, made with any tool from 3D to code. Every scene is composed anew and is as finished as the opening. Pages of only still pictures and pictures that are only enlarged are avoided, and "one picture per section" is gone from the asset reference. The survey of the trade gives facts, and each version feels very different from the surveyed sites.
+- **`dev-design` has a finishing step.** The whole scroll stands on one sheet, the builder writes down what looks unfinished and repairs it, and an agent that did not build the page does the same. `scripts/scroll-sheet.mjs` makes the sheet and prints where the subject stands at every position. If time ends, fewer versions are handed over and the missing one is named.
+- **`dev-design` chooses the typeface from a picture.** `scripts/type-sheet.mjs` sets the real headline in faces drawn at random from a public catalogue and in those you name, and reads from each file which characters it lacks. The reference `typeface.md` tells how to compare, where to look, how to subset and embed, and how to prove that no fallback is shown. Neither recommends a family. The ranking of Korean web fonts was removed.
+- **`dev-design` has a guide for a subject that holds or travels through the scenes**, with code for the parts that go wrong. Phones, reduced motion and pages without script keep a finished picture in every scene.
+- **`check.mjs` notices more.** A large headline in a face that the page never loads is a FAIL. A system face without a reason, an embedded face that no text uses, and a page whose only picture is a few simple SVG shapes are warnings.
 - **`dev-design` tries rules for the first screen.** They did best in one small test, and their effect is not proven.
 
 ### Fixed
