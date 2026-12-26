@@ -19,7 +19,7 @@ When reviewing any PR that adds/modifies module structure, verify:
 
 | Check | Tool | CI Command |
 |-------|------|------------|
-| Layer/dependency rules (preferred CI gate) | dependency-cruiser | `npx depcruise --validate .dependency-cruiser.cjs src/` |
+| Layer/dependency rules (preferred CI gate) | dependency-cruiser | `npx --package dependency-cruiser depcruise --validate .dependency-cruiser.cjs src/` |
 | Circular deps (quick visualization) | madge | `npx madge --circular --extensions ts,tsx src/ && echo "OK"` |
 | Dead files/exports/deps | knip | `npx knip` |
 | Monorepo package consistency | sherif | `npx sherif` |

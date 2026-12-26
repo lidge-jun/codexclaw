@@ -111,4 +111,4 @@ module.exports = {
 };
 ```
 
-Run `npx depcruise --config .dependency-cruiser.cjs src`. It exits nonzero on a violation.
+Run `npx --package dependency-cruiser depcruise --config .dependency-cruiser.cjs src`. It exits nonzero on a violation.

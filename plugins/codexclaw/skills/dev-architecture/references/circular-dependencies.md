@@ -27,7 +27,7 @@ npx dpdm --no-tree --no-warning --exit-code circular:1 src/index.ts
 # import-x ignores type-only imports unless includeTypes is set, and maxDepth hides longer cycles.
 
 # dependency-cruiser — most configurable
-npx depcruise --validate .dependency-cruiser.cjs src/
+npx --package dependency-cruiser depcruise --validate .dependency-cruiser.cjs src/
 ```
 
 ### Python

@@ -53,6 +53,7 @@ EXIT CODES
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import platform
@@ -68,6 +69,17 @@ VERSION = "0.2.0"
 
 # Version that the install subcommand fetches.
 AST_GREP_VERSION = "0.51.4"
+
+# SHA-256 of the binary in each @ast-grep/cli-<name> package of that version, recorded 2026-12-26.
+# Update both together.
+AST_GREP_SHA256 = {
+    "darwin-arm64": "273448fb8a2e3d1df8c41e91be5906ae3613b57fb4eaf010cd387c2c7935cf56",
+    "darwin-x64": "8920d836c6c74eea4bce53d36c4242e10d49582f1d337376a54bebbb3b1042d2",
+    "linux-arm64-gnu": "8c9b759bc9256a90f3a1447f07520f44d05d7add9982223bc49f6247f1a90e57",
+    "linux-x64-gnu": "5ceda19837666c23f196d802402e17d13ce5b1bc9af3a9fb0d6e5cb8f96568b4",
+    "win32-arm64-msvc": "05f40f014a6bc4e931fab9ebb9bd2ca8eef447af6110cbf4403b877cd4ee424b",
+    "win32-x64-msvc": "1c77cb560e75d738160303c9c6fbc66332cc763d8b2e789428edecb2237fc44e",
+}
 
 # Languages built into ast-grep (https://ast-grep.github.io/reference/languages.html).
 # Older binaries lack the newest ones and report that themselves.
@@ -612,7 +624,8 @@ def npm_platform_package() -> Optional[str]:
     if not system or not arch:
         return None
     libc = {"darwin": "", "win32": "-msvc", "linux": "-gnu" if platform.libc_ver()[0] else "-musl"}[system]
-    return f"@ast-grep/cli-{system}-{arch}{libc}"
+    name = f"{system}-{arch}{libc}"
+    return f"@ast-grep/cli-{name}" if name in AST_GREP_SHA256 else None
 
 
 def binary_version(binary: Path) -> Optional[str]:
@@ -654,6 +667,10 @@ def cmd_install(_args: argparse.Namespace) -> int:
         source = Path(tmp, "node_modules", *package.split("/"), f"ast-grep{exe}")
         if failure or not source.is_file():
             err(f"npm could not fetch {package}@{AST_GREP_VERSION}. {failure}")
+            print_manual_install()
+            return 3
+        if hashlib.sha256(source.read_bytes()).hexdigest() != AST_GREP_SHA256[package.rsplit("cli-", 1)[1]]:
+            err("the downloaded binary does not match the recorded checksum. Nothing was installed.")
             print_manual_install()
             return 3
         target.parent.mkdir(parents=True, exist_ok=True)

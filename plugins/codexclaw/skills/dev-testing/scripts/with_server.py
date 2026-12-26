@@ -41,8 +41,35 @@ def stop(process, force):
         return
     try:
         os.killpg(process.pid, signal.SIGKILL if force else signal.SIGTERM)
-    except ProcessLookupError:
+    except (ProcessLookupError, PermissionError):
+        # macOS answers PermissionError for a group that only holds an exited process.
         pass
+
+
+def group_alive(process):
+    """True while any process of the server's group still runs."""
+    if os.name == 'nt':
+        return process.poll() is None
+    try:
+        os.killpg(process.pid, 0)
+        return True
+    except (ProcessLookupError, PermissionError):
+        return False
+
+
+def shut_down(process, grace=5):
+    """Ask the group to end, then kill what is left. The shell can exit before its server does."""
+    stop(process, force=False)
+    for force in (False, True):
+        deadline = time.time() + grace
+        while time.time() < deadline:
+            process.poll()
+            if not group_alive(process):
+                return True
+            time.sleep(0.05)
+        if not force:
+            stop(process, force=True)
+    return False
 
 
 def main():
@@ -108,14 +135,7 @@ def main():
         # Clean up all servers
         print(f"\nStopping {len(server_processes)} server(s)...")
         for i, process in enumerate(server_processes):
-            try:
-                stop(process, force=False)
-                process.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                stop(process, force=True)
-                process.wait()
-            print(f"Server {i+1} stopped")
-        print("All servers stopped")
+            print(f"Server {i+1} {'stopped' if shut_down(process) else 'is still running, process group ' + str(process.pid)}")
 
 
 if __name__ == '__main__':

@@ -178,14 +178,17 @@ test("design-lint --render: what counts as a way to reveal hidden text", { skip:
     });
     const { notRun, findings } = await lintRender(files);
     if (notRun) { t.skip(notRun); return; }
+    // One test for all cases: subtests would make the suite's test count depend on having a browser.
+    const wrong = [];
     for (const [i, [name, , , expected]] of REVEALS.entries()) {
-      await t.test(name, () => {
+      try {
         const own = findings.filter((f) => f.file === files[i] && f.id === "FE-SCROLL-BASE-01");
         const got = own.map((f) => `${/@1280px ([^:]+):/.exec(f.message)[1]} ${f.level} ${/: (\d+) text/.exec(f.message)[1]}`);
         assert.deepEqual(got, expected, own.map((f) => f.message).join("\n"));
         if (/cap/.test(name)) for (const f of own) assert.match(f.message, /not checked.*limit of 60 blocks/);
-      });
+      } catch (e) { wrong.push(name + ": " + e.message); }
     }
+    assert.deepEqual(wrong, []);
     const leaves = join(dir, "leaves.html");
     writeFileSync(leaves, `<!doctype html><title>t</title><style>${PANEL}</style><button aria-expanded="false" aria-controls="p" onclick="location.href='0.html'">Go</button><div id="p" class="panel">Panel text</div>`);
     const left = (await lintRender([leaves])).findings.filter((f) => f.id === "FE-SCROLL-BASE-01" && f.message.includes(REDUCED));

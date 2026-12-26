@@ -27,7 +27,7 @@ Omit `--ts-config` when there is no such file. If the project uses path aliases,
 reports a clean result without it. Add `--warning` to list skipped files.
 
 List what the module uses and what uses it. For JS/TS, run
-`npx depcruise --no-config --output-type text --focus '^src/<module>/' src`. Elsewhere search for the
+`npx --package dependency-cruiser depcruise --no-config --output-type text --focus '^src/<module>/' src`. Elsewhere search for the
 import path. Continue when you can name every caller and every public export you will touch.
 
 ## 2. Decide whether a boundary helps

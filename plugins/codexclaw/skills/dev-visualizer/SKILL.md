@@ -48,6 +48,8 @@ VIZ-VERIFY-SCALE-01: check what you cannot see from the source.
 | Marks drawn from data, computed connectors, a library, a web font, or inputs | `node scripts/look.mjs <file>` from this skill's folder. Fix every `✗`, look at its contact sheet, and change the main input once (DIAGRAM-RENDER-VERIFY-01) |
 | PDF, print or paged report | `look.mjs` on the HTML, then read the exported pages at the level you state: draft, standard or publication ([Computed verification](reference/computed-verification.md)) |
 
+`look.mjs` starts an installed browser. When your host has its own browser, open the file there at 390 and 1280 px instead, and run `look.mjs` only if the user agrees.
+
 If `look.mjs` exits 3 (`NOT_RUN`), nothing was rendered. Never report a check you did not run as passed. After any reported defect, render each fix before you send it.
 
 ## Read when it applies

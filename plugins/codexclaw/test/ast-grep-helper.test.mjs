@@ -5,6 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -43,13 +44,15 @@ function withHome(run) {
         chmodSync(join(bin, name), 0o755);
       },
       // The Homebrew paths are absolute, so hide them: the host may have ast-grep there.
-      helper(args, env = {}) {
+      // The fake binary has its own checksum unless a test keeps the recorded ones.
+      helper(args, env = {}, binary = FAKE_AST_GREP) {
         const code = [
           "import sys",
           `sys.path.insert(0, ${JSON.stringify(dirname(helper))})`,
           "import ast_grep_helper as h",
           "h.homebrew_binary = lambda: None",
           "h.cached_binary = lambda: None",
+          ...(binary === null ? [] : [`h.AST_GREP_SHA256 = dict.fromkeys(h.AST_GREP_SHA256, "${createHash("sha256").update(binary).digest("hex")}")`]),
           "sys.exit(h.main(sys.argv[1:]))",
         ].join("\n");
         return spawnSync(interpreter, ["-B", "-c", code, ...args], {
@@ -103,7 +106,12 @@ test("install leaves nothing behind when the download fails or does not run", { 
     assert.deepEqual(runtimeFiles(home), []);
 
     script("npm", fakeNpm(join(home, "npm.log"), "#!/bin/sh\nexit 1\n"));
-    const broken = run(["install"]);
+    const swapped = run(["install"], {}, null);
+    assert.equal(swapped.status, 3);
+    assert.match(swapped.stderr, /does not match the recorded checksum/);
+    assert.deepEqual(runtimeFiles(home), []);
+
+    const broken = run(["install"], {}, "#!/bin/sh\nexit 1\n");
     assert.equal(broken.status, 3);
     assert.deepEqual(runtimeFiles(home), []);
   });
