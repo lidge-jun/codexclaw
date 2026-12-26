@@ -28,8 +28,9 @@ Visual surfaces need real visual evidence. Abstract backgrounds, blobs, and gene
 
 ## Material (FE-MATERIAL-01, DEFAULT)
 
-For a surface, a light or an object that is meant to look real, whether drawn in code, rendered or
-generated. A half-made texture looks worse than none. Look at normal size and at double size:
+The idea decides whether a screen has a material, a light or a texture. That choice is direction and
+stays open. This section is craft and starts after the choice: how well it is made, in code, rendered,
+photographed or generated. Look at normal size and at double size:
 
 - **One light**: direction, color, softness and contact shadows agree. No glow that such a light would
   not have.
@@ -41,9 +42,15 @@ generated. A half-made texture looks worse than none. Look at normal size and at
   page.
 - **Detail is even**: nothing rich beside something accidentally empty or blurred, and no shape copied.
 
-If one of these fails and you cannot finish it, take the material out and tell the same idea with type,
-shape, color or a real photograph. This is a bar for quality and no preference for realism or for flat
-design.
+When a check fails, work on it in this order:
+
+1. Refine it.
+2. Change the technique: 3D rendering, a real photograph, a scan, cut-outs, image generation, vector
+   work by hand.
+3. Bring the detail of the other parts up to it.
+
+That it is hard to make is no reason to change the idea. If it still falls short, show it to the person
+and name the weak point. Never replace it silently with something simpler.
 
 ## Asset Sourcing Workflow
 
@@ -166,7 +173,7 @@ Avoid: <explicit negative constraints>
 | Bad (vague) | Good (specific) |
 |---|---|
 | "a nice hero image" | "wide landscape product shot of a matte black thermos on a wet granite countertop, soft morning window light from the left, shallow depth of field, warm neutral tones, negative space on the right for headline overlay" |
-| "modern background" | "soft radial gradient from #f8f9fa center to #e9ecef edges, subtle paper grain texture at 3% opacity, no objects, no patterns" |
+| "modern background" | "sheet of handmade paper filling the frame, low light from the left, visible fibers and one torn edge with its own shadow, no objects, no text" |
 | "Korean food photo" | "overhead flat-lay of budae-jjigae in a black stone pot, surrounded by small banchan dishes on a dark wood table, steam visible, warm tungsten lighting, editorial food photography style" |
 | "logo on white" | "centered geometric mark: two interlocking triangles forming a hexagonal negative space, flat #1a1a2e on #ffffff, no gradients, strong silhouette at 32px, generous padding" |
 | "a dashboard screenshot" | "realistic SaaS dashboard UI: top nav with avatar, left sidebar with 6 nav items, main area showing a line chart (3 series, 12 months) and a 4-column data table with 8 rows, light theme, Inter font, compact density" |

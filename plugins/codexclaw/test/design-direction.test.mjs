@@ -82,13 +82,20 @@ test("a direction is chosen from three finished first screens, and the critic is
   assert.match(look, /no proof of taste/);
 });
 
-test("a material is finished or absent, and its check sits where pictures are made", () => {
-  assert.match(section(3).replace(/\s+/g, " "), /A material is finished or it is absent\. Either every part, the words included, shares one light, one scale of detail and one tone, or the screen is flat and graphic on purpose/);
-  const asset = "references/build/asset-requirements.md", check = text(join(design, asset)).split(/^## /m).find((s) => s.startsWith("Material"));
-  assert.ok(text(join(design, DIRECTION)).includes(asset));
+test("a material is worked out completely, and no text advises leaving it out", () => {
+  assert.match(section(3).replace(/\s+/g, " "), /When the idea calls for a material, work it out completely\. Every part shares one light, one scale of detail and one tone, the words included/);
+  const asset = "references/build/asset-requirements.md", process = text(join(design, DIRECTION)).replace(/\s+/g, " ");
+  const check = text(join(design, asset)).split(/^## /m).find((s) => s.startsWith("Material")).replace(/\s+/g, " ");
+  assert.ok(process.includes(asset));
+  assert.match(process, /A failed check there asks for more work on the same idea/);
+  assert.match(check, /The idea decides whether a screen has a material/);
   for (const part of ["One light", "The surface", "The words belong to it", "Interface text and button", "Detail is even"]) assert.ok(check.includes("**" + part + "**"), part);
-  assert.match(check.replace(/\s+/g, " "), /take the material out and tell the same idea/);
-  assert.match(check, /stay real text with enough contrast/);
+  assert.match(check, /1\. Refine it\. 2\. Change the technique.* 3\. Bring the detail of the other parts up to it/);
+  assert.match(check, /no reason to change the idea.*show it to the person and name the weak point/);
+  const advice = /(take|leave|drop|cut|strip|remove|avoid|skip)\w* (out )?(the |a |any |all )?(material|texture|grain|light)s?\b(?! (theme|mode))|(material|texture)s? (is|are) (finished or|absent)|worse than none|flat (and graphic )?(on purpose|is (safer|better))|(safer|better) (flat|without)/i;
+  assert.match("take the material out", advice);
+  assert.match("flat and graphic on purpose", advice);
+  for (const f of docs(design)) assert.doesNotMatch(text(f).replace(/\s+/g, " "), advice, f);
 });
 
 test("the company's own words come first and the result is compared with the brief", () => {

@@ -73,9 +73,9 @@ Build it with real content before polishing any part. Use the project's stack, c
 - **Craft, holds unless the direction gives a reason**: hierarchy by size, space and weight. Plain
   contrast of scale, grouping, alignment, legible type. One main event in the first view and an action
   found at once. 44 px touch targets. No label or box that repeats what the layout shows. Korean text
-  in a tested Hangul font with `word-break: keep-all`. A material is finished or it is absent. Either
-  every part, the words included, shares one light, one scale of detail and one tone, or the screen is
-  flat and graphic on purpose.
+  in a tested Hangul font with `word-break: keep-all`. When the idea calls for a
+  material, work it out completely. Every part shares one light, one scale of detail and one tone, the
+  words included.
 - **Direction, always open**: composition, color, type, image, material, density, alignment axis,
   rhythm. This skill prefers no look.
 
