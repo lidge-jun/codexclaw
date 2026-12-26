@@ -24,26 +24,29 @@ a dated observation and does. A finding of "none" is a valid result.
 
 Observed 2026-12-26. Check again by 2027-06-30, then delete what no longer applies.
 
-Reason for the list: so many generated and template pages carry these devices that visitors pass over
-them and a page built from them says nothing of its own. None is an error. Ask of each one what it
-does here. If the direction has a reason, keep it and note the reason. If nobody can name one, it came
-by default: remove it or let the content decide. Three or more without a reason in the structure of a
-page mean it was filled in without a source: go back to
-[finding a direction](../direction/direction-process.md) (FE-SLOP-CONSENSUS-01).
+These combinations are what models produce by habit. A survey of the trade shows something else, what
+is common in that trade. Visitors pass over both. **An entry is the combination. One part alone means
+nothing**, and a WARN on it can be closed as harmless. When a whole combination appears, ask what it
+does here. With a reason in the direction, keep it and note the reason. If nobody can name one, go
+back to [finding a direction](../direction/direction-process.md) (FE-SLOP-CONSENSUS-01).
 
-| Device | What it often stands in for |
-|---|---|
-| Small label, pill or badge above a heading (FE-EYEBROW-01) | A heading that does not say enough |
-| One headline word in another color, slant or typeface (FE-HEADLINE-ACCENT-01), gradient-filled text (FE-GRADIENT-TEXT-01) | A headline without a point |
-| Equal cards of icon, heading and one sentence (FE-ICON-TILE-01), cards in cards, every section as a card grid | Showing the thing itself |
-| Every text block centered, every section the same height and form | A decision about axis and rhythm |
-| Section numbers without a real order (FE-SECTION-NUMBER-01) | Structure |
-| Glow, orb, blurred blob, grid texture, many-colored gradient behind the headline (FE-HERO-GRADIENT-01), gradient cards and buttons (FE-GRADIENT-02) | A picture, a material or a color with a reason |
-| A colored strip on one side of a box (FE-SIDE-ACCENT-01), a border plus a wide soft shadow (FE-BORDER-SHADOW-01) | Hierarchy or a named state |
-| Large number and small label, three times (FE-HERO-METRIC-01) | One sourced number where it answers a question |
-| Emoji as interface icons, sparkles for AI, monospace as a technical costume | A clear name for the action |
-| The same easing, hover, radius and shadow everywhere, zoom on every image | Roles |
-| Logo strip, three testimonials, four-column footer | Material the product does not have |
-| A white and grey page with one default accent (FE-ONENOTE-01), purple to blue, cream paper with a high-contrast serif and terracotta, near-black with one acid accent, newspaper rules | A color scheme with a reason (FE-REFLEX-TEST-01) |
+Banning a look starts the next one, as the second row shows. So read this list together with the
+record of your recent work: what your last pages share belongs here too (FE-REFLEX-TEST-01).
+
+| Combination | Date | Source |
+|---|---|---|
+| Cream or warm off-white ground, serif headline with one word in italics, small spaced capitals above it, numbered sections | December 2026 | A [test of 36 quick pages](https://regards.design/blog/why-ai-websites-look-the-same), 32 of them on cream. None of [254 real homepages](https://lookjar.com/blog/website-looks-ai-generated) had cream, serif and italics together |
+| Field of color or grey, very heavy grotesk headline from the same two typefaces, tilted card, row of large numbers | December 2026 | The same test, 24 pages made after the first row was banned |
+| One stock icon set, glass surfaces, rounded cards with blurred shadows, small capitals above titles, one colored word in the headline | October 2026 | A count of 65 generated sites, quoted in the second article |
+| Centered headline with a pill above and two buttons, glow or purple gradient behind, three equal cards of icon, heading and sentence | Until 2026 | Earlier editions of this list, not counted |
+| White and grey page, one default accent, every section a card grid of the same height, logo strip, three testimonials (FE-ONENOTE-01) | Until 2026 | Earlier editions of this list, not counted |
+
+Both articles come from sellers of design references who tested their own work.
+
+The scripts name these parts: FE-EYEBROW-01 (label above a heading), FE-HEADLINE-ACCENT-01 and
+FE-GRADIENT-TEXT-01 (one word set apart, gradient text), FE-ICON-TILE-01 (equal cards),
+FE-SECTION-NUMBER-01, FE-HERO-GRADIENT-01 and FE-GRADIENT-02 (gradients), FE-SIDE-ACCENT-01 (a strip on
+one side of a box). Seen by eye only: FE-BORDER-SHADOW-01 (border plus wide shadow), FE-HERO-METRIC-01
+(three large numbers).
 
 A familiar layout is not on this list. Judge the combination of idea, content and composition.

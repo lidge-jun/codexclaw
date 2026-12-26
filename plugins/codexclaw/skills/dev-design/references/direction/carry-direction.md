@@ -10,22 +10,22 @@ starts from another source.
 ## 1. Refine the chosen screen
 
 Remove what does not serve its idea. Then reduce it to a few decisions that repeat, each with its
-reason: faces and scale, color roles, shape, spacing, treatment of pictures, voice, motion. A decision
-without a reason in the idea is decoration.
+reason: faces and scale, color roles, shape, spacing, treatment of pictures, voice, motion. A
+decision without a reason in the idea is decoration.
 
 ## 2. Prove it on unlike screens
 
-Before fixing values, build two or three screens with different jobs and real content, for example the
-first screen, a dense list or form, and an empty or error state. If the direction works only on the
-first screen, change the direction. Then extract tokens and components from what really repeats.
+Before fixing values, build two or three screens with different jobs and real content, for example
+the first screen, a dense list or form, and an empty or error state. If the direction works only on
+the first screen, change the direction. Then extract tokens and components from what really repeats.
 
 ## 3. Record it
 
-Write `DESIGN.md` in the project root. The section names and their order follow the
-[DESIGN.md format](https://github.com/google-labs-code/design.md) (version alpha, read 2026-12-26).
-Leave out a section that has nothing to say, never use a heading twice, and keep `Across screens`,
-which the format does not define, at the end. Say why before how much: a specific reference and a
-reason tell the next person more than adjectives and exact values.
+Write `DESIGN.md` in the project root. The section names and their order follow the [DESIGN.md
+format](https://github.com/google-labs-code/design.md) (version alpha, read 2026-12-26). Leave out a
+section that has nothing to say, never use a heading twice, and keep `Across screens`, which the
+format does not define, at the end. Say why before how much: a specific reference and a reason tell
+the next person more than adjectives and exact values.
 
 ````markdown
 ---
@@ -62,10 +62,11 @@ colors:
 - **Rare**: <where a strong moment may appear, and why it stays rare>
 ````
 
-Every value sits below its reason in a `yaml` block of its section (`colors`, `typography`, `rounded`,
-`spacing`, `motion`, `components`), each key once in the file. If the code already holds the tokens,
-link to them and do not copy them. Names for CSS tokens are in
-[design system bootstrap](design-system-bootstrap.md).
+Link the survey notes with their date from `Overview`, so that the next screen does not repeat them.
+Refresh them when they are old or the trade changes. Every value sits below its reason in a `yaml`
+block of its section (`colors`, `typography`, `rounded`, `spacing`, `motion`, `components`), each
+key once in the file. If the code already holds the tokens, link to them and do not copy them. Names
+for CSS tokens are in [design system bootstrap](design-system-bootstrap.md).
 
 ## 4. Carry it to each further screen
 

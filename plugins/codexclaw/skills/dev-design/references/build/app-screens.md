@@ -6,8 +6,7 @@ wins over every number here. Reuse its patterns.
 ## Structure
 
 - Start from the job in working order: what the person looks for, decides, does. The main object of
-  that job (table, queue, canvas, map) gets the first viewport, in the layout people already know
-  from such tools.
+  that job (table, queue, canvas, map) gets the first viewport, in the layout such tools share.
 - Navigation: a sidebar for dense desktop work, tabs for a few sections, a bottom bar on phones, a
   stepper only for a real sequence (UX-IA-01).
 - One primary action per screen. Before adding an option, step or field, try a good default, then
@@ -36,9 +35,6 @@ Ask of the finished screen, as craft and not as a limit:
 3. Is filled color kept for the most severe state?
 4. Does one type size hold most of the text?
 
-An example, from our measurement of three app pages (December 2026): 3 type sizes, 79 to 85 percent of
-the characters in one size of 13 or 14 px, the largest type 2.5 to 4.6 times that.
-
 ## Density (FE-DENSITY-01, DEFAULT)
 
 | Property | Value |
@@ -50,27 +46,24 @@ the characters in one size of 13 or 14 px, the largest type 2.5 to 4.6 times tha
 | Titles | Page 18-20 px, section 13-14 px, both at weight 600 |
 | Key figures | 20-24 px in one row. What needs attention may be larger |
 
-Colors are achromatic or cool grays with neutral controls. Red means one thing: act now.
+Colors are achromatic or cool grays with neutral controls and one meaning per color. Red is act now.
 
-Boards made of modules (FE-BENTO-APP-01, DEFAULT): two or three fixed cell sizes on one grid, height
-set by content, one container level.
+Boards (FE-BENTO-APP-01, DEFAULT): two or three cell sizes on one grid, height set by content.
 
 ## On a phone
 
 The urgent item and the work list fill the first screen. Filters, maps and totals take one row or
-open on request. An item opens as a full screen with a way back. Targets grow to 44 px, secondary
-columns and side panels move into the detail view and never vanish.
+open on request. An item opens as a full screen with a way back and holds what side panels showed.
+Targets grow to 44 px.
 
 ## States (UX-STATE-01)
 
-- Loading: a skeleton in the final shape, no fake progress. A pending button takes no second submit.
-- Empty: why, and the next action. No results differs from nothing yet.
-- Error: what failed, retry, a way out. In a form beside the field, with the input kept.
-- No permission: hidden or explained, as the product does elsewhere.
+- Loading: a skeleton in the final shape. A pending button takes no second submit.
+- Empty: no results differs from nothing yet.
+- Error: beside the field in a form, with the input kept.
+- No permission: hidden or explained.
 - Confirm a destructive action, or better, offer undo.
 - A detail view has its own URL. Filters and sort survive reload and back.
 
-## Check
-
-Exercise the main flow with real or seeded data, a failing submit and the keyboard. At 390 px select
-one item, read its detail, act on it and go back.
+Check the main flow with real or seeded data, a failing submit and the keyboard. At 390 px open one
+item, act on it and go back.
