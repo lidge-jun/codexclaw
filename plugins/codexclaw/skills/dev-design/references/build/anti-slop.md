@@ -52,8 +52,9 @@ Observed 2026-12-26. Check again by 2027-06-30, then delete what no longer appli
 
 These combinations are what models produce by habit. A survey of the trade shows something else,
 what is common in that trade. Visitors pass over both. **An entry is the combination. One part alone
-means nothing**, and a WARN on it can be closed as harmless. When a whole combination appears, ask
-what it does here. With a reason in the direction, keep it and note the reason. If nobody can name
+means nothing**. Whether a WARN on it is harmless is for a reader who neither built nor coordinated the
+page. When a whole combination appears, that reader asks what it does here. With a reason in the
+direction that convinces the reader, it stays, and the report notes the reason. If nobody can name
 one, keep what attracts and work the parts that came by habit over with the source of the
 [direction](../direction/direction-process.md) (FE-SLOP-CONSENSUS-01). The list never decides
 between versions.
@@ -77,4 +78,5 @@ FE-SECTION-NUMBER-01, FE-HERO-GRADIENT-01 and FE-GRADIENT-02 (gradients), FE-SID
 one side of a box). Seen by eye only: FE-BORDER-SHADOW-01 (border plus wide shadow), FE-HERO-METRIC-01
 (three large numbers).
 
-A familiar layout is not on this list. Judge the combination of idea, content and composition.
+A familiar layout is not on this list. Judge the combination of idea, content and composition. For an opening, the column is
+ruled out by [the first screen](../direction/opening.md).

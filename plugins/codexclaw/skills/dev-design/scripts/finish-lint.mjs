@@ -1,5 +1,5 @@
 // finish-lint.mjs - does a page that wants to carry a screen look finished? Source only, no browser.
-//   FE-TYPEFACE-01  the headline runs in a face the page does not provide (FAIL) or in a system face without a reason (WARN)
+//   FE-TYPEFACE-01  the headline runs in a face the page does not provide (FAIL) or in a system face (WARN, with the reason if the page gives one)
 //   FE-TYPEFACE-02  an embedded face that no text uses (WARN)
 //   FE-ASSET-SKETCH-01  no picture, canvas, video or model, only a few simple SVG shapes (WARN)
 // Judged only when the H1 is at least 56 px at 1440 px. What cannot be known from the source gives a note and no finding.
@@ -73,10 +73,10 @@ export function lintFinish(file, html) {
       if (SYSTEM.has(f)) { seen = "system"; break; }
       missing ??= f;
     }
-    const reason = REASON.test(html) || REASON.test(css);
+    const reason = (REASON.exec(html) || REASON.exec(css))?.[0].replace(/^(\/\*|<!--)\s*system-font:\s*/i, "").trim();
     if (seen === "remote") add("WARN", "FE-TYPEFACE-01", h1.line, 'the headline face "' + missing + '" comes from another server; embed the file with the page');
     else if (seen !== "given" && missing) add("FAIL", "FE-TYPEFACE-01", h1.line, 'the headline names "' + missing + '", which this page never loads, so visitors see a fallback; embed it');
-    else if (seen !== "given" && !reason) add("WARN", "FE-TYPEFACE-01", h1.line, "the headline runs in a system font; choose a typeface for it, or give the reason in a comment, /* system-font: <reason> */");
+    else if (seen !== "given") add("WARN", "FE-TYPEFACE-01", h1.line, "the headline runs in a system font; " + (reason ? 'the reason given is "' + reason + '", and a reader who neither built nor coordinated the page decides whether it holds' : "choose a typeface for it, or give the reason in a comment, /* system-font: <reason> */"));
     const setsFont = rules.flatMap((r) => [r.decls.font, r.decls["font-family"]]).filter(Boolean).map((v) => resolve(v, tokens)).join(" , ").toLowerCase();
     const attrs = all.map((n) => (n.attrs["font-family"] || "") + " " + (n.attrs.style || "")).join(" ").toLowerCase(), said = code.toLowerCase();
     for (const f of given)
@@ -89,7 +89,7 @@ export function lintFinish(file, html) {
   if (picture) return none;
   const d = sketch(all);
   if (d.shapes && d.shapes <= SKETCH_SHAPES && d.data <= SKETCH_DATA)
-    add("WARN", "FE-ASSET-SKETCH-01", d.line, "no picture, canvas, video or 3D, and the drawing is " + d.shapes + " simple shape(s); if they stand for a real object, place or person, that is a sketch and no finished version");
+    add("WARN", "FE-ASSET-SKETCH-01", d.line, "no picture, canvas, video or 3D, and the drawing is " + d.shapes + " simple shape(s); if they stand for a real object, place or person, that is a sketch and no finished version. Whoever built or coordinated the page cannot clear this");
   return none;
 }
 

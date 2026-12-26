@@ -75,9 +75,9 @@ test("finish-lint: a font address counts from the file it stands in", () => {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("finish-lint: a system headline passes with a reason, and an empty reason does not count", () => {
-  assert.deepEqual(got(page("/* system-font: the page shows the reader's own machine */ " + SYSTEM, "<canvas></canvas>")), []);
-  assert.deepEqual(got(page('/* system-font: Apple readers know it from their books */ h1 { font-family: "Iowan Old Style", Georgia; }', "<canvas></canvas>")), []);
+test("finish-lint: a reason for a system headline is shown and clears nothing", () => {
+  assert.deepEqual(got(page("/* system-font: the page shows the reader's own machine */ " + SYSTEM, "<canvas></canvas>")), ["WARN " + FACE]);
+  assert.deepEqual(got(page('/* system-font: Apple readers know it from their books */ h1 { font-family: "Iowan Old Style", Georgia; }', "<canvas></canvas>")), ["WARN " + FACE]);
   assert.deepEqual(got(page('/* system-font: calm and clean */ h1 { font-family: "Kettle Display", sans-serif; }', "<canvas></canvas>")), ["FAIL " + FACE], "a reason does not load a font");
   assert.deepEqual(got(page("/* system-font: */ " + SYSTEM, "<canvas></canvas>")), ["WARN " + FACE]);
 });

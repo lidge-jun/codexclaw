@@ -63,24 +63,23 @@ test("shipped skills do not name the owner's reference site or the comparison br
 test("a direction is chosen from three finished openings, and the critic is asked for a preference first", () => {
   const process = text(join(design, DIRECTION));
   const step = (n) => process.split(/^## /m).find((s) => s.startsWith(n + ".")).replace(/\s+/g, " ");
-  assert.match(step(2), /An idea is a sentence about the subject in which something happens\. Surface, palette, typeface and column split follow from it/);
+  assert.match(step(2), /An idea is a sentence about the subject in which something happens\./);
   assert.match(step(2), /Take the three farthest apart that you would ship/);
-  assert.match(step(2), /Compare stories and compositions before you build/);
-  assert.match(step(2), /The idea chooses the medium/);
+  assert.match(step(2), /Write the placements side by side before any builder starts/);
   assert.match(step(4), /Words and picture must hold together on both/);
   assert.match(step(5), /repair the weakest first/);
   assert.match(step(5), /who chose which, the reason in the person's own words, what was rejected/);
   assert.match(section(3).replace(/\s+/g, " "), /For Persuade, first carry out the direction file\. Then build with real content before you polish/);
-  assert.match(step(3), /where the words go before you make or cut a picture/);
+  assert.match(step(3), /Before you make or cut a picture, read "Material"/);
   assert.match(step(3), /Prices, calculators, tables and tool demos come later, unless the brief asks/);
   assert.match(step(3), /about 14 syllables without spaces, and broken by hand where the meaning divides/);
   assert.match(section(3), /word-break: keep-all/);
-  assert.match(step(4), /Only if no answer can come in this run, go on with the one that attracts most, also when it is familiar/);
+  assert.match(step(4), /Only if no answer can come in this run, go on with the one that attracts most\. The report calls it provisional/);
   assert.doesNotMatch(step(4), /against the ordinary/i);
   assert.match(step(4), /Put the sheets of all versions side by side, at 1440 and 390 px/);
   const look = section(4).replace(/\s+/g, " ");
   assert.match(look, /1\. What is this, and what can I do\?/);
-  assert.match(look, /an agent that did not build it does the same, without your reasoning/);
+  assert.match(look, /an agent that neither built nor coordinated it does the same, without your reasoning/);
 });
 
 test("a material or made object is worked out or taken in by its surroundings, and no text advises leaving it out", () => {
@@ -151,7 +150,7 @@ test("the survey gives facts and needs, searches for no look and gives none to t
   assert.match(survey, /open addresses and search pages in the browser.*report that the survey was not done/);
   assert.match(process, /\*\*First ideas\.\*\* What comes to mind first, the usual screen of the trade included/);
   assert.match(process, /\*\*Later ideas\.\*\*.*its survey really contains and the usual screen leaves out/);
-  assert.match(process, /Each feels very different from the surveyed sites\./);
+  assert.match(process, /the ideal page for this visitor, with the surveyed sites closed/);
   assert.match(process, /At least two of the three films come from the later ideas/);
   assert.match(section(2).replace(/\s+/g, " "), /Never take the identity or figures of a company that only has a similar name/);
 });
@@ -166,9 +165,9 @@ test("the whole page is composed as a film that scrolling plays, and no look com
   assert.equal(process.split("the ideal page for this visitor, with the surveyed sites closed").length, 2, "said once");
   assert.match(process, /two qualities from the brief that must be true at once and usually exclude each other/);
   assert.ok(process.includes("| Shot | Subject in the window: place, size, angle | Ground, and where the words are | Then held, travels or leaves | Changes from A to B, or still | Visitor knows afterwards |"), "one form for every plan");
-  assert.match(process, /If the same thing changes in the same way, two are one\./);
+  assert.match(process, /Two with the same change are one\./);
   assert.match(process, /the opening, the next shot and what happens between them/);
-  assert.match(process, /The opening is the start of something and no hero for its own sake\. It holds the name, the offer and one action, without scrolling, and makes a promise that the next shot keeps/);
+  assert.match(process, /The opening needs no scrolling and makes a promise that the next shot keeps/);
   const demand = /every (section|shot) (needs|has|gets|must have) (an? )?(effect|animation|motion|change)|(exactly|at least|at most|always) (\d+|one|two|three|four|five|six) (pinned|held|scenes|shots|moments|effects)/i;
   assert.match("Every section needs an effect", demand);
   for (const f of [join(design, DIRECTION), scrollFile, motionFile]) assert.doesNotMatch(text(f).replace(/\s+/g, " "), demand, f);
@@ -180,7 +179,7 @@ test("one subject goes through the film, and pictures are few", () => {
   assert.match(principles, /\*\*One thing goes through the film, and every shot is a shot of its own\.\*\* The subject goes on and really changes: its side, state, inside, place or number/);
   // One good picture was spent three times, because the text only allowed a new one for what the old one could not show.
   assert.match(principles, /Each shot is composed anew, with another place, size, side, distance, ground or light and the words somewhere else\. It is as full and as finished as the opening and tells one new thing/);
-  assert.match(principles, /New pictures and grounds are welcome where they are made for this shot/);
+  assert.match(principles, /New pictures are welcome where they are made for this shot/);
   assert.match(principles, /The same composition twice in a row is a held shot, has its reason in the list and never lasts the whole page/);
   for (const p of ["SKILL.md", DIRECTION, OPENING]) assert.doesNotMatch(text(join(design, p)).replace(/\s+/g, " "), /new picture comes only|quiet one after it/, p);
   assert.match(look, /Does one thing go on and really change, or do pictures only get larger, shift or fade\? Then make the change itself, with any tool/);
@@ -195,7 +194,7 @@ test("one subject goes through the film, and pictures are few", () => {
 test("a change is made with any tool, and a page of only still pictures is avoided", () => {
   const process = text(join(design, DIRECTION)).replace(/\s+/g, " "), scroll = text(scrollFile).replace(/\s+/g, " "), motion = text(motionFile).replace(/\s+/g, " ");
   assert.match(process, /\*\*Make the change with whatever tool does it best\*\*: 3D, live or rendered, film, a thing the visitor handles, drawing of the same care\./);
-  assert.match(process, /Avoid a page of only still pictures, and pictures that scrolling merely enlarges, shifts or dims/);
+  assert.match(section(4).replace(/\s+/g, " "), /do pictures only get larger, shift or fade\? Then make the change itself/);
   assert.match(process, /Only the brief or the person can ask for a page in which nothing changes/);
   assert.match(scroll, /a picture that is only enlarged or swapped for the next replaces no change that has to be made/);
   assert.doesNotMatch(scroll, /A picture becomes the next ground/);
@@ -207,9 +206,9 @@ test("a change is made with any tool, and a page of only still pictures is avoid
 
 test("an object, place or person is made convincing, and a thin version is built again", () => {
   const process = text(join(design, DIRECTION)).replace(/\s+/g, " "), asset = text(join(design, "references/build/asset-requirements.md")).replace(/\s+/g, " ");
-  assert.match(process, /An object, place or person convinces at normal and at double size, however it is made\. A few plain shapes in its place are a sketch and no version\. Letters alone may be the idea/);
-  assert.match(process, /Give each film to its own subagent if you can, with its plan, the brief, facts, assets, .opening\.md., the first rules, floor, craft and step 4 of the main file, the principles, this step and its files, and nothing about the other films\. Never limit its means, files or time, in the plan either/);
-  assert.match(process, /Then do step 4 of the main file on every page with fresh eyes and send back what is thin/);
+  assert.match(process, /An object, place or person convinces at normal and at double size, however it is made\. A few plain shapes in its place are a sketch and no version/);
+  assert.match(process, /Give each film to its own subagent if you can, else build them in turn\. It gets its plan, the brief, facts, assets, .opening\.md., the first rules, floor, craft and steps 4 and 5 of the main file, the text above step 1, this step and its files, and nothing about the other films\. Never limit its means, files or time, in the plan either/);
+  assert.match(section(4).replace(/\s+/g, " "), /an agent that neither built nor coordinated it does the same, without your reasoning/);
   assert.match(router.replace(/\s+/g, " "), /When a means fails, try another/);
   assert.match(asset, /FE-ASSET-SKETCH-01.*A few plain shapes in CSS or SVG in place of a real object, place or person are a sketch and no finished version/);
   // The cheap way out: drawing in code offered as one more tool, without its condition
@@ -224,7 +223,7 @@ test("finishing is a step with captures, a list and fresh eyes, for the whole sc
   assert.match(look, /Open each scene, each moment between two and the end at double size\. Write down what looks \[unfinished\].*repair it and make the sheet again/);
   assert.match(look, /The report shows the list and the last sheet/);
   assert.match(look, /Less, worked out, beats more, half done/);
-  assert.match(process, /If time ends, hand over fewer and say which is missing\. A thin third version is worse than a missing one/);
+  assert.match(process, /If time ends after the comparison, hand over fewer and say which is missing/);
   for (const part of ["The thing itself", "Its place", "Between two scenes", "Later scenes", "The end", "Words and spacing", "At 390 px"]) assert.ok(signs.includes("**" + part + "**"), part);
   assert.ok(existsSync(join(design, "scripts/scroll-sheet.mjs")));
 });
@@ -232,8 +231,8 @@ test("finishing is a step with captures, a list and fresh eyes, for the whole sc
 test("the typeface is chosen for the idea among real candidates, embedded and proven, and no family is named", () => {
   const FACE = "references/build/typeface.md", process = text(join(design, DIRECTION)).replace(/\s+/g, " "), face = text(join(design, FACE)).replace(/\s+/g, " ");
   assert.match(process, /\*\*The typeface is part of the idea\.\*\* Before the page, open .references\/build\/typeface\.md. and make one picture of the real headline at its real size in at least five real faces that fit the idea, most of them drawn by its script\. Choose from it one with a character you would know again\. A face that came to mind first needs a reason the picture shows/);
-  assert.match(process, /Choose an easy reading face the same way\. Letters may be drawn or altered for the idea\. Hangul gets the same care, with every glyph and fitting Latin and figures/);
-  assert.match(process, /The font is embedded, licensed and seen in the capture\. A silent fallback is unfinished/);
+  assert.match(process, /Choose an easy reading face the same way\. Hangul gets the same care, with every glyph and fitting Latin and figures/);
+  assert.match(process, /The font is embedded, licensed and seen in the capture/);
   assert.match(process, /typeface and file of each version, its type sheet, the faces that came to mind first and why this one/);
   assert.match(face, /type-sheet\.mjs --text/);
   assert.match(face, /it is one that came to mind first, say what it does better here than the others on the sheet/);
@@ -257,14 +256,48 @@ test("cut-outs are blended on the ground that works", () => {
 // A trial since 2026-12-27. One revert takes out the file, its links and this test, and nothing that has to last.
 test("the first screen has one main thing and few words, and nobody calls the effect proven", () => {
   const opening = text(join(design, OPENING)).replace(/\s+/g, " "), process = text(join(design, DIRECTION)).replace(/\s+/g, " ");
-  assert.match(opening, /A reason from the brief or the idea overrules each line/);
+  assert.match(opening, /A reason from the brief or the idea overrules each line\. Only the brief can ask for the column/);
   assert.match(opening, /Name what is seen first: an object, a place, a drawing or the words themselves\. It takes more area than all the rest together, or its scale is out of the ordinary/);
   assert.match(opening, /The words have a place in the composition/);
   assert.match(opening, /a headline of two to six words, one sentence, one action, a few links/);
-  assert.match(opening, /Habits, each only for a reason/);
-  assert.match(opening, /Shrink the desktop capture to 360 px\. Is there one shape you would know again, letters included, and more than that column\? If not, rebuild/);
-  assert.match(process, /the opening, composed by .references\/direction\/opening\.md./);
+  assert.match(opening, /Other habits, each only for a reason/);
+  assert.match(process, /360 px wide each.*has one no shape you would know again\? Then arrange it anew and compare again, before anyone polishes/);
+  assert.match(process, /the placement of the opening\*\*, by .opening\.md.: where the title stands/);
   assert.match(text(join(design, "references/index.md")), /A trial, its effect is not proven \| \[opening\]/);
+});
+
+// The owner on 72 ranked pages: our titles all crowd to the left, and when ours fails all three fail. 15 of 27 openings were one column.
+test("whoever plans fixes the placement of all three, the builder keeps it, and the column is ruled out", () => {
+  const process = text(join(design, DIRECTION)).replace(/\s+/g, " "), opening = text(join(design, OPENING)).replace(/\s+/g, " ");
+  const step = (n) => process.split(/ ## (?=\d\.)/).find((s) => s.startsWith(n + "."));
+  assert.match(step(2), /where the title stands, how large it is, how it meets the subject, and where sentence and action stand, apart from the title where that helps/);
+  assert.match(step(2), /\*\*All three are placed boldly\.\*\* Write the placements side by side before any builder starts\. No two are alike, also mirrored, and none is the column/);
+  assert.match(step(2), /Never do all three share the scale of the subject, a light or dark ground, or the medium, so that they do not fail together/);
+  assert.match(step(2), /Bold still means readable, the offer understood and the action found at once, at 1440 and 390 px/);
+  assert.match(step(3), /It gets its plan, the brief.*The builder may make its placement bolder and never returns to the column/);
+  assert.match(opening, /\*\*Never the column\*\*: title at the left, sentence and action stacked under it, whatever stands at the right or behind\. On a phone they may stack/);
+  assert.match(opening, /Only the brief can ask for the column/);
+  assert.doesNotMatch(process, /Decide where the words go before/, "a second decision would reopen the plan");
+  assert.match(process, /Each shot is composed anew, with another place.*and the words somewhere else/, "later scenes too");
+});
+
+test("bare openings are compared before anyone polishes, and once more at the end", () => {
+  const process = text(join(design, DIRECTION)).replace(/\s+/g, " ");
+  const bare = process.indexOf("**First only the three bare openings**, words and subject in place, nothing refined. Every builder stops there and returns its page"), again = process.indexOf("Then arrange it anew and compare again, before anyone polishes"), polish = process.indexOf("finished with the same effort");
+  assert.ok(bare > 0 && bare < again && again < polish, [bare, again, polish].join(" "));
+  assert.match(process, /compare by eye and with .scripts\/placements\.mjs., whose hits are WARNs\. Is one the column, are two alike, do all share scale, ground or medium/);
+  assert.match(process, /Repeat the comparison of step 3\. If two share the idea, build one again/);
+  assert.ok(existsSync(join(design, "scripts/placements.mjs")));
+});
+
+test("a warning is cleared by a reader who did not make the page, and by nobody else", () => {
+  const reader = /neither built nor coordinated the page/, flat = (p) => text(join(design, p)).replace(/\s+/g, " ");
+  assert.match(section(5).replace(/\s+/g, " "), /Fix every FAIL and WARN\. Only such an agent or the person may clear a WARN, at double size where it is visual\. Otherwise rebuild it by other means or report it/);
+  for (const p of ["references/build/anti-slop.md", "scripts/README.md", "scripts/finish-lint.mjs"]) assert.match(flat(p), reader, p);
+  assert.match(flat("references/build/asset-requirements.md"), /not for the builder or the coordinator to say: either a reader who did neither is convinced at double size, or it is made again by other means/);
+  assert.match(section(4).replace(/\s+/g, " "), /an agent that neither built nor coordinated it does the same, without your reasoning/);
+  const excuse = /a WARN unless there is a reason|WARN on it can be closed as harmless|fix it or give the reason|If it is, the report names what it shows/;
+  for (const f of docs(design)) assert.doesNotMatch(text(f).replace(/\s+/g, " "), excuse, f);
 });
 
 test("the reading set has no kit, no recipe, no composition cards and no branch by model", () => {
@@ -313,15 +346,15 @@ test("a made object is finished or taken in by its surroundings", () => {
 test("three versions are three ideas, kept as files until a person has chosen", () => {
   const process = text(join(design, DIRECTION)).replace(/\s+/g, " ");
   assert.match(process, /never open on the same thing in the same state, unless the brief prescribes it/);
-  assert.match(process, /If two open alike or share the idea, build one again from another idea\. If two share a headline face that neither brief nor brand sets, choose another for one/);
-  assert.match(process, /Each in its own file and finished with the same effort/);
-  assert.match(process, /Show all three and let the person choose\. Only if no answer can come in this run, go on with the one.*The report calls it provisional and shows all three\. Keep every file/);
+  assert.match(process, /Repeat the comparison of step 3\. If two share the idea, build one again\. If two share a headline face that neither brief nor brand sets, choose another for one/);
+  assert.match(process, /each in its own file and finished with the same effort/);
+  assert.match(process, /Show all three and let the person choose\. Only if no answer can come in this run, go on with the one.*The report calls it provisional/);
   assert.match(process, /An agent's ranking never drops a version\./);
   assert.doesNotMatch(process, /pull toward the ordinary|worse than chance/, "the evidence on agents' choices is mixed");
   assert.match(section(4).replace(/\s+/g, " "), /finds defects, and its preference does not decide/);
   assert.match(process, /Give each film to its own subagent.*nothing about the other films/);
   assert.doesNotMatch(process + router, /strongest model/);
-  assert.match(process, /Record in the report and in `DESIGN\.md` or the plan: idea, verb, shots, typeface and file of each version/);
+  assert.match(process, /Record in `DESIGN\.md` or the plan: idea, verb, placement, shots, typeface and file of each version/);
   assert.doesNotMatch(process, /same regions are fine/);
 });
 
@@ -332,7 +365,7 @@ test("floor, craft and direction are told apart, and no look is prescribed", () 
   assert.match(build, /\*\*Direction, always open\*\*: composition, color, type, image, material, density, alignment axis, rhythm/);
   const [defects, worn] = text(join(design, "references/build/anti-slop.md")).split("## Worn-out devices");
   assert.match(worn, /Observed \d{4}-\d\d-\d\d\. Check again by \d{4}-\d\d-\d\d/);
-  assert.match(worn, /With a reason in the direction, keep it/);
+  assert.match(worn.replace(/\s+/g, " "), /With a reason in the direction that convinces the reader, it stays/);
   assert.match(worn.replace(/\s+/g, " "), /An entry is the combination\. One part alone means nothing/);
   const rows = worn.split("\n").filter((l) => /^\| (?!Combination|---)/.test(l)).map((l) => l.split("|").slice(1, -1).map((c) => c.trim()));
   assert.ok(rows.length >= 3);

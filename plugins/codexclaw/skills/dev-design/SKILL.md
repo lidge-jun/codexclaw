@@ -6,13 +6,12 @@ metadata:
   short-description: "Direction, copy, build and audit for accessible UI."
 ---
 
-# Design and build interfaces
+# Design interfaces
 
 The brief wins, then the existing design system, then this skill. Never invent a fact, number,
 customer, quote or logo.
 
-Rules here say how well something is done and are never a reason to choose the easier thing or to
-leave something out. A reason comes from the brief, the idea or the person, never from effort, time
+Rules here are never a reason to choose the easier thing or to leave something out. A reason comes from the brief, the idea or the person, never from effort, time
 or a missing tool. When a means fails, try another, then show the best version as unfinished.
 
 ## 1. Settle the scope
@@ -83,7 +82,7 @@ at thumbnail size? Open each scene, each moment between two and the end at doubl
 what looks [unfinished](references/build/anti-slop.md), repair it and make the sheet again. Less,
 worked out, beats more, half done. The report shows the list and the last sheet.
 
-For Redesign and New, an agent that did not build it does the same, without your reasoning. It finds
+For Redesign and New, an agent that neither built nor coordinated it does the same, without your reasoning. It finds
 defects, and its preference does not decide. Go on until no defect of the floor and nothing
 unfinished is left. After four rounds show the person what remains and do not call it finished.
 
@@ -93,7 +92,8 @@ unfinished is left. After four rounds show the person what remains and do not ca
 node <this skill>/scripts/check.mjs <page.html | url> --facts <brief.md>
 ```
 
-Add `--app` for a working screen. Fix every FAIL, and a WARN unless there is a reason for it.
+Add `--app` for a working screen. Fix every FAIL and WARN. Only such an agent or the person
+may clear a WARN, at double size where it is visual. Otherwise rebuild it by other means or report it.
 Compare the brief with the result item by item. The report names the direction, every part left out,
 the gaps and the checks not run.
 
@@ -103,4 +103,4 @@ the gaps and the checks not run.
 |---|---|
 | A second screen, a whole product, `DESIGN.md` | [Carry the direction on](references/direction/carry-direction.md) |
 | Korean interface or copy | [Korean UI](references/build/korea-2026.md) |
-| Words, accessibility, search, forms, motion and the rest | [Topic index](references/index.md) |
+| Everything else | [Topic index](references/index.md) |

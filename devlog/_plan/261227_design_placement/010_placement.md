@@ -9,23 +9,26 @@ loop wants. They were checked, tested and committed in the cycle of this phase.
 - Step 2, list "For each": **the placement of the opening**, by `opening.md`: where the title stands, how large it is, how it meets the subject,
   and where sentence and action stand, apart from the title where that helps.
 - Step 2, end: **All three are placed boldly.** The placements are written side by side before any builder starts. No two are alike, also
-  mirrored, and none is the column. Scale of the subject, light or dark ground and medium are not the same in all three (audit: light or
+  mirrored, and none is the column. Never do all three share the scale of the subject, a light or dark ground, or the medium (audit: light or
   dark has two values, so three cannot all differ). Bold still means readable, the offer understood and the action found at once, at 1440 and 390 px.
-- Step 3, first: **First only the three bare openings.** Every builder stops there and returns its page (audit: before, each builder finished
-  alone and there was never an unpolished stage). The captures stand side by side at 360 px, and a column or an alike pair is arranged anew.
+- Step 3, first: **First only the three bare openings**, words and subject in place, nothing refined. Every builder stops there and returns its page (audit: before, each builder finished
+  alone and there was never an unpolished stage). The captures stand side by side at 360 px, and a column, an alike
+  pair or three that share scale, ground or medium are arranged anew and compared again. A hit of the script is a WARN.
 - Step 3, hand-over: also step 5 of the main file (audit), and the builder may make its placement bolder and never returns to the column.
   "Decide where the words go" is gone, because it opened the decision again (audit).
-- Step 4: if one is now the column, or two open alike, it is built again (audit: polish can bring it back).
+- Step 4: the comparison of step 3 is repeated (audit: polish can bring it back).
 
 ## MODIFY references/direction/opening.md
 
-Only the brief can ask for the column. **Never the column**: title at the left, sentence and action stacked under it, picture at the right or
+Only the brief can ask for the column. **Never the column**: title at the left, sentence and action stacked under it, whatever stands at the right or
 behind. On a phone they may stack (audit: stacking is normal there).
 
 ## MODIFY SKILL.md, step 5, and every place that offered an excuse
 
-> Fix every FAIL and WARN. Only a reader who neither built nor coordinated the page may clear a WARN, at double size where it is
-> visual. Otherwise rebuild it by other means.
+> Fix every FAIL and WARN. Only such an agent or the person may clear a WARN, at double size where it is
+> visual. Otherwise rebuild it by other means or report it.
+
+Such an agent is the one of step 4, who neither built nor coordinated the page.
 
 `anti-slop.md`, `asset-requirements.md`, `typeface.md` and `scripts/README.md` say the same (audit). `finish-lint.mjs` no longer drops its WARN
 for a comment with a reason. It prints the reason for the reader (audit).

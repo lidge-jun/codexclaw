@@ -1,21 +1,15 @@
 # The first screen (FE-OPENING-01, DEFAULT)
 
-A reason from the brief or the idea overrules each line.
+A reason from the brief or the idea overrules each line. Only the brief can ask for the column.
 
 **One thing carries it.** Name what is seen first: an object, a place, a drawing or the words themselves. It
-takes more area than all the rest together, or its scale is out of the ordinary. The rest is one or two
-groups, with more space around a group than inside it. The words have a place in the composition, on a calm part, cut by the subject, on its edge or alone. One strong contrast decides, and a second one weakens it.
+takes more area than all the rest together, or its scale is out of the ordinary. The words have a
+place in the composition, on a calm part, cut by the subject, on its edge or alone.
 
-**It says little.** The name, a headline of two to six words, one sentence, one action, a few links. Everything
-else waits.
+**It says little.** The name, a headline of two to six words, one sentence, one action, a few links.
 
-**The screen every agent draws.** Habits, each only for a reason:
+**Never the column**: title at the left, sentence and action stacked under it, whatever stands at the
+right or behind. On a phone they may stack.
 
-- label, headline, paragraph and two buttons in a column, beside a picture or panel, centered above it, or in
-  white on a darkened photograph
-- one headline word in italics or another color, 01 / 03, invented codes, frames that only hold things
-  together
-
-Move the subject and the words.
-
-**Look at it small.** Shrink the desktop capture to 360 px. Is there one shape you would know again, letters included, and more than that column? If not, rebuild.
+**Other habits, each only for a reason**: label, headline, paragraph and two buttons centered above a picture, or in
+white on a darkened photograph.

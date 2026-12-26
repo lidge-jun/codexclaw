@@ -26,8 +26,9 @@ URL. It starts no browser unless you ask.
 | 2 | WARN only |
 | 0 | Neither |
 
-FAIL is a defect or a rule of working screens. WARN is a sign to judge against the direction: fix it or
-give the reason. Worn-out devices are dated in [their list](../references/build/anti-slop.md) and are
+FAIL is a defect or a rule of working screens. WARN is a sign to judge against the direction: fix it, or let a reader who
+neither built nor coordinated the page clear it. No comment in the page and no note of its builder does that. Worn-out devices are dated in
+[their list](../references/build/anti-slop.md) and are
 always a WARN. Report every `NOT_RUN` line as not checked.
 
 Single parts, with the same exit codes except that 3 wins over 1: `ui-lint.mjs <target> [--app] [--render]`,
@@ -52,7 +53,7 @@ Single parts, with the same exit codes except that 3 wins over 1: `ui-lint.mjs <
 | FE-VISUAL-AUDIT-02 | FAIL, WARN | Horizontal overflow; overlapping text |
 | FE-SCROLL-BASE-01 | FAIL, WARN | Text that stays invisible with reduced motion or without JavaScript |
 | FE-SCROLL-GUARD-01, -NATIVE-01, -ANCHOR-01, -PERF-01 | FAIL, WARN, INFO | Broken timelines, blocked scrolling, hidden anchors, slow listeners |
-| FE-TYPEFACE-01 | FAIL, WARN | A headline of 56 px or more in a face the page never loads; in a system face without `/* system-font: <reason> */` |
+| FE-TYPEFACE-01 | FAIL, WARN | A headline of 56 px or more in a face the page never loads; in a system face, with the reason from `/* system-font: <reason> */` if there is one |
 | FE-TYPEFACE-02 | WARN | An embedded face that no text uses |
 | FE-ASSET-SKETCH-01 | WARN | No picture, canvas, video or 3D, and only a few simple SVG shapes. Shapes made in CSS are not counted |
 | copy-* | see [copy tells](../references/copy/copy-tells.md) | Residue, invented proof, stock phrases, Korean endings |
@@ -76,6 +77,19 @@ and writes below each where the subject is: place, size, angle, and held, travel
 390 x 844. Mark the subject with `data-subject` or name it by selector. In a canvas the page may write the box of what it draws to
 `data-box="x y w h"`, else the whole canvas is measured and the line says so. An element that another one covers still counts as in view.
 The sheet judges nothing, and it replaces no scrolling by hand.
+
+## Placements of the openings
+
+```sh
+node scripts/placements.mjs --probe        # a function to run in the page
+node scripts/placements.mjs places.json    # a JSON list with one result per version
+```
+
+Open each version at 1440 x 900 in the host's browser, define the printed function there and keep what `await openingPlaces()` returns.
+The script names an opening with the title at the left and sentence and action stacked under it (`COLUMN`) and two openings whose three
+parts stand in the same places, also mirrored (`ALIKE`). On 54 openings it named 17 columns, 16 of them right, and missed 2 of 18. So look at
+the capture of every hit, and take silence for nothing. It sees no picture and no title that is drawn. Exit 1 with a hit, 3 if a part was not found,
+0 otherwise.
 
 ## Type sheet
 

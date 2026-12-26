@@ -68,7 +68,8 @@ and name the weak point. Never replace it silently with something simpler.
 
 A few plain shapes in CSS or SVG in place of a real object, place or person are a sketch and no finished version.
 Take another way to make it from the list above. The check warns about a page without picture, canvas, video or 3D
-whose drawing has only a few shapes. It cannot see whether the drawing is itself the idea. If it is, the report names what it shows at double size that a few shapes do not.
+whose drawing has only a few shapes. It cannot see whether the drawing is itself the idea. That is not for the builder or the
+coordinator to say: either a reader who did neither is convinced at double size, or it is made again by other means or reported as open.
 
 ## Asset Sourcing Workflow
 
