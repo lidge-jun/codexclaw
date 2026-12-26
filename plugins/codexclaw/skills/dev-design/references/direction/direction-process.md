@@ -17,26 +17,29 @@ product carries its direction on.
 
 Another theme mostly changes the surface, so versions part before you build. The source comes from
 the subject and from outside the web: an object, an action or process, a place, a text or real data.
-The survey is no source, since examples pull ideas toward them. What it found missing is a hint.
-Take a relation from the source, such as what covers what, never its decoration. List more ideas
-than you need and keep the three farthest apart.
+The survey is no source, since examples pull ideas toward them. Take a relation from the source,
+never its decoration. List more ideas than you need and keep the three farthest apart. Write for each:
 
-Write for each a sentence that is true of this product and hard to say about another, the main
-event, the regions and their sizes, the axis, the color scheme with its reason, type and material.
-The main event is what the eye meets first. A large headline with a large picture is one way among
-many.
+- a sentence that is true of this product and hard to say about another
+- the **main event** that carries the screen, such as an object, time, a place, a judgement in words
+  or a trace the user leaves
+- **one verb** for what happens between words and picture, or to the words, such as stitches, lights,
+  hides or stacks
+- regions, axis, color scheme with its reason, type and material
+
+Two versions with the same main event and verb are one version. The examples are open, and a screen
+of type alone is valid.
 
 ## 3. Build the three first screens
 
 Finished, with real words, pictures and colors, the same facts and the same effort. Build each
 without looking at the others, with separate agents if you have them. Each holds the name, the offer
-and one action. Headline and main event say one thing together. Prices with conditions, calculators,
-tables and tool demos go below, unless the brief asks for them there or the tool itself is the
-offer. A one-line tool that the brief needs may touch the lower edge of the scene.
+and one action. Prices with conditions, calculators, tables and tool demos go below, unless the brief
+asks for them there or the tool itself is the offer. A one-line tool that the brief needs may touch
+the lower edge of the scene.
 
 The headline is one idea, what the visitor gets or can do. In Korean it has about 14 characters and
-is written in Korean from the facts. One line adds the fact it left out. The button names the
-action.
+is written in Korean from the facts. One line adds the fact it left out.
 
 `starters/` beside the main file holds worked examples of one composition each: `full-picture`,
 `one-object`, `product-view`, `type-leads`. At most one version may begin from one. Open it with
@@ -48,15 +51,14 @@ Render all three at 1440 x 900 and 390 x 844 and look at them side by side.
 
 1. Test each pair for sameness, at both widths. Swap their ideas: does each still make its claim?
    Ignore color, type and picture content: are the regions, the main event and the spread of strength
-   the same? Then build one again from its problem statement. Color does not repair it. A combination
-   the survey lists as worn out needs a reason.
+   the same? Then build one again from its problem statement. Color does not repair it.
 2. Choose the one that attracts most among those where a stranger sees at once what is offered and
    what to do.
-3. If another product could use its words and main event after changing the name, return to step 1.
+3. The relation of words and picture must hold at 390 px, where they easily part.
 
 Judge the familiar by the combination of idea, content and composition, never by a single region. Do
-not blend versions. The choice belongs to the person when one is there. Otherwise choose, give the
-reason and continue. Without a browser, say that you chose without seeing them.
+not blend versions. The person chooses when one is there. Otherwise choose, give the reason and go
+on. Without a browser, say that you chose without seeing them.
 
 ## 5. Continue down the page
 

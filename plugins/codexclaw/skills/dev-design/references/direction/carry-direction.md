@@ -77,8 +77,10 @@ for CSS tokens are in [design system bootstrap](design-system-bootstrap.md).
    visit or a completed task can be stronger. For quiet screens ask the four questions in
    [app screens](../build/app-screens.md).
 
-Variety comes from content, density, composition and strength. A new color or a new component style
-needs a new meaning, and then it goes into the record.
+Variety comes from content, density, composition and strength. One way is to keep the frame or the
+material and let one thing change with the content, such as its state, amount or position: a poster
+frame in which only the number of names grows. A new color or a new component style needs a new
+meaning, and then it goes into the record.
 
 | Pattern | Must stay recognizable | Where character can show | Details |
 |---|---|---|---|
@@ -95,11 +97,13 @@ needs a new meaning, and then it goes into the record.
 
 ## 5. Check the screens side by side
 
-Render them next to each other at 1440 and 390 px and look for both failures.
+Render them next to each other at 1440 and 390 px and look for three failures.
 
 - **They do not belong together.** Hide the logo and the name. Do they still look like one product? If
-  not, a constant is missing or is not applied.
-- **They are all the same.** Hide the words and compare regions and main events. If the job differs and
-  the screen does not, return to step 4.
+  not, a constant is missing or is not applied. Look at the forgotten screens too, such as 404, error
+  and empty, for faces and pictures that are not in the record.
+- **They are all the same.** Remove words and colors. Can someone tell from the layout what each
+  screen is for? If not, return to step 4.
+- **They are all loud.** Strong screens do not follow each other without a pause.
 
 When a good screen breaks the record for a sound reason, correct the record and say what changed.

@@ -22,9 +22,9 @@ At 1440 x 900 and at 390 px one glance says what needs attention.
   larger than a row, and says what is wrong, what it affects, how long it has waited and the one
   action. If nothing is urgent, one plain line says so.
 - **Three levels at most**, each with its own word and strength: a filled label for act now, an
-  outlined one for soon, plain text for later. Normal gets no badge. State never depends on color alone.
-- Sort by level, then by waiting time, with a count per level. Mark the label and leave the row plain,
-  so that ten urgent rows can still be read.
+  outlined one for soon, plain text for later. State never depends on color alone.
+- Lower the normal state before raising the exception. Normal gets no badge.
+- Sort by level, then by waiting time, with a count per level. Mark the label, not the row.
 - An item someone took says who and since when, and leaves the first place.
 - Old or missing data is grey, with the time of the last reading. It never looks normal.
 
