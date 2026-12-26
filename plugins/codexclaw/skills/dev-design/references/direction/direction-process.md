@@ -69,6 +69,9 @@ Render all three at 1440 x 900 and 390 x 844 and look at them side by side.
    screen. If the headline merely stands beside the picture, it did not happen.
 3. **On the phone.** The relation of words and picture must hold at 390 px, where they easily part.
 
+If a version shows a material, check it at normal and at double size with the section "Material" of
+`references/build/asset-requirements.md`, and read only that section.
+
 Build a version that fails again from its problem statement. Color does not repair it.
 
 Then choose the one that attracts most among those where a stranger sees at once what is offered and

@@ -26,6 +26,25 @@ Visual surfaces need real visual evidence. Abstract backgrounds, blobs, and gene
 - public 3D icon pack used without brand adaptation
 - integration/partner logo wall using generic icons instead of brand SVGs (see `brand-asset-sourcing.md`)
 
+## Material (FE-MATERIAL-01, DEFAULT)
+
+For a surface, a light or an object that is meant to look real, whether drawn in code, rendered or
+generated. A half-made texture looks worse than none. Look at normal size and at double size:
+
+- **One light**: direction, color, softness and contact shadows agree. No glow that such a light would
+  not have.
+- **The surface** has the grain and wear of that material at a believable size, and no even noise over
+  everything.
+- **The words belong to it**: they follow its perspective, take its light and grain, and have the edge
+  of the way they were made. They stay real text with enough contrast.
+- **Interface text and button** have a clear place, on an object or on a calm area that is plainly the
+  page.
+- **Detail is even**: nothing rich beside something accidentally empty or blurred, and no shape copied.
+
+If one of these fails and you cannot finish it, take the material out and tell the same idea with type,
+shape, color or a real photograph. This is a bar for quality and no preference for realism or for flat
+design.
+
 ## Asset Sourcing Workflow
 
 This source-priority list applies to CONTENT assets used in builds: photos,

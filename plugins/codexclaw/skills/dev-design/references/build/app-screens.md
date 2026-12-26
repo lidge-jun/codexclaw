@@ -1,6 +1,6 @@
 # App screens
 
-The product's own design system wins over every number here. Reuse its patterns.
+The product's own design system wins over every number here.
 
 ## Structure
 
@@ -23,7 +23,7 @@ The product's own design system wins over every number here. Reuse its patterns.
 - Lower the normal state before raising the exception. Normal gets no badge.
 - Sort by level, then by waiting time, with a count per level. Mark the label, not the row.
 - An item someone took says who and since when, and leaves the first place.
-- Old or missing data is grey, with the time of the last reading. It never looks normal.
+- Old or missing data is grey, with the time of the last reading.
 
 Ask of the finished screen, as craft and not as a limit:
 
@@ -60,5 +60,4 @@ Targets grow to 44 px.
 - Confirm a destructive action, or better, offer undo.
 - A detail view has its own URL. Filters and sort survive reload and back.
 
-Check the main flow with real or seeded data, a failing submit and the keyboard. At 390 px open one
-item, act on it and go back.
+Check with real or seeded data, a failing submit and the keyboard.

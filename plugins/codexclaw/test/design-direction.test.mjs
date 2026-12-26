@@ -82,6 +82,15 @@ test("a direction is chosen from three finished first screens, and the critic is
   assert.match(look, /no proof of taste/);
 });
 
+test("a material is finished or absent, and its check sits where pictures are made", () => {
+  assert.match(section(3).replace(/\s+/g, " "), /A material is finished or it is absent\. Either every part, the words included, shares one light, one scale of detail and one tone, or the screen is flat and graphic on purpose/);
+  const asset = "references/build/asset-requirements.md", check = text(join(design, asset)).split(/^## /m).find((s) => s.startsWith("Material"));
+  assert.ok(text(join(design, DIRECTION)).includes(asset));
+  for (const part of ["One light", "The surface", "The words belong to it", "Interface text and button", "Detail is even"]) assert.ok(check.includes("**" + part + "**"), part);
+  assert.match(check.replace(/\s+/g, " "), /take the material out and tell the same idea/);
+  assert.match(check, /stay real text with enough contrast/);
+});
+
 test("the company's own words come first and the result is compared with the brief", () => {
   assert.match(section(2).replace(/\s+/g, " "), /read its own public material first, prefer its own words and keep the source of each sentence/);
   assert.match(section(5).replace(/\s+/g, " "), /Compare the brief with the result item by item\. The report names the direction, every part left out/);
