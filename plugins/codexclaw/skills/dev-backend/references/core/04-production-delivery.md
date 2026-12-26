@@ -1,9 +1,9 @@
 ## 6. Caching Strategy
 
 **Decision rules:**
-- Say **Redis-compatible**, not Redis-only (verified 2026-07-02): prefer **Valkey** (Linux Foundation, BSD) for permissive OSS/self-hosted defaults; choose Redis when managed-service, module, or license posture justifies it.
+- Say **Redis-compatible**, not Redis-only (verified 2026-12-26): prefer **Valkey** (Linux Foundation, BSD) for permissive OSS/self-hosted defaults; choose Redis when managed-service, module, or license posture justifies it.
 - Cache only after correctness is proven on the uncached path.
-- Prefer cache-aside by default; use write-through only when strong consistency matters.
+- Prefer cache-aside by default; use write-through when reads should see recent writes.
 - Every key has a namespace, version, stable identifier, TTL, and invalidation trigger.
 - Never cache error responses or personalized CDN responses; protect cached PII with encryption and access controls.
 - Add stampede protection for hot keys and monitor hit rate, pool exhaustion, and stale-read incidents.
@@ -15,7 +15,7 @@ See `../../references/core/caching.md` for TTL guidance, Redis patterns, CDN rul
 ## 7. Observability (OpenTelemetry)
 
 **Decision rules:**
-- **OTel maturity (verified 2026-07-02):** traces/metrics are Stable in JS/Python; **logs are still Development** — baseline is trace/span-correlated structured logs + OTel traces/metrics.
+- **OTel maturity (verified 2026-12-26):** traces/metrics are Stable in JS/Python; **logs are still Development** — baseline is trace/span-correlated structured logs + OTel traces/metrics.
 - Production services emit traces, metrics, and structured JSON logs with `requestId`, `traceId`, and `spanId`.
 - Start with OTel auto-instrumentation, then add custom spans only for business-critical or non-instrumented work.
 - Never log PII, secrets, full request/response bodies, or noisy stack traces outside error boundaries.
@@ -55,7 +55,7 @@ Treat templates as starting points, not gospel. Strip to essentials, then add wh
 - Measure at the handler level, not including network
 - Use `Server-Timing` header to expose backend timing to frontend
 - Log slow queries (> 100ms) with EXPLAIN output
-- Connection pool (long-running servers): min = CPU cores, max = CPU cores × 4; for serverless/Lambda use min = 0–2
+- Connection pool size: see [Caching](caching.md#connection-pooling); for serverless use 0–2 per instance or an external pooler
 
 API responses that drive UI must include descriptive error messages (not just codes) for screen reader announcement, pagination metadata (total count) for assistive technology, and `Content-Language` header matching response body language.
 

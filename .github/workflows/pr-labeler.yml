@@ -1,11 +1,10 @@
 name: PR Labeler
 
-# pull_request_target always loads this workflow from the repository DEFAULT
-# branch (currently main), not from dev. Landing here on dev alone does
-# not change live labeler behavior until the change is also on that default
-# branch — same promotion model as enforce-pr-target.yml.
+# GitHub blocks pull_request_target in public repositories by default since 2026-12-02.
+# On pull_request a fork or Dependabot gets a read-only token that cannot set a label, so
+# the job runs only for branches of this repository.
 on:
-  pull_request_target:
+  pull_request:
     # labeled/unlabeled let a human type-label change enqueue a fresher run in the
     # per-PR concurrency group, cancelling any in-flight title sync that started
     # before the override.
@@ -27,12 +26,13 @@ permissions:
 
 jobs:
   label:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout labeler script (default-branch trusted code)
+      - name: Checkout labeler script (base commit, never the pull request)
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
         with:
-          ref: ${{ github.event.repository.default_branch }}
+          ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
 
       - name: Apply type label from PR title

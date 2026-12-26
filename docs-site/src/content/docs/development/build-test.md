@@ -33,8 +33,10 @@ plugin integration tests:
 - `subagent-config`
 - `messenger-bridge`
 - `skill-search`
+- `bg-wake`
 - `gui`
 - plugin integration (`plugins/codexclaw/test/*.test.mjs`)
+- the scripts behind the GitHub workflows (`.github/scripts/*.test.cjs`)
 
 ## CI expectations
 
@@ -42,12 +44,15 @@ A change is not complete until `npm run build` and `npm test` both pass. The `C 
 transition records the test tail and a zero exit code as evidence — see the
 [PABCD Workflow](/codexclaw/guides/pabcd/).
 
+Pull requests target `dev`. The `enforce-target` check fails on any other base and says how to
+retarget. Only the `dev` to `main` release promotion is exempt.
+
 ## Node version
 
 Use Node.js 24, which is what the CI matrix pins. The build and the suite rely on built-in
 TypeScript type stripping, and the CLI and MCP server run under `node` directly.
 
-Node 22 does not strip types without an explicit flag, so running `npm test` under it fails on
+Node 22 before 22.18 does not strip types without an explicit flag, so running `npm test` under it fails on
 every file at once:
 
 ```

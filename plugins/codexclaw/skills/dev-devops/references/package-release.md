@@ -1,9 +1,8 @@
 # Package Release — Trusted Publishing & Registry Auth
 
-Last reviewed: 2026-07-02
+Last reviewed: 2026-12-26
 Applies to: npm, PyPI, Bun-to-npm, Homebrew, crates.io, RubyGems, Go modules, GHCR, Docker Hub
 When to read: Package publishing, release auth, downstream distribution, CLI package release
-Canonical owner: dev-devops package-release guidance
 
 Cross-ref: read `../../dev-security/references/supply-chain-sbom.md` for SBOM/signing depth.
 
@@ -15,9 +14,9 @@ Pick the publish path by ecosystem and artifact type before asking for tokens.
 
 | Target | Default path | Token fallback |
 |---|---|---|
-| npm public package | npm Trusted Publishing/OIDC from GitHub-hosted Actions; use Node 22 and npm 11.5.1+ | `NPM_TOKEN` only when OIDC is unsupported, rejected, or explicitly not configured |
+| npm public package | npm Trusted Publishing/OIDC from GitHub-hosted Actions; npm 11.5.1+ and Node 22.14+; use Node 24, because Node 22 ships npm 10 | `NPM_TOKEN` only when OIDC is unsupported, rejected, or explicitly not configured |
 | PyPI package | PyPI Trusted Publisher/OIDC with `pypa/gh-action-pypi-publish@release/v1` | `PYPI_TOKEN` only when Trusted Publisher is unsupported, rejected, or explicitly not configured |
-| Bun project publishing to npm | Install/test/build with Bun; publish public npm packages with `npm publish` unless Bun OIDC support is proven in current docs | `NPM_CONFIG_TOKEN` only for explicit `bun publish` fallback |
+| Bun project publishing to npm | Install/test/build with Bun; publish public npm packages with `npm publish` because `bun publish` cannot create provenance | `NPM_CONFIG_TOKEN` only for explicit `bun publish` fallback |
 | Homebrew Formula/Cask | Downstream channel after canonical upstream release exists | GitHub/token auth only for tap automation; never replaces upstream provenance |
 | crates.io | Trusted Publishing/OIDC when configured | crates.io API token only when trusted publishing is unavailable |
 | RubyGems | Trusted Publishing/OIDC with `rubygems/release-gem` when configured | `RUBYGEMS_API_KEY` only when trusted publishing is unavailable |
@@ -52,21 +51,25 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
           registry-url: https://registry.npmjs.org
+          package-manager-cache: false
       - run: npm ci
-      - run: npm publish --provenance
+      - run: npm test
+      - run: npm publish
 ```
 
 Rules:
 
-- State in prose that npm Trusted Publishing requires Node 22.14+ and npm
-  11.5.1+.
-- Use GitHub-hosted runners unless the current npm docs support the alternate
-  runner.
+- On npmjs.com, the trusted publisher must name this workflow file exactly and
+  allow `npm publish`. `npm stage publish` is always allowed and waits for a
+  maintainer's approval.
+- npm adds provenance by itself for trusted publishing from a public repository.
+  A private repository gets none.
+- Use GitHub-hosted runners. npm does not support self-hosted runners here.
 - Do not ask for `NPM_TOKEN` until trusted publishing is unsupported or rejected.
 - For private dependency install inside Docker builds, use BuildKit secrets;
   that is not the same as public package publishing.
@@ -89,10 +92,11 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
-          python-version: '3.13'
+          python-version: '3.14'
+      - run: python -m pip install build
       - run: python -m build
       - uses: pypa/gh-action-pypi-publish@release/v1
 ```
@@ -115,15 +119,16 @@ Use Bun for project-native install, test, and build:
 - run: bun run build
 ```
 
-For public npm registry publishing with OIDC, switch to Node/npm for the publish
-step unless current Bun docs prove equivalent trusted-publishing support:
+`bun publish` cannot create provenance and fails when it is requested. Publish
+with npm:
 
 ```yaml
-- uses: actions/setup-node@v4
+- uses: actions/setup-node@v7
   with:
-    node-version: '22'
+    node-version: '24'
     registry-url: https://registry.npmjs.org
-- run: npm publish --provenance
+    package-manager-cache: false
+- run: npm publish
 ```
 
 `bun publish` is acceptable only for dry-run/package inspection or for an

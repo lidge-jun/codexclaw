@@ -2,87 +2,84 @@
 name: cxc-dev-code-reviewer
 description: "Use for code/PR/diff review and refactor audits. Triggers: review this, before merge, antipattern, 리뷰, 코드 리뷰, 머지 전에 확인."
 metadata:
-  last-verified: "2026-07-02"
-  short-description: "Code review router: findings, severity, verdicts, and review workflow."
+  last-verified: "2026-12-26"
+  short-description: "Review a diff: exact range, evidence for each finding, severity and verdict."
   keywords: ["review", "PR", "pull request", "diff", "merge", "feedback", "approve", "code quality", "stacked PR", "stack review", "스택 PR 리뷰"]
 ---
-# Dev-Code-Reviewer — Code Review Guide
+# Code review
 
-Read [dev](../dev/SKILL.md) first for project-wide conventions.
+Find the defects in a change before it merges, and prove each one. A review request does not authorize edits, installs, or posting comments. For finding the cause of a known failure use `dev-debugging`.
 
-Class, fast path, rule authority, proof, and safety: [dev](../dev/SKILL.md). Current/public evidence: [dev routing](../dev/SKILL.md#conditional-routes).
+## Procedure
 
-`dev-testing` owns test adequacy and QA execution. `dev-debugging` owns RCA;
-`dev-architecture` owns coupling and boundary placement.
+1. **Fix the range.** Use the real base branch and record both commit IDs.
+   ```bash
+   git status --short                          # shows untracked files too
+   git merge-base origin/main HEAD
+   git rev-parse HEAD
+   git diff --stat --merge-base origin/main    # commits plus uncommitted edits
+   git diff --merge-base origin/main
+   ```
+   For a GitHub PR use `gh pr view <n> --json baseRefName,headRefOid,files` and `gh pr diff <n>`. Do not check out another branch in the worktree you were given.
+2. **Read the request**, the linked issue and the repository's rules. Note what the change must do and what it should leave alone.
+3. **Read every changed file** with the code around it. Account for each one as reviewed or skipped with a reason. When a value, type or message crosses a module boundary, read its consumers: `rg -n '<name>'`.
+4. **Look for, in this order:**
+   - wrong results: edge cases, empty values, error paths, concurrency
+   - behaviour that worked before and can now break
+   - security: secrets, injection, missing validation, missing permission or ownership checks, private data in logs
+   - data loss, unsafe migrations, broken public contracts
+   - tests that would still pass if the change were wrong, and deleted checks
+   - unbounded queries, queries in loops, missing timeouts, leaks
+   - unrequested scope, and needless complexity
+5. **Run the smallest checks that cover the change** and read their output. Passing tests, "done" claims and AI summaries are not proof. Say which checks you could not run.
+6. **Try to disprove each finding.** Look for a guard, caller, test or document that contradicts it. Drop it if you find one. Mark it `unverified` if you could not finish checking.
 
-## Review Posture (REVIEW-POSTURE-01)
+## Report
 
-Review as a skeptical, independent outsider. Executor claims, passing tests, AI summaries, and
-user-facing "done" prose are untrusted until you confirm them yourself — assume the work may have
-failed and look for the regression or false-confidence test that proves it. Inspect artifacts
-before believing them; a green run you did not read is not evidence.
+List findings from most to least severe, then the blocking ones again under `blocking_issues`, then the verdict. Put tool errors before manual findings. Every finding needs:
 
-### Output Contract (REVIEW-OUTPUT-01)
+```yaml
+severity: High
+title: Missing ownership check exposes other accounts
+location: src/routes/accounts.ts:42
+trigger: A signed-in caller sends another account's ID
+impact: The caller reads that account's data
+evidence: The handler loads by ID and never compares owner_id
+fix: Scope the query to the signed-in owner
+verification: verified
+```
 
-Tool findings go first (Automated Pre-Scan item 3); then manual findings sorted
-`Critical > High > Medium > Low > Style`; then a dedicated `blocking_issues` block; verdict last.
-For dispatched plan-audit (PABCD A-gate) reviews the verdict is additionally
-machine-scannable: end the reply with a final line `VERDICT: PASS`,
-`VERDICT: GO-WITH-FIXES (blockers=N)`, or `VERDICT: FAIL` (mapping:
-Approve -> PASS; Approve-with-suggestions -> GO-WITH-FIXES; Request-changes /
-Block -> FAIL). The dispatching agent's exit rule is AUDIT-LOOP-01
-(`cxc-pabcd` §A): FAIL always triggers another round.
-Every finding carries a concrete `trigger`, `impact`, and `path:line` (FAMILY-CITE-01) — no
-finding on a hunch. Do not file pre-existing debt unless the patch worsened it. When a change
-introduces a value/type/message crossing a module boundary, trace the consumer side before
-declaring it correct, rather than reviewing the emitting hunk alone.
-
-### Regression & false-confidence tests (REVIEW-REGRESS-01)
-
-Run a dedicated pass: what previously-working behavior can now break, and do the tests cover that
-surface? Flag deletion-only "fixes", tautological tests, tests that merely mirror the
-implementation, and scope-drift abstractions added beyond the request.
-
-## 2. Quality Thresholds
-
-### Severity Definitions
-
-| Severity | Definition |
-|----------|------------|
-| Critical | Exploitable security flaw, data loss, or production outage |
-| High | Correctness or security defect affecting users |
-| Medium | Bounded defect or material maintainability risk |
-| Low | Minor risk with limited impact |
-| Style | Convention-only issue with no behavioral risk |
-
-### Review Verdict
-
-| Indicator | Verdict | Action |
-|-----------|---------|--------|
-| No high/critical issues | ✅ Approve | Merge |
-| Only Medium/Low/Style issues | 🔧 Approve with suggestions | Fix Medium before merge unless the author explicitly marks it non-blocking with a stated reason and tracked follow-up |
-| Any unresolved High issue | ⚠️ Request changes | Author must address before merge |
-| Any Critical issue | 🚫 Block | Cannot merge until resolved |
-
-Deterministic blocker semantics (REVIEW-BLOCK-01): any unresolved Critical or High blocks the
-merge. Medium findings should be fixed before merge. When explicitly marked non-blocking by the
-author with a stated reason, Medium may pass with a tracked follow-up. Style never affects the verdict.
-
-## 3. Common Antipatterns
-
-Before writing or reviewing code smells, read [common antipatterns](references/common-antipatterns.md).
-
-## Modular References
-
-| Condition | Reference |
+| Severity | Meaning |
 |---|---|
-| Any review: pre-scan, impact order, mindset, readiness | [review-process.md](references/review-process.md) |
-| Classify quality signals or file-size findings | [quality-thresholds.md](references/quality-thresholds.md) |
-| Code-smell scan (dev §6) | [common-antipatterns.md](references/common-antipatterns.md) |
-| Every PR: security and performance quick-checks | [security-performance-review.md](references/security-performance-review.md) |
-| Receive/request feedback or review AI-generated code | [review-feedback.md](references/review-feedback.md) |
-| Subagent review, AI evidence, slop cleanup, or boundary-guard deletion | [subagent-and-slop-review.md](references/subagent-and-slop-review.md) |
-| Before verdict; falsify findings, cover changed files, or re-review an interdiff | [finding-verification.md](references/finding-verification.md) |
-| Current/public review proof or browser-source verification | [external-review-evidence.md](references/external-review-evidence.md) |
-| Tech debt inventory/paydown | [tech-debt.md](references/tech-debt.md) |
-| AI review tool coordination | [ai-assisted-review.md](references/ai-assisted-review.md) |
+| Critical | Exploitable security flaw, data loss or outage |
+| High | Wrong or insecure behaviour that affects users |
+| Medium | Limited defect or real maintenance risk |
+| Low | Minor risk |
+| Style | Convention only |
+
+| Open findings | Verdict |
+|---|---|
+| None, or Style only | Approve |
+| Medium or Low | Approve with suggestions. Fix Medium first, unless the author gives a reason and tracks a follow-up |
+| Any High | Request changes |
+| Any Critical | Block |
+
+Report an old problem only if this change makes it worse. If you find nothing, say so and state what you checked. Do not pad the list.
+
+For a dispatched plan audit, end with exactly one line: `VERDICT: PASS`, `VERDICT: GO-WITH-FIXES (blockers=N)` or `VERDICT: FAIL`. Approve maps to PASS, Approve with suggestions to GO-WITH-FIXES, and the rest to FAIL. A FAIL needs another round (AUDIT-LOOP-01 in `cxc-pabcd`).
+
+## References
+
+Read a file only when its row applies.
+
+| When | Read |
+|---|---|
+| The diff touches auth, input, data, dependencies or a hot path | [Security and performance checks](references/security-performance-review.md) |
+| Re-review after changes, or a very large diff | [Coverage and re-review](references/finding-verification.md) |
+| One layer of a stacked PR | [Stacked PRs](../dev/references/stacked-prs.md) (DEV-STACK-05) |
+| Refactor audit or code smells | [Antipatterns](references/common-antipatterns.md), [size signals](references/quality-thresholds.md) |
+| Answering or requesting a review, or the code is AI-written | [Feedback](references/review-feedback.md) |
+| Several reviewers, AI clean-up, or a deleted guard | [Parallel review and clean-up](references/subagent-and-slop-review.md) |
+| Technical debt inventory | [Tech debt](references/tech-debt.md) |
+| Setting up an AI review tool | [AI review tools](references/ai-assisted-review.md) |
+| A finding depends on a CVE, release note or provider behaviour | `cxc-search` |

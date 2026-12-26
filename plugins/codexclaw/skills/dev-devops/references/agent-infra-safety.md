@@ -1,7 +1,5 @@
 # Agent Infrastructure Safety (DEVOPS-AGENT-SAFETY-01, DEFAULT)
 
-Source: sol research (microsoft/skills governance, cloudflare/skills sandbox, google/skills).
-
 ## Execution Model
 - Default mode: PLAN-ONLY. The agent generates the plan; a human approves execution.
 - Write mode: explicitly granted per task. Scoped to declared resources only.

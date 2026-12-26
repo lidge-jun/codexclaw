@@ -22,7 +22,8 @@ function hash(value: string): string {
 function expectedFields(role: "architect" | "executor") {
   return {
     name: new RegExp(`^name = "${role}"$`, "m"),
-    sandbox: role === "architect" ? /sandbox_mode\s*=\s*"read-only"/ : /^(model|model_reasoning_effort|sandbox_mode|approval_policy)\s*=/m,
+    // Codex ignores sandbox and approval keys in a role file, so none may claim one.
+    forbidden: /^(model|model_reasoning_effort|sandbox_mode|approval_policy)\s*=/m,
   };
 }
 
@@ -39,12 +40,8 @@ for (const role of ["executor", "architect"] as const) {
     const template = readFileSync(new URL(`../../../agents/${role}.toml`, import.meta.url), "utf8");
     assert.equal(content.split("developer_instructions = ")[1], template.split("developer_instructions = ")[1]);
     assert.match(content, expectedFields(role).name);
-    if (role === "architect") {
-      assert.match(content, /^sandbox_mode = "read-only"$/m);
-      assert.doesNotMatch(content, /^(model|model_reasoning_effort|approval_policy)\s*=/m);
-    } else {
-      assert.doesNotMatch(content, expectedFields(role).sandbox);
-    }
+    assert.doesNotMatch(template, /^sandbox_mode\s*=/m);
+    assert.doesNotMatch(content, expectedFields(role).forbidden);
     assert.deepEqual(registerRole(role, home), { path: result.path, created: false });
     assert.equal(readFileSync(join(home, "config.toml"), "utf8"), "# user config\n");
     assert.equal(readFileSync(join(home, "agents/worker.toml"), "utf8"), "# legacy user role\n");
@@ -220,13 +217,39 @@ for (const role of ["executor", "architect"] as const) {
   });
 }
 
+test("register architect drops sandbox_mode from an unmodified older copy and refuses an edited one", (t) => {
+  const cwd = tmp("architect-030-cwd-");
+  const home = tmp("architect-030-");
+  t.after(() => { for (const dir of [cwd, home]) rmSync(dir, { recursive: true, force: true }); });
+  const path = registerArchitect(home).path;
+  const body = readFileSync(path, "utf8").replace(/^# codexclaw-managed: [a-f0-9]{64}\n/, "");
+  const old = body.replace(/^(nickname_candidates = .*)$/m, '$1\nsandbox_mode = "read-only"');
+  assert.match(old, /^sandbox_mode = "read-only"$/m);
+  const installed = `# codexclaw-managed: ${hash(old)}\n${old}`;
+  const register = parseSubagentsArgs(["register", "architect"]);
+
+  writeFileSync(path, installed);
+  const updated = runSubagents(register, cwd, home);
+  assert.equal(updated.code, 0, updated.output);
+  assert.doesNotMatch(readFileSync(path, "utf8"), /^sandbox_mode/m);
+  assert.equal(readFileSync(`${path}.backup-${hash(installed)}`, "utf8"), installed);
+
+  const edited = installed.replace("Role: read-only architect.", "Role: my architect.");
+  assert.notEqual(edited, installed);
+  writeFileSync(path, edited);
+  const refused = runSubagents(register, cwd, home);
+  assert.equal(refused.code, 1);
+  assert.match(refused.output, /Existing architect role differs/);
+  assert.equal(readFileSync(path, "utf8"), edited);
+});
+
 test("compatibility entrypoints registerExecutor and registerArchitect share one algorithm", (t) => {
   const home = tmp("compat-");
   t.after(() => rmSync(home, { recursive: true, force: true }));
   assert.equal(registerExecutor(home).created, true);
   assert.equal(registerArchitect(home).created, true);
   assert.match(readFileSync(join(home, "agents/executor.toml"), "utf8"), /^name = "executor"$/m);
-  assert.match(readFileSync(join(home, "agents/architect.toml"), "utf8"), /^sandbox_mode = "read-only"$/m);
+  assert.match(readFileSync(join(home, "agents/architect.toml"), "utf8"), /^name = "architect"$/m);
 });
 
 test("abandoned update lock fails closed and preserves the existing role file", (t) => {

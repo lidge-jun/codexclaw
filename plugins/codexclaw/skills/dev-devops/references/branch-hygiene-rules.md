@@ -31,5 +31,5 @@ intended. Compare repository **ids**, not names — a fork commonly carries the
 same branch names as upstream, so name comparison silently misclassifies it.
 
 Mechanics, the deletion-plan algorithm, and a worked audit live in
-`branch-lifecycle.md`. Setup, intake and local GC have their own owner
-files, listed in Modular References above.
+`branch-lifecycle.md`. Setup, intake and local GC have their own
+files, named in the table.

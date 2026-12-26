@@ -1,30 +1,36 @@
 # CI/CD & Deploy — Pipeline & Delivery Patterns
 
-Last reviewed: 2026-06-16
-Applies to: GitHub Actions, ArgoCD 2.14+, Argo Rollouts 1.8+
+Last reviewed: 2026-12-26
+Applies to: GitHub Actions, Argo CD 3.x, Argo Rollouts 1.x, Flagger
 When to read: Deploy pipeline setup or modification
-Canonical owner: dev-devops §2
+Package publishing and registry auth: package-release.md
 
 ---
 
-## §0 Release Routing
+## §0 Pipeline order and strategy
 
-For package publishing and release-auth decisions, read
-`references/package-release.md` before writing workflow YAML.
-For platform engineering, DORA capability framing, or provider-routing breadth,
-read `references/platform-engineering.md`.
+Order: lint, typecheck, test, build image, scan, push, deploy staging, smoke, promote, deploy production, smoke.
 
-This file owns deployment pipelines, GitOps promotion, rollback, environments,
-and progressive delivery. `package-release.md` owns package registry defaults
-such as npm/PyPI trusted publishing, Bun-to-npm decisions, Homebrew as a
-downstream channel, and token fallback boundaries.
+| Strategy | Use when |
+|---|---|
+| Rolling update (Deployment) | Stateless and low risk |
+| Blue-green | You need an instant switch back and both versions work with the same schema |
+| Canary | You can split traffic and have a metric that decides promotion |
+| Feature flag | You need to release per user or segment |
+
+Rules (STRICT):
+
+- Promote by digest. Never deploy a mutable tag.
+- Every deployment can roll back within 5 minutes.
+- Notify the on-call channel after a rollback.
+- Store CI secrets in the CI or cloud secret store. Sync them into Kubernetes with External Secrets Operator. Rotate stored tokens every 90 days and at once after an incident.
 
 ## §1 GHA Reusable Workflow Templates
 
 ### Called Workflow (Template)
 
 ```yaml
-# .github/workflows/templates/build-test.yml
+# .github/workflows/build-test.yml (subdirectories are not supported)
 name: Build & Test
 on:
   workflow_call:
@@ -39,9 +45,6 @@ on:
     outputs:
       image_digest:
         value: ${{ jobs.build.outputs.digest }}
-    secrets:
-      REGISTRY_TOKEN:
-        required: true
 
 jobs:
   build:
@@ -52,14 +55,14 @@ jobs:
     outputs:
       digest: ${{ steps.push.outputs.digest }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.REGISTRY_TOKEN }}
-      - uses: docker/build-push-action@v6
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
         id: push
         with:
           push: true
@@ -80,14 +83,16 @@ on:
 
 jobs:
   build:
-    uses: ./.github/workflows/templates/build-test.yml
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build-test.yml
     with:
-      service: payments
-    secrets: inherit
+      service_name: payments
 
   deploy-staging:
     needs: build
-    uses: ./.github/workflows/templates/deploy-gitops.yml
+    uses: ./.github/workflows/deploy-gitops.yml
     with:
       environment: staging
       image_digest: ${{ needs.build.outputs.image_digest }}
@@ -98,10 +103,11 @@ jobs:
 
 | Rule | Detail |
 |------|--------|
-| Nesting | Max 10 levels (GitHub limit) |
-| Permissions | Caller cannot escalate called workflow permissions |
+| Nesting | Max 10 levels, counting the top caller |
+| Permissions | A called workflow can keep or reduce the caller's token permissions, never raise them. Grant what it needs in the calling job |
 | Secrets | `secrets: inherit` or explicit pass; never hardcode |
-| Pinning | Pin reusable workflows to SHA or tag: `@v2` or `@sha256:...` |
+| Pinning | From another repository, pin to a commit SHA: `org/repo/.github/workflows/build.yml@<40-character SHA>`. A tag or branch also works but can move |
+| Action versions | The examples show majors for reading. Pin third-party actions to a commit SHA |
 
 ---
 
@@ -131,20 +137,19 @@ git push
 
 | Banned | Fix |
 |--------|-----|
-| `image: app:v2.1` (mutable tag) | `image: app@sha256:abc123...` (immutable digest) |
+| `image: app:v2.1` (tags can move) | `image: app@sha256:abc123...` (immutable digest) |
 | CI runs `kubectl apply` | ArgoCD reconciles from Git |
 
 ### Environment Protection
 
-```yaml
-# GitHub Environment settings (UI or API)
-environment:
-  name: production
-  protection_rules:
-    required_reviewers: 2
-    prevent_self_review: true
-    wait_timer: 5  # minutes
-```
+Set `environment: production` on the deploy job. Configure the protection rules in
+the repository settings or the API, because workflow YAML cannot set them:
+
+- required reviewers: up to six users or teams, and one approval is enough;
+- prevent self-review: on;
+- limit deployment branches to the release branch.
+
+Required reviewers need a public repository or GitHub Enterprise.
 
 ---
 
@@ -239,7 +244,7 @@ Phase 4: Drop old column
 
 | Rule | Detail |
 |------|--------|
-| Forward-only | Never write `down()` migrations; use expand-contract |
+| Forward-only | Fix a bad migration with a new one; use expand-contract |
 | Backward-compatible | New code must work with old schema during rollout |
 | Rollback plan | Document per-service: what to rollback, how, who |
 | Time budget | Every deploy rollback-capable within 5 minutes |
@@ -256,40 +261,21 @@ Phase 4: Drop old column
 | No prod approval | Unreviewed changes hit users | Environment protection |
 | `down()` migrations | Rollback breaks forward-deployed code | Expand-contract |
 | Deploy without smoke test | Silent failures | Post-deploy smoke in pipeline |
-| Full-suite gate run as one process | Not the gate CI applies | `DEVOPS-SUITE-PARTITION-01` §6.1 |
-| Red test waved as "environmental" | The most common way a real defect ships | `DEVOPS-BASELINE-DEFECT-01` §6.2 |
-| New runner flags landed during a freeze | Red becomes indistinguishable from noise | `DEVOPS-VERIFY-INSTRUMENT-01` §6.3 |
-| "It was green when I checked" | The head moved under you | `DEVOPS-EXACT-HEAD-01` §6.4 |
-| `delete_branch_on_merge` treated as full branch hygiene | Closed-unmerged PRs keep their heads forever | `DEVOPS-BRANCH-AUTODELETE-01`, `branch-lifecycle.md` |
-| Bulk-pruning branches by name pattern | Patterns encode neither PR state, stacks, nor forks | `DEVOPS-BRANCH-DELETE-EVIDENCE-01`, `branch-lifecycle.md` |
-| Repository accepting agent PRs with no intake policy | Review budget is consumed by volume, not by risk | `DEVOPS-AGENT-INTAKE-01`, `agent-pr-intake.md` |
-| Local worktree cleanup by ancestry alone under squash merging | Merged branches read as unmerged; reused names get deleted | `DEVOPS-LOCAL-GC-01`, `local-gc.md` |
 
 ---
 
 ## §6 Verification Evidence Rules
 
-Owner: this file. The GO/NO-GO decision rules that consume these live in
-`dev-devops` SKILL.md §2.8. Sources are cited to the OpenCodex trains that
-produced them, because each was learned by getting it wrong first.
+[release-readiness.md](release-readiness.md) holds the publish decision that uses this evidence.
 
 ### §6.1 Suite partitioning (`DEVOPS-SUITE-PARTITION-01`, STRICT)
 
-A local one-process full-suite run is **not** the CI suite gate. Replay the
-partition CI actually applies — the general shards plus each segregated job's
-exact command — and record both forms.
+A local run of the whole suite in one process is **not** the CI gate. Run what CI
+runs: the general shards plus the exact command of each separate job. Record
+each one. Tests that CI keeps apart can fail when they share a process.
 
-Why: OpenCodex excludes three load-sensitive path patterns from its general
-batches (`scripts/ci/run-bun-test-batches.sh`:50) and covers them with two
-dedicated jobs — `storage policy` runs six files together, `api usage` runs one
-(`.github/workflows/ci.yml`). Running everything in one process therefore fails
-tests that CI never runs together, and the resulting red is not the gate's
-verdict. Decomposed, the same tree gave 14565 pass / 0 fail on the general suite
-and 9/0 on the storage-policy job
-(`260824_v2_32_1_hotfix_train/900_go_nogo_readiness_report.md`:54-58).
-
-Corollary: if you cannot state which CI job a local command corresponds to, that
-command is not a gate.
+If you cannot name the CI job a local command corresponds to, that command is
+not a gate.
 
 ### §6.2 Baseline versus defect (`DEVOPS-BASELINE-DEFECT-01`, STRICT)
 
@@ -299,46 +285,25 @@ A local red test is a **candidate defect** until all three hold:
 2. no merged unit in the change set touches that code, and
 3. CI's matching job is green at the freeze SHA.
 
-Two out of three is not evidence. "It's flaky" and "it's environmental" are
-conclusions, not observations, and they need the same proof as every other claim.
-Remediation of a genuine flake is `dev-testing` `references/ci-pipeline.md` §5.
-
-Source: `260824_v2_32_1_hotfix_train/900_go_nogo_readiness_report.md`:69-72, where
-a local `api-usage` failure was waived only after all three legs were shown.
+Two out of three is not evidence. "It's flaky" and "it's environmental" need the
+same proof as every other claim. To fix a genuine flake, use `dev-testing`
+`references/ci-pipeline.md` §5.
 
 ### §6.3 Instrument stability (`DEVOPS-VERIFY-INSTRUMENT-01`, STRICT)
 
-Do not change the verification instrument — runner flags, parallelism, shard
-layout, timeouts, retry policy — while using it to certify a freeze. Change it
-against a known-good baseline, or defer it.
-
-Stated at the source as: *a verification instrument gets changed against a
-known-good baseline; it does not get used to establish one*
-(`260824_v2_32_1_hotfix_train/070_wp2_pr2427_parallel_test_runner.md`:44-45).
-That train deferred its parallel-runner PR for exactly this reason: across five
-recorded runs, four different tests flaked, and the freeze gate was itself a
-full-suite run — so landing the new runner would have made red indistinguishable
-from noise (`070`:78-121).
+Do not change runner flags, parallelism, shard layout, timeouts or retry policy
+while using them to certify a freeze. Change them against a known-good baseline,
+or wait until after the release.
 
 ### §6.4 Exact-head evidence (`DEVOPS-EXACT-HEAD-01`, STRICT)
 
-Re-read the PR or branch head immediately before claiming exact-head evidence. A
-contributor push mid-verification makes a recorded SHA stale; keep stale rows
-labeled stale and never merge on them. A remembered pass is not evidence.
-
-Source: `070_wp2_pr2427_parallel_test_runner.md`:136-139 — a MERGE recommendation
-was formed against a head the author had already replaced, and the run table keeps
-the superseded rows explicitly marked stale (`070`:87-98).
+Re-read the PR or branch head immediately before claiming evidence for it. A
+push during verification makes the recorded SHA stale. Label stale results as
+stale and never merge on them.
 
 ### §6.5 Stability counting (`DEVOPS-FLAKE-STABILITY-01`, DEFAULT)
 
-A flaky-capable suite is stable only after N consecutive greens at **one** head
-plus the required CI matrix. Declare N in the GO report; OpenCodex set its bar at
-N=3 plus Linux and Windows CI
-(`260824_v2_32_1_hotfix_train/070_wp2_pr2427_parallel_test_runner.md`:125-126) —
-and never collected it, which is why that PR was deferred rather than landed.
-One green run is not a land signal: at the head under test the recorded runs were
-green, green, then a failure (`070`:87-98).
-
-This rule counts greens. It does not tell you how to fix a flake: that is
-`dev-testing` `references/ci-pipeline.md` §5, which owns `TEST-FLAKE-*`.
+A suite that can flake is stable only after N consecutive greens at **one** head
+plus the required CI matrix. Declare N in the readiness report before the first
+run. One green run is not enough. `dev-testing` `references/ci-pipeline.md` §5
+owns the flake fix.

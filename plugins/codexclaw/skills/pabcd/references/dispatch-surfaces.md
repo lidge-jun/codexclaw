@@ -125,8 +125,7 @@ Do not message its provisional ID or repeat its creation. If it provably has no
 assignment, the lane may be routed another way: a fork receives its assignment
 only in a follow-up. A queued `create_thread` already carries its assignment in
 the prompt, so another route could duplicate work. Report any orphaned worktree
-path; do not delete it. [Dispatch observations](../../../../../devlog/_plan/261009_prompt_reduction/evidence/dispatch-observations.md)
-records the evidence behind this distinction.
+path; do not delete it.
 
 ## DISPATCH-AUTHORITY-01 — asking for lane work is asking for the lanes
 
@@ -204,7 +203,7 @@ coordinator's packet or progress record instead.
 }
 ```
 
-Validate it with `node plugins/codexclaw/scripts/check-lane-manifest.mjs <manifest.json>`.
+Validate it with `node "<pluginRoot>/scripts/check-lane-manifest.mjs" <manifest.json>`.
 
 Two rules the validator enforces because they are the ones people get wrong. An issue
 reference must name its repository — a bare number is ambiguous the moment lanes span

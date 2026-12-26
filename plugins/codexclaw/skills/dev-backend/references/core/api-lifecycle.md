@@ -1,6 +1,6 @@
 # API Lifecycle Management
 
-**Last reviewed**: 2026-07-02
+**Last reviewed**: 2026-12-26
 **Applies to**: REST APIs (Express 5.x / Fastify 5.x / any HTTP framework), OpenAPI 3.1+
 **When to read**: API versioning, deprecation planning, breaking change detection, change-surface: API lifecycle
 **Canonical owner**: `dev-backend` — versioning strategy and deprecation mechanics
@@ -49,17 +49,17 @@ Every API version passes through exactly four stages:
 |-------|---------|---------------|
 | **Active** | None | Normal operation |
 | **Deprecated** | `Deprecation: @1719792000` + `Link: rel="deprecation"` + `Link: rel="successor-version"` | Warnings start; functionality unchanged |
-| **Sunset announced** | Above + `Sunset: Mon, 30 Sep 2026 23:59:59 GMT` | Hard end date confirmed |
+| **Sunset announced** | Above + `Sunset: Wed, 30 Sep 2026 23:59:59 GMT` | Hard end date confirmed |
 | **Retired** | `410 Gone` response | Endpoint removed; returns migration pointer |
 
-References: [RFC 9745 §3 — Deprecation header](https://www.rfc-editor.org/rfc/rfc9745#section-3), [RFC 8594 §3 — Sunset header](https://www.rfc-editor.org/rfc/rfc8594#section-3)
+References: [RFC 9745 §2 — Deprecation header](https://www.rfc-editor.org/rfc/rfc9745#section-2), [RFC 8594 §3 — Sunset header](https://www.rfc-editor.org/rfc/rfc8594#section-3)
 
 ### Deprecation middleware (Express 5.x)
 
 ```typescript
 interface DeprecationConfig {
   deprecatedAt: number;        // Unix epoch seconds
-  sunsetDate?: string;         // HTTP-date (RFC 7231)
+  sunsetDate?: string;         // HTTP-date (RFC 9110)
   successorUrl: string;        // e.g. "/api/v2/users"
   migrationDocsUrl: string;    // e.g. "https://docs.example.com/migrate-v1-v2"
 }
@@ -81,7 +81,7 @@ function deprecation(config: DeprecationConfig) {
 // Usage
 v1Router.use(deprecation({
   deprecatedAt: 1719792000,
-  sunsetDate: "Mon, 30 Sep 2026 23:59:59 GMT",
+  sunsetDate: "Wed, 30 Sep 2026 23:59:59 GMT",
   successorUrl: "/api/v2/users",
   migrationDocsUrl: "https://docs.example.com/migrate-v1-v2",
 }));
@@ -90,7 +90,8 @@ v1Router.use(deprecation({
 ### Retired endpoint handler
 
 ```typescript
-v1Router.all("*", (req, res) => {
+// use() matches every path and method. Express 5 rejects the unnamed "*" path.
+v1Router.use((req, res) => {
   res.status(410).json({
     success: false,
     error: {
@@ -106,7 +107,7 @@ v1Router.all("*", (req, res) => {
 
 | Banned | Fix |
 |--------|-----|
-| `Sunset` without `Deprecation` | Always set `Deprecation` first — RFC 9745 precedes RFC 8594 |
+| `Sunset` without `Deprecation` | Send both. The Sunset date must not be earlier than the Deprecation date (RFC 9745 §4) |
 | `Sunset` on soft-deprecation (no committed date) | Use `Deprecation` + `Link` only until date is confirmed |
 | Silent removal (no 410, no headers) | Retired endpoints return `410 Gone` with migration link |
 
@@ -144,11 +145,11 @@ Include: versioning scheme, minimum notice periods, sunset process, support cont
 ### Breaking change detection with oasdiff
 
 ```bash
-# Install: go install github.com/oasdiff/oasdiff@latest
+# Install: npm install -D @oasdiff/oasdiff, or go install github.com/oasdiff/oasdiff@latest
 # Detect breaking changes between two OpenAPI specs
 oasdiff breaking openapi/v1.yaml openapi/v2.yaml --format json
 
-# CI gate — exit 1 on breaking changes
+# CI gate — exits 1 on breaking changes. Without --fail-on it exits 0.
 oasdiff breaking openapi/v1.yaml openapi/v2.yaml --fail-on ERR
 ```
 
@@ -157,8 +158,8 @@ oasdiff breaking openapi/v1.yaml openapi/v2.yaml --fail-on ERR
 ```yaml
 - name: API breaking change check
   run: |
-    oasdiff breaking openapi/v1.yaml openapi/v2.yaml --fail-on ERR
-  # Blocks PR if breaking changes detected without migration guide
+    npx @oasdiff/oasdiff breaking openapi/v1.yaml openapi/v2.yaml --fail-on ERR
+  # Fails on any breaking change. A migration guide does not turn it green.
 ```
 
 When a breaking change is intentional, require a migration guide link in the PR description.
@@ -212,7 +213,7 @@ When a breaking change is intentional, require a migration guide link in the PR 
 - [ ] `oasdiff` runs in CI against the previous version's OpenAPI spec
 - [ ] Migration guide template exists at `/docs/api-migration-template.md`
 - [ ] Deprecation policy document exists and covers notice periods
-- [ ] Sunset date is an HTTP-date (RFC 7231), not ISO 8601
+- [ ] Sunset date is an HTTP-date (RFC 9110), not ISO 8601
 - [ ] Retired endpoints return `410 Gone` with `migrationDocs` link, not `404`
 
 ---

@@ -1,235 +1,105 @@
-# Svelte 5 / SvelteKit 2 Stack
+# Svelte and SvelteKit
 
-Last reviewed: 2026-06-16
-Applies to: Svelte 5.x (Runes), SvelteKit 2.x
-When to read: Building or modifying Svelte/SvelteKit projects
-Canonical owner: build mode
+Run `npm ls svelte @sveltejs/kit vite --depth=0` first.
 
-Read [aesthetics](../build/aesthetics.md) before building and [anti-slop](../build/anti-slop.md) after the first capture.
+## 1. What the version changes
 
-## 1. Runes (Svelte 5)
+| Topic | SvelteKit 2 | SvelteKit 3 |
+|---|---|---|
+| Configuration | `svelte.config.js` (from 2.62 also `vite.config`) | Options of `sveltekit({...})` in `vite.config.ts`. `svelte.config.js` is not supported |
+| Library alias | `$lib/foo` | `#lib/foo.js`, declared in `imports` of `package.json`, with the file extension |
+| Page state | `$app/state` from 2.12, `$app/stores` before | `$app/state` only |
+| Environment info | `$app/environment` | `$app/env` |
+| Environment variables | `$env/static/*`, `$env/dynamic/*` | `$app/env/private`, `$app/env/public`. `$env/*` is deprecated |
+| JSON response | `json(data)` | `Response.json(data)` |
+| Enhanced form | `<form use:enhance>` | From 3.7 `<form {@attach enhance()}>`, before that `use:enhance` |
+| Minimum | Node 18 | Node 22.17, Svelte 5.57.1, Vite 8.0.12, TypeScript 6 |
 
-Svelte 5 replaces stores and reactive declarations with **Runes** — explicit reactivity primitives:
+Svelte 4 projects use `export let`, `$:`, slots and `on:click`. Keep that style unless you migrate the component.
+Svelte 5 accepts it too, but one component cannot mix runes with `export let` or `$:`.
 
-| Rune | Replaces | Purpose |
-|------|----------|---------|
-| `$state()` | `let x = 0` (reactive) | Declare reactive state |
-| `$derived()` | `$: doubled = x * 2` | Computed value from state |
-| `$effect()` | `$: { sideEffect() }` | Side effect on state change |
-| `$props()` | `export let prop` | Declare component props |
-| `$bindable()` | `export let value` (two-way) | Two-way bindable prop |
-| `$inspect()` | `console.log` debugging | Dev-only reactive logging (stripped in prod) |
+## 2. Svelte 5 components
 
 ```svelte
-<script>
-  let { title, onSave } = $props();
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+  let { title, onsave, children }: { title: string; onsave: (n: number) => void; children?: Snippet } = $props();
   let count = $state(0);
   let doubled = $derived(count * 2);
-
-  $effect(() => {
-    console.log(`count changed to ${count}`);
-    return () => { /* cleanup */ };
-  });
 </script>
 
-<button onclick={() => count++}>
-  {title}: {count} (doubled: {doubled})
-</button>
+<h2>{title}</h2>
+<button onclick={() => count++}>{count} (double {doubled})</button>
+<button onclick={() => onsave(count)}>Save</button>
+{@render children?.()}
 ```
 
-Rules:
-- Use `$state()` for all mutable reactive values — bare `let` is no longer reactive in Svelte 5.
-- Prefer `$derived()` over `$effect()` for computed values — effects are for side effects only.
-- `$effect()` runs after DOM update. Use `$effect.pre()` only when you need pre-DOM-update timing.
-- Use `$inspect()` for debugging, never `console.log` inside `$effect()` — `$inspect` is stripped from production builds.
-- Destructure `$props()` at the top of `<script>` — do not access `$$props` or `$$restProps` (Svelte 4 patterns).
+- Compute with `$derived`. Use `$effect` only to reach something outside Svelte, and return a cleanup function.
+- Debug with `$inspect`. It is removed from production builds.
+- Snippets and `{@render}` replace slots. Callback props replace `createEventDispatcher`.
+- A dynamic component is a capitalized variable, `<Current />`. `<svelte:component>` is only for legacy mode.
+- For DOM behavior, use `{@attach ...}` from 5.29. `use:` actions still work and are deprecated in current Svelte.
+- Shared reactive state goes in a `.svelte.ts` file. On the server, module state is shared between users, so
+  keep per-user state in `locals`, `load` data or context.
+- Give every `{#each}` over changing data a key: `{#each items as item (item.id)}`.
+- Use `svelte/transition` and `animate:flip` for enter, exit and reorder. Set the duration to 0 when
+  `prefersReducedMotion.current` from `svelte/motion` is true.
 
-## 2. SvelteKit 2
+## 3. Routes
 
-### Routing & Data Loading
+| File | Runs | Use |
+|---|---|---|
+| `+page.server.ts`, `+layout.server.ts` | Server | Database, secrets, session, form actions |
+| `+page.ts`, `+layout.ts` | Server, then browser | Public data |
+| `+server.ts` | Server | HTTP endpoint |
+| `+error.svelte` | Both | Error page |
 
-```
-src/routes/
-├── +layout.svelte          # root layout
-├── +layout.server.ts       # root layout data (runs on server)
-├── +page.svelte            # home page
-├── +page.server.ts         # home page data (runs on server)
-├── blog/
-│   ├── +page.svelte        # blog list
-│   ├── +page.server.ts     # blog list data
-│   └── [slug]/
-│       ├── +page.svelte    # blog post
-│       └── +page.server.ts # blog post data
-└── api/
-    └── posts/
-        └── +server.ts      # API endpoint
-```
+```ts
+// src/routes/posts/+page.server.ts
+import { fail, redirect } from '@sveltejs/kit';
+import type { Actions } from './$types';
 
-| File | Runs On | Purpose |
-|------|---------|---------|
-| `+page.server.ts` → `load()` | Server only | Fetch data, access DB, read secrets |
-| `+page.ts` → `load()` | Server + client | Universal data loading (no secrets) |
-| `+page.svelte` | Client (hydrated) | Render UI with loaded data |
-| `+server.ts` | Server only | API endpoints (GET, POST, PUT, DELETE) |
-| `+layout.server.ts` | Server only | Shared layout data (auth, user session) |
-
-### Form Actions
-
-```typescript
-// +page.server.ts
-export const actions = {
+export const actions: Actions = {
   create: async ({ request, locals }) => {
-    const data = await request.formData();
-    const title = data.get('title');
-
-    if (!title) {
-      return fail(400, { title, missing: true });
-    }
-
-    await db.posts.create({ data: { title, author: locals.user.id } });
-    redirect(303, '/blog');
+    if (!locals.user) redirect(303, '/login');
+    const title = String((await request.formData()).get('title') ?? '').trim();
+    if (!title) return fail(400, { title, missing: true });
+    await locals.db.createPost({ title, authorId: locals.user.id });
+    redirect(303, '/posts');
   }
 };
 ```
 
 ```svelte
-<!-- +page.svelte -->
-<script>
+<script lang="ts">
   import { enhance } from '$app/forms';
-  let { form } = $props();
+  import type { PageProps } from './$types';
+  let { form }: PageProps = $props();
 </script>
 
-<form method="POST" action="?/create" use:enhance>
-  <input name="title" value={form?.title ?? ''} />
-  {#if form?.missing}<p class="error">Title required</p>{/if}
+<form method="POST" action="?/create" {@attach enhance()}> <!-- before Kit 3.7: use:enhance -->
+  <label>Title <input name="title" value={form?.title ?? ''} aria-invalid={form?.missing} aria-describedby="title-error" /></label>
+  <p id="title-error">{form?.missing ? 'Enter a title.' : ''}</p>
   <button>Create</button>
 </form>
 ```
 
-Rules:
-- Always use `+page.server.ts` for data that requires secrets, DB access, or auth checks.
-- Use form actions for mutations — progressive enhancement works without JavaScript.
-- Validate server-side in form actions — client validation is UX, not security.
-- Use `redirect()` and `error()` from `@sveltejs/kit`, not manual response construction.
-- Use `$app/stores` sparingly in Svelte 5 — prefer `$props()` data flow from `load()`.
+- Change data with form actions. They work without JavaScript.
+- Check the session in each action and each server `load` that needs it. A layout `load` does not protect the
+  pages under it, because it may not run again on navigation.
 
-### SvelteKit Adapters
+Adapters: `auto` detects the host. Otherwise choose `node`, `bun`, `static`, `vercel`, `netlify` or `cloudflare`.
+`npx sv add sveltekit-adapter` installs one and updates the configuration.
 
-| Adapter | Target | Install |
-|---------|--------|---------|
-| `@sveltejs/adapter-auto` | Auto-detect (Vercel, Netlify, Cloudflare) | Default — included in new projects |
-| `@sveltejs/adapter-node` | Node.js server (Docker, VPS) | `npm i -D @sveltejs/adapter-node` |
-| `@sveltejs/adapter-static` | Static site (GitHub Pages, S3) | `npm i -D @sveltejs/adapter-static` |
-| `@sveltejs/adapter-vercel` | Vercel (edge/serverless) | `npm i -D @sveltejs/adapter-vercel` |
-| `@sveltejs/adapter-cloudflare` | Cloudflare Workers/Pages | `npm i -D @sveltejs/adapter-cloudflare` |
+## 4. Migrate, only when asked
 
-### Performance Characteristics
+Commit first, run one migration at a time, then search for the comments it leaves.
 
-| Metric | Svelte 5 | React 19 | Vue 3.5 |
-|--------|----------|----------|---------|
-| Bundle size (hello world) | ~2 KB | ~45 KB | ~30 KB |
-| Reactivity model | Compile-time (runes) | Runtime (fiber + hooks) | Runtime (proxy) |
-| Virtual DOM | No — direct DOM updates | Yes | Yes |
-| SSR streaming | SvelteKit `+page.server.ts` | React Server Components | Nuxt `useAsyncData` |
-| Built-in transitions | Yes (`svelte/transition`) | No (need library) | Yes (`<Transition>`) |
-| Scoped CSS | Default (`<style>`) | No (need CSS modules/Tailwind) | Default (`<style scoped>`) |
-
-## 3. Component Patterns
-
-### Snippets (Svelte 5 — replaces slots)
-
-```svelte
-<!-- Parent -->
-<Card>
-  {#snippet header()}
-    <h2>Title</h2>
-  {/snippet}
-  {#snippet footer()}
-    <button>Action</button>
-  {/snippet}
-  <p>Default content</p>
-</Card>
-
-<!-- Card.svelte -->
-<script>
-  let { header, footer, children } = $props();
-</script>
-
-<div class="card">
-  {#if header}{@render header()}{/if}
-  {@render children()}
-  {#if footer}{@render footer()}{/if}
-</div>
+```sh
+npx sv migrate svelte-5      # Svelte 4 to 5
+npx sv migrate sveltekit-3   # from the latest 2.x
 ```
 
-### Transitions & Animations
+## 5. Verify
 
-```svelte
-<script>
-  import { fly, fade } from 'svelte/transition';
-  import { flip } from 'svelte/animate';
-
-  let items = $state([]);
-</script>
-
-{#each items as item (item.id)}
-  <div
-    animate:flip={{ duration: 300 }}
-    in:fly={{ y: 20, duration: 200 }}
-    out:fade={{ duration: 150 }}
-  >
-    {item.name}
-  </div>
-{/each}
-```
-
-Rules:
-- Use Snippets instead of slots — slots are deprecated in Svelte 5.
-- Use `{@render}` for snippet rendering, not `<svelte:component>`.
-- Scoped `<style>` is default — use `:global()` only when intentionally escaping scope.
-- Prefer CSS transitions for simple effects; use Svelte transitions for enter/exit/list animations.
-- Always provide `(key)` in `{#each}` blocks for stable identity.
-
-## 4. Migration from Svelte 4
-
-| Svelte 4 | Svelte 5 | Migration |
-|----------|----------|-----------|
-| `export let prop` | `let { prop } = $props()` | Destructure from `$props()` |
-| `$: derived = x * 2` | `let derived = $derived(x * 2)` | Wrap in `$derived()` |
-| `$: { sideEffect() }` | `$effect(() => { sideEffect() })` | Wrap in `$effect()` |
-| `<slot />` | `{@render children()}` | Replace slots with snippets |
-| `<slot name="x" />` | `{@render x()}` | Named slots → named snippets |
-| `$$props` / `$$restProps` | `let { ...rest } = $props()` | Destructure with rest |
-| Writable stores | `$state()` in `.svelte.ts` | Move to Rune-based state |
-| `createEventDispatcher()` | Callback props | Pass functions via `$props()` |
-
-```bash
-# Automated migration (partial — review output manually)
-npx svelte-migrate svelte-5
-```
-
-Rules:
-- Migrate one component at a time — Svelte 5 components can coexist with Svelte 4 in the same project.
-- Test each migrated component individually before proceeding.
-- Stores in `.js`/`.ts` files still work — migrate to `.svelte.ts` Rune-based state when touching the file.
-- `createEventDispatcher` → callback props is the biggest behavioral change; verify all event consumers.
-
-## 5. Anti-Patterns
-
-| Banned | Symptom | Fix |
-|--------|---------|-----|
-| `$effect()` for derived values | Unnecessary re-runs, stale value bugs | Use `$derived()` instead |
-| Missing `(key)` in `{#each}` | Animation glitches, wrong element updates | Always provide a stable key |
-| `$$props` in Svelte 5 | Deprecated, loses type safety | Destructure from `$props()` |
-| Bare `let` expecting reactivity | Value does not update in template | Use `$state()` for reactive values |
-| `on:click` syntax in Svelte 5 | Deprecated event directive | Use `onclick` attribute |
-
-## Pre-flight
-
-- [ ] All reactive state uses `$state()`, not bare `let`
-- [ ] Computed values use `$derived()`, not `$effect()`
-- [ ] Components use `$props()` destructuring, not `export let`
-- [ ] `{#each}` blocks have stable keys
-- [ ] Server-only data in `+page.server.ts`, not `+page.ts`
-- [ ] Form actions validate server-side
-- [ ] Slots migrated to Snippets (`{@render}`) in new/updated components
+`npx sv check` reports 0 errors, tests and `vite build` pass. Submit each form with JavaScript off and on.

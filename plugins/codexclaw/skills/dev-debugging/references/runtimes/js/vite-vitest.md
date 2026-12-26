@@ -1,6 +1,6 @@
 # Vite / Vitest Debugging
 
-Covers Vite 8 (Rolldown/Oxc era), Vitest 4 (browser mode, visual regression),
+Covers Vite 8 (Rolldown/Oxc era), Vitest 4 and 5 (browser mode, visual regression),
 HMR diagnosis, build-time silent failures.
 Lineage: gpt-5.5 Tier-2 research (2026-07-07).
 
@@ -47,10 +47,14 @@ vitest --inspect-brk --no-file-parallelism --test-timeout=0
 vitest --inspect-brk --browser --no-file-parallelism   # browser mode
 ```
 
-**Visual regression failures** (Vitest 4 `toMatchScreenshot`)
+**Visual regression failures** (`toMatchScreenshot`, Vitest 4+)
 Inspect reference/actual/diff images at the printed paths. Stabilize: capture
 specific elements, mask dynamic content, disable animations, explicit
 viewport, `--browser.trace=retain-on-failure`.
+
+**Mock history missing after an upgrade**: Vitest 5 sets `clearMocks: true` by default,
+so calls made in a setup file or `beforeAll` are cleared before each test. Vitest 5 also
+makes `vite` a peer dependency.
 
 **Worker pools**: default pool is `forks`. Native module segfaults or workers
 failing to terminate under `threads` -> switch `--pool=forks`. Reduce

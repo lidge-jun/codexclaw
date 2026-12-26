@@ -1,85 +1,74 @@
-## 6. Performance Guardrails
-Animate only `transform` and `opacity`; isolate perpetual animation, remove temporary `will-change`, reserve z-index for systemic layers.
-Keep grain/noise filters off scrolling containers. Centralize polling/subscriptions; clean up SSE/WebSocket on unmount.
-Never open unbounded per-component connections; prefer one multiplexed connection.
-For detailed budgets and browser connection limits, read `performance-budget.md`.
----
+# Platform and runtime rules
+
+Open the section you need. Section numbers are link targets.
+
+## 6. Connections
+
+Speed limits are in [performance budget](performance-budget.md), motion rules in [motion](motion.md).
+Share one polling loop, SSE stream or WebSocket between components, and close it when the last user unmounts.
+Over HTTP/1.1 a browser opens at most 6 connections per host, so one SSE stream per component blocks the page.
 
 ## 7. Accessibility Baseline
 
-- Semantic HTML (`<button>`, `<nav>`, `<main>`)
-- Keyboard navigation for all interactive elements
-- Text contrast 4.5:1 normal, 3:1 large (WCAG 1.4.3); conformance statements follow [WCAG 2.2 AA](wcag22-aa.md)
-- Focus indicators that are visible and never fully hidden (WCAG 2.4.7, 2.4.11); `focus-visible:ring-2` is one implementation
-- `prefers-reduced-motion` support
-- Skip link or equivalent bypass for repeated navigation
-- Focus must not be hidden by sticky headers, sticky bottom bars, sheets, or overlays
-- Icon-only buttons need accessible names (`aria-label`, visible text, or labelled-by)
-- Charts, status messages, loading progress, and AI streaming states need screen-reader labels or live regions where appropriate
-- Do not encode meaning by color alone
-- Modals, menus, comboboxes, bottom sheets, and command palettes must have a complete keyboard path
-- Stress-test Korean long labels and screen-reader names; clipped Hangul is a failure
-- Pointer targets meet WCAG 2.5.8 (24×24 CSS px or equivalent spacing, see [WCAG 2.2 AA](wcag22-aa.md)); 44×44px is the conservative product baseline for touch
+- Semantic elements first: `<button>`, `<a href>`, `<nav>`, `<main>`, `<label>`.
+- Every action works by keyboard. Focus is visible and is not hidden behind sticky bars, sheets or overlays.
+- Text contrast is 4.5:1, or 3:1 for large text. Control boundaries and states reach 3:1.
+- Meaning never depends on color alone. Icon-only buttons have an accessible name.
+- Loading, status and streaming updates reach screen readers through a live region. Charts have a text
+  alternative.
+- A skip link or landmarks bypass repeated navigation.
+- Pointer targets are 24 by 24 CSS px or spaced (WCAG 2.5.8). This skill uses 44 by 44 for touch.
+- Long Korean labels fit without clipping.
+
+Before saying that a page conforms, follow [WCAG 2.2 AA](wcag22-aa.md). Widget patterns are in
+[a11y patterns](a11y-patterns.md).
 
 ### A11y polish (FE-A11Y-POLISH-01)
 
-- CTA text fits on one line at target breakpoints; if it wraps, shorten the label or change the layout.
-- Inputs need visible boundaries against their background in default, focus, error, and disabled states.
-- Duplicate CTA intent on the same screen should merge or clearly differ by outcome.
-- Button contrast is checked during visual review, not left to palette intent.
-
----
+- A main button's label fits on one line at the target widths. Otherwise shorten it or change the layout.
+- Inputs have a visible boundary by default and in focus, error and disabled states.
+- Two buttons on one screen with the same intent are merged, or their labels name the different outcomes.
+- Button contrast is measured on the rendered page.
 
 ## 8. React, Forms, and Accessibility
-For React hooks, state ownership, performance, and Compiler, read `../stacks/react.md`.
-Custom hooks: only for reusable behavior with explicit inputs, small outputs, honest dependencies, justified effects, correct cleanup. Do not hide server/router/form ownership inside generic hooks.
-For forms: follow repo stack and schema-validation conventions; expose field errors accessibly with `role="alert"`.
-For widget keyboard paths, focus trapping, ARIA state, and screen-reader testing, enforce `a11y-patterns.md`.
-The objective accessibility baseline in §7 remains mandatory.
----
+
+React rules are in [react](../stacks/react.md), form behavior in [form patterns](../direction/form-patterns.md).
+Follow the project's form and schema library. Connect each field error with `aria-describedby` and
+`aria-invalid`, and move focus to the first invalid field after a failed submit.
 
 ## 12. Frontend Platform Rules
-Prefer project conventions; detect installed framework/version before changing configuration.
-Read `../stacks/react.md` for React 19.2+ features, Compiler, Suspense, Effects, state.
-Read `../stacks/nextjs.md` for Next.js 16 App Router, caching, Server Actions, RSC.
-Prefer native CSS (container queries, `:has()`, nesting, subgrid, View Transitions, `dvh/svh/lvh`) before JS observers.
-Do not introduce Webpack-era config unless the existing app is Webpack-bound.
-Never cache user/session data without an explicit user-scoped key.
-Classify state using the table below before adding a store, Effect, or cache.
+
+- Detect the installed framework and its version before changing configuration: [stack index](../stack-index.md).
+- **Design system detection, before creating a token or component:** read `package.json`, `components.json`, theme
+  and token files, and existing components. What exists wins.
+- Prefer CSS to observers and scripts: container queries, `:has()`, nesting, subgrid, `dvh` and `svh`.
+- Never cache user or session data without the user in the key.
+- An AI interface shows real states only. Never fake streaming, citations or tool calls.
+
 ### State Classification
-Before adding state, classify it:
-| State type | Owner | Default tool |
+
+| State | Owner | Tool |
 |---|---|---|
-| render-local UI | nearest component | `useState` / `useReducer` |
-| derived | render calculation | expression / `useMemo` if expensive |
-| form draft | form boundary | native form, React Hook Form, TanStack Form |
-| server/cache | server/cache layer | RSC, Next cache, TanStack Query, SWR |
-| URL/navigation | router | path params, search params |
-| global client UI | external store | Zustand, Jotai, context |
-| optimistic mutation | mutation boundary | `useOptimistic`, mutation library |
-| AI stream | conversation boundary | append-only message model + stream status |
+| Local interface | Nearest component | `useState`, `useReducer` |
+| Derived | The render | An expression |
+| Form draft | The form | Native form or the project's form library |
+| Server data | Server or query cache | Server Component, TanStack Query, SWR |
+| Shareable view | URL | Path and search params |
+| Global interface | External store | The project's store |
+| Optimistic change | The mutation | `useOptimistic` or the query library, with rollback |
+| AI stream | The conversation | Append-only messages plus stream status |
 
-Rules: Do not store derived state just to sync with Effect. Do not put server state in Zustand. Do not put URL-shareable state only in component state. Keep optimistic state reversible.
-
-Before creating tokens, run Design System Detection (MANDATORY): check `package.json` for installed systems, existing tokens/themes, and the brief.
-**Aesthetic honesty (FE-AESTHETIC-HONESTY-01):** aesthetic directions are not official design systems.
-For shadcn/ui, inspect local components and follow `components.json`, aliases, tokens, and registry.
-AI-native interfaces must represent real states; never fake streaming, citations, or tool calls.
----
+Do not copy derived state through an Effect or server data into a global store.
 
 ## 13. Error Boundaries
 
-React Error Boundary pattern:
-- Wrap each major section (not the entire app) in an Error Boundary
-- Error boundary renders: friendly message + retry button + report link
-- Log error to monitoring service (Sentry, etc.) in componentDidCatch
-- Never show stack traces to end users
+Handle an error at the smallest level that can recover:
 
-Error state hierarchy:
-1. Field-level: inline validation message
-2. Form-level: summary at top of form
-3. Section-level: Error Boundary with retry
-4. Page-level: `error.tsx` / error page
-5. App-level: root Error Boundary → offline/crash page
+1. Field: message next to the input.
+2. Form: summary at the top.
+3. Section: an error boundary with a retry button, so the rest of the page keeps working.
+4. Route: the framework's error page.
+5. App: a last boundary at the root.
 
----
+Boundaries catch errors thrown while rendering. Catch errors from event handlers and async code where they
+happen. Send them to monitoring, and never show a stack trace to users.

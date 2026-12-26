@@ -152,9 +152,7 @@ codexclaw skills live under `plugins/codexclaw/skills/`. Their `agents/openai.ya
 | `cxc-dev` | `skills/dev/` | always-on development discipline: classifier, modularity, verification, safety |
 | `cxc-pabcd` | `skills/pabcd/` | Codex-native IPABCD workflow discipline |
 | `cxc-interview` | `skills/interview/` | explicit I-phase entry and continuous contradiction-interview contract |
-| `cxc-orchestrate` | `skills/orchestrate/` | deprecated, redirects to `cxc-pabcd` |
 | `cxc-loop` | `skills/loop/` | research-first loop over PABCD cycles, completed by `cxc loop finish` |
-| `cxc-goalplan` (deprecated, redirects to `cxc-loop`) | `skills/goalplan/` | durable goalplan/checkpoint/quality-gate contract |
 | `cxc-dev-architecture` | `skills/dev-architecture/` | module boundaries, circular deps, coupling, validation placement |
 | `cxc-dev-backend` | `skills/dev-backend/` | API/server/database/backend operations guidance |
 | `cxc-dev-data` | `skills/dev-data/` | pipelines, ETL/ELT, SQL, schema/data quality |
@@ -168,16 +166,15 @@ codexclaw skills live under `plugins/codexclaw/skills/`. Their `agents/openai.ya
 | `cxc-dev-scaffolding` | `skills/dev-scaffolding/` | project/module scaffolding and structure audits |
 | `cxc-search` | `skills/search/` | current/public lookup ladder and Korean search intent guard |
 | `cxc-recall` | `skills/recall/` | past-session chat/memory recall before asking the user to repeat context |
-| `cxc-skill-hub` (deprecated, redirects to `cxc-dev`) | `skills/skill-hub/` | on-demand skill catalog router |
 | `cxc-ast-grep` | `skills/ast-grep/` | AST-aware search/codemods using `sg` |
-| `cxc-repo-map` | `skills/repo-map/` | ranked repo structure map (vendored RepoMapper: tree-sitter tags + PageRank) |
+| `cxc-repo-map` | `skills/repo-map/` | files of a folder with the symbols they define (vendored RepoMapper, tree-sitter) |
 | `cxc-lunasearch` | `skills/lunasearch/` | cheap parallel public-web discovery lane that hands proof back to `cxc-search` |
 | `cxc-worktree-guardian` | `skills/worktree-guardian/` | Codex-app managed-worktree identity safety: adopt-in-place renaming, never delete/recreate. Guidance only |
 | `cxc-dev-visualizer` | `skills/dev-visualizer/` | render and inspect Mermaid/diagram artifacts |
 | `cxc-kwrite` | `skills/kwrite/` | Korean long-form writing and revision protocol |
 | `cxc-remote` | `skills/remote/` | Telegram and Discord bridge setup |
 
-The `dev` hub routes by change surface toward on-demand `dev-*` skills. `allow_implicit_invocation` controls auto-rendered skill visibility, while explicit `$skill` / path mention still works unless a skill is disabled. `orchestrate`, `goalplan`, `skill-hub`, `dev-frontend`, `dev-uiux-design` and `dev-diagram-viewer` are redirects.
+The `dev` hub routes by change surface toward on-demand `dev-*` skills. `allow_implicit_invocation` controls auto-rendered skill visibility, while explicit `$skill` / path mention still works unless a skill is disabled. Codex 0.176 and later omit descriptions from the model's skill list by default, so documents tell users to name a skill. The six redirect folders were removed on 2026-12-26. `port-provenance.json` lists them under `retired`.
 
 Stack awareness (`DEV-STACK-06/07`) belongs to `skills/dev/references/stacked-prs.md`,
 not exclusively to DevOps. The agent inspects native membership and CI on demand. DevOps remains on-demand and points to the same owner.
@@ -243,7 +240,7 @@ though they have no package-local `test` script. This asymmetry is intentional, 
 | `cxc provider` | `components/provider-bridge/dist/cli.js` (detect) | read-only ocx provider detect/status; never mutates provider state |
 | `cxc serve` | `components/messenger-bridge/dist/cli.js serve` | runs the loopback bridge server for the GUI, JSON API, and messenger adapters |
 | `cxc service` | `components/messenger-bridge/dist/cli.js service` | installs, uninstalls, or reports the macOS launchd daemon for `cxc serve` |
-| `cxc map` | `skills/repo-map/scripts/repomap.py` via bootstrap ladder (env override > `uv run` > `~/.codexclaw/venvs/repomap` > bare `python3`) | ranked repo structure map; first skill-owned Python subcommand — vendored upstream script, so no TS component/dist build; `--help` bypasses the ladder (dep-free); degrades to an install hint without Python deps |
+| `cxc map` | `skills/repo-map/scripts/repomap.py` via the bootstrap ladder in `plugins/codexclaw/bin/repo-map.mjs`, shared by both dispatchers (env override > `uv run` > `~/.codexclaw/venvs/repomap` > bare `python3`) | files with their symbols; first skill-owned Python subcommand — vendored upstream script, so no TS component/dist build; `--help` bypasses the ladder (dep-free); degrades to an install hint without Python deps |
 
 `cxc reset` is an ops cleanup command for `.codexclaw/` state/generated files. `cxc orchestrate reset`
 is the PABCD phase reset command; keep the two meanings distinct when writing docs or tests.
@@ -283,7 +280,7 @@ CLI phase transition appends one entry. A P->A entry also records the accepted r
 
 Native architect registration is owned by
 `components/subagent-config/src/role-registration.ts`: `cxc subagents register architect`
-explicitly publishes its canonical prompt and read-only sandbox configuration, with
+explicitly publishes its canonical prompt, with
 managed-file preservation. The shared registrar also supports executor. Registration
 omits model/effort pins; architect CXC settings remain independent. Verify a fresh
 session exposes architect before native typed dispatch; no explorer/reviewer alias fallback.
@@ -335,7 +332,7 @@ the L1-L19 full-span gap-remediation loop (`devlog/_fin/mvp_hard/200_L20_gap_reg
 
 ---
 
-*Last updated: 2026-12-25. Grounded in `README.md`, `plugins/codexclaw/.codex-plugin/plugin.json`, component `src/` files, skill metadata, subagent TOMLs, `devlog/_fin/mvp_res/000_INDEX.md`, `devlog/_fin/mvp_hard/000_INDEX.md`, `devlog/_fin/mvp_hard/141_L14_L19_contradiction_patch_plan.md`, `structure/00_philosophy.md`, `structure/10_subagent_skill_routing.md`, `structure/20_pabcd_dispatch_doctrine.md`, `structure/30_contradiction_register.md`, `structure/40_enforcement_methods.md`, and opencodex + cli-jaw `structure/` files.*
+*Last updated: 2026-12-26. Grounded in `README.md`, `plugins/codexclaw/.codex-plugin/plugin.json`, component `src/` files, skill metadata, subagent TOMLs, `devlog/_fin/mvp_res/000_INDEX.md`, `devlog/_fin/mvp_hard/000_INDEX.md`, `devlog/_fin/mvp_hard/141_L14_L19_contradiction_patch_plan.md`, `structure/00_philosophy.md`, `structure/10_subagent_skill_routing.md`, `structure/20_pabcd_dispatch_doctrine.md`, `structure/30_contradiction_register.md`, `structure/40_enforcement_methods.md`, and opencodex + cli-jaw `structure/` files.*
 
 
 The lane packet validator distinguishes pre-creation `dispatch`, observed creation

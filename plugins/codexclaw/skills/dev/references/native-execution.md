@@ -32,7 +32,7 @@ concrete composition, projection, or cache pattern would help.
 
 Parallelism alone does not limit returned context: raw, unprojected shell results
 still reach main, while a scoped projection can reduce them. Choose ownership
-using [dev's Discovery delegation](../SKILL.md) before
+using [dev's subagent rule](../SKILL.md) before
 composing a broad source-read batch; parallel calls do not replace that decision.
 
 Await every tool promise before the cell ends. Parallelize only independent,

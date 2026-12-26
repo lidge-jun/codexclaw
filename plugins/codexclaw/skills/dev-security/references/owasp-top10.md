@@ -1,6 +1,6 @@
 # OWASP Top 10:2025 — Unsafe and Safe Patterns
 
-Last reviewed: 2026-07-02
+Last reviewed: 2026-12-26
 
 Use this reference when a change touches auth, data access, secrets, templates, dependencies, CI, or production configuration.
 Each section gives a problem statement, one unsafe pattern, one safe pattern, and a concrete checklist.
@@ -12,6 +12,7 @@ Python appears where it clarifies a common secondary stack.
 ### The Problem
 A caller is authenticated but can act outside their intended scope.
 Typical failures include reading another tenant's record, escalating privileges through hidden fields, or calling an admin-only route with a regular session.
+The 2025 list also places Server-Side Request Forgery (SSRF) and Cross-Site Request Forgery (CSRF) here.
 
 ### Unsafe Pattern
 ```ts
@@ -37,6 +38,8 @@ app.get('/api/orders/:id', requireUser, async (req, res) => {
 - [ ] Scope database access by tenant, owner, or role.
 - [ ] Default deny when the rule is unclear.
 - [ ] Never trust hidden form fields, query parameters, or client-side role flags.
+- [ ] SSRF: when input influences an outbound URL, allow only listed schemes, hosts, and ports. Reject private, loopback, link-local, and cloud metadata addresses. Check the address actually connected to, and check again after each redirect.
+- [ ] CSRF: protect cookie-authenticated state changes with a token or an Origin or Fetch-Metadata check.
 
 ## A02: Security Misconfiguration
 
@@ -86,18 +89,31 @@ This includes poisoned transitive packages, mutable CI actions, unsigned artifac
 ```yaml
 permissions:
   contents: read
-  id-token: write
-steps:
-  - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-  - uses: actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8
-    with:
-      node-version: '22'
-      registry-url: https://registry.npmjs.org
-  - run: npm ci
-  - run: npm audit --audit-level=high
-  - run: npx license-checker --production
-  - run: npm test
-  - run: npm publish --provenance
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm test
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # only this job can request publishing credentials
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          registry-url: https://registry.npmjs.org
+      - run: npm ci --ignore-scripts
+      - run: npm publish --provenance
 ```
 
 For full npm trusted-publishing workflow shape, read `../../dev-devops/references/package-release.md`.
@@ -136,7 +152,7 @@ res.cookie('refresh_token', refreshToken, {
 ```
 
 ### Checklist
-- [ ] Use `argon2id` or `bcrypt` for passwords, never generic hash functions.
+- [ ] Use `argon2id` for passwords, never generic hash functions. For fallbacks, see `02-access-controls.md`.
 - [ ] Enforce HTTPS and HSTS in production.
 - [ ] Store browser session tokens in secure cookies, not `localStorage`.
 - [ ] Keep keys in Vault, KMS, or environment delivery, not source files.
@@ -231,7 +247,7 @@ return {"access_token": create_access_token(user.id, ttl_minutes=15)}
 - [ ] Revoke sessions on password change and suspicious reuse.
 - [ ] Return generic auth failure messages to block user enumeration.
 
-## A08: Software and Data Integrity Failures
+## A08: Software or Data Integrity Failures
 
 ### The Problem
 Trusted code, configuration, or data is modified without validation.
@@ -261,7 +277,7 @@ app.post('/webhooks/stripe', express.raw({ type: 'application/json' }), async (r
 - [ ] Recompute server-side prices, permissions, and transitions.
 - [ ] Track integrity of build artifacts and releases.
 
-## A09: Security Logging and Monitoring Failures
+## A09: Security Logging and Alerting Failures
 
 ### The Problem
 The system either misses important security events or logs them in a harmful way.
@@ -336,7 +352,7 @@ When a feature includes browser code, apply these mappings:
 ## Review Shortcut
 
 When time is tight, review in this order:
-1. A01 authorization and tenancy boundaries.
+1. A01 authorization, tenancy boundaries, SSRF, and CSRF.
 2. A05 injection surfaces and unsafe rendering.
 3. A07 token, cookie, and reset flow.
 4. A03 dependency and CI integrity.

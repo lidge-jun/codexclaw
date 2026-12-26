@@ -13,8 +13,8 @@
 
 <p align="center">
   <a href="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml"><img src="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tests-2%2C984-brightgreen" alt="2,984 tests">
-  <img src="https://img.shields.io/badge/skills-30-blue" alt="30 skills">
+  <img src="https://img.shields.io/badge/tests-3%2C006-brightgreen" alt="3,006 tests">
+  <img src="https://img.shields.io/badge/skills-24-blue" alt="24 skills">
   <img src="https://img.shields.io/badge/hooks-0-blue" alt="0 hooks">
   <a href="https://lidge-jun.github.io/codexclaw/"><img src="https://img.shields.io/badge/docs-codexclaw-black" alt="Documentation"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT"></a>
@@ -28,7 +28,7 @@ codexclaw turns the Codex runtime into a disciplined development environment. It
 
 ## Features
 
-**Dev Skill Family** — 11 surface-specific routers (`dev-architecture`, `dev-backend`, `dev-design`, `dev-testing`, `dev-security`, `dev-debugging`, `dev-data`, `dev-devops`, `dev-code-reviewer`, `dev-scaffolding`, `dev-visualizer`) governed by a canonical parent (`dev`). Every router inherits the parent's rule classes, verification gate, and safety rules.
+**Dev Skill Family** — 11 surface-specific routers (`dev-architecture`, `dev-backend`, `dev-design`, `dev-testing`, `dev-security`, `dev-debugging`, `dev-data`, `dev-devops`, `dev-code-reviewer`, `dev-scaffolding`, `dev-visualizer`) governed by a canonical parent (`dev`). Every router inherits the parent's rule classes, verification gate, and safety rules. Name a skill, for example `$cxc-dev`, to be sure it loads: since Codex 0.176 the model sees only skill names and locations by default, without the descriptions.
 
 **PABCD Workflow** — Plan / Audit / Build / Check / Done, implemented as a file-backed FSM with attestation-gated transitions. Phases advance through `cxc orchestrate` commands; each transition carries structured evidence. A durable goalplan ledger tracks work phases, success criteria, and captured proof across multiple cycles.
 
@@ -63,7 +63,7 @@ CLI list/get/set/reset accept trailing `--global`. MCP `subagents_get`/`subagent
 
 **Recall** — searches past Codex conversations and the memory store from disk artifacts before asking the user, so context survives session boundaries and compaction. The chat index is `~/.codexclaw/recall/index-v3.sqlite`, one file per index format, so an older codexclaw cannot empty it. The first search builds it.
 
-**Repo Map** — `cxc map <dir>` runs tree-sitter parsing + PageRank ranking to produce a structure overview of unfamiliar code, letting the agent orient before deep `rg` dives. (Repo checkout only — requires the vendored Python toolchain.)
+**Repo Map** — `cxc map <dir>` parses a folder with tree-sitter and lists its files with the symbols they define, so the agent can choose what to read before deep `rg` dives. (Needs `uv`, or Python 3 with the packages from [requirements.txt](plugins/codexclaw/skills/repo-map/scripts/requirements.txt).)
 
 **Skill Search** — `cxc skill search <query>` discovers dormant skills across cli-jaw-skills (primary), ClawHub, and Hermes catalogs. `cxc skill show <id>` loads them on demand.
 
@@ -122,7 +122,7 @@ node "<plugin-root>/bin/cxc.mjs" orchestrate status
 
 Inside Codex, omit `--session`. In a plain terminal, pass `--session cli` to `orchestrate`, `loop` and the other PABCD commands.
 
-A PATH-level `cxc` is an optional convenience from a repository checkout (also unlocks `cxc map` and `cxc gui`):
+A PATH-level `cxc` is an optional convenience from a repository checkout (also unlocks `cxc gui`):
 
 ```bash
 git clone https://github.com/lidge-jun/codexclaw
@@ -199,7 +199,7 @@ plugins/codexclaw/
 │
 ├── bin/cxc.mjs                  payload CLI dispatcher (ships with every install)
 │
-├── skills/                      30 skill folders, 6 of them redirects from old names
+├── skills/                      24 skill folders
 │   ├── dev/                     canonical parent — work classifier, routing, verification gate
 │   ├── dev-*/                   11 surface routers (architecture → visualizer)
 │   ├── pabcd/                   PABCD workflow phases + attestation
@@ -207,7 +207,7 @@ plugins/codexclaw/
 │   ├── interview/               IPABCD requirements discovery
 │   ├── search/                  web search + evidence routing ladder
 │   ├── recall/                  past-session + memory store search
-│   └── repo-map/                tree-sitter + PageRank structure map
+│   └── repo-map/                tree-sitter structure map
 │
 ├── components/                  9 isolated feature modules (src + dist)
 │   ├── pabcd-state/             FSM engine, session files, orchestrate CLI, attest gates
@@ -223,7 +223,7 @@ plugins/codexclaw/
 └── gui/                         local dashboard (Vite + React, build from source)
 ```
 
-_The PATH-level `cxc` entry (`bin/codexclaw.mjs` + `cli/` workspace) lives at the repository root; the payload's `bin/cxc.mjs` dispatcher covers the same verbs (minus `map`/`gui`) on marketplace installs._
+_The PATH-level `cxc` entry (`bin/codexclaw.mjs` + `cli/` workspace) lives at the repository root; the payload's `bin/cxc.mjs` dispatcher covers the same verbs (minus `gui`) on marketplace installs._
 
 ## Dev Skill Family
 
@@ -258,7 +258,7 @@ cxc loop finish                           # LOOP DONE, or the reasons it is not
 cxc loop <verb>                           # durable goalplan: init/show/validate/steer/ready and more
 cxc scan record                           # record interview questions, answers and scan rounds
 cxc bg run|list|get|cancel|drain          # background jobs
-cxc map <dir>                             # tree-sitter structure map (repo checkout only)
+cxc map <dir>                             # tree-sitter structure map
 cxc skill search <query>                  # remote skill discovery
 cxc skill show <id>                       # load a discovered skill
 cxc help                                  # command reference
@@ -273,8 +273,8 @@ codexclaw is the reference implementation. The methodology and skills are ported
 | Repo | Role |
 |------|------|
 | [pabcd_initiative](https://github.com/lidge-jun/pabcd_initiative) | Methodology spec + docs-site + agent-neutral skill set |
-| [cli-jaw](https://github.com/lidge-jun/cli-jaw) | Boss/employee agent harness with skills_ref submodule |
-| [ima2-gen](https://github.com/lidge-jun/ima2-gen) | Image generation tool with ima2-front/ima2-uiux skills |
+| [cli-jaw](https://github.com/lidge-ai/cli-jaw) | Boss/employee agent harness with skills_ref submodule |
+| [ima2-gen](https://github.com/lidge-ai/ima2-gen) | Image generation tool with ima2-front/ima2-uiux skills |
 | [noslopdesign](https://github.com/lidge-jun/noslopdesign) | Standalone `dev-design` as `noslop-design` (0.3; `noslop-frontend` / `noslop-uiux` are redirects), synced weekly from here |
 
 ## Documentation
@@ -291,16 +291,7 @@ Methodology and research provenance: **[lidge-jun.github.io/pabcd_initiative](ht
 
 Pull requests target the `dev` integration branch; `main` moves by maintainer promotion and carries releases.
 
-CI on a pull request runs the checks a reviewer needs; the slow installation lanes run when a change lands on an integration line.
-
-| Check | Pull request | Push to `dev` / `main` |
-|---|---|---|
-| `ci` (aggregate of `test (ubuntu-latest, false)`, `test (macos-latest, false)`, four Windows shards) | yes | yes |
-| `artifact (…)` / `install (…)` packed-install lifecycle | yes | yes |
-| `enforce-target` | yes | — |
-| `wsl (drvfs /mnt/c)`, `wsl (native ext4 ~)` | no (also `workflow_dispatch`) | yes |
-
-`ci` fails when any leg fails, is cancelled or is skipped; it is the one check to require. The ubuntu lane runs the whole suite in one process and is where the tests badge total is measured; a badge that lags behind new tests only gets a notice with the exact `inventory.mjs --write --tests <n>` command, and the release gate requires the exact number. The Windows legs run `scripts/test.mjs --shard i/2`.
+Setup, checks and commit rules: [CONTRIBUTING.md](CONTRIBUTING.md). Report a security problem as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

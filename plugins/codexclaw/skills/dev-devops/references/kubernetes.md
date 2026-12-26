@@ -1,15 +1,16 @@
 # Kubernetes — Deployment & Orchestration Patterns
 
-Last reviewed: 2026-07-02
-Applies to: Kubernetes 1.32+, Gateway API v1.5
+Last reviewed: 2026-12-26
+Applies to: supported Kubernetes releases (1.35 to 1.38 on this date), Gateway API v1.5+
 When to read: K8s deployment tasks
-Canonical owner: dev-devops §3
 
 ---
 
-## §1 Gateway API v1.5 (2026 Standard)
+## §1 Gateway API
 
-Gateway API is the successor for new Kubernetes traffic routing; Ingress remains GA but feature-frozen.
+Use Gateway API for new routing. Ingress is still GA but gets no new features. Check
+what the cluster serves with `kubectl api-resources --api-group=gateway.networking.k8s.io`.
+TCPRoute and UDPRoute are GA from v1.6, HTTPRoute retries from v1.7.
 
 ### Role Separation
 
@@ -43,6 +44,11 @@ spec:
         mode: Terminate
         certificateRefs:
           - name: wildcard-cert
+      allowedRoutes:            # the default accepts routes from this namespace only
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels: { shared-gateway: "true" }
 ```
 
 ### HTTPRoute
@@ -73,8 +79,12 @@ spec:
 
 ### ReferenceGrant (Cross-Namespace)
 
+Needed when a route points at a Service, or a Gateway at a Secret, in another
+namespace. It lives in the target namespace. Attaching a route to a Gateway in
+another namespace uses `allowedRoutes` instead. Before v1.5 use `v1beta1`.
+
 ```yaml
-apiVersion: gateway.networking.k8s.io/v1beta1
+apiVersion: gateway.networking.k8s.io/v1
 kind: ReferenceGrant
 metadata:
   name: allow-infra-gateway
@@ -94,9 +104,9 @@ spec:
 - [ ] Replace `Ingress` resources with `HTTPRoute`
 - [ ] Move annotations to structured fields (path types, header matches)
 - [ ] Set up `GatewayClass` + `Gateway` (platform team)
-- [ ] Add `ReferenceGrant` for cross-namespace routes
+- [ ] Label route namespaces for `allowedRoutes`; add `ReferenceGrant` for cross-namespace backends
 - [ ] Verify TLS termination on Gateway listener
-- [ ] Test with `kubectl get httproute -A` and verify `Accepted` condition
+- [ ] Run `kubectl describe httproute <name>`; `Accepted` and `ResolvedRefs` are both True
 
 ---
 
@@ -154,7 +164,6 @@ patches:
   - path: resource-patch.yaml
 images:
   - name: payments
-    newTag: v2.3.1
     digest: sha256:abc123...
 configMapGenerator:
   - name: payments-config
@@ -215,7 +224,10 @@ spec:
 |------|----------|----------|
 | Off | Recommendations only | Alongside HPA (don't combine on same metric) |
 | Initial | Set on pod creation | New services without usage data |
-| Auto | Live updates | Standalone (no HPA on same resource) |
+| Recreate | Evicts pods to apply new requests | Restarts are acceptable; no HPA on the same metric |
+| InPlaceOrRecreate | Resizes in place, evicts if it cannot | The cluster supports in-place pod resize; no HPA on the same metric |
+
+`Auto` is deprecated and currently behaves like `Recreate`. `InPlace` never evicts and needs a VPA feature gate.
 
 ### PDB
 
@@ -316,11 +328,17 @@ spec:
           - env: prod
             cluster: prod-cluster
   template:
+    metadata:
+      name: "payments-{{env}}"
     spec:
+      project: default
       source:
+        repoURL: https://github.com/org/deploy.git
+        targetRevision: main
         path: "apps/payments/overlays/{{env}}"
       destination:
-        server: "{{cluster}}"
+        name: "{{cluster}}"     # registered cluster name; use server for a URL
+        namespace: payments
 ```
 
 ---
@@ -331,8 +349,8 @@ spec:
 |--------|-----|-----|
 | `Ingress` (new projects) | Feature-frozen; Gateway API (`HTTPRoute`) is the successor — prefer it for new routing (DEFAULT) | `HTTPRoute` with structured fields |
 | No resource limits | Noisy neighbor; OOM kills random pods | Always set requests + limits |
-| `image: app:latest` | Irreproducible; ArgoCD can't detect changes | SHA digest or pinned SemVer |
+| `image: app:latest` | Irreproducible; ArgoCD can't detect changes | Image digest |
 | Single replica (prod) | Zero availability during updates/failures | Minimum 2 replicas + PDB |
-| Secrets in ConfigMap | Base64 is not encryption; exposed in logs | K8s Secret + External Secrets Operator |
+| Secrets in ConfigMap | ConfigMaps are plain text | External Secrets Operator into a Secret; a Secret is only base64, so limit RBAC and encrypt etcd |
 | `kubectl apply` from CI | No audit trail, no drift detection | GitOps via ArgoCD |
 | Manual `kubectl edit` | Drift from desired state | All changes via Git |

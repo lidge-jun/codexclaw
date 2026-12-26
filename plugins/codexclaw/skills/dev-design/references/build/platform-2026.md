@@ -1,61 +1,53 @@
-# Platform 2026 — native features that replace JavaScript
+# Platform 2026: native features that replace JavaScript
 
-Read before adding a positioning library, a custom select, an auto-growing textarea, an
-enter/exit animation script or a scroll listener. Statuses read 2026-11-21 from MDN Baseline
-badges and dated release notes (sources per row); re-check MDN before quoting a status,
-because "newly available" moves monthly.
+Read before adding a library or script for positioning, a select, a growing textarea, or enter and exit
+animation. Scroll features are in [scroll interaction](scroll-interaction.md).
 
 ## Prefer the platform (FE-PLATFORM-2026-01, DEFAULT)
 
-Reach for the native feature first, with the stated guard, and add a library only when a
-listed gap blocks the brief. Baseline features ship without a fallback beyond the guard;
-partial features ship as progressive enhancement where the non-supporting browser still
-gets a correct, if plainer, result. Never ship a feature from the "partial" rows as the only
-path to a required control.
+Use the native feature with the guard below. Add a library only when a listed gap blocks the brief. A feature
+that some engine lacks must never be the only way to use a required control.
 
-| Feature | Status (2026-11) | Guard / fallback | Replaces | Source |
-|---|---|---|---|---|
-| Popover API (`popover`, `popovertarget`) + invoker commands (`commandfor`) | Baseline (popover 2025-01, invokers 2025-12) | none needed | toggle scripts, outside-click handlers | anhtu.dev 2026-10-05 |
-| Anchor positioning (`anchor-name`, `position-anchor`, `position-area`, `position-try-fallbacks: flip-block, flip-inline`) | Baseline 2026, newly available since 2026-09 (Chrome 125, Firefox 147, Safari 26) | `@supports (position-anchor: --a)`; plain `position: absolute; inset-block-start: 100%` outside it | Floating UI / Popper for menus, tooltips, popovers (default choice now: popover + anchor) | MDN position-anchor; cssdna 2026-08-26 |
-| `@starting-style` + `transition-behavior: allow-discrete` | Baseline since 2024-08 (widely ~2027-02) | Firefox fades in but snaps out (does not transition `display`); accept the snap or keep exit JS for that case | class-toggle enter animations | flaviocopes 2026-09-21 |
-| Scroll-driven animations (`animation-timeline: scroll()/view()`) | All three engines since Firefox 159 (2026-10-27) | wrap in `@media (prefers-reduced-motion: no-preference)` and `@supports (animation-timeline: view())`; content visible without it; contract in [scroll interaction](scroll-interaction.md) | scroll listeners, simple ScrollTrigger reveals | jarednewnam.com 2026-11-06 |
-| Scroll-triggered animations (`timeline-trigger`, `animation-trigger`) | Chrome/Edge 146 only | `@supports (timeline-trigger: --t view())`; IntersectionObserver fallback only when unsupported; content visible without either | IntersectionObserver reveal classes | MDN; openreplay 2026-10-18 |
-| Scroll-state queries (`container-type: scroll-state`, `@container scroll-state(stuck/snapped/scrollable/scrolled)`) | Chrome/Edge 133 (`scrolled` 144); Safari implementing, Firefox not started | decoration only; nothing may depend on it | scroll listeners toggling `.is-stuck` | mewastudio 2026-10-30 |
-| Scroll snap events (`scrollsnapchange`, `scrollsnapchanging`) + `scrollend` | snap events Chromium; `scrollend` all engines | `scrollend` + nearest-item fallback | scroll-position math for carousel indicators | Chrome for Developers |
-| `text-box-trim` / `text-box: trim-both cap alphabetic` | Baseline 2026, since 2026-08 (Firefox 154) | none; unsupported browsers keep normal leading | negative-margin optical centering in buttons and headings | MDN text-box-trim |
-| Style queries on custom properties (`@container style(--x: y)`) | All three engines (Firefox 151) | `@supports` not available for style queries; keep a sensible default state | theme/variant class juggling | cssdna 2026-08-26 |
-| Same-document view transitions (`document.startViewTransition`) | Baseline | reduced-motion check | route animation libraries | uiarchives 2026-11-18 |
-| Cross-document view transitions (`@view-transition { navigation: auto }`) | Chromium + Safari; Firefox partial | none needed; unsupported browsers navigate normally | MPA page-transition scripts | uiarchives 2026-11-18 |
-| `field-sizing: content` | Chromium + Safari | `min-height`/`max-height` in `lh`; other browsers keep a fixed size | auto-resize textarea scripts | uiarchives 2026-11-18 |
-| Customizable select (`appearance: base-select`, `::picker(select)`, `<selectedcontent>`) | Chrome/Edge 135+, Safari 27; Firefox behind a flag | progressive enhancement only; the native select still works and must stay styled | custom select libraries (when the unified dropdown skin allows) | web.dev 2026-10 release notes |
-| `<dialog closedby="any">` | Chrome, Firefox; Safari not yet (Interop 2026) | keep an explicit close button and Esc handling | modal managers' light-dismiss code | anhtu.dev 2026-10-05 |
-| Interest invokers (`interestfor`) | Chromium only | progressive enhancement; the target must also open on click/focus | hover-card and tooltip JS | uiarchives 2026-11-18 |
+Baseline means that current Chrome, Edge, Firefox and Safari all support it. Recent dates still leave out
+older devices, so compare them with the project's browser list. Data: web-features 3.51.0, 2026-12-17. For a
+current status, check the feature on MDN.
 
-Already covered elsewhere and Baseline: `oklch()`, `color-mix()`, `light-dark()` ([color
-system](color-system.md)); container size queries; `text-wrap: balance/pretty`
-([typography wrapping](typography-wrapping.md)).
+| Feature | Status | Guard or gap |
+|---|---|---|
+| `popover`, `popovertarget` | Baseline 2025-01 | None |
+| `command`, `commandfor` on buttons | Baseline 2025-12 | None |
+| Anchor positioning | Baseline 2026-12. The properties in the recipe work from Chrome 125, Safari 26 and Firefox 147 | `@supports (position-anchor: --a)`. Outside it the menu still opens, unanchored |
+| `@starting-style`, `transition-behavior: allow-discrete` | Baseline 2024-08 | Firefox does not delay `display`, and only Chromium has `overlay`. Exits can be cut short there |
+| `<dialog closedby="any">` | Baseline 2026-12 (Safari 27.3) | Keep a visible close button. Esc works anyway with `showModal()` |
+| `field-sizing: content` | Baseline 2026-06 | Elsewhere the field keeps its size. Set minimum and maximum height |
+| `text-box: trim-both cap alphabetic` | Baseline 2026-08 | Elsewhere normal line spacing stays |
+| `@container style(--x: y)` | Baseline 2026-05 | The default state must work alone |
+| `@property` | Baseline 2024-07 | Needed to animate a custom property |
+| Same-page view transition | Baseline 2025-10 | Test `document.startViewTransition`. Skip under reduced motion |
+| `@view-transition { navigation: auto }` | Baseline 2026-12 | Elsewhere pages load normally. Put the rule inside `no-preference` |
+| `appearance: base-select` | Chrome 135, Safari 27. Not Firefox | The native select still works |
+| `interestfor` | Chromium only | The target must also open by click or focus |
+| `text-wrap: balance` | Baseline 2024-05 | None |
+| `text-wrap: pretty` | Chrome 117, Safari 26. Not Firefox | Elsewhere normal wrapping |
 
 ## Recipes
 
 ```css
-/* Menu: popover + anchor, flips by itself, no JS */
+/* Menu: <button class="menu-trigger" popovertarget="m"> and <div class="menu" id="m" popover> */
 .menu-trigger { anchor-name: --menu; }
-.menu[popover] { position-anchor: --menu; position-area: block-end span-inline-end;
-  position-try-fallbacks: flip-block, flip-inline; margin: 4px 0; }
-@supports not (position-anchor: --menu) { .menu[popover] { inset: auto; } }
+@supports (position-anchor: --menu) {
+  .menu { position-anchor: --menu; inset: auto; margin: 4px 0;
+    position-area: block-end span-inline-end; position-try-fallbacks: flip-block, flip-inline; }
+}
+.menu { opacity: 0; transition: opacity .15s, display .15s allow-discrete, overlay .15s allow-discrete; }
+.menu:popover-open { opacity: 1; }
+@starting-style { .menu:popover-open { opacity: 0; } }
 
-/* Enter/exit without a class toggle */
-.menu[popover] { opacity: 1; transition: opacity .15s, display .15s allow-discrete, overlay .15s allow-discrete; }
-.menu[popover]:not(:popover-open) { opacity: 0; }
-@starting-style { .menu[popover]:popover-open { opacity: 0; } }
-
-/* Optical centering of button labels and display type */
-.btn, h1 { text-box: trim-both cap alphabetic; }
-
-/* Auto-growing textarea */
+.button, h1 { text-box: trim-both cap alphabetic; }
 textarea { field-sizing: content; min-height: 3lh; max-height: 12lh; }
 ```
 
-Accessibility stays with the owner files: ARIA and keyboard for menus and comboboxes in
-[a11y patterns](a11y-patterns.md); dropdown skin in [dropdown layer](dropdown-layer.md); motion
-budgets in [motion](motion.md).
+When several menus are on one page, give each trigger and menu its own anchor name.
+
+`popover` gives light dismiss and Esc. It does not give menu roles or arrow keys. Those are in
+[a11y patterns](a11y-patterns.md). The look of menus is in [dropdown layer](dropdown-layer.md).

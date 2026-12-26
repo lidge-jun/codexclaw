@@ -1,8 +1,8 @@
 # Data Processing Tools — pandas vs Polars vs DuckDB
 
-**Last reviewed**: 2026-07-02
+**Last reviewed**: 2026-12-26
 
-Code snippets and interop examples for the three core data processing engines. For the decision matrix and selection flow, use `dev-data/SKILL.md` §6.
+Code snippets and interop examples for the three core data processing engines. For the decision matrix and selection flow, use [Analysis and engines](03-analysis-engines.md#tool-decision-matrix).
 
 ---
 
@@ -24,7 +24,7 @@ result = (
     .collect()  # execute
 )
 
-# Streaming mode for larger-than-RAM datasets
+# Larger-than-RAM datasets. Polars 2 streams by default; Polars 1 needs the argument.
 result = (
     pl.scan_parquet("huge_dataset/*.parquet")
     .filter(pl.col("amount") > 100)
@@ -35,7 +35,8 @@ result = (
 **Key rules:**
 - Prefer `scan_*` (lazy) over `read_*` (eager) for files >100MB
 - Use expressions (`pl.col()`) not Python lambdas — expressions parallelize, lambdas don't
-- Use `.collect(engine="streaming")` for datasets approaching RAM limits
+- Polars 2 collects lazy queries with the streaming engine, which does not keep row order for `group_by`, `join` or `unpivot`. Add `.sort()` or `maintain_order` when order matters
+- On Polars 1, pass `engine="streaming"` for datasets approaching RAM limits
 
 ---
 
@@ -97,9 +98,9 @@ import duckdb
 df = pl.scan_parquet("events/*.parquet").filter(pl.col("status") == "active").collect()
 result = duckdb.sql("SELECT user_id, COUNT(*) as cnt FROM df GROUP BY user_id ORDER BY cnt DESC LIMIT 10")
 
-# DuckDB → Polars (zero-copy via Arrow)
-arrow_table = duckdb.sql("SELECT * FROM 'data.parquet' WHERE amount > 100").arrow()
-df = pl.from_arrow(arrow_table)
+# DuckDB → Polars. For Arrow use .to_arrow_table() or .to_arrow_reader();
+# .arrow() returns a reader in DuckDB 2, not a table.
+df = duckdb.sql("SELECT * FROM 'data.parquet' WHERE amount > 100").pl()
 
 # Polars → pandas (when ML library requires it)
 pandas_df = df.to_pandas()

@@ -1,5 +1,0 @@
-interface:
-  display_name: "cxc-dev-uiux-design"
-  short_description: "Deprecated alias for cxc-dev-design."
-policy:
-  allow_implicit_invocation: false

@@ -1,34 +1,38 @@
 ---
 name: cxc-lunasearch
-description: "Use for cheap parallel web discovery (gpt-5.6-luna). Triggers: Luna search, parallel research, 루나검색, 루나 서치, 병렬 웹검색, 싸게 많이 찾아봐."
+description: "Use for cheap parallel web discovery (gpt-6-luna). Skip for one fact or repository search. Triggers: Luna search, parallel research, 루나검색, 루나 서치, 병렬 웹검색, 싸게 많이 찾아봐."
 ---
 
-# lunasearch — Cheap Parallel Discovery Lane (depends on cxc-search)
+# Parallel web discovery with Luna
 
-Use for requested cheap, broad, parallel discovery (`루나검색`, `병렬 웹검색`, `싸게 많이 찾아봐`). Luna output is candidate evidence only; the main model runs `cxc-search` source-open proof before synthesis.
+Send several cheap subagents to find sources, then prove the useful ones yourself.
 
-The user of this skill is already running on Luna, so do **not** call
-`catalog_list` or any model-picker probe before spawning. Hardcode the model
-directly on every spawn call:
+- Use it when breadth matters: many vendors, a market scan, release news across projects.
+- Use [cxc-search](../search/SKILL.md) alone for one fact. Use `rg` for repository code.
 
-```text
-agent_type: "explorer"
-model: "gpt-5.6-luna"
-reasoning_effort: "low"
-```
+## Procedure
 
-If the spawn call returns a model-not-found / invalid-model error, do not retry
-with a probe. Fall through to **serial dispatch** immediately: re-issue the same
-spawn without the `model` field so the subagent inherits the main session model.
-State plainly which path each agent took. No silent fallback to 5.5 and no
-catalog round-trip — the error itself is the signal, and the serial retry is the
-recovery.
+1. Split the question into three to five different lanes. Two are enough to confirm one claim. Typical lanes are official documents and changelogs, GitHub releases and issues, standards, independent tests, and community reports. Search in English first, and add a local language when the topic is local.
+2. Start all lanes in one turn. If `spawn_agent` is not visible, use the host's tool search. Stay within the host's thread limit and send the rest in a second wave.
 
-Default reasoning_effort is "low" — Luna lanes are cheap discovery, not deep reasoning. Keep final judgment in the main session regardless.
+   ```text
+   agent_type: "explorer"     only if the tool has this field
+   model: "gpt-6-luna"
+   reasoning_effort: "high"
+   task_name: "lane_docs", fork_turns: "none"     only if the tool has these fields
+   message: "[$cxc-search](skill://<absolute path of search/SKILL.md>)
+   Read that file completely before you start. You are a leaf. Do not spawn agents or write files.
+   TASK: <one lane, one question>. Today is <date>.
+   RETURN: at most 10 rows of claim, URL, source date, opened or not opened. Then what you did not find."
+   ```
 
-## Conditional References
+3. If the spawn rejects the model, send the same lane again without `model` and tell the user which lanes ran on the inherited model. Do not switch to another model silently.
+4. Collect the results. On a tool set with `send_input` and `close_agent`, `wait_agent` returns the report, and closing the agent frees its slot. On one with `followup_task`, the wait only announces an update and the report arrives as a message.
+5. Put every claim in one table with URL, date, lane and status: `candidate`, `verified`, `contradicted` or `unreachable`.
+6. Open the original source of each claim you will use (cxc-search, step 3). A price, market share, date or cause that matters needs two independent sources and one search for the opposite. When sources conflict, say which one wins and why.
 
-| Condition | Reference |
-| --- | --- |
-| Before spawning discovery lanes | [Spawn surface](references/spawn-surface.md) and [skill attachment](references/subagent-attachment.md) |
-| Choosing lanes, waiting, proof handoff or final report | [Swarm and report](references/swarm-and-report.md) |
+## Report
+
+State the lanes and the model that ran, the verified findings with links, then the open leads. A subagent's summary or a search snippet is never proof.
+
+`gpt-6-luna` was the current Luna in the Codex 0.180.0 catalog on 2026-12-26, and OpenAI suggests starting it at `high`.

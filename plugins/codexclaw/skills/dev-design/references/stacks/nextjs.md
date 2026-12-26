@@ -1,219 +1,95 @@
-# Next.js Stack — Development Rules
+# Next.js (App Router)
 
-Extends `stacks/react.md` — read React rules first. These are Next.js-specific additions.
+Read [react](react.md) as well. Check `npm ls next` first. If the project uses `pages/`, keep it there.
 
----
+## 1. What the version changes
 
-## Visual Assets
+| Topic | 14 | 15 | 16 |
+|---|---|---|---|
+| `params`, `searchParams`, `cookies()`, `headers()` | Synchronous | Promise. Synchronous access still works | Promise only |
+| `fetch` cache | On by default | Off by default | Off by default |
+| Cache API | `unstable_cache`, `revalidateTag(tag)` | Same | `'use cache'` with `cacheComponents: true`, `revalidateTag(tag, 'max')`, `updateTag(tag)` |
+| Request interception | `middleware.ts` | `middleware.ts` | `proxy.ts`, Node.js runtime. Setting `runtime` there throws. Keep `middleware.ts` only for the Edge runtime |
+| Hero image | `priority` | `priority` | `loading="eager"`, or `preload` for a known largest image |
+| `images.qualities` | Any | Any | Only 75 unless listed |
+| Lint | `next lint` | `next lint` | Removed. Run ESLint or Biome directly |
+| Bundler | webpack | webpack | Turbopack |
 
-Use Next image/media features when the surface needs concrete visuals:
+`await params` also works on 14, so new code can always await. To upgrade, run
+`npx @next/codemod@canary upgrade latest` and then the async request API codemod.
 
-- product/place/person/object pages need a real or generated subject image in the first viewport
-- screenshots and workflow images should use `next/image` when practical
-- public pages need metadata and Open Graph images
-- generic gradient/mesh backgrounds do not replace required assets
-- soft 3D assets must pass `soft-3d-asset-gates.md`
-
-Check mobile framing; a hero asset that only works on desktop is not done.
-
-## Verification
-
-After substantial UI changes:
-
-- build the app
-- capture desktop and mobile screenshots
-- verify text fitting, asset rendering, and first viewport hierarchy
-- test loading/error/empty states
-- verify RSC/client boundaries for interactive pieces
-
-Report any unverified viewport or state explicitly.
-
-## App Router (Default)
-
-### File Conventions
-```
-app/
-├── layout.tsx          # Root layout (fonts, providers, metadata)
-├── page.tsx            # Home (/)
-├── loading.tsx         # Suspense fallback for this route
-├── error.tsx           # Error boundary ('use client')
-├── not-found.tsx       # 404 page
-├── api/
-│   └── health/route.ts # API route handler
-└── dashboard/
-    ├── layout.tsx      # Nested layout
-    └── page.tsx        # /dashboard
-```
-
-### Route Handlers
-```tsx
-// app/api/users/route.ts
-export async function GET(request: Request) {
-  const users = await db.users.findMany();
-  return Response.json({ success: true, data: users });
-}
-
-export async function POST(request: Request) {
-  const body = await request.json();
-  const user = await db.users.create({ data: body });
-  return Response.json({ success: true, data: user }, { status: 201 });
-}
-```
-
----
-
-## Server Components (Default)
-
-Everything is a Server Component unless marked `'use client'`.
-
-### When to use `'use client'`
-Only for:
-- `useState`, `useReducer`, `useEffect`
-- Event handlers (`onClick`, `onChange`, `onSubmit`)
-- Browser APIs (`window`, `localStorage`, `IntersectionObserver`)
-- Third-party client libraries (Framer Motion, etc.)
-
-### Common Mistake: Unnecessary Client Components
-```tsx
-// ❌ BAD — entire page is client just for one button
-'use client';
-export default function Page() {
-  return <div><h1>Title</h1><InteractiveButton /></div>;
-}
-
-// ✅ GOOD — only the interactive part is client
-export default function Page() {
-  return <div><h1>Title</h1><InteractiveButton /></div>;
-}
-// InteractiveButton.tsx
-'use client';
-export function InteractiveButton() { /* ... */ }
-```
-
----
-
-## Data Fetching
-
-### Server-side (Preferred)
-```tsx
-// Direct database/API call in Server Components
-async function ProductPage({ params }) {
-  const product = await getProduct(params.id);
-  return <ProductView product={product} />;
-}
-```
-
-### Parallel Fetching
-```tsx
-async function Dashboard() {
-  const [user, stats, activity] = await Promise.all([
-    getUser(), getStats(), getActivity()
-  ]);
-  return <DashboardView user={user} stats={stats} activity={activity} />;
-}
-```
-
-### Streaming with Suspense
-```tsx
-export default function Page() {
-  return (
-    <div>
-      <Header /> {/* Renders immediately */}
-      <Suspense fallback={<DataSkeleton />}>
-        <HeavyDataSection /> {/* Streams in when ready */}
-      </Suspense>
-    </div>
-  );
-}
-```
-
----
-
-## Image Optimization
+## 2. Pages and data
 
 ```tsx
-import Image from 'next/image';
+// app/products/[id]/page.tsx
+import { notFound } from 'next/navigation';
+import { getProduct } from '@/lib/products';
 
-// Hero — above fold, load immediately
-<Image src="/hero.jpg" alt="Hero" width={1200} height={600} priority />
+type Props = { params: Promise<{ id: string }> };
 
-// Responsive with fill
+export async function generateMetadata({ params }: Props) {
+  const product = await getProduct((await params).id);
+  return { title: product?.name ?? 'Not found' };
+}
+
+export default async function ProductPage({ params }: Props) {
+  const product = await getProduct((await params).id);
+  if (!product) notFound();
+  return <h1>{product.name}</h1>;
+}
+```
+
+- Read the database in the Server Component. Do not call your own route handler over HTTP.
+- Wrap a repeated database read in React `cache()`, so metadata and page share one query.
+- `loading.tsx`, `error.tsx` (a Client Component) and `not-found.tsx` are the route's states.
+- On 16 with `cacheComponents`, mark what may be shared and wrap the rest in `<Suspense>`:
+
+```tsx
+import { cacheLife, cacheTag } from 'next/cache';
+
+export async function getPosts() {
+  'use cache';
+  cacheLife('hours');
+  cacheTag('posts');
+  return db.posts.list();
+}
+```
+
+Never cache per-user data without the user in the cache key.
+
+## 3. Server Actions
+
+Anyone can call a Server Action with any input. Check the session and validate inside each one.
+
+```tsx
+'use server';
+import { updateTag } from 'next/cache'; // 15 and earlier: revalidateTag(tag)
+
+export async function createPost(formData: FormData) {
+  const user = await requireUser();
+  const input = postSchema.parse({ title: formData.get('title') });
+  await db.posts.create({ ...input, authorId: user.id });
+  updateTag('posts');
+}
+```
+
+A redirect in proxy or middleware is a convenience. It does not replace the check next to the data.
+
+## 4. Images
+
+```tsx
+<Image src="/hero.jpg" alt="Desk with the open planner" width={1200} height={600} loading="eager" fetchPriority="high" />
 <div className="relative aspect-video">
-  <Image src="/product.jpg" alt="Product" fill
-    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-    className="object-cover" />
+  <Image src="/product.jpg" alt="Planner cover" fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" />
 </div>
 ```
 
-### next.config.js
-```js
-const nextConfig = {
-  images: {
-    remotePatterns: [{ hostname: 'cdn.example.com' }],
-    formats: ['image/avif', 'image/webp'],
-  },
-  experimental: {
-    optimizePackageImports: ['lucide-react', '@phosphor-icons/react'],
-  },
-};
-```
+- Every `fill` or responsive image needs `sizes`.
+- Allow remote hosts in `images.remotePatterns`. On 16, a local image with a query string also needs
+  `images.localPatterns` with `search`.
+- `experimental.optimizePackageImports` is only for packages outside the built-in list. `lucide-react` is on it.
 
----
+## 5. Verify
 
-## Metadata & SEO
-
-```tsx
-// app/layout.tsx
-export const metadata = {
-  title: { default: 'App', template: '%s | App' },
-  description: 'Description',
-  openGraph: { images: ['/og.jpg'] },
-};
-
-// Per-page
-export const metadata = { title: 'Dashboard' };
-
-// Dynamic
-export async function generateMetadata({ params }) {
-  const product = await getProduct(params.id);
-  return { title: product.name, description: product.summary };
-}
-```
-
----
-
-## Proxy / Middleware By Version
-
-```tsx
-// Next.js 16+: proxy.ts (root level)
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
-
-export function proxy(request: NextRequest) {
-  // Auth check, redirect, rewrite, etc.
-  const token = request.cookies.get('token');
-  if (!token && request.nextUrl.pathname.startsWith('/dashboard')) {
-    return NextResponse.redirect(new URL('/login', request.url));
-  }
-}
-
-export const config = { matcher: ['/dashboard/:path*'] };
-```
-
-- Next.js 16+ calls this file convention **Proxy**. Use `proxy.ts` / `proxy.js` and export `proxy`.
-- Next.js 15 and earlier use `middleware.ts` / `middleware.js` and export `middleware`.
-- Prefer route handlers, redirects, and app-level auth checks unless request-bound proxy logic is required.
-- Keep only one root proxy/middleware file; split route-specific logic into imported modules.
-
----
-
-## Performance Checklist
-
-- [ ] Server Components for all non-interactive content
-- [ ] `priority` on above-fold images
-- [ ] `sizes` on all responsive images
-- [ ] Parallel data fetching (no waterfall)
-- [ ] `Suspense` boundaries for heavy sections
-- [ ] `optimizePackageImports` for icon libraries
-- [ ] No barrel imports from large packages
-- [ ] Client Components as small leaf nodes
+Run the type check, lint and `next build`. The route table shows each page as static or dynamic, as you
+intended. Then start the production build and open the loading, error and not-found states.

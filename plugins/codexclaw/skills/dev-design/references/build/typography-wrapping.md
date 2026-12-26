@@ -261,9 +261,6 @@ DevRel, Naver SmartStudio):
 - Fluid type uses `clamp()` with rem/em bounds — never bare `vw`/`cqi` font
   sizes (zoom/user-font-size must keep working).
 
-Judgment layer (when a break is "natural", review criteria):
-`dev-design/references/direction/typography-line-breaks.md § Dynamic Rewrap Judgment`.
-
 ## Sources
 
 - [MDN: text-wrap](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/text-wrap)

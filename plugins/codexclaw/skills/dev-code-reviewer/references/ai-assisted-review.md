@@ -1,6 +1,6 @@
 # AI-Assisted Code Review
 
-Last reviewed: 2026-06-16
+Last reviewed: 2026-12-26
 Applies to: GitHub Copilot code review, CodeRabbit 2025+, Sourcery 2024+
 When to read: Using AI review tools in PR workflow
 Canonical owner: dev-code-reviewer
@@ -28,7 +28,7 @@ PR opened
 Rules:
 - AI review must run after CI passes — do not waste AI cycles on code that does not compile.
 - AI review output feeds into human review as pre-triage, not as final verdict.
-- Human reviewer starts from AI findings, does not re-check what AI already validated.
+- Human reviewer uses AI findings as leads and verifies each one before relying on it.
 - If AI review is unavailable or errors out, proceed with human review — AI is additive, not a gate.
 
 ## 2. Severity Classification
@@ -79,7 +79,8 @@ Exclude these from AI review scope to reduce noise:
 | Large data fixtures (> 500 lines) | AI review on test data is noise |
 | Binary assets (images, fonts, compiled) | Not code |
 
-Configure exclusion in `.coderabbit.yaml`, `.copilot-review.yml`, or equivalent:
+CodeRabbit reads exclusions from `.coderabbit.yaml`. GitHub Copilot has no such file: an admin sets
+them under Settings > Copilot > Content exclusion for the repository, organization or enterprise.
 
 ```yaml
 # .coderabbit.yaml example

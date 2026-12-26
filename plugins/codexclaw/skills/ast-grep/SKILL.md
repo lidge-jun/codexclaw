@@ -2,103 +2,42 @@
 name: cxc-ast-grep
 description: "Use for AST search and codemods. Triggers: ast-grep, sg, function/call/class/import, empty catch, missing await, YAML rules."
 metadata:
-  short-description: "AST-aware structural search + deterministic codemods (ast-grep/sg) across 25 languages."
+  short-description: "Search and rewrite code by syntax with ast-grep, with a preview before every write."
 ---
 
 # ast-grep
 
-`sg` (also installed as `ast-grep`) is an **AST-aware search and rewrite tool**
-across 25 languages. It treats your pattern as code, parses it the same way it
-parses your project, and matches structurally. Reach for it whenever the question
-depends on **code shape** rather than text bytes.
+Search or rewrite code by its syntax: every call to a function, every empty `catch`, a codemod across many files. Use `rg` for text, comments, filenames and simple names. Use `cxc map` for an overview of a repository.
 
-This skill ships a Python wrapper at `scripts/ast_grep_helper.py` and an install
-reference at `references/install.md`. The helper adds offline pattern validation,
-the two-pass write trick, and binary auto-resolution. Use it as the default entry
-point.
+`<SKILL_DIR>` is the folder that holds this file.
 
-## rg first — do not use ast-grep for ordinary grep
-
-Plain filename, literal text, regex, comment, and simple callsite searches use
-`rg` / `rg --files` first. ast-grep is for syntax-tree questions only. The test:
-"does the answer depend on the language's syntax tree, or just on the file's
-bytes?" Tree → ast-grep. Bytes → `rg`.
-
-For a whole-repo structure OVERVIEW (which files own which symbols, ranked), use
-`cxc map` (repo-map skill) instead; ast-grep is for shape SEARCH within known scope.
-
-## When to use this skill
-
-- "Find every function that takes a `Request` parameter."
-- "Rewrite every `console.log(x)` to `logger.info(x)`."
-- "Strip every `as any` cast."
-- "Replace `require(...)` with `import` across the repo."
-- "Find empty catch blocks" / "find missing `await`."
-- "Apply this codemod across these 200 files."
-- "Run our YAML lint rules and surface violations."
-
-## Three things to internalize
-
-### 1. ast-grep is NOT regex
-The wildcards are `$VAR` (one AST node) and `$$$` (zero or more nodes). Regex
-syntax (`|`, `.*`, `\w`, `[a-z]`) fails silently — the helper's `validate`
-subcommand catches the common misuses offline before you run a search.
-
-### 2. Always preview before you write
-`replace` is a dry-run by default and prints the would-change diff. Add `--apply`
-only after you have inspected the preview. The helper runs a two-pass write (JSON
-match pass, then a separate `--update-all` pass) because ast-grep ignores
-`--update-all` when `--json` is set.
-
-### 3. Language matters
-Pass `--lang` so the correct parser is used; the same pattern parses differently
-across languages. `langs` lists the 25 supported languages with extensions.
-
-## Verification loop (MUST)
-
-Never trust a pattern you have not seen match. The loop:
-
-1. `validate PATTERN --lang LANG` — offline sanity check (catches regex syntax and
-   other common misuses; it can NOT catch every silent miss — see step 3).
-2. `search PATTERN --lang LANG` — read the match list: is the COUNT plausible, and do
-   2-3 spot-checked sites look right?
-3. **0 matches where you expected some = pattern bug first**, not "no occurrences".
-   The two reproduced causes: a glued metavariable (`use$HOOK(...)` — a metavar must
-   be a whole token) and a pattern that does not parse as ONE node (`catch ($E) {}`).
-   Consult `references/patterns.md` (verified examples + pitfalls) and refine.
-4. `replace PATTERN REWRITE` — inspect the dry-run diff for every file, or at minimum
-   every distinct shape in it.
-5. Only then `--apply`. Never `--apply` a pattern whose match list you have not read.
-
-## Helper usage
-
-```
-ast_grep_helper.py search PATTERN [PATH...] [--lang LANG] [--globs GLOB ...] [-C N]
-ast_grep_helper.py replace PATTERN REWRITE [PATH...] [--lang LANG] [--apply]
-ast_grep_helper.py scan [PATH...] --rule RULE_FILE [--apply]   # rule file via --rule, NOT positional
-ast_grep_helper.py validate PATTERN [--lang LANG]   # offline pattern check
-ast_grep_helper.py langs                            # list languages
-ast_grep_helper.py doctor                           # binary availability + version
-ast_grep_helper.py install                          # lazy-provision sg
+```bash
+H="<SKILL_DIR>/scripts/ast_grep_helper.py"
+python3 "$H" doctor                                                       # finds the ast-grep binary
+python3 "$H" search 'console.log($$$ARGS)' src/ --lang ts
+python3 "$H" replace 'console.log($$$ARGS)' 'logger.info($$$ARGS)' src/ --lang ts           # preview
+python3 "$H" replace 'console.log($$$ARGS)' 'logger.info($$$ARGS)' src/ --lang ts --apply   # writes
+python3 "$H" scan src/ --rule rule.yml                                    # YAML rule
 ```
 
-Verified per-language pattern examples (call rewrite, cast strip, CJS→ESM, empty
-catch, bare except, relational YAML rules) and the reproduced pitfall table live in
-`references/patterns.md` — read it before writing a non-trivial pattern.
+If `doctor` finds no binary, `python3 "$H" install` puts a pinned copy in `~/.codexclaw/runtime`. It needs npm and network access, and changes nothing if ast-grep is already there.
 
-## Binary resolution + lazy provisioning
+## Procedure
 
-The helper resolves `sg` in priority order: `CODEXCLAW_AST_GREP_SG_PATH`
-override (`OMO_AST_GREP_SG_PATH` fallback) → codexclaw runtime
-(`$CODEX_HOME/runtime/ast-grep` or `~/.codexclaw/runtime/ast-grep`) → a cached
-binary under the skill `bin/` → `PATH` → Homebrew defaults. When `sg` is missing,
-`doctor`/`install` exit with a clear install hint rather than crashing. See
-`references/install.md`. Provisioning is lazy, evidence-bound, and idempotent.
+1. **Write the pattern as real code** in the target language, in single quotes so the shell leaves `$` alone. `$X` matches one node. `$$$ARGS` matches zero or more. Reusing `$X` requires the same text in both places. Always pass `--lang`.
+2. **Search and read the matches.** Is the count plausible? Open two or three.
+3. **If nothing matches, suspect the pattern first.** Test it on a line you know should match.
+   - The pattern must parse as one node: `try { $$$B } catch ($E) {}` works, `catch ($E) {}` does not.
+   - A variable must be a whole token: `use$HOOK()` never matches `useState()`.
+   - Regex does not work in patterns. Use a YAML rule with `regex` or `kind`.
+4. **Preview the rewrite.** Read every distinct shape in the output.
+5. **Apply** only after reading the full match list, starting from a clean or committed tree. Then read `git diff`, run the formatter and the affected tests, and repeat the search. Any match left must be intentional.
 
-## Notes
+The helper rejects patterns that look like regex and exits 2. Valid code such as `$X[0]` can trigger this, so add `--force` when the pattern is right. Exit 3 means no binary, and 4 means ast-grep failed.
 
-- On-demand skill (`allow_implicit_invocation: false`); reached by trigger or
-  `dev`-hub routing.
-- No MCP server, no daemon, no workspace side-effects — this honors the core
-  no-server contract. LSP and codegraph are deferred to a separate, isolated
-  post-MVP extension and are deliberately not shipped here.
+Limit files with `--globs '!**/*.test.ts'`, and get JSON from `search` with `--json-out`. `langs` lists the 28 languages.
+
+## References
+
+- [Patterns](references/patterns.md): tested TypeScript, Python and YAML examples. Read it for a YAML rule or when a pattern fails.
+- [Install](references/install.md): lookup order and manual install. Read it when `install` fails.

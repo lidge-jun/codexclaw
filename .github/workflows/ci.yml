@@ -19,6 +19,8 @@ env:
   # GitHub runners preinstall uv, which would flip the repo-map smoke test
   # from skip to a live network dependency resolve. Keep CI deterministic.
   CODEXCLAW_SKIP_REPOMAP_SMOKE: "1"
+  # Hosted runners ship Chrome. On a person's machine these tests stay skipped.
+  CXC_RENDER_TESTS: "1"
 
 jobs:
   # The one lane that runs the whole suite in a single process. Its measured total
@@ -31,7 +33,7 @@ jobs:
       - name: Configure line endings
         run: git config --global core.autocrlf false
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -68,7 +70,7 @@ jobs:
         run: node plugins/codexclaw/scripts/platform-smoke.mjs
       - name: Upload receipts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: receipts-ubuntu-latest-crlffalse
           path: .codexclaw/evidence/
@@ -79,12 +81,12 @@ jobs:
   test-macos:
     name: test (macos-latest, false)
     runs-on: macos-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - name: Configure line endings
         run: git config --global core.autocrlf false
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -96,7 +98,7 @@ jobs:
         run: node plugins/codexclaw/scripts/platform-smoke.mjs
       - name: Upload receipts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: receipts-macos-latest-crlffalse
           path: .codexclaw/evidence/
@@ -110,7 +112,7 @@ jobs:
   test-windows:
     name: test (windows-latest, ${{ matrix.autocrlf }}, shard ${{ matrix.shard }}/2)
     runs-on: windows-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -120,7 +122,7 @@ jobs:
       - name: Configure line endings
         run: git config --global core.autocrlf ${{ matrix.autocrlf }}
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -137,7 +139,7 @@ jobs:
         run: node plugins/codexclaw/scripts/platform-smoke.mjs
       - name: Upload receipts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: receipts-windows-latest-crlf${{ matrix.autocrlf }}-shard${{ matrix.shard }}
           path: .codexclaw/evidence/

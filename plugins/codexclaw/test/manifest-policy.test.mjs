@@ -48,7 +48,7 @@ test("skill SKILL.md frontmatter carries no forbidden fields (license/keywords)"
 // skill-hub merged into dev) and the 2026-07-09 design expansion (dev-design +
 // dev-design go implicit so anti-slop design grammar reaches every
 // UI-generating session without relying on DEV-ROUTE-01 routing). 2026-11-21: both merged
-// into dev-design; the old names are non-implicit redirect stubs.
+// into dev-design. 2026-12-26: the redirect folders of the old names were removed.
 const IMPLICIT_SET = [
   "dev", "dev-design",
   "interview", "loop", "pabcd", "recall", "search",

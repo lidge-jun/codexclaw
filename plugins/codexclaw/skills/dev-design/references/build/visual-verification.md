@@ -28,7 +28,7 @@ For substantial UI changes:
   gov) show ZERO scroll-driven motion
 - EXPERIENCE bucket: verify every scene advances narrative/state, the reduced-motion fallback is complete, and core information is reachable without precision scrolling; the LANDING ~4 ceiling does not apply
 - autoplay video: poster present, pauses offscreen (IO-gated), respects
-  `prefers-reduced-motion` and `prefers-reduced-data`
+  `prefers-reduced-motion` and `navigator.connection?.saveData`
 - asset rendering and framing
 - text overlap and clipping
 - attach screenshot paths in the report, or state exactly what remained unverified

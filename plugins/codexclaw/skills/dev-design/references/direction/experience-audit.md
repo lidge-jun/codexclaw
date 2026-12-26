@@ -115,8 +115,7 @@ Record direction-level problems that make the product generic or wrong for its d
 Rendered tells with rule ids (gradient budget, card grids, oversized type and similar) are
 recorded by build mode in the violation ledger; this table holds the judgment about the
 direction behind them. "It is our brand" counts as an exception only with a cited brand
-source, the same bar [anti-rationalization](anti-rationalization.md) applies to other
-shortcuts.
+source.
 
 ## Handoff to implementation (UX-AUDIT-07, DEFAULT)
 

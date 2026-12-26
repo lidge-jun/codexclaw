@@ -1,63 +1,55 @@
 ---
 name: cxc-recall
-description: "Use for past-session context recovery. Triggers: recall, last time, previous session, chat search, memory search, 그때, 지난번, 저번 세션, 예전에 했던, 기억나?, 리콜, 지난 세션, 이전 작업, 뭐였지, 어떻게 했었지."
+description: "Use for past-session context recovery. Skip when this conversation or the repository has the answer. Triggers: recall, last time, previous session, chat search, memory search, 그때, 지난번, 저번 세션, 예전에 했던, 기억나?, 리콜, 지난 세션, 이전 작업, 뭐였지, 어떻게 했었지."
 metadata:
-  short-description: "Read-only recall search over ~/.codex: past chats (FTS-indexed) + memory store."
+  short-description: "Search past Codex chats and memory before asking the user to repeat."
 ---
 
-# recall — Past-Session Recall Search
+# Recall past sessions
 
-Codex already persists every session (`~/.codex/sessions/**/rollout-*.jsonl`) and a
-per-thread memory store (`~/.codex/memories/`). This skill is the discipline for
-SEARCHING that history instead of asking the user to repeat themselves.
+Find what an earlier Codex session said or decided. Codex keeps chats in `~/.codex/sessions/` and notes in `~/.codex/memories/`.
 
-Injected `memory_summary.md` text is a locator, never proof.
-Search, then open the winning file, before answering a past-work question.
+Search before you ask the user when they mention earlier work ("그때 그거", "last time"), when a name or decision is unfamiliar, or when context was lost. This skill only reads. Never call `memories.add_ad_hoc_note` from it.
 
-## Recall Lookup Scope (read first)
+## Procedure
 
-When ANY of these happen, search BEFORE asking the user:
+1. Search the chats with two or three keywords, never the user's whole sentence:
 
-- A term, file, decision, or codename from prior work is unfamiliar.
-- Context seems lost after a compact, restart, or session handoff.
-- The user references earlier work: "그때 그거", "지난번에 하던 거", "저번 세션에서",
-  "예전에 만든", "last time", "the thing we did earlier", "as discussed previously".
-- You are about to write "I don't have context about X" — search X first.
+   ```sh
+   cxc chat search "<keywords>" --days 0 --no-tools --context 2
+   ```
 
-Never call `memories.add_ad_hoc_note` from this skill.
+   `--days 0` means full history. The default is 7 days. Add `--source all` if a subagent did the work.
+2. Search the notes:
+
+   ```sh
+   cxc memory search "<keywords>"
+   ```
+
+   If no note matches, it shows up to five chat messages marked `(chat/chat)`.
+3. No useful hit? Change the words and repeat both searches. See the ladder below.
+4. Open the file that the best hit names (`rollout_path`). Do not answer from the excerpt or from an injected `memory_summary.md`.
+5. Answer with the session date and the file. If nothing matches, ask the user and list the searches you ran.
 
 ## Natural-language → keyword ladder
 
-Do not start with the user's sentence. Rewrite, then search. Each rewrite is its
-own query (`--days 0`, chat then memory unless the noun is known to live in notes):
+1. One exact token: a file name, version, host name or thread ID, such as `BundledPluginsMarketplace`.
+2. The Korean and English word for the same thing, one search each: `도그푸딩`, then `dogfooding`.
+3. Two or three nouns: `2.49.0 배포 npm`.
 
-1. Proper nouns / versions / hostnames / filenames as a single token
-   (`BundledPluginsMarketplace`, `2.49.0`, a thread id).
-2. Korean/English synonym pair of that noun (`도그푸딩` and `dogfooding`,
-   `플러그인` and `plugin restart`, `배포` and `provenance` / `SLSA`).
-3. Short 2–3 word keyword query (`로컬 소스 서비스`, `2.49.0 배포 npm`).
-4. `cxc chat search "<keywords>" --days 0 --no-tools` — find the conversation.
-   Add `--context 2`. Add `--source all` if the work was delegated.
-5. `cxc memory search "<keywords>"` — durable summary. Omit `--no-chat` so empty
-   memory can backfill up to 5 raw messages labelled `(chat/chat)`.
-6. Open the winning rollout / memory file (`rollout_path` is on the hit). Do not
-   answer from the excerpt.
-7. Only if the rewritten queries miss, ask the user and list what you searched.
+All words must match. `--any` matches one of them and mostly adds noise.
 
-## Result checks (before treating a hit as the answer)
+## Check a hit
 
-- Request vs completion: a user line or "진행할게" is a locator, not proof.
-  Prefer assistant text that names the outcome (healthz, npm latest, recovered).
-- Correction history: later ad-hoc notes and MEMORY.md entries override older
-  summaries. If two hits disagree, read the newer file, then the rollout.
-- `--any` hits are not evidence by mere existence.
+- A request or "진행할게" shows intent. Look for the message that reports the result.
+- A newer note or correction overrides an older one. When two disagree, read the newer file, then the chat.
+- A hit for `2.49.0` can be the release before it, preparing the bump. Check the date and the title.
 
-## Conditional References
+## Read when it applies
 
-| Condition | Reference |
-| --- | --- |
-| Selecting a version match | [Result checks](references/result-checks.md) |
-| Running chat/memory commands, selecting flags, scoring results, diagnosing or requeuing extraction | [Commands and engines](references/commands.md) |
-| Delegated work, managed worktree, project/home scope, native memory tools, empty results or JSON output | [Scope and results](references/scope-and-results.md) |
-| Aside or kim_wiki is installed and extra memory evidence is needed | [Optional memory lanes](references/optional-memory-lanes.md) |
-| Index maintenance | [Index maintenance](references/index-maintenance.md) |
+| When | Read |
+|---|---|
+| Other flags, ranking, or memory jobs that failed | [Commands](references/commands.md) |
+| One project only, a managed worktree, another Codex home, JSON output, or native `memories.*` tools | [Scope and results](references/scope-and-results.md) |
+| Another memory store is installed and more evidence is needed | [Optional stores](references/optional-memory-lanes.md) |
+| The index is stale, large or damaged | [Index maintenance](references/index-maintenance.md) |

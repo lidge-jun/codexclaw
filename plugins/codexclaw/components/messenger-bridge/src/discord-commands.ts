@@ -34,11 +34,21 @@ export interface SlashCommandDef {
 
 
 const GATEWAY_COMMANDS_SET = new Set(GATEWAY_COMMANDS.map((c) => c.name));
+/** Shown when no live catalog is available. Listed models of `codex debug models --bundled` (codex-cli 0.180.0, 2026-12-26), in catalog order. */
 export const DEFAULT_MODEL_CATALOG: CatalogEntry[] = [
   { id: "default", label: "Default" },
+  { id: "gpt-6.3-astra", label: "gpt-6.3-astra" },
+  { id: "gpt-6.2-sol", label: "gpt-6.2-sol" },
+  { id: "gpt-6.2-astra", label: "gpt-6.2-astra" },
+  { id: "gpt-6.1-terra", label: "gpt-6.1-terra" },
+  { id: "gpt-6.1-sol", label: "gpt-6.1-sol" },
+  { id: "gpt-6-astra", label: "gpt-6-astra" },
+  { id: "gpt-6-sol", label: "gpt-6-sol" },
+  { id: "gpt-6-luna", label: "gpt-6-luna" },
+  { id: "gpt-5.6-sol", label: "gpt-5.6-sol" },
+  { id: "gpt-5.6-terra", label: "gpt-5.6-terra" },
+  { id: "gpt-5.6-luna", label: "gpt-5.6-luna" },
   { id: "gpt-5.5", label: "gpt-5.5" },
-  { id: "gpt-5.5-xhigh", label: "gpt-5.5-xhigh" },
-  { id: "anthropic/claude-sonnet-5", label: "claude-sonnet-5" },
 ];
 
 export const COMMANDS: SlashCommandDef[] = [

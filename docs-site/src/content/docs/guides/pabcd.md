@@ -89,6 +89,9 @@ cxc orchestrate reset
    has evidence and no cycle is open. Otherwise it exits 1 and lists the reasons.
 5. The agent ends the native goal only after that line.
 
+On GPT-6.3 Astra `/goal` turns on Persistent mode. The work continues inside one turn and there is no separate goal to
+create or end. The goalplan, `cxc loop status` and `cxc loop finish` work the same way.
+
 Nothing enforces step 5. An agent can call `update_goal` without running `cxc loop finish`, and codexclaw no longer
 limits turns without progress. The [hooks page](/codexclaw/reference/hooks/) lists the earlier automatic guards.
 

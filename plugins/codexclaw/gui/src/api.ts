@@ -68,7 +68,19 @@ export const defaultMultiAgentSurface = (): MultiAgentSurface => ({
   v2Enabled: false,
   appliesTo: "flag-fallback models only",
   catalogPinned: {
-    v2: ["gpt-5.6-sol", "gpt-5.6-terra"],
+    // Listed OpenAI models that pin a version in `codex debug models --bundled`, codex-cli 0.180.0.
+    v2: [
+      "gpt-6.3-astra",
+      "gpt-6.2-sol",
+      "gpt-6.2-astra",
+      "gpt-6.1-terra",
+      "gpt-6.1-sol",
+      "gpt-6-astra",
+      "gpt-6-sol",
+      "gpt-6-luna",
+      "gpt-5.6-sol",
+      "gpt-5.6-terra",
+    ],
     v1: ["gpt-5.6-luna"],
   },
   effectiveFrom: "new sessions",

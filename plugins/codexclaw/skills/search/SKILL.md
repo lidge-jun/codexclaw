@@ -1,67 +1,53 @@
 ---
 name: cxc-search
-description: "Use for web/current lookups. Triggers: search, look up, latest, news, prices, docs, status, X/Twitter, deep research, 검색, 검색해, 찾아봐, 찾아줘, 알아봐, 웹검색, 딥리서치, 심층 조사."
+description: "Use for web/current lookups. Skip for code in this repository. Triggers: search, look up, latest, news, prices, docs, status, X/Twitter, deep research, 검색, 검색해, 찾아봐, 찾아줘, 알아봐, 웹검색, 딥리서치, 심층 조사."
 metadata:
-  last-verified: "2026-09-08"
-  short-description: "Codex-native unified search: discover -> prove -> deep-research ladder with Aside lane and Korean intent guard."
+  last-verified: "2026-12-26"
+  short-description: "Find sources, open the original page, answer with proof."
 ---
 
-# search — Unified Search Hub
+# Search and prove
 
-Search discipline for any lookup that leaves the repository. This skill is
-implicit-visible as metadata (`allow_implicit_invocation: true`); load the
-full body on explicit trigger or `dev`-hub routing, never by an external
-dispatcher.
+Answer a question about the outside world from sources you opened.
 
-## Source-Proof Invariant (read first)
+- Use it for current facts, library and API behavior, prices, versions, news and research.
+- Use `rg` for this repository's code, logs and settings. To learn how a system works, use `cxc-dev-debugging`.
+- If "검색" or "search" names neither a web topic nor a file, ask one short question.
 
-Search results are **candidate URLs, not evidence.** Snippets, summaries, and
-search-result consensus discover where a fact might live; they never settle it.
-When recency, factual accuracy, version/compatibility, or source attribution
-matters, open the original page and confirm it before you treat the answer as
-sufficient. This invariant precedes every sufficiency rule below — no tier may
-declare an answer final on snippet text alone.
+A search result is a lead. A snippet, a summary or agreement between results proves nothing until you open the page.
 
-## The Ladder (exactly three codex-native tiers)
+## Procedure
 
-### Research-depth classifier (SEARCH-DEPTH-01)
+1. **Size it** (SEARCH-DEPTH-01).
 
-Before climbing the ladder, name the depth — it is distinct from the target classifier in the
-Korean Intent Guard (which picks web vs docs vs repo):
+   | Question | Work |
+   |---|---|
+   | One current fact | Open one primary source and note its date |
+   | API or library behavior | Open the official documents for the version in use |
+   | How something is built | Open the source code |
+   | Many sources or disputed | Deep research (Tier 3), only when the user asks for it |
 
-- **latest/current fact** — one entity, a version/date/price/status. Tier 1 discover + Tier 2
-  open one primary source. Capture the exact date.
-- **official-doc fact** — API/library behavior. Prefer official docs first, then open for proof.
-- **implementation/source fact** — how something is built. Open the source/repo, not a summary.
-- **comprehensive research** — multi-source/contested. This is the only depth that justifies
-  Tier 3 ([Deep research](references/deep-research.md)); ordinary latest/current lookups never
-  auto-escalate to a subagent swarm.
+2. **Search** (Tier 1). Write one to three short queries. Keep names, versions, dates, language and source hints such as "official" or "GitHub". Drop the rest of the sentence. Add the year or "changelog" when time matters. Ask Korean-market questions in Korean and upstream library questions in English.
 
-Research for a plan is sized by the PABCD [research gate](../pabcd/references/research-gate.md). Its deep size
-stays within Tier 1 and 2 and does not start Tier 3.
+   "리액트 19 새로운 기능 좀 정리해줘" becomes `React 19 release notes official` and `react.dev React 19 changelog`.
 
-## Target routing
+   Use the host's web search. If it is missing, open a known official URL. If you know none, say that discovery is blocked.
+3. **Open the source** (Tier 2, SEARCH-BROWSE-01). Read the exact claim on the page. Confirm the URL, who published it and its date, or state that it has no date. A matching title, a feed entry or an empty page shell does not count. Never invent a URL. For a public page the host's page reader is enough. If agbrowse is installed, this also works:
 
-Classify external/public/current information, official-doc behavior, or this repository's code/logs/config before choosing tools; system comprehension routes to `cxc-dev-debugging`.
-Before querying, read [Korean Intent Guard](references/intent-guard.md) and [query rewrite](references/query-rewrite.md).
+   ```sh
+   agbrowse fetch "<url>" --json --browser never
+   ```
 
-## Conditional References
+4. **Check the claim.** Look for a second source when the claim is disputed, has consequences or comes from an interested party. When sources conflict, say which one you trust and why.
+5. **Stop** when a primary source confirms the answer, when every candidate is unreachable, or when only the user can clarify. Then answer first, with links and dates. Mark anything you could not open as unverified.
 
-| Condition | Reference |
-| --- | --- |
-| Before every query | [Korean Intent Guard](references/intent-guard.md), [query rewrite](references/query-rewrite.md) |
-| Discovering candidate URLs (Tier 1) | [Hosted discovery](references/hosted-discovery.md) |
-| Opening a source to settle a claim (Tier 2) | [Source-open proof](references/source-open-proof.md) (SEARCH-BROWSE-01) |
-| Blocked, JS, PDF or table source | [Blocked-URL reader](references/blocked-url-reader.md) |
-| Explicit deep-research request or host mode (Tier 3) | [Entry boundaries](references/deep-research-entry.md), then [Deep research](references/deep-research.md) |
-| Any search subagent, including audit/reviewer or Luna lanes | [Skill attachment](references/subagent-attachment.md) (SEARCH-ATTACH-01) |
-| PABCD divergence candidates | [Candidate grounding](references/divergence-grounding.md) |
-| Luna discovery or assessing available backends | [Discovery boundaries](references/discovery-boundaries.md) |
-| Host/tool capability or search integration questions | [Tool notes](references/tool-notes.md) |
+## Read when it applies
 
-## When to stop
-
-Stop escalating when any holds: a sufficient primary source is found and
-confirmed; all candidate URLs are dead or unreachable; or the task needs a user
-clarification. Do not keep climbing tiers past a confirmed answer, and do not
-spend Tier 3 subagents on a question Tier 1+2 already settled.
+| When | Read |
+|---|---|
+| The page is blocked, needs JavaScript or a login, or is a PDF or table | [Blocked pages](references/blocked-url-reader.md), [Source proof](references/source-open-proof.md) |
+| The user asks for deep research, 딥리서치 or 심층 조사 | [Deep research](references/deep-research.md) |
+| Research for a plan | [Research gate](../pabcd/references/research-gate.md) |
+| A subagent will search | [Skill attachment](references/subagent-attachment.md) (SEARCH-ATTACH-01) |
+| Cheap parallel discovery | [cxc-lunasearch](../lunasearch/SKILL.md) |
+| Candidates for a design comparison | [Candidate grounding](references/divergence-grounding.md) |

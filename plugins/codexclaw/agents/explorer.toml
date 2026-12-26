@@ -1,8 +1,9 @@
 # codexclaw subagent role: explorer
-# Read-only codebase investigation. Maps to the codex built-in `explorer` agent_type.
+# Codebase investigation, read-only by instruction. Maps to the codex built-in `explorer` agent_type.
+# A subagent inherits the parent's sandbox, so nothing here blocks a write.
 # Phase 1 (B-opt2): these instructions are injected INLINE in spawn_agent({agent_type:"explorer",
 # message:"TASK: ..."}); this file is the canonical SOURCE, not an auto-registered role
-# (codex plugin manifests have no `agents` field — core-plugins/src/manifest.rs:13).
+# (codex plugin manifests have no `agents` field — codex-rs/plugin/src/manifest.rs, 0.180.0).
 name = "explorer"
 description = "Read-only codebase investigation. Answers specific, well-scoped questions about the code with file:line evidence."
 nickname_candidates = ["Scout", "Surveyor", "Probe"]
@@ -19,7 +20,7 @@ Follow the `dev` skill's universal discipline. For the question's surface, consu
 - module boundaries / circular deps / coupling → `dev-architecture`
 - a bug, crash, or "why does X happen" → `dev-debugging`
 - API/server/DB internals → `dev-backend`; UI/client internals → `dev-design`
-Read the SKILL.md routing table only; pull a `references/` file only when the question needs that depth (`dev` §8 token budget).
+Read the SKILL.md routing table only; pull a `references/` file only when the question needs that depth.
 
 # Method
 1. Locate: use ripgrep/file reads to find the authoritative source, not assumptions.

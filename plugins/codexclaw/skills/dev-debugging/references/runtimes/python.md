@@ -1,6 +1,6 @@
 # Python Debugging
 
-Covers CPython 3.9+, pytest, asyncio, Django, FastAPI. Attach mechanisms,
+Covers supported CPython (3.11+ in December 2026), pytest, asyncio, Django, FastAPI. Attach mechanisms,
 state-query patterns, gotchas, silent-failure signatures.
 Lineage: lazycodex `runtimes/python.md` + gpt-5.5 research (2026-07-07).
 
@@ -43,7 +43,6 @@ plain `pdb` when available. Control globally: `export PYTHONBREAKPOINT=ipdb.set_
 pytest --pdb              # pdb on first failure
 pytest --trace            # pdb at START of each test
 pytest --pdb -x -s path/to/test.py::test_name   # one test, capture off
-pytest --pdb-trace        # collect-time breakpoints (conftest/fixture)
 pytest -s                 # always add when using breakpoints (capture blocks prompt)
 ```
 
@@ -53,9 +52,11 @@ pytest -s                 # always add when using breakpoints (capture blocks pr
   place breakpoints ABOVE the await, not inside the awaited function.
 - `PYTHONASYNCIODEBUG=1` surfaces: never-awaited coroutines, slow callbacks,
   unhandled task exceptions. Always enable for timing/async bugs.
-- `asyncio.gather` swallows the first exception and cancels the rest
-  (use `return_exceptions=True` to see all).
-- `asyncio.create_task(coro)` without storing the task: exception eaten at GC.
+- `asyncio.gather` raises the first exception while the other awaitables keep
+  running. Use `return_exceptions=True` to see all, or `asyncio.TaskGroup` to
+  cancel the rest.
+- `asyncio.create_task(coro)` without storing the task: the loop keeps only a weak
+  reference, so the task can vanish mid-run, and its exception is only logged.
 - Python 3.14: `asyncio` adds call-graph introspection APIs for
   external profilers (Tier-2 proven, docs.python.org/3/whatsnew/3.14).
 
@@ -88,9 +89,9 @@ memray flamegraph output.bin
 
 | Pattern | Why silent |
 | --- | --- |
-| `except Exception: pass` / `except: pass` | Discards everything incl. KeyboardInterrupt |
+| `except Exception: pass` / `except: pass` | Discards the error. The bare form also eats KeyboardInterrupt |
 | `logging.exception(...)` with no handlers | Writes nowhere |
-| `asyncio.create_task(coro)` not stored | GC eats the task and its exception |
+| `asyncio.create_task(coro)` not stored | Task may be collected before it finishes; nobody awaits its exception |
 | `return x.get("key")` (missing key) | Returns None, caller often unchecked |
 | `subprocess.run(..., check=False)` ignored returncode | Non-zero treated as success |
 | `contextlib.suppress(Exception)` | Explicit silencer, often wider than intended |

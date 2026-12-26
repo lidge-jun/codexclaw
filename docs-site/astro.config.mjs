@@ -13,12 +13,13 @@ export default defineConfig({
     mermaid({
       theme: "dark",
       autoTheme: true,
+      // Mermaid 12 defaults to the ELK layout and a shadowed look. Keep the flat Mermaid 11 rendering.
+      mermaidConfig: { layout: "dagre", look: "classic" },
     }),
     starlight({
       title: "codexclaw",
       description:
         "Codex-native development discipline: PABCD workflow, dev skills, subagent config, and an optional opencodex bridge, shipped as one Codex plugin.",
-      tagline: "Development discipline for OpenAI Codex.",
       logo: {
         src: "./src/assets/codexclaw-nav.png",
         alt: "codexclaw",

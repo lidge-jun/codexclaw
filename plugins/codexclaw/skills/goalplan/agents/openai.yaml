@@ -1,5 +1,0 @@
-interface:
-  display_name: "cxc-goalplan"
-  short_description: "Deprecated alias for cxc-loop."
-policy:
-  allow_implicit_invocation: false

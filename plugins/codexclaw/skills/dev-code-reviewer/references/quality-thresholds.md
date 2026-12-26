@@ -1,11 +1,11 @@
 ## 2. Quality Thresholds
 
-Flag these during review:
+These are signals to look closer. Set severity by real impact, using the table in SKILL.md:
 
 | Issue | Threshold | Severity |
 |-------|-----------|----------|
 | Long function | >50 lines | Medium |
-| Large file | >400 lines | Medium; apply `dev-architecture` §1 canonical split rule |
+| Large file | >400 lines | Medium; apply `dev-architecture` `references/01-module-boundaries.md` canonical split rule |
 | God class | >20 methods | High |
 | Too many parameters | >5 | Medium |
 | Deep nesting | >4 levels | Medium |
@@ -19,7 +19,7 @@ Flag these during review:
 
 ### File Size Guidance
 
-Canonical rule imported from `dev-architecture` §1: **>400 LOC -> split (DEFAULT)**.
+Canonical rule imported from `dev-architecture` `references/01-module-boundaries.md`: **>400 LOC -> split (DEFAULT)**.
 
 | Range | Interpretation |
 |-------|---------------|

@@ -3,7 +3,7 @@
 - Chat default `--source main` hides subagent transcripts. Delegated work:
   `--source all` or `--source subagent`.
 - This skill's CLI search is allowed in a read-only subagent. Do not ask the
-  parent or the user to recap a term until the ladder above has run.
+  parent or the user to recap a term until the searches in [cxc-recall](../SKILL.md#procedure) have run.
 
 Managed-worktree cwd (Codex app hash-named checkouts under `~/.codex/worktrees`):
 

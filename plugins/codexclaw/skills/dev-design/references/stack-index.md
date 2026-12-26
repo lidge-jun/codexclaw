@@ -1,10 +1,13 @@
-## Modular References
+# Stack index
 
-| File                                      | When to Read                         | What It Covers                                                                    |
-| ----------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------- |
-| `stacks/react.md`              | React projects                       | Server Components, hooks, state, TanStack Query, shadcn/ui, performance            |
-| `stacks/nextjs.md`             | Next.js projects                     | App Router, RSC, image optimization, data fetching, middleware                     |
-| `stacks/vanilla.md`            | HTML+CSS+JS (no framework)           | Zero-dependency, viewport fitting, responsive CSS, progressive enhancement         |
-| `stacks/svelte.md`             | Svelte/SvelteKit projects            | Svelte 5 Runes, SvelteKit 2 routing/actions, snippets, migration from Svelte 4     |
-| `stacks/mobile-native.md`      | Native mobile app development        | RN/Expo current pairing, Flutter 3.44, KMP, Swift 6, framework selection           |
-| `stacks/astro.md`              | Astro projects                       | Islands architecture, multi-framework shell, content collections, SSG/SSR/hybrid   |
+Read the installed major version first, from the lockfile or `npm ls <package> --depth=0`. Then open one row.
+Follow the conventions of that version. Do not upgrade a major version unless the task asks for it.
+
+| Project | File | Decided by version |
+|---|---|---|
+| React on the web | [react](stacks/react.md) | React 18 or 19, Tailwind 3 or 4, React Compiler |
+| Next.js | [nextjs](stacks/nextjs.md), then react | 14, 15 or 16: caching, proxy, images |
+| Svelte, SvelteKit | [svelte](stacks/svelte.md) | Svelte 4 or 5, Kit 2 or 3 |
+| Astro | [astro](stacks/astro.md) | 5, 6 or 7 |
+| HTML, CSS and JavaScript only | [vanilla](stacks/vanilla.md) | None |
+| React Native, Flutter, Kotlin, Swift | [mobile-native](stacks/mobile-native.md) | SDK and toolchain |

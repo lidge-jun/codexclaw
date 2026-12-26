@@ -265,7 +265,7 @@ header.header > .header starlight-theme-select select {
   text-transform: uppercase;
 }
 
-starlight-menu-button button {
+.sl-menu-button {
   border: 2px solid var(--cxc-rule-strong);
   border-radius: 0;
   background: transparent;
@@ -273,7 +273,7 @@ starlight-menu-button button {
   color: var(--cxc-rule-strong);
 }
 
-starlight-menu-button[aria-expanded="true"] button {
+.sl-menu-button:has(~ :popover-open) {
   border-color: var(--cxc-red);
   background: var(--cxc-red);
   box-shadow: none;
@@ -389,6 +389,18 @@ starlight-menu-button[aria-expanded="true"] button {
 
   :root:not([data-has-sidebar]) header.header > .header starlight-theme-select option {
     color: var(--cxc-header-ink);
+  }
+}
+
+/* Newer Starlight widens the table of contents between 72rem and 82.5rem. Keep the wider text column,
+   because short code tokens in tables break mid-word without it. */
+@media (min-width: 72rem) {
+  .right-sidebar-container {
+    width: calc(var(--sl-sidebar-width) + (100% - var(--sl-content-width) - var(--sl-sidebar-width)) / 2);
+  }
+
+  [data-has-sidebar][data-has-toc] .main-pane {
+    width: calc(var(--sl-content-width) + (100% - var(--sl-content-width) - var(--sl-sidebar-width)) / 2);
   }
 }
 
@@ -1025,6 +1037,7 @@ body:has(.cxcp-poster) {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /* 0s, because a 0.01ms transition makes Mermaid measure labels before they settle. */
+    transition-duration: 0s !important;
   }
 }

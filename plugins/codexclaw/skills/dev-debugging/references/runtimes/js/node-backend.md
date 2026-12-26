@@ -1,6 +1,6 @@
 # Node Backend Debugging (Express / Fastify / NestJS)
 
-Covers Express 5, Fastify 5, NestJS 11, plus cross-cutting Node server
+Covers Express 5, Fastify 5, NestJS, plus cross-cutting Node server
 diagnostics (AsyncLocalStorage, diagnostics_channel, heap snapshots).
 Lineage: gpt-5.5 Tier-2 research (2026-07-07).
 
@@ -47,7 +47,10 @@ env | grep -E 'DEBUG|NODE_OPTIONS|NODE_ENV'
   v5 requires full JSON Schema with `type` everywhere.
 - Repro without a socket: `fastify.inject()`.
 
-## NestJS 11
+## NestJS
+
+Written against NestJS 11. Version 12 is current, so check its migration guide before relying
+on a flag below.
 
 - **DI errors workflow** (UnknownDependenciesException): read the exact
   provider/module/index in the message; check the provider is in `providers`,

@@ -149,11 +149,6 @@ stop rule is approaching. The journal and the ledger are audit artifacts
 
 ## Sources
 
-Loop shapes and citation rules were adopted from opened sources recorded with
-dates and licenses in
-`devlog/_plan/260908_narrative_documents/001_sources.md` §C–D (LangChain
-open_deep_research, gpt-researcher, STORM/Co-STORM, dzhng/deep-research,
-Anthropic multi-agent research system, alirezarezvani deep-research skill,
-nexu-io research-decision-room) and from the host deep-research-work skill.
-No text is vendored.
-
+Loop shapes and citation rules follow LangChain open_deep_research, gpt-researcher, STORM/Co-STORM,
+dzhng/deep-research, the Anthropic multi-agent research system, the alirezarezvani deep-research skill,
+nexu-io research-decision-room and the host deep-research-work skill. No text is vendored.

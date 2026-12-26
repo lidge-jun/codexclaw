@@ -3,16 +3,19 @@
 //
 //   node ui-lint.mjs <file|dir|url>... [--render] [--json]
 //
-// Static mode reads .html .htm .css .jsx .tsx .vue .svelte text. --render opens .html files
-// (and http(s) URLs) in Chrome through playwright-core when it can be imported; when it
-// cannot, the render pass prints NOT_RUN and the exit code is 3. An unrun check is never a
-// pass. Every finding id is a rule defined in ../references (see scripts/README.md).
+// Static mode reads .html .htm .css .jsx .tsx .vue .svelte text and the HTML a URL serves.
+// --render also opens .html files and URLs in a browser: through playwright-core when it can be
+// imported, otherwise an installed Chrome, Edge or Chromium. What could not be rendered is printed
+// as NOT_RUN and the exit code is 3. Finding ids are rules in ../references.
 // Exit: 0 clean, 1 any FAIL, 2 WARN only, 3 could not run.
 
+import { createServer } from "node:http";
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
-import { join, extname, resolve, relative } from "node:path";
+import { join, dirname, extname, resolve, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseCss, inlineStyleRules, colorIn, isChromatic, hue, lineAt, emit, parseColor, contrast, keyframesIn } from "./lint-core.mjs";
+import { launchInstalled } from "./browser.mjs";
+import { adopt, cssRules, linkedCss, lintSourceStructure, lintStructure, snapshot, textOf } from "./page-model.mjs";
 
 const EXT = new Set([".html", ".htm", ".css", ".jsx", ".tsx", ".vue", ".svelte"]);
 const BUTTONISH = /(^|[\s>+~,(])(button|\.btn[\w-]*|\.button[\w-]*|\.cta[\w-]*|\[role=["']?button["']?\]|input\[type=["']?(submit|button)["']?\]|a\.(btn|button|cta)[\w-]*)(?=$|[\s.:#[>+~,)])/i;
@@ -21,7 +24,7 @@ const SIDE_EXEMPT = /(^|[\s>+~,])(hr|td|th|tr|thead|tbody|table|caption)\b|:focu
 const SEMANTIC_TOKEN = /(success|error|danger|warn|warning|info|ok|critical|positive|negative|chart|series|data|focus|ring|link|status|syntax|code|diff|added|removed|insert|delete|ins|del)/i;
 const TW_HUES = "red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
 
-function walkFiles(p, out) {
+export function walkFiles(p, out) {
   const st = statSync(p);
   if (st.isDirectory()) {
     for (const n of readdirSync(p)) if (!n.startsWith(".") && n !== "node_modules") walkFiles(join(p, n), out);
@@ -66,7 +69,9 @@ function oklch(c) {
 }
 function colorKey(c) { return c ? `${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)}` : ""; }
 
-export function lintStatic(file, text) {
+/** linked: stylesheets the page loads, as {file, text}. They give context and are not linted here.
+ *  null: they could not be read, so the checks that depend on style are left to the render. */
+export function lintStatic(file, text, linked = []) {
   const findings = [];
   const add = (level, id, line, message) => findings.push({ level, id, file, line, message });
   const ext = extname(file).toLowerCase();
@@ -185,16 +190,10 @@ export function lintStatic(file, text) {
       if (cls.includes("transition-all")) add("WARN", "FE-AI-TELL-01", line, "`transition-all` utility; enumerate properties");
     });
     // emoji as icons inside controls and headings
-    const EMO = /\p{Extended_Pictographic}/u;
+    const EMO = /\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/u; // ©, ↗ and ✓ are text
     tag(/<(button|a|h[1-6]|li|nav|label)\b[^>]*>([\s\S]{0,200}?)<\/\1>/gi, (m) => {
       const inner = m[2].replace(/<[^>]+>/g, "").trim();
-      if (EMO.test(inner) && !/[✓✔✗✕×→←↑↓]/u.test(inner.match(EMO)[0])) add("FAIL", "FE-AI-TELL-01", lineAt(text, m.index), `emoji used as an icon in <${m[1].toLowerCase()}>: "${inner.slice(0, 40)}"`);
-    });
-    // eyebrow above the H1
-    tag(/<(p|span|div|small)\b([^>]*)>([^<]{1,60})<\/\1>\s*(?:<[^h>][^>]*>\s*)*<h1\b/gi, (m) => {
-      const attrs = m[2];
-      if (/eyebrow|kicker|overline|uppercase|tracking-|letter-spacing|text-transform:\s*uppercase/i.test(attrs) || (m[3] === m[3].toUpperCase() && /[A-Z]{3}/.test(m[3])))
-        add("WARN", "FE-SLOP-CONSENSUS-01", lineAt(text, m.index), `eyebrow label above the H1 ("${m[3].trim().slice(0, 40)}")`);
+      if (EMO.test(inner)) add("FAIL", "FE-AI-TELL-01", lineAt(text, m.index), `emoji used as an icon in <${m[1].toLowerCase()}>: "${inner.slice(0, 40)}"`);
     });
     // nested cards
     const open = [];
@@ -206,6 +205,7 @@ export function lintStatic(file, text) {
       open.push({ tag: m[2].toLowerCase(), card });
     });
   }
+  if (isMarkup && linked) lintSourceStructure(text, ext, rules, cssRules(linked), add);
   scrollChecks(text, rules, isMarkup, add);
   const tells = new Set(findings.filter((f) => f.level !== "INFO").map((f) => f.id + f.message.slice(0, 18)));
   if (tells.size >= 3) add("INFO", "FE-SLOP-CONSENSUS-01", 1, `${tells.size} distinct tells in one file; if three or more concern the structure of a section, send it back to critique`);
@@ -284,13 +284,36 @@ function scrollChecks(text, rules, isMarkup, add) {
   }
 }
 
-async function loadChromium() {
-  const tries = ["playwright-core", "playwright", process.env.PLAYWRIGHT_CORE_PATH].filter(Boolean);
-  for (const t of tries) {
-    try { const m = await import(/^([a-zA-Z]:[\\/]|\/)/.test(t) ? pathToFileURL(t).href : t); return (m.default || m).chromium || m.chromium; } catch {}
+/** Playwright when the project has it, otherwise a browser installed on this machine. */
+async function openBrowser() {
+  for (const t of ["playwright-core", "playwright", process.env.PLAYWRIGHT_CORE_PATH].filter(Boolean)) {
+    let chromium;
+    try { const m = await import(/^([a-zA-Z]:[\\/]|\/)/.test(t) ? pathToFileURL(t).href : t); chromium = (m.default || m).chromium || m.chromium; } catch { continue; }
+    for (const opts of [{ channel: "chrome" }, {}]) try { const browser = await chromium.launch(opts); return { browser, name: "Chrome/" + browser.version() + " through Playwright" }; } catch {}
   }
-  return null;
+  return launchInstalled();
 }
+
+const MIME = { ".html": "text/html; charset=utf-8", ".htm": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".avif": "image/avif", ".gif": "image/gif", ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".mp4": "video/mp4", ".webm": "video/webm" };
+/** Serve one folder on 127.0.0.1, for built pages that load "/assets/..." or script modules. */
+async function serveFolder(root) {
+  const base = resolve(root);
+  const server = createServer((req, res) => {
+    let path; try { path = resolve(base, "." + decodeURIComponent(new URL(req.url, "http://x").pathname)); } catch { res.writeHead(400).end(); return; }
+    if (path !== base && !path.startsWith(base + sep)) { res.writeHead(403).end(); return; }
+    try { if (statSync(path).isDirectory()) path = join(path, "index.html"); const body = readFileSync(path); res.writeHead(200, { "content-type": MIME[extname(path).toLowerCase()] || "application/octet-stream" }).end(body); }
+    catch { res.writeHead(404).end(); }
+  });
+  await new Promise((ok, no) => { server.once("error", no); server.listen(0, "127.0.0.1", ok); });
+  return { url: (file) => "http://127.0.0.1:" + server.address().port + "/" + relative(base, resolve(file)).split(sep).map(encodeURIComponent).join("/"), close: () => { server.closeAllConnections(); server.close(); } };
+}
+/** The folder that "/..." links of a page start from: the closest one that holds the first linked file. */
+function webRoot(file, html, top = dirname(file)) {
+  const ref = (html.match(/\s(?:src|href)\s*=\s*["']?\/([^/"'\s>?#][^"'\s>?#]*)/i) || [])[1];
+  for (let d = dirname(file); ref; d = dirname(d)) { if (existsSync(join(d, ref))) return d; if (resolve(d) === resolve(top) || d === dirname(d)) break; }
+  return top;
+}
+const needsServer = (html) => /<(?:script|link|img)\b[^>]*\s(?:src|href)\s*=\s*["']?\/(?!\/)|<script\b[^>]*type\s*=\s*["']?module["']?[^>]*\ssrc/i.test(html);
 
 /** Runs in the page. Returns raw issues; the caller maps them to rule ids. */
 function pageProbe(vw) {
@@ -559,62 +582,127 @@ function effectiveContrastProbe() {
   };
 }
 
-export async function lintRender(targets) {
-  const chromium = await loadChromium();
-  if (!chromium) return { notRun: "playwright-core is not importable (npm i --no-save playwright-core next to this script, or set PLAYWRIGHT_CORE_PATH)", findings: [] };
-  let browser;
-  const exe = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-  try { browser = await chromium.launch(process.platform === "darwin" && existsSync(exe) ? { executablePath: exe } : {}); }
-  catch (e) { try { browser = await chromium.launch(); } catch (e2) { return { notRun: "could not launch a browser: " + String(e2.message).slice(0, 100), findings: [] }; } }
-  const findings = [];
-  const ID = { density: ["WARN", "FE-DENSITY-01"], overflow: ["FAIL", "FE-VISUAL-AUDIT-02"], overflowWarn: ["WARN", "FE-VISUAL-AUDIT-02"], small: ["WARN", "FE-TYPO-FLOOR-01"], overlap: ["WARN", "FE-VISUAL-AUDIT-02"], side: ["FAIL", "FE-SIDE-ACCENT-01"], btnhue: ["FAIL", "FE-COLOR-RESTRAINT-01"] };
-  for (const t of targets) {
-    const url = /^https?:/.test(t) ? t : pathToFileURL(resolve(t)).href;
-    for (const vw of [390, 1280]) {
-      const page = await browser.newPage({ viewport: { width: vw, height: 900 } });
-      try {
-        await page.goto(url, { waitUntil: "load", timeout: 30000 });
-        await page.waitForTimeout(800);
-        const { out, buttons } = await page.evaluate(pageProbe, vw);
-        const seen = new Set();
-        for (const o of out) { const k = o.kind + o.msg.slice(0, 40); if (seen.has(k)) continue; seen.add(k); const [lv, id] = ID[o.kind]; findings.push({ level: lv, id, file: t, line: 0, message: `@${vw}px ${o.msg}` }); }
-        if (vw === 1280) for (const i of buttons) {
-          const sel = `[data-uilint-btn="${i}"]`;
-          try {
-            const rest = await page.evaluate(`(${effectiveContrastProbe.toString()})()(${JSON.stringify(sel)})`);
-            await page.hover(sel, { timeout: 1500 }); await page.waitForTimeout(350);
-            const cr = await page.evaluate(`(${effectiveContrastProbe.toString()})()(${JSON.stringify(sel)})`);
-            await page.mouse.move(0, 0);
-            if (cr && rest && rest >= 4.5 && cr < 4.5) findings.push({ level: "FAIL", id: "FE-COLOR-CONTRAST-01", file: t, line: 0, message: `@1280px hovered button ${i} label contrast ${cr.toFixed(2)}:1 < 4.5:1 (rest ${rest.toFixed(2)}:1)` });
-          } catch {}
-        }
-      } catch (e) { findings.push({ level: "WARN", id: "FE-VISUAL-AUDIT-02", file: t, line: 0, message: `@${vw}px could not render: ${String(e.message).slice(0, 80)}` }); }
-      await page.close();
-    }
-    // FE-SCROLL-BASE-01: content must stay readable when motion is reduced and when JS is off.
-    for (const [label, opts] of [["reduced motion", { reducedMotion: "reduce" }], ["JavaScript off", { javaScriptEnabled: false }]]) {
-      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...opts });
-      const page = await ctx.newPage();
-      try {
-        page.setDefaultTimeout(10000);
-        await page.goto(url, { waitUntil: "load", timeout: 30000 });
-        const height = Math.min(await page.evaluate("document.documentElement.scrollHeight"), 40000);
-        for (let y = 0; y <= height; y += 700) { await page.mouse.wheel(0, 700); await page.waitForTimeout(40); }
-        await page.waitForTimeout(400);
-        const { stopped, groups } = await tryReveals(page, opts.javaScriptEnabled !== false);
-        const report = (level, group, why) => { if (group) findings.push({ level, id: "FE-SCROLL-BASE-01", file: t, line: 0, message: `@1280px ${label}: ${group.count} text elements ${why}, e.g. ${group.ex}` }); };
-        if (stopped) findings.push({ level: "WARN", id: "FE-SCROLL-BASE-01", file: t, line: 0, message: `@1280px ${label}: the hidden text check stopped early (${stopped}); check the page by hand` });
-        else {
-          report("FAIL", groups.fail, "stay invisible after scrolling the page and trying nearby controls; the base state must be the visible state");
-          report("WARN", groups.warn, "appear only when hovering their container, or belong to a toggle that is not rendered at this width; check them by hand");
-          report("WARN", groups.unchecked, `were not checked because the page is over the limit of ${REVEAL_CAP} blocks; check them by hand`);
-        }
-      } catch {}
-      await ctx.close();
-    }
+const ID = { density: ["WARN", "FE-DENSITY-01"], overflow: ["FAIL", "FE-VISUAL-AUDIT-02"], overflowWarn: ["WARN", "FE-VISUAL-AUDIT-02"], small: ["WARN", "FE-TYPO-FLOOR-01"], overlap: ["WARN", "FE-VISUAL-AUDIT-02"], side: ["FAIL", "FE-SIDE-ACCENT-01"], btnhue: ["FAIL", "FE-COLOR-RESTRAINT-01"] };
+const PAGE_LIMIT = 90000; // one page, all four passes
+
+async function renderPage(browser, t, url, result) {
+  const { findings, partial } = result;
+  const open = async (page) => { const r = await page.goto(url, { waitUntil: "load", timeout: 30000 }); if (r && r.status() >= 400) throw new Error("the server answered " + r.status()); };
+  for (const vw of [390, 1280]) {
+    const page = await browser.newPage({ viewport: { width: vw, height: 900 } });
+    try {
+      await open(page);
+      await page.waitForTimeout(800);
+      if (vw === 1280) {
+        const tree = adopt(await page.evaluate(snapshot));
+        if (!textOf(tree)) throw new Error("the page has no visible text; build it or start its server, then pass that folder or URL");
+        result.trees.set(t, tree);
+        lintStructure(tree, (level, id, line, message) => findings.push({ level, id, file: t, line, message: "@1280px " + message }));
+        const unloaded = () => page.evaluate(() => [...document.querySelectorAll('link[rel~="stylesheet"]')].filter((l) => !l.sheet && !l.disabled && matchMedia(l.media || "all").matches).map((l) => l.getAttribute("href")));
+        let broken = await unloaded();
+        for (let i = 0; broken.length && i < 6; i++) { await page.waitForTimeout(500); broken = await unloaded(); }
+        if (broken.length) partial.push(`render ${t}: seen without ${broken.length} stylesheet(s) that did not load, e.g. ${broken[0]}`);
+      }
+      const { out, buttons } = await page.evaluate(pageProbe, vw);
+      const seen = new Set();
+      for (const o of out) { const k = o.kind + o.msg.slice(0, 40); if (seen.has(k)) continue; seen.add(k); const [lv, id] = ID[o.kind]; findings.push({ level: lv, id, file: t, line: 0, message: `@${vw}px ${o.msg}` }); }
+      if (vw === 1280) for (const i of buttons) {
+        const sel = `[data-uilint-btn="${i}"]`;
+        try {
+          const rest = await page.evaluate(`(${effectiveContrastProbe.toString()})()(${JSON.stringify(sel)})`);
+          await page.hover(sel, { timeout: 1500 }); await page.waitForTimeout(350);
+          const cr = await page.evaluate(`(${effectiveContrastProbe.toString()})()(${JSON.stringify(sel)})`);
+          await page.mouse.move(0, 0);
+          if (cr && rest && rest >= 4.5 && cr < 4.5) findings.push({ level: "FAIL", id: "FE-COLOR-CONTRAST-01", file: t, line: 0, message: `@1280px hovered button ${i} label contrast ${cr.toFixed(2)}:1 < 4.5:1 (rest ${rest.toFixed(2)}:1)` });
+        } catch {} // a covered button cannot be hovered by a reader either
+      }
+    } finally { await page.close(); }
   }
-  await browser.close();
-  return { findings };
+  // FE-SCROLL-BASE-01: content must stay readable when motion is reduced and when JS is off.
+  for (const [label, opts] of [["reduced motion", { reducedMotion: "reduce" }], ["JavaScript off", { javaScriptEnabled: false }]]) {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...opts });
+    try {
+      const page = await ctx.newPage();
+      page.setDefaultTimeout(10000);
+      await open(page);
+      const height = Math.min(await page.evaluate("document.documentElement.scrollHeight"), 40000);
+      for (let y = 0; y <= height; y += 700) { await page.mouse.wheel(0, 700); await page.waitForTimeout(40); }
+      await page.waitForTimeout(400);
+      const { stopped, groups } = await tryReveals(page, opts.javaScriptEnabled !== false);
+      const report = (level, group, why) => { if (group) findings.push({ level, id: "FE-SCROLL-BASE-01", file: t, line: 0, message: `@1280px ${label}: ${group.count} text elements ${why}, e.g. ${group.ex}` }); };
+      if (stopped) findings.push({ level: "WARN", id: "FE-SCROLL-BASE-01", file: t, line: 0, message: `@1280px ${label}: the hidden text check stopped early (${stopped}); check the page by hand` });
+      else {
+        report("FAIL", groups.fail, "stay invisible after scrolling the page and trying nearby controls; the base state must be the visible state");
+        report("WARN", groups.warn, "appear only when hovering their container, or belong to a toggle that is not rendered at this width; check them by hand");
+        report("WARN", groups.unchecked, `were not checked because the page is over the limit of ${REVEAL_CAP} blocks; check them by hand`);
+      }
+    } catch (e) { partial.push(`hidden text with ${label} on ${t}: ${String(e.message).split("\n")[0].slice(0, 120)}`); }
+    await ctx.close();
+  }
+}
+
+/** Render pages. Returns {findings, partial, trees, name}, or notRun when no browser started.
+ *  partial lists what could not be checked; trees maps a target to its rendered element tree. */
+export async function lintRender(targets, { pageLimit = PAGE_LIMIT, roots = [] } = {}) {
+  const result = { findings: [], partial: [], trees: new Map() };
+  if (!targets.length) return result;
+  const { browser, name, error } = await openBrowser();
+  if (!browser) return { ...result, notRun: error };
+  result.name = name;
+  const servers = new Map(), queue = [...targets];
+  const serve = (folder) => servers.get(folder) || servers.set(folder, serveFolder(folder)).get(folder);
+  const next = async () => {
+    for (let t; (t = queue.shift()) !== undefined;) {
+      const open = [], part = { findings: [], partial: [], trees: result.trees };
+      const own = { newContext: async (o) => { const c = await browser.newContext(o); open.push(c); return c; }, newPage: async (o) => { const p = await browser.newPage(o); open.push(p); return p; } };
+      let timer;
+      try {
+        let url = t;
+        if (!/^https?:/.test(t)) {
+          const html = readFileSync(t, "utf8");
+          url = needsServer(html) ? (await serve(webRoot(t, html, roots.find((d) => !relative(d, t).startsWith(".."))))).url(t) : pathToFileURL(resolve(t)).href;
+        }
+        const work = renderPage(own, t, url, part);
+        work.catch(() => {});
+        await Promise.race([work, new Promise((_, no) => { timer = setTimeout(() => no(new Error("stopped after " + pageLimit / 1000 + "s")), pageLimit); })]);
+      } catch (e) {
+        part.partial.push(`render ${t}: ${String(e.message).split("\n")[0].slice(0, 160)}`);
+        for (const c of open) Promise.resolve(c.close()).catch(() => {});
+      } finally { clearTimeout(timer); }
+      result.findings.push(...part.findings); result.partial.push(...part.partial);
+    }
+  };
+  try { await Promise.all(Array.from({ length: 4 }, next)); }
+  finally {
+    for (const s of servers.values()) s.then((x) => x.close(), () => {});
+    await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 8000).unref())]);
+  }
+  return result;
+}
+
+/** Drop a rendered finding that repeats a source finding: the source one has the line number. */
+export function withoutRepeats(source, rendered) {
+  const key = (f) => f.file + f.id + f.message.replace(/^@\d+px /, "").slice(0, 24);
+  const known = new Set(source.map(key));
+  return rendered.filter((f) => !known.has(key(f)));
+}
+
+/** Read targets into {files, urls: [{url, html}]}. Throws when one is missing. */
+export async function readTargets(targets) {
+  const files = [], urls = [];
+  for (const t of targets) {
+    if (/^https?:/.test(t)) { const r = await fetch(t, { signal: AbortSignal.timeout(20000) }).catch((e) => { throw new Error(`could not fetch ${t}: ${e.cause?.code || e.message}`); }); if (!r.ok) throw new Error(`could not fetch ${t}: HTTP ${r.status}`); urls.push({ url: t, html: await r.text() }); }
+    else if (existsSync(t)) walkFiles(t, files);
+    else throw new Error("not found: " + t);
+  }
+  // A page's own stylesheets belong to it
+  for (const f of [...files]) if (/\.html?$/i.test(f)) for (const c of linkedCss(f, readFileSync(f, "utf8"))) { const p = relative(process.cwd(), c.file); if (!/\.min\.css$/.test(p) && !files.some((x) => resolve(x) === c.file)) files.push(p); }
+  return { files: files.map((f) => relative(process.cwd(), f) || f), urls };
+}
+
+/** Static findings for everything readTargets returned. */
+export function lintSources({ files, urls }) {
+  return [...files.flatMap((f) => { const s = readFileSync(f, "utf8"); return lintStatic(f, s, /\.html?$/i.test(f) ? linkedCss(f, s) : []); }), ...urls.flatMap(({ url, html }) => lintStatic(url, html, null))];
 }
 
 async function main() {
@@ -622,19 +710,19 @@ async function main() {
   const json = args.includes("--json"), render = args.includes("--render");
   const targets = args.filter((a) => !a.startsWith("--"));
   if (!targets.length) { process.stderr.write("usage: ui-lint.mjs <file|dir|url>... [--render] [--json]\n"); process.exit(3); }
-  const files = [], urls = [];
-  for (const t of targets) { if (/^https?:/.test(t)) urls.push(t); else if (existsSync(t)) walkFiles(t, files); else { process.stderr.write(`not found: ${t}\n`); process.exit(3); } }
-  const findings = [];
-  for (const f of files) findings.push(...lintStatic(relative(process.cwd(), f) || f, readFileSync(f, "utf8")));
-  let notRun = null;
+  let input;
+  try { input = await readTargets(targets); } catch (e) { process.stderr.write(e.message + "\n"); process.exit(3); }
+  if (!input.files.length && !input.urls.length) { process.stdout.write("NOT_RUN no page, stylesheet or component found\n"); process.exit(3); }
+  const findings = lintSources(input), missed = [];
+  if (!render && input.urls.length) missed.push("structure checks on a URL: add --render");
   if (render) {
-    const r = await lintRender([...files.filter((f) => /\.html?$/i.test(f)), ...urls]);
-    notRun = r.notRun; findings.push(...r.findings);
+    const roots = targets.filter((t) => existsSync(t) && statSync(t).isDirectory());
+    const r = await lintRender([...input.files.filter((f) => /\.html?$/i.test(f)), ...input.urls.map((u) => u.url)], { roots });
+    findings.push(...withoutRepeats(findings, r.findings));
+    missed.push(...(r.notRun ? ["render " + r.notRun] : r.partial));
   }
-  const code = emit(findings, { json, label: "ui-lint" });
-  if (notRun) { process.stdout.write(`NOT_RUN render ${notRun}\n`); process.exit(3); }
-  if (!files.length && !urls.length) process.exit(3);
-  process.exit(code);
+  const code = emit(findings, { json, label: "ui-lint", notRun: missed });
+  process.exitCode = missed.length ? 3 : code;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || "").href) main();

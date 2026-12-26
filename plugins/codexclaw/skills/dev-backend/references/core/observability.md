@@ -1,6 +1,6 @@
 # Observability — OpenTelemetry, Logging, Tracing
 
-**Last reviewed**: 2026-07-02
+**Last reviewed**: 2026-12-26
 
 Production-grade observability patterns using the OpenTelemetry standard.
 
@@ -20,15 +20,17 @@ Production-grade observability patterns using the OpenTelemetry standard.
 
 ### Auto-Instrumentation (Node.js)
 ```typescript
-// tracing.ts — import BEFORE any other module
+// tracing.ts — load before the app: node --import ./tracing.js app.js
+// An ESM app also needs --experimental-loader=@opentelemetry/instrumentation/hook.mjs
 import { NodeSDK } from "@opentelemetry/sdk-node"
 import { getNodeAutoInstrumentations } from "@opentelemetry/auto-instrumentations-node"
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http"
 
 const sdk = new NodeSDK({
-  traceExporter: new OTLPTraceExporter({ url: process.env.OTEL_EXPORTER_ENDPOINT }),
+  // Reads OTEL_EXPORTER_OTLP_ENDPOINT and appends /v1/traces. A url option is used as written.
+  traceExporter: new OTLPTraceExporter(),
   instrumentations: [getNodeAutoInstrumentations()],
-  serviceName: process.env.SERVICE_NAME,
+  serviceName: process.env.OTEL_SERVICE_NAME,
 })
 sdk.start()
 ```
@@ -45,10 +47,9 @@ from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
-import os
 
 provider = TracerProvider()
-processor = BatchSpanProcessor(OTLPSpanExporter(endpoint=os.environ["OTEL_EXPORTER_ENDPOINT"]))
+processor = BatchSpanProcessor(OTLPSpanExporter())  # reads OTEL_EXPORTER_OTLP_ENDPOINT
 provider.add_span_processor(processor)
 trace.set_tracer_provider(provider)
 ```
@@ -84,7 +85,7 @@ async function processPayment(orderId: string, amount: number) {
 
 ### Rules
 1. **JSON only** in production — no free-text `console.log`
-2. **Every entry** includes: `traceId`, `spanId`, `requestId`, `timestamp`, `level`
+2. **Every entry** includes the trace ID, span ID, `requestId`, `timestamp` and `level`
 3. **Never log**: PII, secrets, full request/response bodies, stack traces in info/warn (send to error tracker)
 4. **Log levels**: `error` (action needed) · `warn` (degraded) · `info` (business events) · `debug` (dev only)
 
@@ -96,16 +97,19 @@ async function processPayment(orderId: string, amount: number) {
 | Python | **structlog** | Structured logging with processors, OTel context injection |
 | Go | **slog** (stdlib) | Built-in structured logging since Go 1.21 |
 
-### Field Conventions (OTel Semantic Conventions)
+### Field Conventions
+
+OTel names the JSON log fields `trace_id` and `span_id`. Keep the names a repository already uses, and map them in the collector.
+
 ```json
 {
   "timestamp": "2026-07-20T10:30:00Z",
   "level": "error",
   "message": "Payment processing failed",
   "service.name": "payment-service",
-  "trace.id": "abc123",
-  "span.id": "def456",
-  "http.request_id": "req-789",
+  "trace_id": "0af7651916cd43dd8448eb211c80319c",
+  "span_id": "b7ad6b7169203331",
+  "requestId": "req-789",
   "error.type": "card_declined",
   "payment.id": "pay-001",
   "user.id": "usr-042"
@@ -125,8 +129,8 @@ app.use((req, res, next) => {
 // Inject into logger context (pino example)
 app.use((req, res, next) => {
   req.log = logger.child({
-    "http.request_id": req.requestId,
-    "trace.id": trace.getActiveSpan()?.spanContext().traceId,
+    requestId: req.requestId,
+    trace_id: trace.getActiveSpan()?.spanContext().traceId,
   })
   next()
 })
@@ -200,7 +204,7 @@ This file owns the **code instrumentation** (OTel setup, spans, logging); `dev-d
 |--------|--------|----------------|
 | **R**ate | `rate(http_requests_total[5m])` | Requests/sec time series |
 | **E**rrors | `rate(http_requests_total{code=~"5.."}[5m])` | Error rate % |
-| **D**uration | `histogram_quantile(0.99, http_request_duration_seconds_bucket)` | p50/p95/p99 latency |
+| **D**uration | `histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))` | p50/p95/p99 latency |
 
 ### USE Method (Infrastructure resources)
 
@@ -229,7 +233,7 @@ This file owns the **code instrumentation** (OTel setup, spans, logging); `dev-d
 | Metric | Source | Target |
 |--------|--------|--------|
 | LCP (Largest Contentful Paint) | Browser Performance API | < 2.5s |
-| FID/INP (Interaction to Next Paint) | Browser | < 200ms |
+| INP (Interaction to Next Paint) | Browser | < 200ms |
 | CLS (Cumulative Layout Shift) | Browser | < 0.1 |
 | TTFB (Time to First Byte) | Server + network | < 800ms |
 | JS Error rate | window.onerror / reportError | < 0.1% of sessions |

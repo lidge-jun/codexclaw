@@ -40,8 +40,8 @@ node "<pluginRoot>/bin/cxc.mjs" doctor
 ```
 
 `<pluginRoot>` is the installed plugin folder,
-`~/.codex/plugins/cache/codexclaw/codexclaw/<version>`. (`gui` and `map` stay repo-checkout-only; the
-dispatcher prints a pointer for those.)
+`~/.codex/plugins/cache/codexclaw/codexclaw/<version>`. (`gui` stays repo-checkout-only; the
+dispatcher prints a pointer for it.)
 
 Update and uninstall use the same marketplace surface:
 
@@ -74,8 +74,8 @@ old symlink track was retired.
 
 ## Track 3 — PATH-level `cxc` from a source checkout
 
-This track is a convenience: it puts a literal `cxc` command on your `PATH` and unlocks the two
-repo-checkout-only verbs (`gui` and `map`). If you cloned the repo directly and have not linked
+This track is a convenience: it puts a literal `cxc` command on your `PATH` and unlocks the
+repo-checkout-only verb `gui`. If you cloned the repo directly and have not linked
 a global `cxc`, activate through the bundled entry point:
 
 ```bash

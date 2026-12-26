@@ -2,83 +2,62 @@
 name: cxc-dev-debugging
 description: "Use for debugging and system comprehension. Triggers: debug this, root cause, how does X work, reverse engineer, 왜 안 돼, 디버깅, 원인 분석, 로직 파악, 뜯어봐."
 metadata:
-  last-verified: "2026-07-02"
-  short-description: "Phases 0-4 systematic root-cause debugging method (any language)."
+  last-verified: "2026-12-26"
+  short-description: "Reproduce, isolate and prove a root cause before fixing it, in any language."
   keywords: [debug, error, stack trace, root cause, flaky, regression, crash, bisect, "logic analysis", "comprehension", "unknown system", "reverse engineering"]
 ---
-# dev-debugging — Systematic Root Cause Analysis
+# Debugging
 
-**Boundary**: This skill covers how to reason about bugs. For test harness,
-reproduction frameworks, and verification tooling, see `dev-testing`. For
-domain-specific context (API errors, hydration issues, query performance),
-consult `dev-backend` or `dev-design`. Comprehension without a defect —
-understanding how an unknown app, API, AI tool, or codebase works — routes to
-`references/logic-analysis.md`.
+Find and prove the cause of a failure before making a permanent fix. To learn how a system works when nothing is broken, read [Logic analysis](references/logic-analysis.md) instead. For test design use `dev-testing`.
 
-Class, fast path, rule authority, proof, and safety: [dev](../dev/SKILL.md). Current/public evidence: [dev routing](../dev/SKILL.md#conditional-routes).
+A request to diagnose does not authorize a fix, a rollback, production access or posting an upstream issue. During a live incident, an already authorized and reversible mitigation may come first: follow `dev-devops` and keep the evidence. For an auth bypass, data leak or injection, also load `dev-security`.
 
-## Core Principle
+## Procedure
 
-Check if the problem is structural before debugging code.
-Before a permanent fix, investigate and explain the cause. During an active incident,
-an already-authorized, reversible mitigation may precede full RCA; follow `dev-devops`
-incident policy and preserve evidence. Diagnosis alone never authorizes a code fix,
-rollback, production access, or an upstream issue submission.
+1. **Reproduce.** Read the whole error and stack trace. Write one command or script that fails with the reported symptom, and run it twice. For an intermittent failure, run it many times and record the rate, such as 4 of 20. If you cannot reproduce it, collect logs and environment details. Do not patch on a guess.
+2. **Reduce.** Remove inputs, config and components one at a time while it still fails.
+3. **Locate.**
+   - It worked before: check `git log --oneline -10` and `git diff`, then bisect in a clean worktree. The command must exit 0 when good and 1 when bad.
+     ```bash
+     git bisect start <bad> <good>
+     git bisect run <command>
+     git bisect reset
+     ```
+   - Otherwise trace the bad value backwards to where it first appears. Log input and output at each boundary, with a unique tag such as `DBG-7f3a`. Compare with similar code that works.
+4. **List causes (DEBUG-RCA-EVIDENCE-01, STRICT).** Before investigating any single cause, write at least three different hypotheses and one observation that would disprove each. If fewer are plausible, say why. Do not claim a root cause until evidence rules out the others.
+5. **Test one variable at a time.** Try to disprove the hypothesis. Revert each failed experiment and keep a note of what ruled it out.
+6. **Prove the cause (DEBUG-TOGGLE-PROOF-01, STRICT).** Before fixing, confirm that the captured value matches the prediction, the failure repeats, and switching the suspected cause off and on removes and restores it. Explain the mechanism in one paragraph.
+7. **Fix.** Write a regression test and see it fail. Make the smallest change that removes the cause. Run the test, the original reproduction and the affected suite. Search for the same mistake elsewhere and report instances outside your scope.
+8. **Clean up.** `rg 'DBG-7f3a'` must find nothing. Remove temporary flags and stop debug processes you started.
 
-## RCA Entry Gates
+**Done** means the original reproduction passes, the regression test failed before the fix and passes after it, and the report names the cause, the rejected causes and anything not checked.
 
-**STRICT (DEBUG-RCA-EVIDENCE-01):** Before investigating any single root-cause
-hypothesis or making a root-cause claim, write at least three orthogonal
-hypotheses (`H1/H2/H3`) and one falsifier for each. Collapse duplicates, test
-against disconfirming evidence, and do not claim root cause until competing
-hypotheses have been ruled out by evidence. If fewer than three are plausible,
-state why.
+After three failed fixes, stop patching. Recheck the reproduction and your assumptions, and consider a [design problem](references/root-cause-phases.md). Swallowing the error, raising a timeout or adding a retry hides a cause.
 
-**STRICT (DEBUG-TOGGLE-PROOF-01):** Enter implementation only after the captured
-value matches the hypothesis prediction, the repro repeats, and toggling the
-suspected cause off/on removes then restores the bug. Write one paragraph
-explaining the causal mechanism before patching.
+## References
 
-## Logic Analysis (comprehension without a defect)
+Read a file only when its row applies.
 
-When the request is to understand how a system works — closed app, AI tool,
-undocumented API, unfamiliar codebase — rather than to fix a defect, read
-[Logic analysis](references/logic-analysis.md). Core rules: "I can't" is a
-skipped analysis loop, not a limit; missing source/docs is a starting
-condition; hypothesize from names/strings/errors, observe static AND dynamic,
-mutate one variable at a time, keep an incremental model with UNKNOWN fields,
-and prove the model by writing a client that uses it. Honest lab-boundary
-routing (IDA/Procmon/Cuckoo class) beats both refusal and fabrication.
-
-## Security-Sensitive Bugs
-
-For security-sensitive bugs (auth bypass, data leak, injection), use `dev-security` for
-controls and `dev-devops` for incident response. Preserve the same authorization boundary.
-
-## Modular References
-
-| Condition | Reference |
+| When | Read |
 |---|---|
-| Defect diagnosis before permanent repair: phases 0–4 and implementation entry gates | [root-cause-phases.md](references/root-cause-phases.md) |
-| Guessing, repeated failures, or suppressive fixes | [debugging-pitfalls.md](references/debugging-pitfalls.md) |
-| API 500, hydration mismatch, N+1 query, or flaky-test diagnosis examples | [debugging-scenarios.md](references/debugging-scenarios.md) |
-| Investigation stalls, needs escalation, or meets postmortem criteria | [escalation-and-postmortems.md](references/escalation-and-postmortems.md) |
-| Choosing the boundary between debugging and companion skills | [skill-boundaries.md](references/skill-boundaries.md) |
-| Choosing a debug approach | [methodologies.md](references/methodologies.md) |
-| Understanding how an unknown system works (no defect) | [logic-analysis.md](references/logic-analysis.md) |
-| Concurrency issues | [async-debugging.md](references/async-debugging.md) |
-| Quick cheatsheet | [tool-guides.md](references/tool-guides.md) |
-| After resolving a significant incident | [postmortem-template.md](references/postmortem-template.md) |
-| Node.js / tsx / Bun / Deno | [runtimes/node.md](references/runtimes/node.md) |
-| Next.js 16 / React 19 | [runtimes/js/nextjs-react.md](references/runtimes/js/nextjs-react.md) |
-| Vite 8 / Vitest 4 | [runtimes/js/vite-vitest.md](references/runtimes/js/vite-vitest.md) |
-| Express 5 / Fastify 5 / NestJS 11 | [runtimes/js/node-backend.md](references/runtimes/js/node-backend.md) |
-| Python (CPython 3.9+) | [runtimes/python.md](references/runtimes/python.md) |
-| Rust | [runtimes/rust.md](references/runtimes/rust.md) |
-| Go | [runtimes/go.md](references/runtimes/go.md) |
-| C/C++ | [runtimes/c-cpp.md](references/runtimes/c-cpp.md) |
-| Java/Kotlin (JVM) | [runtimes/jvm.md](references/runtimes/jvm.md) |
-| Swift / iOS / macOS AppKit | [runtimes/swift.md](references/runtimes/swift.md) |
-| Ruby (3.2+) | [runtimes/ruby.md](references/runtimes/ruby.md) |
-| Elixir/Erlang (BEAM) | [runtimes/beam.md](references/runtimes/beam.md) |
-| Browser/web-surface bugs | [tools/playwright.md](references/tools/playwright.md) |
+| The bug keeps returning, crosses modules, or has a tempting quick patch | [Symptom or cause](references/root-cause-phases.md) |
+| You are guessing or going in circles | [Pitfalls](references/debugging-pitfalls.md), [methods](references/methodologies.md) |
+| API 500, hydration mismatch, N+1 query or flaky test | [Worked examples](references/debugging-scenarios.md) |
+| Races, deadlocks, lost promises | [Async](references/async-debugging.md) |
+| Slow code | [Performance](references/performance-debugging.md) |
+| Debugger, DevTools or SQL commands | [Tool commands](references/tool-guides.md) |
+| You are stuck and need to hand over | [Escalation](references/escalation-and-postmortems.md) |
+| Writing up an incident | [Postmortem](references/postmortem-template.md) |
+| Node.js, tsx, Bun, Deno | [Node](references/runtimes/node.md) |
+| Next.js, React | [Next.js](references/runtimes/js/nextjs-react.md) |
+| Vite, Vitest | [Vite](references/runtimes/js/vite-vitest.md) |
+| Express, Fastify, NestJS | [Node servers](references/runtimes/js/node-backend.md) |
+| Python | [Python](references/runtimes/python.md) |
+| Rust | [Rust](references/runtimes/rust.md) |
+| Go | [Go](references/runtimes/go.md) |
+| C, C++ | [C/C++](references/runtimes/c-cpp.md) |
+| Java, Kotlin | [JVM](references/runtimes/jvm.md) |
+| Swift, iOS, macOS | [Swift](references/runtimes/swift.md) |
+| Ruby | [Ruby](references/runtimes/ruby.md) |
+| Elixir, Erlang | [BEAM](references/runtimes/beam.md) |
+| A bug you must reproduce in a browser | [Playwright](references/tools/playwright.md) |

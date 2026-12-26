@@ -76,22 +76,6 @@
       "gate": "npm test (manifest-policy, design-lint)"
     },
     {
-      "skill": "dev-diagram-viewer",
-      "upstream": null,
-      "destination": "plugins/codexclaw/skills/dev-diagram-viewer/SKILL.md",
-      "status": "deprecated-redirect",
-      "redirectTo": "dev-visualizer",
-      "gate": null
-    },
-    {
-      "skill": "dev-frontend",
-      "upstream": null,
-      "destination": "plugins/codexclaw/skills/dev-frontend/SKILL.md",
-      "status": "deprecated-redirect",
-      "redirectTo": "dev-design",
-      "gate": null
-    },
-    {
       "skill": "dev-scaffolding",
       "upstream": { "repository": "lidge-jun/pabcd_initiative", "path": "skills/dev-scaffolding/SKILL.md" },
       "destination": "plugins/codexclaw/skills/dev-scaffolding/SKILL.md",
@@ -114,14 +98,6 @@
       "status": "adapted",
       "deltas": ["Codex runtime routing"],
       "gate": "npm test (manifest-policy)"
-    },
-    {
-      "skill": "dev-uiux-design",
-      "upstream": null,
-      "destination": "plugins/codexclaw/skills/dev-uiux-design/SKILL.md",
-      "status": "deprecated-redirect",
-      "redirectTo": "dev-design",
-      "gate": null
     },
     {
       "skill": "pabcd",
@@ -209,7 +185,7 @@
       "upstream": null,
       "destination": "plugins/codexclaw/skills/repo-map/SKILL.md",
       "status": "extension",
-      "deltas": ["Tree-sitter + PageRank structure map"],
+      "deltas": ["Tree-sitter structure map, vendored RepoMapper (see scripts/NOTICE.md)"],
       "gate": "npm test (repo-map-*.test.mjs)"
     },
     {
@@ -219,30 +195,14 @@
       "status": "extension",
       "deltas": ["Codex-app managed-worktree safety procedure"],
       "gate": null
-    },
-    {
-      "skill": "orchestrate",
-      "upstream": null,
-      "destination": "plugins/codexclaw/skills/orchestrate/SKILL.md",
-      "status": "deprecated-redirect",
-      "redirectTo": "pabcd",
-      "gate": null
-    },
-    {
-      "skill": "goalplan",
-      "upstream": null,
-      "destination": "plugins/codexclaw/skills/goalplan/SKILL.md",
-      "status": "deprecated-redirect",
-      "redirectTo": "loop",
-      "gate": null
-    },
-    {
-      "skill": "skill-hub",
-      "upstream": null,
-      "destination": "plugins/codexclaw/skills/skill-hub/SKILL.md",
-      "status": "deprecated-redirect",
-      "redirectTo": "dev",
-      "gate": null
     }
+  ],
+  "retired": [
+    { "skill": "orchestrate", "replacedBy": "pabcd", "removed": "2026-12-26" },
+    { "skill": "goalplan", "replacedBy": "loop", "removed": "2026-12-26" },
+    { "skill": "skill-hub", "replacedBy": "dev", "removed": "2026-12-26" },
+    { "skill": "dev-frontend", "replacedBy": "dev-design", "removed": "2026-12-26" },
+    { "skill": "dev-uiux-design", "replacedBy": "dev-design", "removed": "2026-12-26" },
+    { "skill": "dev-diagram-viewer", "replacedBy": "dev-visualizer", "removed": "2026-12-26" }
   ]
 }

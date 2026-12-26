@@ -40,14 +40,11 @@ test("every shipped skill folder has a provenance entry", () => {
 
 test("every entry has required fields and valid status", () => {
   const manifest = loadManifest();
-  const validStatuses = ["adapted", "extension", "local-only", "deprecated-redirect"];
+  const validStatuses = ["adapted", "extension", "local-only"];
   for (const entry of manifest.entries) {
     assert.ok(entry.skill, "entry missing skill name");
     assert.ok(entry.destination, "entry " + entry.skill + " missing destination");
     assert.ok(validStatuses.includes(entry.status), entry.skill + " has invalid status: " + entry.status);
-    if (entry.status === "deprecated-redirect") {
-      assert.ok(entry.redirectTo, entry.skill + " is deprecated but missing redirectTo");
-    }
     if (entry.status === "local-only") {
       assert.ok(entry.owner, entry.skill + " is local-only but missing owner");
     }
@@ -62,12 +59,12 @@ test("every destination path exists on disk", () => {
   }
 });
 
-test("deprecated redirects point to existing skills", () => {
-  const manifest = loadManifest();
-  const skillNames = new Set(manifest.entries.map((e) => e.skill));
-  for (const entry of manifest.entries) {
-    if (entry.status === "deprecated-redirect" && entry.redirectTo) {
-      assert.ok(skillNames.has(entry.redirectTo), entry.skill + " redirectTo " + entry.redirectTo + " does not exist");
-    }
+test("retired names stay on record, are gone from disk and name a shipped replacement", () => {
+  const { retired } = loadManifest();
+  const shipped = shippedSkillFolders();
+  assert.ok(retired.length > 0);
+  for (const { skill, replacedBy } of retired) {
+    assert.ok(!existsSync(join(pluginRoot, "skills", skill)), skill + " is retired but still ships");
+    assert.ok(shipped.includes(replacedBy), skill + " names a missing replacement: " + replacedBy);
   }
 });

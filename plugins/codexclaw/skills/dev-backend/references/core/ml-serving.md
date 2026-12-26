@@ -1,7 +1,7 @@
 # ML Model Serving
 
-**Last reviewed**: 2026-06-16
-**Applies to**: Python (FastAPI 0.115+, vLLM 0.8+, BentoML 1.4+), GPU inference (CUDA 12.x)
+**Last reviewed**: 2026-12-26
+**Applies to**: Python (FastAPI, vLLM, BentoML), GPU inference. Read the installed versions first and match the CUDA version to the runtime's own requirements
 **When to read**: ML model deployment, inference API design, GPU worker patterns, change-surface: ML or LLM integration
 **Canonical owner**: `dev-backend` — serving architecture, API layer, runtime selection
 **Non-goals**: Model training pipelines (→ `dev-data/references/ml-pipeline.md`), evaluation (→ `dev-testing/references/ml-evaluation.md`), prompt/RAG patterns (→ `llm-integration.md`)
@@ -34,12 +34,12 @@
 
 | Runtime | Best For | Latency | Throughput | Status |
 |---------|----------|---------|------------|--------|
-| **vLLM 0.8+** | General LLM serving, OpenAI-compatible API | Low | High (PagedAttention, continuous batching) | ✅ Default choice |
+| **vLLM** | General LLM serving, OpenAI-compatible API | Low | High (PagedAttention, continuous batching) | ✅ Default choice |
 | **SGLang** | Multi-model orchestration, structured generation | Low | High (RadixAttention) | ✅ Rising — best for constrained decoding |
 | **TensorRT-LLM** | Maximum throughput on NVIDIA GPUs | Lowest | Highest | ✅ Production at scale |
-| **BentoML 1.4+** | Multi-framework serving, custom pipelines | Medium | Medium | ✅ Good for non-LLM models |
+| **BentoML** | Multi-framework serving, custom pipelines | Medium | Medium | ✅ Good for non-LLM models |
 | **Triton Inference Server** | Multi-model, multi-framework ensemble | Low | High | ✅ Enterprise/NVIDIA ecosystem |
-| **TGI** | HuggingFace models | Medium | Medium | ⚠️ Maintenance mode — do not adopt for new projects |
+| **TGI** | HuggingFace models | Medium | Medium | ❌ Archived read-only on 2026-03-21, no further fixes |
 
 ### Decision Rule
 
@@ -47,7 +47,7 @@
 IF   pure LLM serving       → vLLM (default) or SGLang (structured output)
 IF   max NVIDIA perf needed  → TensorRT-LLM
 IF   mixed model types       → BentoML or Triton
-IF   existing TGI deployment → migrate to vLLM at next major version
+IF   existing TGI deployment → plan a migration to vLLM or SGLang
 ```
 
 ---
@@ -60,12 +60,14 @@ IF   existing TGI deployment → migrate to vLLM at next major version
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 import torch
+from torch.export.passes import move_to_device_pass
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Load model ONCE at startup — never per-request
-    app.state.model = torch.jit.load("model.pt", map_location="cuda:0")
-    app.state.model.eval()
+    # Export with model.eval() beforehand; .eval() is not supported on the loaded module
+    program = torch.export.load("model.pt2")
+    app.state.model = move_to_device_pass(program, "cuda:0").module()
     yield
     # Cleanup on shutdown
     del app.state.model
@@ -73,6 +75,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 ```
+
+TorchScript (`torch.jit.load`, `torch.jit.script`) is deprecated. Re-export old `.pt` files with `torch.export.save`.
 
 ### SSE Streaming Response
 
@@ -113,7 +117,7 @@ class BatchProcessor:
         self._max_wait_ms = max_wait_ms
 
     async def predict(self, input_data) -> dict:
-        future = asyncio.get_event_loop().create_future()
+        future = asyncio.get_running_loop().create_future()
         self._queue.append((input_data, future))
         if len(self._queue) >= self._max_batch:
             await self._flush()
@@ -132,7 +136,13 @@ class BatchProcessor:
             futures.append(fut)
         if not batch:
             return
-        results = await asyncio.to_thread(self._model.predict_batch, batch)
+        try:
+            results = await asyncio.to_thread(self._model.predict_batch, batch)
+        except Exception as exc:
+            for fut in futures:  # otherwise every waiting caller hangs
+                if not fut.done():
+                    fut.set_exception(exc)
+            return
         for fut, result in zip(futures, results):
             if not fut.done():
                 fut.set_result(result)
@@ -189,7 +199,7 @@ IF   embedding model         → FP16 always (quantization hurts retrieval)
 |--------|---------|-----|
 | Synchronous GPU inference in request handler | Thread pool exhaustion, p99 spikes | Use `asyncio.to_thread()` or dedicated worker process |
 | Model loading per request | 30s+ cold starts, OOM | Lifespan-scoped loading (§3) |
-| TGI for new projects | Vendor lock-in, maintenance mode | vLLM or SGLang |
+| TGI for new projects | Archived project, no security fixes | vLLM or SGLang |
 | Lazy model init (first-request loading) | Unpredictable latency, health check lies | Eager loading in lifespan + readiness probe |
 | Raw `torch.no_grad()` blocks in endpoints | Memory leaks, no batching | BatchProcessor pattern (§3) or vLLM |
 | No client disconnect handling | Wasted GPU cycles | Check `request.is_disconnected()` in stream loop |
@@ -201,7 +211,7 @@ Before deploying ML serving:
 
 - [ ] Model loaded in `lifespan` — not per-request, not lazy
 - [ ] Streaming endpoints handle client disconnect
-- [ ] Health check (`/health`) verifies model is loaded and GPU accessible
+- [ ] Readiness check (`/ready`) verifies model is loaded and GPU accessible
 - [ ] Quantization level documented and benchmarked vs baseline
 - [ ] Dynamic batching configured (max batch size + max wait time tuned)
 - [ ] Canary deployment plan documented with rollback criteria

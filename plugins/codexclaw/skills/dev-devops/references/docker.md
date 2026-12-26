@@ -1,30 +1,33 @@
 # Docker — Container Build & Security Patterns
 
-Last reviewed: 2026-07-02
-Applies to: Docker 27+, BuildKit, OCI images
+Last reviewed: 2026-12-26
+Applies to: Docker with BuildKit, OCI images
 When to read: Container build/deploy tasks
-Canonical owner: dev-devops §1
-
-Cross-ref: read `platform-engineering.md` for provider routing and release
-capability framing; read `package-release.md` for package-registry auth; read
-`../../dev-security/references/supply-chain-sbom.md` for SBOM/signing depth.
+SBOM and signing policy: `../../dev-security/references/supply-chain-sbom.md`
 
 ---
 
 ## §1 Multi-Stage Build Templates
 
+Use the runtime version the project already pins. The versions below were current
+on 2026-12-26. Add the digest before you ship, as in `node:26-slim@sha256:...`;
+`docker buildx imagetools inspect <image>` prints it.
+
+The two Node.js templates copy only `dist`, so the build must bundle its
+dependencies. Otherwise also copy production `node_modules`.
+
 ### Node.js (Bun)
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-FROM oven/bun:1.2 AS build
+FROM oven/bun:1.5 AS build
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 COPY . .
 RUN bun run build
 
-FROM gcr.io/distroless/nodejs22-debian12
+FROM gcr.io/distroless/nodejs26-debian13
 COPY --from=build /app/dist /app
 USER nonroot:nonroot
 CMD ["app/server.js"]
@@ -33,14 +36,14 @@ CMD ["app/server.js"]
 ### Node.js (npm)
 
 ```dockerfile
-FROM node:22-slim AS build
+FROM node:26-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
 COPY . .
 RUN npm run build
 
-FROM gcr.io/distroless/nodejs22-debian12
+FROM gcr.io/distroless/nodejs26-debian13
 COPY --from=build /app/dist /app
 USER nonroot:nonroot
 CMD ["app/server.js"]
@@ -49,13 +52,13 @@ CMD ["app/server.js"]
 ### Python
 
 ```dockerfile
-FROM python:3.13-slim AS build
+FROM python:3.14-slim AS build
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN pip install uv && uv sync --frozen
 COPY . .
 
-FROM python:3.13-slim
+FROM python:3.14-slim
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
 COPY --from=build /app /app
@@ -68,14 +71,14 @@ CMD ["python", "-m", "app"]
 ### Go
 
 ```dockerfile
-FROM golang:1.25 AS build
+FROM golang:1.27 AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 go build -o /out/app .
 
-FROM gcr.io/distroless/static-debian12
+FROM gcr.io/distroless/static-debian13
 COPY --from=build /out/app /app
 USER nonroot:nonroot
 ENTRYPOINT ["/app"]
@@ -137,9 +140,9 @@ volumes:
 | Binary Type | Base Image | Size |
 |-------------|-----------|------|
 | Static binary (Go, Rust) | `scratch` or `distroless/static` | ~2MB |
-| Node.js | `distroless/nodejs22-debian12` | ~130MB |
-| Python | `python:3.13-slim` | ~150MB |
-| General C/C++ | `distroless/cc-debian12` | ~20MB |
+| Node.js | `distroless/nodejs26-debian13` | ~130MB |
+| Python | `python:3.14-slim` | ~150MB |
+| General C/C++ | `distroless/cc-debian13` | ~20MB |
 
 ### .dockerignore Required Entries
 
@@ -171,6 +174,10 @@ README*
 
 ## §4 Security Scanning CI Pipeline
 
+A CRITICAL or HIGH finding blocks the push (STRICT). Only a separately approved
+security policy, written before the scan, can change this gate. A failing release
+report cannot grant its own exception.
+
 ### Trivy
 
 ```bash
@@ -187,7 +194,7 @@ trivy image --vex policy.vex.json myapp:sha-123
 ### Docker Scout
 
 ```bash
-docker scout cves myapp:sha-123 --exit-code --only-severity critical,high
+docker scout cves --exit-code --only-severity critical,high myapp:sha-123  # exits 2 on findings
 docker scout recommendations myapp:sha-123
 ```
 
@@ -201,10 +208,11 @@ syft myapp:sha-123 -o spdx-json > sbom.spdx.json
 cosign sign --key cosign.key myapp@sha256:abc123...
 
 # Attest SBOM
-cosign attest --predicate sbom.spdx.json --type spdxjson myapp@sha256:abc123...
+cosign attest --key cosign.key --predicate sbom.spdx.json --type spdxjson myapp@sha256:abc123...
 
 # Verify
 cosign verify --key cosign.pub myapp@sha256:abc123...
+cosign verify-attestation --key cosign.pub --type spdxjson myapp@sha256:abc123...
 ```
 
 ---
@@ -212,20 +220,17 @@ cosign verify --key cosign.pub myapp@sha256:abc123...
 ## §5 BuildKit Secrets
 
 BuildKit secrets are for private dependency install during image builds. Do
-not reuse this pattern as the default for public package publishing. For npm,
-PyPI, Bun-to-npm, Homebrew, and registry publish decisions, read
-`references/package-release.md` first.
+not use this pattern to publish packages; read [package-release.md](package-release.md).
 
 ```dockerfile
 # Mount secret at build time — never exposed in image layers
-RUN --mount=type=secret,id=npm_token \
-    NPM_TOKEN=$(cat /run/secrets/npm_token) npm install
+RUN --mount=type=secret,id=npmrc,target=/root/.npmrc npm ci
 ```
 
 Build command:
 
 ```bash
-docker build --secret id=npm_token,src=.npmrc .
+docker buildx build --secret id=npmrc,src=.npmrc .
 ```
 
 | Banned | Fix |
@@ -240,7 +245,7 @@ docker build --secret id=npm_token,src=.npmrc .
 
 | Banned | Why | Fix |
 |--------|-----|-----|
-| `FROM node:latest` | Irreproducible; breaks on major updates | Pin: `node:22-slim@sha256:...` |
+| `FROM node:latest` | Irreproducible; breaks on major updates | Pin: `node:26-slim@sha256:...` |
 | `USER root` in final image | Full host-equivalent privileges if container escapes | `USER nonroot:nonroot` or dedicated user |
 | `COPY . .` before dependency install | Every source change invalidates dependency cache | Copy manifests first, install, then copy source |
 | `apt-get install` without cleanup | 100MB+ wasted on package cache | `--no-install-recommends && rm -rf /var/lib/apt/lists/*` |

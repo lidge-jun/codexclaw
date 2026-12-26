@@ -34,8 +34,8 @@ upgrades — deferred-tool routing and plugin sets drift per release.
 ## 1. The collab tool surface (load-bearing) — V1 default, catalog/flag-selected V2
 
 **Surface selection pins on the session's first turn.** V1 is codexclaw's default.
-The model catalog overrides the feature flag for cataloged models: sol/terra select
-V2 and luna selects V1. For models without a catalog value,
+The model catalog overrides the feature flag for cataloged models. In the catalog bundled with
+Codex 0.180.0 (2026-12-26) every GPT-6 model selects V2 and only `gpt-5.6-luna` selects V1. For models without a catalog value,
 `features.multi_agent_v2` is the fallback selector.
 
 V1 uses the deferred `multi_agent_v1.*` namespace (`spawn_agent` / `send_input` /
@@ -47,8 +47,9 @@ flat collab set directly: `spawn_agent` (task_name + message required, `fork_tur
 **Lifecycle equivalents:** reuse a reviewer with V2 `followup_task(task_name)` or V1
 `send_input(agent_id)`. V2 `wait_agent` is a no-content mailbox; V1 `wait_agent`
 returns final status plus content. V1 has `close_agent` + `resume_agent`; V2 has only
-`interrupt_agent`. Concurrency is V1 `agents.max_threads` (default 6) versus V2
-`max_concurrent_threads_per_session` (default 4, including the root).
+`interrupt_agent`. Concurrency is
+`agents.max_concurrent_threads_per_session` (children only, default 6 on V1 and 3 on V2);
+`features.multi_agent_v2.max_concurrent_threads_per_session` overrides it on V2 and includes the root.
 
 **Skill and routing channels:** V1 parses message mentions natively and also accepts the
 stronger manual `items` channel. V2 does not expand a mention, so the packet names the
@@ -60,9 +61,8 @@ instruction (DISPATCH-PACKET-01 in `pabcd/references/delegation.md`).
 the reserved `collaboration.spawn_agent` schema by declaring modified tools can make
 the ChatGPT backend reject `tools` with `Invalid Value: 'tools' ... reserved`. The V2
 argument parser accepts `model` and `reasoning_effort` even when the schema hides them,
-so the correct pattern is prompt-side: include those arguments anyway. Use `fork_turns`
-`"none"` or an integer string for overrides to apply; omitted/`"all"` is a full-history
-fork and rejects overrides.
+so the correct pattern is prompt-side: include those arguments anyway. Since Codex 0.180
+overrides apply to every fork. `fork_turns` is `"none"` or `"all"`, and a number is read as `"all"`.
 
 Recursion risk: V2 has no upstream depth limit. The packet and the role TOMLs tell the
 child that it is a leaf. This is guidance. The former D1 denial and leaf-guard block ended
@@ -186,10 +186,10 @@ browser tools are its FALLBACK tier (unresolvable helper, flows its CDP session 
 complete, or genuinely conversational control), and dropping to them should state why.
 Escalation routing is owned by SCOPE (2026-07-07 split): public-web proof by
 `cxc-search` (SEARCH-BROWSE-01, agbrowse-first); QA of surfaces the agent
-built/serves by `cxc-dev-testing` §4.6 (QA-TOOL-LADDER-01, in-app-browser-first;
+built/serves by `cxc-dev-testing` `references/browser-testing.md` §4.7 (QA-TOOL-LADDER-01, in-app-browser-first;
 agbrowse QA-legal only for public-URL response-shape checks). This file
 inventories the rungs; it deliberately does not restate either ladder
-(skill-hub ownership rule).
+(one owner per rule, `70_prompt_architecture.md`).
 
 ## 4. Flag-gated / NOT live (do not instruct usage)
 
@@ -198,9 +198,9 @@ Flag states below come from the same 2026-07-02 `codex features list` run (codex
 
 | Surface | Evidence | Status |
 |---|---|---|
-| `spawn_agents_on_csv` + `report_agent_job_result` (CSV batch fan-out, ≤64 workers) | codex-rs snapshot `tools/handlers/agent_jobs.rs`; absent from live tool_search | gated behind `enable_fanout` (under development, false). Mention as future only. |
+| `spawn_agents_on_csv` + `report_agent_job_result` (CSV batch fan-out, ≤64 workers) | codex-rs snapshot `tools/handlers/agent_jobs.rs`; absent from live tool_search | removed in Codex 0.180.0 (`enable_fanout` is listed as removed). Do not mention it to users. |
 | Fork provenance in SessionStart | codex-rs `core/src/session/session.rs:1221-1226` maps `InitialHistory::Forked(_)` -> `SessionStartSource::Startup`; hook `source` enum is `startup\|resume\|clear\|compact` only (`hooks/src/schema.rs:786-788`); `forked_from_thread_id` stays internal (`thread_manager.rs:590`) | Historical (2026-07). codexclaw no longer listens to SessionStart. State-changing commands verify `CODEX_THREAD_ID` against the thread database instead. |
-| `multi_agent_v2` | feature flag is the fallback selector; model catalog pins sol/terra=V2 and luna=V1 | V1 is codexclaw's default, but catalog-selected V2 is live; changes apply to new sessions because the surface pins on first turn |
+| `multi_agent_v2` | feature flag is the fallback selector; model catalog pins every GPT-6 model to V2 and gpt-5.6-luna to V1 | V1 is codexclaw's default, but catalog-selected V2 is live; changes apply to new sessions because the surface pins on first turn |
 | `memories` | experimental, false | off |
 | `standalone_web_search` | under development, false | hosted `web_search` is the live path |
 
@@ -214,7 +214,7 @@ Flag states below come from the same 2026-07-02 `codex features list` run (codex
 | `cxc-pabcd` / `cxc-dev` | "dispatch spawn_agent" assumes tool visibility | tool_search discovery step + V1 lifecycle (send_input/resume/close) or catalog/flag-selected V2 lifecycle (followup_task/interrupt/list_agents) |
 | `cxc-lunasearch` / `cxc-search` (Tier 3) | serial-ish lane guidance | `multi_tool_use.parallel` + wait_agent multi-target patterns (WP-N4) |
 | `cxc-dev-design` | no imagegen / view_image usage | asset-gen + screenshot-read guidance (WP-N5) |
-| `cxc-skill-hub` | catalog only | plugin discovery/install surfaces (WP-N5) |
+| `cxc-dev` (absorbed `cxc-skill-hub`, removed 2026-12-26) | catalog only | plugin discovery/install surfaces (WP-N5) |
 | `config-guard` | manages 4 flags, silent about browser/computer flags | DECIDED (WP-N5): no code change — `browser_use*`/`computer_use` are stable + default-enabled, so there is nothing to toggle and a doctor row would assert a default. Revisit only if a real regression (flag flipped off) is observed. |
 
 ## 6. Honesty rules for this track

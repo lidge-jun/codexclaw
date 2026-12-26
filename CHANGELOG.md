@@ -6,6 +6,48 @@ All notable changes to codexclaw are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-26
+
+### Upgrade notes
+
+- **Name the skill you want**, for example `$cxc-loop`. Since Codex 0.176 the model sees only skill names and locations by default, without the descriptions, so it may not pick a skill on its own.
+- **Run `cxc subagents register architect` again** if you registered the architect before, then start a new Codex session. The old role file claimed a read-only sandbox that Codex ignores. An unmodified copy is replaced and a backup is kept. A copy you edited is left alone and reported.
+- **Six old skill names are gone.** They only redirected and showed up as duplicates in the skill picker.
+
+| Removed | Use |
+|---|---|
+| `cxc-orchestrate` | `cxc-pabcd` |
+| `cxc-goalplan` | `cxc-loop` |
+| `cxc-skill-hub` | `cxc-dev` |
+| `cxc-dev-frontend` | `cxc-dev-design` |
+| `cxc-dev-uiux-design` | `cxc-dev-design` |
+| `cxc-dev-diagram-viewer` | `cxc-dev-visualizer` |
+
+The commands `cxc orchestrate` and `cxc goalplan` still work.
+
+### Skills
+
+- **Shorter start.** Most skills now put the working steps in `SKILL.md` and open other files only when a step needs them.
+- **Corrected facts.** Commands, versions and examples were checked against their sources in December 2026, among them GitHub Actions, Kubernetes, the OWASP lists, Vitest, k6 and AI libraries. Links to files and sections that no longer exist are fixed.
+- **Subagents.** The text now says that a child inherits the sandbox of its parent and that read-only is an instruction. It also covers goal tools that Codex loads on demand, and Persistent mode.
+- **`dev-design`** has a shorter route to the first build. `scripts/check.mjs` runs all of its checks with one command and lists what did not run.
+- **`ast-grep`** can fetch its own binary, and its helper reports line and column counted from 1.
+
+### Commands and models
+
+- **`cxc map` works from an installed plugin.** It needed a repository checkout before. The same folder now gives the same map in every run. The claim that it ranks files with PageRank is removed, because the shipped packages never ran it.
+- **Current models.** The V1/V2 status in the dashboard and the CLI, and the fallback list of the Discord bot, name the models in the Codex 0.180.0 catalog. To use another model, type `/model <id>` in Discord or run `cxc subagents set <role> --mode model --model <id>`.
+
+### Dashboard and documentation site
+
+- **Security fix.** The development dashboard (`cxc gui`) no longer accepts requests from other pages served on your own machine (another `localhost` port). Before, such a page could change its settings.
+- The dashboard moved to React 19 and Vite 8, and the documentation site to Astro 7.5.
+
+### Contributing
+
+- The pull request checks run on `pull_request`, with fewer permissions. A pull request that does not target `dev` gets a failing check that explains how to change it.
+- New `SECURITY.md` with a private way to report a vulnerability, and new `CONTRIBUTING.md`.
+
 ## [0.3.0] - 2026-12-25
 
 ### Upgrade notes

@@ -17,12 +17,12 @@ WHAT IT ADDS over plain `sg`:
 USAGE
     ast_grep_helper.py search PATTERN [PATH...] [--lang LANG] [--globs GLOB ...] [-C N]
     ast_grep_helper.py replace PATTERN REWRITE [PATH...] [--lang LANG] [--apply] [--globs GLOB ...]
-    ast_grep_helper.py scan RULE_FILE [PATH...] [--apply] [--report-style STYLE]
+    ast_grep_helper.py scan [PATH...] --rule RULE_FILE [--apply] [--report-style STYLE]
     ast_grep_helper.py test [-c CONFIG] [-t TEST_DIR] [-U]
     ast_grep_helper.py new {project,rule,test,util} [NAME] [--lang LANG]
-    ast_grep_helper.py langs                # list 25 supported languages
+    ast_grep_helper.py langs                # list supported languages
     ast_grep_helper.py doctor               # check binary availability + version
-    ast_grep_helper.py install              # delegate to ../install.sh / install.ps1
+    ast_grep_helper.py install              # fetch a pinned binary if none is found
     ast_grep_helper.py validate PATTERN [--lang LANG]   # offline pattern hint check only
     ast_grep_helper.py --version
     ast_grep_helper.py --help
@@ -45,7 +45,7 @@ EXIT CODES
     0  Success (matches found OR replacement applied OR validation passed)
     1  Argument error
     2  Pattern hint failure (regex misuse, missing body, etc.) - call would have failed
-    3  ast-grep binary not found and auto-install declined
+    3  ast-grep binary not found, or install failed
     4  ast-grep call failed (returned non-zero, with stderr forwarded)
     5  Timeout (5 minutes per call by default)
 """
@@ -53,6 +53,7 @@ EXIT CODES
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import platform
@@ -60,12 +61,28 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Optional
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
-# 25 CLI languages supported by ast-grep, with their aliases (mirrors official docs)
+# Version that the install subcommand fetches.
+AST_GREP_VERSION = "0.51.4"
+
+# SHA-256 of the binary in each @ast-grep/cli-<name> package of that version, recorded 2026-12-26.
+# Update both together.
+AST_GREP_SHA256 = {
+    "darwin-arm64": "273448fb8a2e3d1df8c41e91be5906ae3613b57fb4eaf010cd387c2c7935cf56",
+    "darwin-x64": "8920d836c6c74eea4bce53d36c4242e10d49582f1d337376a54bebbb3b1042d2",
+    "linux-arm64-gnu": "8c9b759bc9256a90f3a1447f07520f44d05d7add9982223bc49f6247f1a90e57",
+    "linux-x64-gnu": "5ceda19837666c23f196d802402e17d13ce5b1bc9af3a9fb0d6e5cb8f96568b4",
+    "win32-arm64-msvc": "05f40f014a6bc4e931fab9ebb9bd2ca8eef447af6110cbf4403b877cd4ee424b",
+    "win32-x64-msvc": "1c77cb560e75d738160303c9c6fbc66332cc763d8b2e789428edecb2237fc44e",
+}
+
+# Languages built into ast-grep (https://ast-grep.github.io/reference/languages.html).
+# Older binaries lack the newest ones and report that themselves.
 LANGUAGES: dict[str, list[str]] = {
     "bash": [".bash", ".sh", ".zsh"],
     "c": [".c", ".h"],
@@ -75,12 +92,14 @@ LANGUAGES: dict[str, list[str]] = {
     "elixir": [".ex", ".exs"],
     "go": [".go"],
     "haskell": [".hs"],
+    "hcl": [".hcl"],
     "html": [".html", ".htm"],
     "java": [".java"],
     "javascript": [".js", ".jsx", ".cjs", ".mjs"],
     "json": [".json"],
     "kotlin": [".kt", ".kts"],
     "lua": [".lua"],
+    "markdown": [".md", ".markdown"],
     "nix": [".nix"],
     "php": [".php"],
     "python": [".py", ".pyi"],
@@ -92,6 +111,7 @@ LANGUAGES: dict[str, list[str]] = {
     "typescript": [".ts", ".cts", ".mts"],
     "tsx": [".tsx"],
     "yaml": [".yml", ".yaml"],
+    "zig": [".zig"],
 }
 
 # Aliases that ast-grep CLI accepts; we normalize to the canonical name.
@@ -110,6 +130,7 @@ LANG_ALIASES: dict[str, str] = {
     "yml": "yaml",
     "sol": "solidity",
     "golang": "go",
+    "md": "markdown",
 }
 
 # Default search timeout (5 min). ast-grep calls can be slow on huge repos.
@@ -268,19 +289,20 @@ def require_binary() -> Path:
         return p
     err("ast-grep binary not found.")
     err("")
-    err("Install via one of:")
-    err(f"  bash {skill_root()}/install.sh           # POSIX (auto-detects best method)")
-    err(f"  pwsh {skill_root()}/install.ps1          # Windows")
-    err("")
-    err("Or manually:")
+    err(f"Run: python3 {Path(__file__).resolve()} install")
+    print_manual_install()
+    sys.exit(3)
+
+
+def print_manual_install() -> None:
+    err("Or install it yourself:")
     err("  brew install ast-grep                      # macOS / linuxbrew")
     err("  npm install -g @ast-grep/cli               # any OS with Node")
     err("  cargo install ast-grep --locked            # any OS with Rust")
     err("  pip install ast-grep-cli                   # any OS with Python")
     err("  scoop install main/ast-grep                # Windows / Scoop")
     err("")
-    err("See references/install.md for the full table.")
-    sys.exit(3)
+    err("Lookup order and options: references/install.md")
 
 
 # ---------- pattern hint validation ----------
@@ -563,7 +585,7 @@ def cmd_new(args: argparse.Namespace) -> int:
 
 
 def cmd_langs(_args: argparse.Namespace) -> int:
-    print("ast-grep supported languages (25):")
+    print(f"ast-grep supported languages ({len(LANGUAGES)}):")
     for lang, exts in sorted(LANGUAGES.items()):
         print(f"  {lang:<12} {' '.join(exts)}")
     print()
@@ -582,7 +604,7 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
     binary = resolve_binary()
     if not binary:
         print("ast-grep binary: NOT FOUND")
-        print("  -> run: bash install.sh   (POSIX)  or   pwsh install.ps1   (Windows)")
+        print(f"  -> run: python3 {Path(__file__).resolve()} install")
         return 1
     print(f"ast-grep binary: {binary}")
     proc = run_sg(binary, ["--version"], timeout=5)
@@ -595,19 +617,77 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
     return 0
 
 
+def npm_platform_package() -> Optional[str]:
+    """Name the npm package that carries the native binary for this machine."""
+    system = {"darwin": "darwin", "linux": "linux", "windows": "win32"}.get(platform.system().lower())
+    arch = {"arm64": "arm64", "aarch64": "arm64", "x86_64": "x64", "amd64": "x64"}.get(platform.machine().lower())
+    if not system or not arch:
+        return None
+    libc = {"darwin": "", "win32": "-msvc", "linux": "-gnu" if platform.libc_ver()[0] else "-musl"}[system]
+    name = f"{system}-{arch}{libc}"
+    return f"@ast-grep/cli-{name}" if name in AST_GREP_SHA256 else None
+
+
+def binary_version(binary: Path) -> Optional[str]:
+    """Return the version text when the binary runs and is ast-grep, else None."""
+    try:
+        proc = subprocess.run([str(binary), "--version"], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    text = proc.stdout.strip()
+    return text if proc.returncode == 0 and "ast-grep" in text.lower() else None
+
+
 def cmd_install(_args: argparse.Namespace) -> int:
-    """Delegate to install.sh / install.ps1 in the skill root."""
-    if os.name == "nt":
-        installer = skill_root() / "install.ps1"
-        cmd = ["pwsh", "-File", str(installer)]
-    else:
-        installer = skill_root() / "install.sh"
-        cmd = ["bash", str(installer)]
-    if not installer.is_file():
-        err(f"installer not found: {installer}")
-        return 1
-    trace(f"running installer: {' '.join(cmd)}")
-    return subprocess.run(cmd).returncode
+    """Put a pinned ast-grep in ~/.codexclaw/runtime. Do nothing if one already resolves."""
+    existing = resolve_binary()
+    if existing:
+        print(f"ast-grep already available: {existing}")
+        return 0
+
+    package = npm_platform_package()
+    npm = shutil.which("npm")
+    if not package or not npm:
+        err("npm not found." if package else "no prebuilt npm package for this platform.")
+        print_manual_install()
+        return 3
+
+    exe = ".exe" if os.name == "nt" else ""
+    target = Path.home() / ".codexclaw" / "runtime" / "ast-grep" / codexclaw_runtime_slug() / f"sg{exe}"
+    with tempfile.TemporaryDirectory(prefix="cxc-ast-grep-") as tmp:
+        # The platform package holds the binary itself, so no package script has to run.
+        cmd = [npm, "install", "--prefix", tmp, "--ignore-scripts", "--no-audit", "--no-fund",
+               "--no-save", f"{package}@{AST_GREP_VERSION}"]
+        trace(f"exec: {' '.join(cmd)}")
+        try:
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=DEFAULT_TIMEOUT_S)
+            failure = proc.stderr.strip() if proc.returncode != 0 else ""
+        except (OSError, subprocess.SubprocessError) as exc:
+            failure = str(exc) or type(exc).__name__
+        source = Path(tmp, "node_modules", *package.split("/"), f"ast-grep{exe}")
+        if failure or not source.is_file():
+            err(f"npm could not fetch {package}@{AST_GREP_VERSION}. {failure}")
+            print_manual_install()
+            return 3
+        if hashlib.sha256(source.read_bytes()).hexdigest() != AST_GREP_SHA256[package.rsplit("cli-", 1)[1]]:
+            err("the downloaded binary does not match the recorded checksum. Nothing was installed.")
+            print_manual_install()
+            return 3
+        target.parent.mkdir(parents=True, exist_ok=True)
+        staged = target.with_name(f".{os.getpid()}-{target.name}")
+        try:
+            shutil.copyfile(source, staged)
+            staged.chmod(0o755)
+            version = binary_version(staged)
+            if not version:
+                err("the downloaded binary does not run on this machine.")
+                print_manual_install()
+                return 3
+            os.replace(staged, target)
+        finally:
+            staged.unlink(missing_ok=True)
+    print(f"installed {version}: {target}")
+    return 0
 
 
 def cmd_validate(args: argparse.Namespace) -> int:
@@ -661,8 +741,9 @@ def format_matches(matches: list[dict], *, show_replacement: bool = False) -> No
         for m in items:
             r = m.get("range", {})
             start = r.get("start", {})
-            line = start.get("line", "?")
-            col = start.get("column", "?")
+            # ast-grep JSON positions start at 0; editors and rg start at 1.
+            line = start["line"] + 1 if "line" in start else "?"
+            col = start["column"] + 1 if "column" in start else "?"
             text = (m.get("text") or "").splitlines()
             preview = text[0] if text else ""
             print(f"  {path}:{line}:{col}  {preview}")
@@ -728,7 +809,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("langs", help="List supported languages.").set_defaults(func=cmd_langs)
     sub.add_parser("doctor", help="Check ast-grep binary availability.").set_defaults(func=cmd_doctor)
-    sub.add_parser("install", help="Run the install script for this OS.").set_defaults(func=cmd_install)
+    sub.add_parser("install", help="Fetch a pinned ast-grep binary if none is found.").set_defaults(func=cmd_install)
 
     v = sub.add_parser("validate", help="Validate a pattern offline (pattern hint check only).")
     v.add_argument("pattern", help="AST pattern.")

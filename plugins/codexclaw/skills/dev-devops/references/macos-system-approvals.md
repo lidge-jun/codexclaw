@@ -30,8 +30,8 @@ one. A tool or script that claims to grant privacy access is a bypass (§2).
 ## §2 Forbidden bypasses (MACOS-APPROVAL-BYPASS-01)
 
 - Editing `TCC.db` or any privacy database directly.
-- Disabling Gatekeeper assessment globally (`spctl --master-disable` and
-  equivalents).
+- Disabling Gatekeeper assessment globally (`spctl --global-disable`, formerly
+  `--master-disable`, and equivalents).
 - Removing the quarantine attribute (`xattr -d com.apple.quarantine`) from the
   artifact under test. It also voids the Gatekeeper row being tested.
 - Disabling System Integrity Protection.

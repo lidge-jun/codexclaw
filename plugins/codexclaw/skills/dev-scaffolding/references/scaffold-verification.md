@@ -1,10 +1,8 @@
 ## 12. Audit
 
-Run the scaffold audit if one is available for the repo (e.g. `bash <SKILL_DIR>/scripts/scaffold-audit.sh [project-path]`) to check structural compliance. Audit checks should reflect the project's own conventions — covering feature-based structure, colocation, public boundary exports (dev-architecture §5), optional source-of-truth docs, `.env` safety, file length, and `AGENTS.md` where those apply.
+For a project that uses this skill's default layout, run `bash <SKILL_DIR>/scripts/scaffold-audit.sh [project-path]`. Ignore a failure that only reflects the repository's own convention. Audit checks should reflect the project's own conventions — covering feature-based structure, colocation, public boundary exports (dev-architecture §5), optional source-of-truth docs, `.env` safety, file length, and `AGENTS.md` where those apply.
 
 ## Scaffold Contract (SCAFFOLD-CONTRACT-01, DEFAULT)
-
-Source: sol research (microsoft/apm, HoangNguyen0403/agent-skills-standard).
 
 A scaffold operation must be deterministic and verifiable:
 

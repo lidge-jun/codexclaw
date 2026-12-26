@@ -1,270 +1,97 @@
-# React Stack — Development Rules
+# React
 
-Rules specific to React projects. Load only the owning frontend references needed
-by the actual surface; ordinary CRUD work does not require a marketing design survey.
+Read for React on the web. For Next.js, read [nextjs](nextjs.md) as well.
 
----
+## 1. Detect
 
-## Domain Routing
+```sh
+npm ls react tailwindcss @tanstack/react-query zustand motion framer-motion --depth=0
+grep -rnE "reactCompiler|babel-plugin-react-compiler" package.json *.config.* 2>/dev/null
+```
 
-Before choosing component libraries, read the core references that match the surface:
+Import only packages listed in `package.json`. Look for an equivalent in the project before proposing a new one.
 
-- Korean-first UI → `korea-2026.md`, `ux-writing-ko.md`
-- Tool/dashboard → `product-density.md`
-- Visual/product surface → `asset-requirements.md`
-- Soft 3D/mascot/miniature visuals → `soft-3d-asset-gates.md`
-- Substantial UI change → `visual-verification.md`
+| Installed | Write |
+|---|---|
+| React 18 | `<Ctx.Provider value>`, `forwardRef`. No `use`, `useActionState` or `useOptimistic` |
+| React 19 | `<Ctx value>`, `ref` as a prop, `useActionState`, `useOptimistic`. The React 18 forms still work, so leave them alone |
+| React 19.2 and later | Adds `<Activity>` and `useEffectEvent` |
+| React 19.3 and later | Adds `<ViewTransition>`. A Server Component can render a context that a `'use client'` module exports |
+| Tailwind 3 | `tailwind.config.js`, `@tailwind base; @tailwind components; @tailwind utilities;` |
+| Tailwind 4 | `@import "tailwindcss";`, tokens in `@theme`, plugin `@tailwindcss/postcss` or `@tailwindcss/vite`. The `tailwindcss` package is no longer a PostCSS plugin |
 
-## Behavior-First Components
+## 2. Place state
 
-Prefer proven behavior primitives for complex interactive components:
+| State | Home |
+|---|---|
+| Can be computed from props or state | Compute it while rendering. No Effect |
+| Local interface state | `useState`, `useReducer` in the nearest component |
+| Shareable or restorable view: filter, tab, page | URL |
+| Server data | Server Component or the project's query library, for example TanStack Query |
+| Form | Native form, or React Hook Form with Zod. Validate on the server too |
+| Shared by distant components | Context for values that change rarely. The project's store, for example Zustand, for the rest |
 
-- Radix / Headless UI for dialog, popover, menu, tabs, combobox-like behavior
-- The project dropdown design layer (`references/build/dropdown-layer.md`
-  FE-DROPDOWN-LAYER-01) supplies the SKIN over these primitives; the skin never
-  replaces the primitive
-- shadcn/ui as source code scaffolding, not as a final visual design
-- Existing repo components before adding a new dependency
+An Effect synchronizes with something outside React: a subscription, a timer, a browser API. It returns a
+cleanup function. Do not fetch in an Effect when the framework or a query library can do it.
 
-Customize tokens, radius, shadows, density, and typography. Do not ship default shadcn visuals.
+## 3. Server and client
 
-## Korean Mobile Patterns
+Server Components exist only in a framework that supports them. In a plain Vite app, do not add `'use client'`.
+Where they exist:
 
-React apps targeting Korean mobile flows should support:
-
-- bottom sheets for lightweight choices
-- full-screen funnels for complex steps
-- sticky bottom action bars
-- snackbar/toast for reversible confirmations
-- safe-area insets
-- `100dvh` instead of `100vh`
-- long Korean label stress tests
-
-## AI Tool States
-
-AI features must expose state clearly:
-
-- pending / queued
-- streaming or partial result
-- cancel
-- retry
-- undo or revert
-- source/provenance when applicable
-- permission boundary before sensitive actions
-- rate limit or failure recovery
-
-Do not hide AI uncertainty behind decorative gradients.
-
-## Architecture
-
-### Server Components When Supported By The Framework
-Use Server Components only in Next App Router or another RSC-enabled framework. In Vite, SPA-only React, React Native Web, or client-only embeds, do not introduce RSC assumptions or `'use client'` boundaries.
-
-When the framework supports RSC, default non-interactive route content to Server Components. Add `'use client'` ONLY when you need:
-- Event handlers (`onClick`, `onChange`)
-- State (`useState`, `useReducer`)
-- Effects (`useEffect`)
-- Browser APIs (`window`, `document`)
+- A file needs `'use client'` for state, Effects, event handlers or browser APIs. Everything it imports joins
+  the client bundle, so mark the smallest interactive part.
+- Props passed from server to client must be serializable. Pass server content through `children`.
+- Start independent requests together with `Promise.all`. Put slow parts behind `<Suspense>`.
 
 ```tsx
-// Server Component (default) — no 'use client'
-async function ProductPage({ params }) {
-  const product = await getProduct(params.id);
-  return (
-    <div>
-      <h1>{product.name}</h1>
-      <AddToCartButton productId={product.id} />
-    </div>
-  );
-}
-
-// Client Component — only what MUST be interactive
+// tabs.tsx
 'use client';
-function AddToCartButton({ productId }) {
-  const [adding, setAdding] = useState(false);
-  return <button onClick={() => addToCart(productId)}>Add</button>;
+import { createContext, useContext, useState, type ReactNode } from 'react';
+
+const TabsContext = createContext<{ active: string; select: (id: string) => void } | null>(null);
+
+export function Tabs({ initial, children }: { initial: string; children: ReactNode }) {
+  const [active, select] = useState(initial);
+  return <TabsContext value={{ active, select }}>{children}</TabsContext>; // React 18: TabsContext.Provider
+}
+
+export function useTabs() {
+  const context = useContext(TabsContext);
+  if (!context) throw new Error('useTabs must be used inside Tabs');
+  return context;
 }
 ```
 
-### RSC Safety Rules
-- Global state ONLY in Client Components
-- In Next.js, wrap providers in a `'use client'` wrapper component
-- If motion/interactivity needed, extract the interactive part as an **isolated leaf** Client Component
+## 4. Components and style
 
-### Interactivity Isolation
-Any component using `useMotionValue`, `useTransform`, or perpetual animations MUST be extracted as a dedicated Client Component in RSC-enabled frameworks. Server Components render static layouts only.
+- Use a tested primitive for dialogs, menus, comboboxes and tabs: the project's own, Radix, Base UI,
+  React Aria or Headless UI. [Dropdown layer](../build/dropdown-layer.md) covers the visual part.
+- shadcn/ui is source code in the project. Read `components.json` and the local files, and apply the project's
+  tokens instead of shipping the defaults.
+- Stay with the installed icon set. Use one stroke weight.
+- Full-height sections use `min-h-dvh` or `min-h-[100dvh]`. `h-screen` hides content under mobile browser bars.
+- Give list items a stable key from the data.
 
----
+## 5. Speed
 
-## State Management
+- With React Compiler on, do not add `memo`, `useMemo` or `useCallback` by habit. Without it, add them after the
+  Profiler shows a repeated expensive render. Keep existing ones unless you measure their removal.
+- Load rare, heavy parts with `lazy(() => import('./Chart'))`. Prefer `fetch` and `Intl` to a new package.
+- Budgets are in [performance budget](../build/performance-budget.md).
 
-| Need                | Solution                                                |
-| ------------------- | ------------------------------------------------------- |
-| Local UI state      | `useState` / `useReducer`                               |
-| Form state          | React Hook Form + Zod validation                        |
-| Server-fetched data | TanStack Query (`@tanstack/react-query`)                |
-| Global shared state | Zustand (minimal, flat store)                           |
-| Deep prop drilling  | React Context (for dependency injection, NOT data flow) |
+## 6. Verify
 
-**Anti-patterns**:
-- Don't use Context for frequently changing data (causes subtree re-renders)
-- Don't reach for global state when local state suffices
-- Don't use `useEffect` for data fetching — use TanStack Query or Server Components
-
----
-
-## Component Patterns
-
-### Compound Components
-```tsx
-const Tabs = ({ children }) => {
-  const [active, setActive] = useState(0);
-  return (
-    <TabsContext.Provider value={{ active, setActive }}>
-      {children}
-    </TabsContext.Provider>
-  );
-};
-Tabs.List = TabList;
-Tabs.Panel = TabPanel;
-```
-
-### Custom Hooks (extract reusable logic)
-```tsx
-function useDebounce<T>(value: T, delay = 500): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(timer);
-  }, [value, delay]);
-  return debounced;
-}
-```
-
-### Generic List Component
-```tsx
-interface ListProps<T> {
-  items: T[];
-  renderItem: (item: T) => React.ReactNode;
-}
-function List<T>({ items, renderItem }: ListProps<T>) {
-  return <ul>{items.map(renderItem)}</ul>;
-}
-```
-
----
-
-## Styling
-
-### Tailwind CSS
-- Check `package.json` for Tailwind version. Do NOT mix v3/v4 syntax.
-- **T4 CONFIG GUARD**: For v4, do NOT use `tailwindcss` plugin in `postcss.config.js`. Use `@tailwindcss/postcss` or Vite plugin.
-- Use `cn()` utility for conditional classes:
-```tsx
-import { cn } from '@/lib/utils';
-<button className={cn(
-  'px-4 py-2 rounded',
-  variant === 'primary' && 'bg-foreground text-background',
-  disabled && 'opacity-50 cursor-not-allowed'
-)} />
-```
-
-### shadcn/ui
-- MUST customize defaults — never ship generic appearance
-- Override `--radius`, color palette, shadow depth
-- All components should match project's aesthetic direction
-
-### CSS Variables for Design Tokens
-```css
-:root {
-  --color-primary: oklch(0.7 0.15 160);
-  --color-surface: oklch(0.98 0 0);
-  --radius-default: 0.75rem;
-  --shadow-card: 0 20px 40px -15px rgba(0,0,0,0.05);
-}
-```
-
----
-
-## Dependency Verification [MANDATORY]
-
-Before importing ANY 3rd party library:
-1. Check `package.json`
-2. If missing, consider an existing equivalent and propose the pinned dependency only when needed; do not silently install it
-3. **Never assume** a library exists
-
----
-
-## Icons
-
-Use the icon system selected by the existing design system or the design record. Follow
-direction mode Icon Strategy and build mode FE-ICON-01; this stack reference
-must not replace Iconoir, Hugeicons, Lucide, or another approved library with a fixed pair.
-Use the actual library's supported weight/stroke API consistently.
-**NEVER** use emoji — see `anti-slop.md`.
-
----
-
-## Performance
-
-### Bundle Optimization
-| Heavy Package | Size  | Alternative                    |
-| ------------- | ----- | ------------------------------ |
-| moment        | 290KB | date-fns (12KB) or dayjs (2KB) |
-| lodash        | 71KB  | lodash-es with tree-shaking    |
-| axios         | 14KB  | Native fetch or ky (3KB)       |
-| @mui/material | Large | shadcn/ui or Radix UI          |
-
-### Rendering
-- Parallel fetch: `Promise.all([getUser(), getStats()])`
-- Streaming: `<Suspense fallback={<Skeleton />}>`
-- Avoid waterfall: never fetch sequentially in nested components
-- Check the installed React version and whether React Compiler is enabled on this code.
-- Compiler-optimized components already receive automatic memoization; do not add manual memo by reflex.
-- Without the compiler, or for measured remaining work, use React.memo/useMemo/useCallback selectively.
-- Validate profiler behavior before removing an existing optimization; memoization is not a correctness guarantee.
-- Official guidance: https://react.dev/reference/react/memo
-
-### Image Optimization
-```tsx
-// Above fold — load immediately
-<Image src="/hero.jpg" alt="Hero" width={1200} height={600} priority />
-
-// Responsive fill
-<div className="relative aspect-video">
-  <Image src="/product.jpg" alt="Product" fill
-    sizes="(max-width: 768px) 100vw, 50vw"
-    className="object-cover" />
-</div>
-```
-
----
-
-## Testing
+Run the project's type check, lint, tests and production build. Test what the user can do:
 
 ```tsx
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-
-test('button triggers action', async () => {
-  const onClick = vi.fn();
-  render(<Button onClick={onClick}>Click</Button>);
-  await userEvent.click(screen.getByRole('button'));
-  expect(onClick).toHaveBeenCalledTimes(1);
-});
-
-test('dialog is accessible', () => {
-  render(<Dialog open title="Confirm" />);
-  expect(screen.getByRole('dialog')).toHaveAttribute('aria-labelledby');
+test('saves the name', async () => {
+  const onSave = vi.fn();
+  render(<NameForm onSave={onSave} />);
+  await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'Ada');
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(onSave).toHaveBeenCalledWith('Ada');
 });
 ```
 
----
-
-## Responsiveness
-
-- Standardize breakpoints: `sm`, `md`, `lg`, `xl`
-- Contain layouts: `max-w-[1400px] mx-auto` or `max-w-7xl`
-- **NEVER** `h-screen` for full-height. ALWAYS `min-h-[100dvh]`
-- **NEVER** `w-[calc(33%-1rem)]`. ALWAYS CSS Grid
-- Multi-column layouts fall back to a single column on `< 768px`
+Then open the page. The console shows no hydration, key or `act` warning.
