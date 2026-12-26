@@ -17,6 +17,10 @@ guide that tells how to hold and move it. The check script and a small measuring
 - Ask the user if: the emergency stop may be released, or where else the browser may run
 - Research: [001](001_research.md). Recorded in: this folder
 
+The owner's answer to the CNC pages came during the work: every ranked page is made carelessly, over its whole length. So finishing the
+whole scroll became a step of its own, every shot is composed anew, and a sentence that let one picture serve three scenes went.
+The screen of this Mac stayed under its stop. The browser work ran on macbookpro2.
+
 | Phase | Document | Result |
 |---|---|---|
 | wp1 | this file | roadmap |
@@ -26,7 +30,7 @@ guide that tells how to hold and move it. The check script and a small measuring
 | wp6 | [040](040_trials.md) | two models build three scenes each |
 | wp4 | [050](050_documents_export.md) | documents, full test, export |
 
-wp5 runs before wp3, because the text names the guide. wp4 runs last. The numbers follow the order in which the owner's
+wp3 ran before wp5. The text names the guide since the guide exists. wp4 runs last. The numbers follow the order in which the owner's
 messages came.
 
 | Guard path | How the check triggers it | What proves it ran |

@@ -9,14 +9,18 @@ Work through the captures of the whole scroll, not only the opening. A visitor c
 and one careless place is enough. Write each finding as place, what one sees, repair. Look for:
 
 - **The thing itself**: an edge that is rough, stepped or cut off, a surface without material, a shadow that belongs to no
-  light, a joint that does not meet, a side that was never made, a part that floats, lettering on it that is false.
+  light, a joint that does not meet, a side that was never made, a part that floats, lettering on it that is false, too few pixels
+  for double size.
 - **Its place**: a cut-out that does not belong to its ground, a visible edge of the picture, light or sharpness that jumps
-  from one state to the next, one rich part beside one empty part.
+  from one state to the next, one rich part beside one empty part,
+  several ways of drawing or rendering side by side without a reason.
 - **Between two scenes**: an empty window, two scenes half visible, words over words or cut by an edge or a header, a layer that
   shines through the next scene, the subject jumping, vanishing or
-  doubled, a fade in place of the change that the shot list promised.
+  doubled, a fade in place of the change that the shot list promised, something
+  taken away that leaves no gap.
 - **Later scenes**: less care than in the opening, the same layout again with other words, an old state left standing.
-- **The end**: the subject has no last state, the page just stops, the action stands alone in an empty area.
+- **The end**: the subject has no last state, the page just stops, the action stands alone in an empty area or
+  does nothing when it is used.
 - **Words and spacing**: a line that hangs, text against an edge, sizes that nearly match, gaps without a reason, controls
   in the look of the browser beside a designed page.
 - **At 390 px**: the subject cut at random or shrunk to a stamp, words on top of it, a scene that only existed on the desktop.
