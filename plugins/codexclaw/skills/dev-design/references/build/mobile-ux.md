@@ -90,7 +90,8 @@ The mobile hero has ~390 x 600px of usable space. The chosen first screen at 390
 composition and type size. Check the render:
 - The main message and the main action are visible without scrolling.
 - No text is clipped, overflowing or crushed by an image.
-- No decorative elements (trust badges, taglines below CTA, scroll cues)
+- The relation of words and main event holds. Recompose the screen for the phone, and never drop that relation.
+- Trust badges, taglines below the action and scroll cues do not take its place.
 
 ## Bottom Sheet Pattern
 

@@ -6,8 +6,9 @@ Read when adding, changing or reviewing animation. For anything tied to scrollin
 
 ## 1. Decide by how often it happens
 
-Name the job first: feedback, a state change, where something came from, or one planned story moment.
-If you cannot name one, do not animate.
+Name the job first: feedback, a state change, where something came from, or a planned story moment. On a
+working screen, motion without a job goes. On a persuading page ask first what the verb of the direction
+looks like in motion, and decide after you have seen it.
 
 | How often the user sees it | Examples | Default |
 |---|---|---|
@@ -25,7 +26,7 @@ an animation before acting.
 |---|---|---|
 | TOOL | dashboard, admin, finance, public service, developer tool, sign-in, payment | None. Feedback and state changes only |
 | APP | signed-in consumer, education and community screens | None. Feedback and state changes only |
-| LANDING | landing, campaign, editorial, portfolio, marketing page of any product | Optional, about 4 moments at most |
+| LANDING | landing, campaign, editorial, portfolio, marketing page of any product | As the verb asks. Starting value in 2026: about 4 moments |
 | EXPERIENCE | interactive story, award entry, microsite | Continuous, if each scene advances the story and the content is reachable without precise scrolling |
 
 Games and interactive art set their own limits. The same reveal repeated on every section counts as one
@@ -290,7 +291,8 @@ ima2 gen "<still, in detail>" --quality high --size 1792x1024 -o still.png
 ima2 video "<camera, movement, ending frame>" --ref still.png --duration 5 --resolution 720p -o motion.mp4
 ```
 
-Without a video tool, move the still with CSS and say so in the report.
+Without a video tool, look for another way to make it: rendered frames from code or 3D, layers cut from
+the still, footage the owner has, another agent with the tool. Name the technique you used in the report.
 
 **Cut out.** For a character that moves over the page, generate it in place on a flat color, then key it:
 

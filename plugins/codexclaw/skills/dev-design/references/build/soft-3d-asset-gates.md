@@ -20,51 +20,34 @@ It does not mean:
 - excessive exclamation marks
 - fake friendliness in high-trust flows
 
-## Domain Gate
+## What does the object explain here?
 
-| Domain | Gate |
-| --- | --- |
-| Kids / education | Allowed when it guides learning |
-| Community / casual commerce | Allowed when local, friendly, and restrained |
-| Consumer onboarding | Allowed when it reduces anxiety |
-| Fintech | Allowed only as premium semantic support, Toss-style; text and trust stay primary |
-| Government / public service | Avoid by default |
-| B2B / admin / ops | Avoid by default |
-| Developer tools | Avoid by default |
-| Auth / security / payment | Avoid unless it clarifies state without reducing trust |
+Ask this in every domain. Name the thing, the state or the step that the object makes clear to this
+visitor. With an answer it belongs on the page, for a developer tool, a business product or a public
+service as much as for a shop or a school.
 
-## Premium vs Slop
+Payment, sign-in and safety keep one caution, because a visitor who misreads the screen can lose money
+or access: the amount, the state and the consequence stand in plain words, and the object never covers,
+delays or contradicts them.
 
-Premium:
+## Quality
+
+Well made:
 
 - custom or brand-consistent asset system
 - semantic product metaphor
 - consistent lighting, material, perspective, and palette
 - one core graphic or clear hierarchy
-- subordinate to headline, CTA, and state
+- headline, action and state stay readable beside it
 - optimized and performant
 - works across supported themes
 
-Slop:
+Not finished:
 
 - generic public 3D icon pack
 - random cute object unrelated to the page
 - inconsistent lighting/materials
 - low-polish AI output
-- decorative overload
+- several objects that compete for the same attention
 - asset competes with text or CTA
-- heavy 3D scene with no product value
-
-## Toss-Style Exception
-
-Soft 3D can work in Korean fintech when it behaves like Toss:
-
-- blue/white restrained palette
-- finance-related object metaphors
-- high production value
-- text-first hierarchy
-- simple clean digital style
-- no obstruction of key information
-
-Do not copy Toss assets. Extract the rule: premium, semantic, restrained, and brand-consistent.
-
+- a heavy scene that explains nothing

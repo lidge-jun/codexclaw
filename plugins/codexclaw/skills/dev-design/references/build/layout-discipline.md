@@ -40,7 +40,8 @@ A bento is one composed object, not a pile of cards. Catch these failures before
 
 **Pre-ship check**: screenshot the bento, squint. If it reads as one interlocking slab, pass. If it reads as boxes floating near each other, recompose spans before touching colors.
 
-Boards inside an app follow FE-BENTO-APP-01 in [app screens](app-screens.md).
+Boards inside an app (FE-BENTO-APP-01, DEFAULT) use two or three cell sizes on one grid, with the height
+set by the content.
 
 ## Section Content Limits
 - Long lists (>5 items): use cards/tabs/accordion/scroll-snap/carousel, not default <ul>
@@ -88,7 +89,7 @@ Every section type MUST declare its behavior at each viewport tier. "Tailwind ha
 ### CTA Section
 - **Desktop**: one action, found at once.
 - **Tablet**: Same, tighter padding.
-- **Mobile**: Full-width button. Remove decorative elements. Consider sticky bottom bar (see `mobile-ux.md`).
+- **Mobile**: Full-width button. Recompose the section for the width and keep the relation of words and main event. Consider a sticky bottom bar (see `mobile-ux.md`).
 
 ### Logo Wall
 - **Desktop**: Horizontal row or multi-row grid.

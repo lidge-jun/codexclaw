@@ -7,6 +7,8 @@ they hold unless the direction gives a reason.
 
 ## 1. Size Scale
 
+Starting values for quiet pages. The direction may set a headline far larger.
+
 ```
 Level 1 (hero headline):   clamp(2.25rem, 4vw + 1rem, 4rem)
 Level 2 (section heading):  clamp(1.5rem, 2.5vw + 0.75rem, 2.5rem)
@@ -17,7 +19,7 @@ Level 6 (legal/fine print): 0.75rem
 ```
 
 - Adjacent levels must differ by at least 1.25x ratio (L1:L2 ≥ 1.5x, L2:L3 ≥ 1.25x)
-- Never use more than 4 levels on a single viewport screen
+- On a quiet page about 4 levels in one view are enough
 - On a persuading page the main event is plainly the largest or strongest thing, whether it is a headline, a picture or a figure
 
 ## 2. Weight Contrast

@@ -97,7 +97,7 @@ meaning, and then it goes into the record.
 
 ## 5. Check the screens side by side
 
-Render them next to each other at 1440 and 390 px and look for three failures.
+Render them next to each other at 1440 and 390 px and look for four failures.
 
 - **They do not belong together.** Hide the logo and the name. Do they still look like one product? If
   not, a constant is missing or is not applied. Look at the forgotten screens too, such as 404, error
@@ -105,5 +105,7 @@ Render them next to each other at 1440 and 390 px and look for three failures.
 - **They are all the same.** Remove words and colors. Can someone tell from the layout what each
   screen is for? If not, return to step 4.
 - **They are all loud.** Strong screens do not follow each other without a pause.
+- **They are all quiet.** Can the idea of the first screen still be found on the others? If not, a
+  screen that may be stronger has to carry it.
 
 When a good screen breaks the record for a sound reason, correct the record and say what changed.

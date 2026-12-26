@@ -11,7 +11,7 @@ Visual surfaces need real visual evidence. Abstract backgrounds, blobs, and gene
 | Dashboard / tool | real state preview, chart, table, workflow screenshot, or diagram |
 | AI tool | process state, provenance, result preview, permission boundary, or diagram |
 | Education / kids / community | illustration, character, or guided visual allowed |
-| Fintech / gov / B2B | restrained screenshot, data view, trust visual, or high-polish semantic 3D |
+| Fintech / gov / B2B | what explains the service: a real screen, true data, an object or a scene. The survey and the idea decide |
 | Game | game assets mandatory |
 | Documentation | screenshots or diagrams when they clarify a task |
 
@@ -69,7 +69,6 @@ usable asset.
 | 2 | `ima2` CLI (canonical) or `$imagegen` skill fallback | Hero images, product shots, custom illustrations, textures, and motion assets. Probe `ima2 status`; if unavailable, attempt `ima2 serve` and re-check before falling back. Use `ima2 gen`, `ima2 edit`, or `ima2 video` with a detailed prompt per § Agent Image Prompt Protocol. Fall back to `$imagegen` only when ima2 is truly unavailable |
 | 3 | Stock photo API | `source.unsplash.com/800x600/?coffee`, Pexels. Always include `alt` text and credit |
 | 4 | CSS device frame + screenshot | App mockup heroes (Toss/카카오 style). Pure CSS phone/laptop frame wrapping a real screenshot or UI |
-| 5 | Placeholder service (last resort) | `picsum.photos/800/600`, `placehold.co`. Mark as TODO for replacement |
 
 ### Korean Service Patterns
 
@@ -80,9 +79,9 @@ Korean product pages almost always use concrete visual evidence in the first vie
 | Device mockup hero | Toss, 카카오뱅크, 당근 | CSS device frame (`border-radius: 40px`, `box-shadow`) + app screenshot inside |
 | Real product photo | 배민, 무신사, 마켓컬리 | Full-bleed or contained product image, not a gradient placeholder |
 | App screenshot carousel | 토스, 네이버 | Horizontal scroll of actual app screens |
-| Data visualization hero | 토스증권, 뱅크샐러드 | Real (or realistic) chart/graph as primary visual |
+| Data visualization hero | 토스증권, 뱅크샐러드 | Real chart as primary visual |
 
-Never ship a Korean-facing product page with only SVG icons and text. If no image source is available, state the gap explicitly rather than filling with gradients or decorative shapes.
+When one image source fails, try the next one in the table above, then ask the person. A stock icon row or a gradient does not fill the gap.
 
 ## Mockup Production Pipeline (verified 2026-07-09)
 

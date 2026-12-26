@@ -1,13 +1,9 @@
 # App screens
 
-The product's own design system wins over every number here.
-
 ## Structure
 
 - Start from the job in working order: what the person looks for, decides, does. The main object of
   that job gets the first viewport, in the layout such tools share.
-- Navigation: a sidebar for dense desktop work, tabs for a few sections, a bottom bar on phones, a
-  stepper only for a real sequence (UX-IA-01).
 - One primary action per screen. Before adding an option, step or field, try a good default, then
   removing it, then hiding it behind "more" (UX-LAZY-01). Never hide destructive actions, consent,
   payment or accessibility controls.
@@ -39,12 +35,9 @@ Ask of the finished screen, as craft and not as a limit:
 | Body and table text | 13-14 px, labels 12 px, tabular figures |
 | Rows | 32-40 px, one line. 48 px and more only for two lines |
 | Panels | 12-16 px padding and gutters, 4-8 px radius. Prefer one surface split by hairlines |
-| Titles | Page 18-20 px, section 13-14 px, both at weight 600 |
 | Key figures | 20-24 px in one row. What needs attention may be larger |
 
 Colors are achromatic or cool grays with neutral controls and one meaning per color. Red is act now.
-
-Boards (FE-BENTO-APP-01, DEFAULT): two or three cell sizes on one grid, height set by content.
 
 ## On a phone
 
@@ -59,5 +52,3 @@ Targets grow to 44 px.
 - Error: beside the field, with the input kept.
 - Confirm a destructive action, or better, offer undo.
 - A detail view has its own URL. Filters and sort survive reload and back.
-
-Check with real or seeded data, a failing submit and the keyboard.

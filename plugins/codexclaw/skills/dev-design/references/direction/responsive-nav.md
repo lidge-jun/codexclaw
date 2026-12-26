@@ -18,6 +18,9 @@ See `dev-design/references/build/responsive-viewport.md` for canonical container
 
 For navigation components, prefer `@container` so the same nav adapts in a sidebar, modal, or full-width header without viewport-dependent media queries.
 
+On working screens use a sidebar for dense desktop work, tabs for a few sections, a bottom bar on phones
+and a stepper only for a real sequence (UX-IA-01).
+
 ### Responsive Navigation by Density Profile
 
 | Density | Desktop Navigation | Mobile Navigation |

@@ -8,9 +8,9 @@ this file is the full launch/audit list. Production surfaces only (`dev` §0.2).
 - [ ] Product surface, locale, density, asset need, soft 3D gate, motion intensity classified
 - [ ] Defects fixed, worn-out devices have a reason ([anti-slop](anti-slop.md))
 - [ ] Persuading page: first screen holds the offer and one action, headline and main event say one thing
-- [ ] Working screen: the most urgent item is found at a glance, no hero-sized text
+- [ ] Working screen: the most urgent item is found at a glance
 - [ ] Required assets are real, semantic, rendered — not generic decoration
-- [ ] Soft 3D/miniature/character assets pass domain and semantic gates
+- [ ] Soft 3D/miniature/character assets explain something and are finished
 - [ ] Color scheme and rhythm of sections have a reason. Type and controls stay consistent
 
 ## Responsive & mobile

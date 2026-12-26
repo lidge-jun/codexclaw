@@ -75,7 +75,8 @@ test("a direction is chosen from three finished first screens, and the critic is
   assert.match(step(4), /The person chooses when one is there/);
   assert.match(step(4), /combination of idea, content and composition, never by a single region/);
   assert.match(step(4), /1440 x 900 and 390 x 844 and look at them side by side/);
-  assert.match(step(4), /Without a browser, say that you chose without seeing them/);
+  assert.match(step(4), /Without a browser of your own, use another host tool or an agent or thread that has one.*the person chooses\. Only when nobody is there choose unseen, and say so/);
+  assert.match(step(7), /what happens between the words and the picture, without telling what you meant/);
   assert.match(step(7), /questions of step 4 in the main file in their order/);
   const look = section(4).replace(/\s+/g, " ");
   assert.match(look, /1\. Beside the version before it, or the first screen you did not choose: which one would you choose, and what attracts you\? 2\. What is this/);
@@ -96,6 +97,16 @@ test("a material is worked out completely, and no text advises leaving it out", 
   assert.match("take the material out", advice);
   assert.match("flat and graphic on purpose", advice);
   for (const f of docs(design)) assert.doesNotMatch(text(f).replace(/\s+/g, " "), advice, f);
+});
+
+test("no rule can be passed by doing less", () => {
+  const all = router.replace(/\s+/g, " ");
+  assert.match(all, /never a reason to choose the easier thing\. A reason comes from the brief, the idea or the person, never from effort, time or a missing tool/);
+  assert.match(all, /until no defect of the floor and no failed main event is left\. After four rounds show the person what remains and do not call it finished/);
+  assert.match(all, /ask the person\. If nobody is there, refine and say so/);
+  assert.match(text(join(design, "references/direction/carry-direction.md")), /\*\*They are all quiet\.\*\*/);
+  const gone = /premium ceiling|structure over scale|optical restraint|walls? of Hangul|avoid by default|\brestrained\b|cannot name one, do not animate|moments at most|move the still with CSS|remove decorative|never use more than \d+ levels|, no hero\.|domain-gated|no further file|fix a WARN or give its reason|two rounds, at most|three most important problems|chose without seeing them|answer (in writing )?yourself and report|placeholder service \(last resort\)|type alone is valid/i;
+  for (const f of docs(design)) assert.doesNotMatch(text(f).replace(/\s+/g, " "), gone, f);
 });
 
 test("the company's own words come first and the result is compared with the brief", () => {
