@@ -19,3 +19,7 @@ Points that need care:
 - E: subagents inherit the parent sandbox. Say that read-only is an instruction. Remove `sandbox_mode` from architect.toml together with the claim, and assert its absence in role-registration.test.ts:25, 43 and 229. The changelog tells users to run `cxc subagents register architect` again. Skill descriptions are omitted by default since Codex 0.176, so docs must recommend naming the skill. An unseen goal tool may be deferred: search for it before calling it missing. Update the alias map from the live catalog with its date.
 
 Accept: full tests, prompt-architecture, gate, every changed command run once or checked against --help, or listed as not run. A table of applied, changed and rejected rows in 044_applied.md.
+
+## Amendment, 2026-12-26
+
+044_skills_comparison.md scored 18 of 22 skills below the closest popular one, by one reader and without agent trials. Each slice therefore also moves the working procedure into SKILL.md and removes repeated text. The 3% growth limit gives way to a different measure: bytes an agent must read before the first step, which must go down. The six alias skills are removed because every picker lists them as duplicates.

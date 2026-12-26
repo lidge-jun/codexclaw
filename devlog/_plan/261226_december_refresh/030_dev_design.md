@@ -12,3 +12,23 @@ Sources: 031_frontend_ledger.md (46 rows are the edit list), 032_design_research
 8. WCAG 3 draft date.
 
 Accept: design-lint tests, prompt-architecture, a noslopdesign sync in a scratch clone succeeds without --check, no product names from the owner's own sites, size rule.
+
+## Amendment, 2026-12-26
+
+Owner request: the skill must be so concise and complete that it stands above the most-starred open-source skills, and a blind comparison must show where it really stands. 033_design_comparison.md found 55 KB of reading before the first build, contradictions between files, and a linter that missed an obviously generated page.
+
+Compared options:
+
+| Option | For | Against |
+|---|---|---|
+| Keep the text, fix facts only | Lowest risk. 002 warns that broad rewrites by a model can lower results | Leaves the reading cost and the contradictions |
+| Shorter entry and landing route, details moved behind conditions, checks moved into scripts | Answers 033 directly, measurable in bytes and in the benchmark | A rewrite, so it needs the benchmark |
+| Adopt another skill | Fast | Loses Korean, state coverage and records, licence and drift |
+
+Decision: the second. The new version is accepted only if it does not lose to 0.3.0 in the blind benchmark. Otherwise the text returns to 0.3.0 with facts fixed.
+
+- SKILL.md carries the procedure. Landing route at most 15 KB, app route at most 10 KB.
+- Files that only routed or repeated are removed. Rule ids used by scripts stay defined.
+- One command runs every check, with a browser that needs no extra package.
+- The benchmark lives outside the repository. Seven conditions plus the new version, three briefs, Neon and Opus 5.6 as builders, judges that do not know the source.
+- The draft was built in a copy before this phase so that the running phase stayed untouched.
