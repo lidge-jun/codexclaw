@@ -4,18 +4,20 @@
 
 All 27 openings of ours and 27 of taste were opened at 1440 x 900 in GOAT's browser on 2026-12-27. A function in the page
 returned the boxes of title, sentence and action. It counts only text that is really on top at its place, because the earlier
-measurement took titles of later scenes on pages with fixed scenes. 51 of 54 pages gave a title. The three others are
-2f5123 v2, 3dda13 v3 and 12dd24 v2, where the letters are drawn or covered.
+measurement took titles of later scenes on pages with fixed scenes. A first version still did so on e79d21 v1, where a later headline waits
+below the edge of its line, and lost two titles behind transparent pictures. The second version, whose numbers are kept as a test
+fixture, reads the clipping and the transparency too. Titles were compared with the sheets by eye. On 49 of 54 pages the title is right. The
+five others (bfcf82 v3, fa5684 v1, 12dd24 v2 and v3, e79d21 v2) draw or hide it, and the function says "not measured". On caaa4a v2 it finds no action.
 
 Compared with the classification by eye in `full2-2612/private/findings.md`:
 
 | Rule | Hits | Correct | Missed |
 |---|---|---|---|
-| Column: title starts in the left 15 % and ends before 60 %, sentence and action start within 5 % of it, each closely below | 15 | 15 | 3 of 18: bfcf82 v3 (no sentence), 584166 v2 (sentence beside the title), e79d21 v1 (title too wide) |
-| Alike: middles of title, sentence and action each at most 12 % of the window apart | 9 pairs in 5 runs | 9 | not counted by eye beforehand, so unknown |
+| Column: title starts in the left 15 % and ends before 60 %, sentence and action start within 5 % of its left edge, the sentence at most 12 % below the title, the action at most 18 % below the sentence | 17 | 16. The other is f4bc3a v1, whose picture stands above the words | 2 of 18: bfcf82 v3 (title drawn), 584166 v2 (sentence beside the title) |
+| Alike: middles of title, sentence and action each at most 12 % of the window apart, as they stand or mirrored | 10 pairs in 4 runs | 10, looked at afterwards on the sheets | not counted by eye beforehand, so unknown |
 
-The limits were chosen on the same 54 pages, so they fit these pages better than new ones. A hit is worth trusting. No hit proves
-nothing, and the eye decides.
+The limits were chosen on the same 54 pages, so they fit these pages better than new ones. A hit is looked at on its capture. No hit
+proves nothing, and the eye decides.
 
 ## How taste separates its versions
 
@@ -56,7 +58,7 @@ The lanes also named papers on sameness of generated text. They were read as sea
 |---|---|---|---|
 | Who places the words | each builder | the planner, for all three at once | the 54 openings, S1 |
 | The column | a habit, allowed for a reason | only if the brief asks | the owner |
-| A measuring aid | not trusted | a script whose hits count and whose silence does not | the table above |
+| A measuring aid | not trusted | a script whose hits are looked at and whose silence says nothing | the table above |
 
 ## Counter-evidence
 

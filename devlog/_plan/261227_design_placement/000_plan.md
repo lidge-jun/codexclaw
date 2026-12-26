@@ -29,9 +29,9 @@ arranged requests (Jane Doe, apples) lost all the same. Bold placement is the ow
 
 | Guard path | How it is triggered | What proves it ran |
 |---|---|---|
-| Column reported | recorded places of the 54 openings | 15 pages named, all of them columns by eye |
-| Alike pair reported | the same records | 9 pairs, all inside runs seen as alike |
+| Column reported | recorded places of the 54 openings | 17 pages named, 16 of them columns by eye, the one false hit by name |
+| Alike pair reported | the same records | 10 pairs in 4 runs, two of them mirrored |
 | Nothing found | three openings placed apart | the line says that this proves nothing |
-| Title not found | a record without a title | the page is named as not measured |
+| Title not found | a record without a title | the page is named as not measured, exit 3 |
 
 Design documents to update: three READMEs, `structure/INDEX.md`, the skill guide of docs-site, `scripts/README.md`, `CHANGELOG.md`.
