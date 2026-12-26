@@ -6,6 +6,8 @@ All notable changes to codexclaw are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-26
+
 ### Upgrade notes
 
 - **Name the skill you want**, for example `$cxc-loop`. Since Codex 0.176 the model sees only skill names and locations by default, without the descriptions, so it may not pick a skill on its own.
