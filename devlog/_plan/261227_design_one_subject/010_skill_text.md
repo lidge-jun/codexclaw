@@ -87,3 +87,4 @@ Acceptance: criteria c-1, c-2 and c-4.
 - The trial of the first screen is the last commit on the skill, so that one revert is enough.
 - Slip in the process: the step from audit to build was recorded late. Most of the text was written while the loop still
   showed the audit phase. The audit itself had passed without blockers before the first edit.
+- The trial also has one line in `CHANGELOG.md` under Unreleased. A revert after today has to take that line out by hand.
