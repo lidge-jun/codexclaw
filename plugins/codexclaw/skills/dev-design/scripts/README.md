@@ -71,7 +71,7 @@ node scripts/scroll-sheet.mjs sheet.html <capture>... [--notes notes.json] [--co
 ```
 
 Shows the whole scroll at once. Open the page in the host's browser at 1440 x 900 and define the printed function there. For
-each position run `await stop(i, 12, ".subject")`, keep the result and save a capture. Then the script puts the captures on one page
+each position run `await scrollStop(i, 12, ".subject")`, keep the result and save a capture. Then the script puts the captures on one page
 and writes below each where the subject is: place, size, angle, and held, travels, scrolls or out of sight. Do it again at
 390 x 844. Mark the subject with `data-subject` or name it by selector. In a canvas the page may write the box of what it draws to
 `data-box="x y w h"`, else the whole canvas is measured and the line says so. An element that another one covers still counts as in view.

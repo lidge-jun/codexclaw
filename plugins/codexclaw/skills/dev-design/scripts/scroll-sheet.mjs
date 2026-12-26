@@ -5,21 +5,23 @@
 //   node scroll-sheet.mjs sheet.html <capture>... [--notes notes.json] [--columns 4]
 //
 // 1. Open the page in the host's browser at 1440 x 900 and define the printed function there.
-// 2. For i from 0 to 11: run await stop(i, 12, ".subject"), keep what it returns, and save a capture of the window.
+//    After a reload, define it again.
+// 2. For i from 0 to 11: run await scrollStop(i, 12, ".subject"), keep what it returns, and save a capture of the window.
 // 3. Write the returned objects as a JSON list to notes.json, and call the second form with the captures in the same order.
 // 4. Open sheet.html and look at it. Then do the same at 390 x 844.
 //
-// stop() scrolls there in steps, as a visitor comes, waits, and measures the subject: the selector given, or [data-subject]. A canvas may
+// scrollStop() scrolls there in steps, as a visitor comes, waits, and measures the subject: the selector given, or [data-subject]. A canvas may
 // write what it draws to data-box="x y w h" in shares of itself. Under each capture stand place and size in the window, angle, and held,
-// travels, scrolls with the page or out of sight. The sheet informs and judges nothing. Exit: 0 written, 3 wrong options or files.
+// travels, scrolls with the page or out of sight. Something covered by another element still counts as in view: compare with the capture.
+// The sheet informs and judges nothing. Exit: 0 written, 3 wrong options or files.
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, extname, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 /** Runs in the page. */
-export async function stop(i, at = 12, subject = "[data-subject]") {
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), root = document.scrollingElement;
+export async function scrollStop(i, at = 12, subject = "[data-subject]") {
+  const wait = (ms) => new Promise((r) => setTimeout(() => r(), ms)), root = document.scrollingElement;
   await Promise.race([document.fonts.ready, wait(5000)]);
   const from = root.scrollTop, goal = () => (at > 1 ? (Math.max(0, root.scrollHeight - root.clientHeight) * i) / (at - 1) : 0);
   for (let s = 1; s <= 8; s++) { scrollTo({ top: from + ((goal() - from) * s) / 8, behavior: "instant" }); await wait(60); }
@@ -42,10 +44,10 @@ export function motion(a, b, hold = a) {
   if (!a || !a.box) return "comes in";
   if (a.element !== b.element) return "another element";
   const near = (v) => Math.abs(v) < 0.012, dx = b.box.x - a.box.x, dy = b.box.y - a.box.y, page = -(b.scroll - a.scroll) / b.window[1];
-  const turned = Math.abs(b.angle - (hold.box ? hold : a).angle) > 2, size = turned || near(b.box.w - a.box.w); // the box of a turned thing is wider
+  const turned = b.angle !== a.angle && Math.abs(b.angle - (hold.box ? hold : a).angle) > 2, size = turned || near(b.box.w - a.box.w); // the box of a turned thing is wider
   if (near(dx) && near(dy) && size) return turned ? "held, turns" : "held";
   if (near(dx) && size && near(dy - page)) return "scrolls with the page";
-  if (near(dx) && size && dy * page > 0 && Math.abs(dy) < Math.abs(page)) return "held for a part, then scrolls";
+  if (near(dx) && size && dy * page > 0 && Math.abs(dy) < Math.abs(page)) return "partly held, partly scrolls";
   return "travels";
 }
 
@@ -68,7 +70,7 @@ export function sheet(pictures, texts, columns) {
 
 function main(argv) {
   const stopHere = (why) => { process.stderr.write(why + "\n"); process.exitCode = 3; }, files = []; let notesFile, columns = 4;
-  if (argv.length === 1 && argv[0] === "--stop") return void console.log(stop.toString());
+  if (argv.length === 1 && argv[0] === "--stop") return void console.log(scrollStop.toString());
   for (let i = 0; i < argv.length; i++) {
     if (!argv[i].startsWith("--")) { files.push(argv[i]); continue; }
     const v = argv[i + 1];
@@ -81,7 +83,7 @@ function main(argv) {
   let notes = [];
   if (notesFile) {
     try { notes = JSON.parse(readFileSync(notesFile, "utf8")); } catch (e) { return stopHere("cannot read the notes: " + e.message); }
-    if (!Array.isArray(notes) || notes.length !== pictures.length || !notes.every((n) => n && Number.isFinite(n.scroll) && Array.isArray(n.window))) return stopHere("the notes need one result of stop() per capture, in the same order");
+    if (!Array.isArray(notes) || notes.length !== pictures.length || !notes.every((n) => n && Number.isFinite(n.scroll) && Array.isArray(n.window))) return stopHere("the notes need one result of scrollStop() per capture, in the same order");
   }
   const texts = lines(notes);
   writeFileSync(out, sheet(pictures.map((p) => relative(dirname(resolve(out)), resolve(p)).split(sep).map(encodeURIComponent).join("/")), texts, columns));

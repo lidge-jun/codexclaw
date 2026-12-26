@@ -17,7 +17,7 @@ test("scroll-sheet: movement is named by what happens in the window", () => {
   assert.equal(motion(from, at(450, 0.7, 0.5)), "held");
   assert.equal(motion(from, at(450, 0.7, 0.5, 0.5, { angle: 40 })), "held, turns", "the box of a turned thing is wider");
   assert.equal(motion(from, at(450, 0.7, 0)), "scrolls with the page");
-  assert.equal(motion(from, at(450, 0.7, 0.3)), "held for a part, then scrolls");
+  assert.equal(motion(from, at(450, 0.7, 0.3)), "partly held, partly scrolls");
   assert.equal(motion(from, at(450, 0.3, 0.5)), "travels");
   assert.equal(motion(from, at(450, 0.7, 0.5, 0.8)), "travels", "a change of size is one too");
   assert.equal(motion(from, at(450, 0.7, 0.5, 0.4, { element: 2 })), "another element", "a new picture in the same place is not the same subject");
@@ -27,6 +27,8 @@ test("scroll-sheet: movement is named by what happens in the window", () => {
 
 test("scroll-sheet: a slow turn shows, and so do several subjects at once", () => {
   const slow = lines(Array.from({ length: 6 }, (_, i) => at(i * 200, 0.7, 0.5, 0.4, { angle: i - 12 })));
+  const ended = lines([at(0, 0.7, 0.5), at(200, 0.7, 0.5, 0.4, { angle: 30 }), at(400, 0.7, 0.5, 0.4, { angle: 30 })]);
+  assert.match(ended[1], /held, turns/); assert.match(ended[2], /\| held \|/, "the turn is over");
   assert.match(slow[1], /\| held \|/); assert.match(slow[5], /held, turns/);
   assert.match(lines([at(0, 0.7, 0.5), at(200, 0.7, 0.5, 0.4, { inView: 3, canvas: true })])[1], /element 1, 3 in view, whole canvas$/);
   assert.match(lines([gone(0)])[0], /subject out of sight/);
@@ -36,7 +38,9 @@ test("scroll-sheet: the function for the page is complete in itself", () => {
   const out = spawnSync(process.execPath, [script, "--stop"], { encoding: "utf8" });
   assert.equal(out.status, 0);
   assert.equal(typeof new Function("return " + out.stdout)(), "function");
+  assert.match(out.stdout, /^async function scrollStop\(/, "stop() is a function of the browser itself");
   assert.doesNotMatch(out.stdout, /iframe|motion\(|readFileSync/);
+  assert.doesNotMatch(out.stdout, /setTimeout\(\w+,/, "the host's browser refuses a timer that is given a bare name");
 });
 
 test("scroll-sheet: writes one page from captures, and refuses what does not fit together", () => {

@@ -20,6 +20,9 @@ getBoundingClientRect, angle and width from the computed transform.
 | Ended by the returned function. Page too short to scroll | nothing left. The slots stay | same |
 | Small slots close to the edge of a framed section | 68 px off | 0 px |
 
+The right column was measured twice: on the repaired copy, and on the final page of the skill (commit 73a11ddd) for the cases that had
+failed, the scroll, the resize and the late pictures. The worst deviation was 0 px and 0 degrees.
+
 The first version of the code failed with content that grew above the film. The reviewer had found that by reading.
 
 Not tested: Safari, Firefox, a real phone, scrolling by touch.
@@ -29,7 +32,9 @@ Not tested: Safari, Firefox, a real phone, scrolling by touch.
 The first scroll-sheet.mjs put the page into frames. GOAT's browser does not load a page in a frame (net::ERR_BLOCKED_BY_CLIENT). Nobody
 tried to get around that. The tool now works with one tab and captures that the builder takes, which any host can do. That is
 how the tester made the sheets of the ten pages. The tool then named three things wrong, and all three are repaired: a slow
-turn, a step that is half held, and several subjects at once.
+turn, a step that is half held, and several subjects at once. The same tester then used the new
+tool by its first lines alone: places agree with his own numbers. He found that this browser refuses `setTimeout(r, ms)` with a bare name and
+that `stop` is a name of the browser, and both are changed. A covered element still counts as in view, and the tool says so.
 
 ## Ten pages at 1440 x 900, twelve positions
 
