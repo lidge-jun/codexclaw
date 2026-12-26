@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- A color area with the words, and a tall picture that bleeds off three edges.
+For hands, work, a person or a room seen up close.
+Phone: name, words, then the picture down to the bottom edge. -->
+<html lang="{language}">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{title}</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.first{--size:clamp(2.75rem,6.6vw,6.75rem);grid-template-columns:47fr 53fr}
+.words{align-self:end;padding:6rem 2rem var(--edge) var(--edge)}
+@media(max-width:48em){
+.first{grid-template:auto minmax(17rem,1fr)/minmax(0,1fr)}
+.words{padding:5rem var(--edge) 2rem}
+}
+</style>
+<header class="name"><a href="/">{name}</a></header>
+<main><section class="first">
+<div class="words"><h1>{headline}</h1><p class="lead">{one fact}</p><a class="action" href="{target}">{action}</a></div>
+<div class="view"><img src="{tall picture}" alt="{what it shows}"></div>
+</section></main>

@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- The place or the moment fills the screen and the words stand in its calm part.
+Needs a picture with a calm left side, and a tall crop with a calm lower part for phones.
+Phone: name, picture, words at the bottom. Set --shade too, a tone out of the picture. -->
+<html lang="{language}">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{title}</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.first{--size:clamp(2.75rem,7.4vw,7.5rem);position:relative;align-items:end;isolation:isolate}
+.view{position:absolute;inset:0;z-index:-1}
+.view::after{content:"";position:absolute;inset:0;background:linear-gradient(75deg,var(--shade) 32%,transparent 76%)}
+.words{max-width:60%;padding:6rem 0 var(--edge) var(--edge)}
+@media(max-width:48em){
+.view::after{background:linear-gradient(var(--shade),transparent 20%)}
+.words{max-width:none;padding:6rem var(--edge) var(--edge);background:linear-gradient(transparent,var(--shade) 6rem)}
+}
+</style>
+<header class="name"><a href="/">{name}</a></header>
+<main><section class="first">
+<div class="words"><h1>{headline}</h1><p class="lead">{one fact}</p><a class="action" href="{target}">{action}</a></div>
+<picture class="view"><source media="(max-width:48em)" srcset="{tall picture}"><img src="{wide picture}" alt="{what it shows}"></picture>
+</section></main>

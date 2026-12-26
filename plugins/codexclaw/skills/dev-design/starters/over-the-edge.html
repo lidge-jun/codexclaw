@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- A headline across the full width. Below it a large picture runs from the first color area into the next.
+For a wide scene or a real product screen. Give the section after it the --second color.
+Phone: name, headline, fact, action, then the picture to the right edge. -->
+<html lang="{language}">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{title}</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.first{--size:clamp(3rem,9vw,9.5rem);grid-template:auto minmax(24rem,1fr)/1fr 2.2fr;gap:clamp(1.5rem,3vw,3rem);padding:5rem 0 0 var(--edge);background:linear-gradient(var(--ground) calc(100% - 7rem),var(--second) 0)}
+h1{grid-column:1/-1;padding-right:var(--edge)}
+.side{padding-bottom:8rem}
+@media(max-width:48em){
+.first{grid-template:auto auto minmax(16rem,1fr)/minmax(0,1fr)}
+.side{padding:0 var(--edge) 0 0}
+.view{margin-left:12vw}
+}
+</style>
+<header class="name"><a href="/">{name}</a></header>
+<main><section class="first">
+<h1>{headline}</h1>
+<div class="side"><p class="lead">{one fact}</p><a class="action" href="{target}">{action}</a></div>
+<div class="view"><img src="{wide picture}" alt="{what it shows}"></div>
+</section></main>

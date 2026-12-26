@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- A wide picture on top, and a color band below it with the words as a very large caption.
+For a landscape, a street, a building or a group. Needs a picture that survives a wide crop.
+Phone: name, picture, headline, fact, action. -->
+<html lang="{language}">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{title}</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.name{position:static}
+.first{--size:clamp(2.75rem,6.4vw,6.5rem);grid-template-rows:minmax(16rem,1fr) auto;min-height:calc(100svh - 4rem)}
+.words{display:grid;grid-template-columns:3fr 2fr;gap:0 4vw;align-items:end;padding:clamp(1.5rem,3vw,3rem) var(--edge)}
+@media(max-width:48em){.words{display:block}}
+</style>
+<header class="name"><a href="/">{name}</a></header>
+<main><section class="first">
+<div class="view"><img src="{wide picture}" alt="{what it shows}"></div>
+<div class="words"><h1>{headline}</h1>
+<div class="side"><p class="lead">{one fact}</p><a class="action" href="{target}">{action}</a></div></div>
+</section></main>

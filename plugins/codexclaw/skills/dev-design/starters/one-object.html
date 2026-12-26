@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- One color fills the screen. A single object, cut out and very large, is cropped by the lower right corner.
+For a thing people hold, wear or buy. Needs a picture with a transparent background.
+Phone: name, words, then the object. -->
+<html lang="{language}">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{title}</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.first{--size:clamp(3rem,8vw,8.5rem);grid-template-columns:46fr 54fr;overflow:clip}
+.words{padding:6rem 0 var(--edge) var(--edge)}
+.view img{inset:auto -9vw -12% auto;width:118%;height:112%;object-fit:contain;object-position:right bottom}
+@media(max-width:48em){
+.first{grid-template:auto minmax(20rem,1fr)/minmax(0,1fr)}
+.words{padding:5rem var(--edge) 1rem}
+.view img{right:-20vw}
+}
+</style>
+<header class="name"><a href="/">{name}</a></header>
+<main><section class="first">
+<div class="words"><h1>{headline}</h1><p class="lead">{one fact}</p><a class="action" href="{target}">{action}</a></div>
+<div class="view"><img src="{cut-out picture}" alt="{what it shows}"></div>
+</section></main>

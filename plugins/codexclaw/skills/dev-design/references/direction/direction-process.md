@@ -37,6 +37,19 @@ scale and in where the color areas lie. One composition in three palettes counts
 - **Alignment**: text starts at the left (at the right in right-to-left languages). Center it when
   the composition gives a reason, such as a symmetrical picture.
 
+The files in `starters/` beside the main file are optional starting points, one composition each. They
+hold no colors, fonts or copy. Open `base.css` and only the starter you build on, then change it as
+the scene asks. The brief wins.
+
+| Starter | Composition |
+|---|---|
+| `full-picture` | A place or moment fills the screen, words in its calm part |
+| `beside` | A color area with the words, a tall picture off three edges |
+| `over-the-edge` | Headline across the width, a picture crossing two color areas |
+| `one-object` | One color, one very large cut-out object |
+| `picture-above` | A wide picture, the words as a very large caption below |
+| `three-moments` | One large and two small pictures of the same story |
+
 ## 4. Look and choose
 
 Render all three at 1440 x 900 and 390 x 844 and look at them side by side. Choose the one that
@@ -59,17 +72,7 @@ faces, the colors and where they come from, the pictures and their source, and w
 
 ## 7. Get it criticized
 
-Give an agent that did not build it the brief and captures at 1440 and 390 px, without your
-reasoning. Set the page beside the version before it, or the first screen you did not choose, and do
-not say which is which. Ask, in this order:
-
-- Which one would you choose, and what attracts you?
-- What is this and what can I do?
-- Where do headline and picture belong together, and where do they not?
-- Which words or pictures could move to another product unchanged?
-- What is broken, unreadable or untrue at each width?
-- Which three changes matter most, and where exactly?
-
-Make each change or reject it with a reason tied to the brief. The answer to the first question is
-one opinion. Without a second agent, answer in writing yourself and report "not independently
-reviewed".
+The critic gets the brief and the captures, without your reasoning and without being told which
+version is newer. Ask the questions of step 4 in the main file in their order, then which three changes
+matter most and where. Make each change or reject it with a reason tied to the brief. Without a second
+agent, answer in writing yourself and report "not independently reviewed".

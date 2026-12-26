@@ -16,13 +16,16 @@ const docs = (dir) => walk(dir).filter((f) => /\.(md|ya?ml)$/.test(f));
 const section = (n) => router.split(/^## /m).find((s) => s.startsWith(n + "."));
 
 const DIRECTION = "references/direction/direction-process.md", APP = "references/build/app-screens.md";
+const starters = readdirSync(join(design, "starters")).filter((f) => f.endsWith(".html"));
 const PAGE_EXISTS = "\n## When the page exists";
 /** Markdown files a text links to, relative to the skill. */
 const links = (from, body) => [...body.matchAll(/\]\(([^)#]+\.md)/g)].map((m) => relative(design, join(design, dirname(from), m[1])));
 
 test("a persuading page and a working screen read little before the first build", () => {
   // Limits are the sizes of these sets before 2026-12-26, in characters. They may only go down.
-  assert.ok(chars(["SKILL.md", DIRECTION]) <= 12733, String(chars(["SKILL.md", DIRECTION])));
+  const largest = Math.max(...starters.map((f) => chars(["starters/" + f])));
+  const persuade = chars(["SKILL.md", DIRECTION, "starters/base.css"]) + largest;
+  assert.ok(persuade <= 12733, String(persuade));
   assert.ok(chars(["SKILL.md", APP]) <= 9283, String(chars(["SKILL.md", APP])));
 });
 
@@ -61,8 +64,41 @@ test("a direction is chosen from three finished first screens, and the critic is
   assert.match(step(3), /real words, pictures and colors\. They differ in composition, in scale and in where the color areas lie/);
   assert.match(step(4), /1440 x 900 and 390 x 844 and look at them side by side/);
   assert.match(step(4), /Without a browser, say that you chose without seeing them/);
-  const questions = step(7).slice(step(7).indexOf("in this order:"));
-  assert.match(questions, /^in this order: - Which one would you choose, and what attracts you\?/);
+  assert.match(step(7), /questions of step 4 in the main file in their order/);
+  const look = section(4).replace(/\s+/g, " ");
+  assert.match(look, /1\. Beside the version before it, or the first screen you did not choose: which one would you choose, and what attracts you\? 2\. What is this/);
+  assert.match(look, /no proof of taste/);
+});
+
+/** What is wrong with a starter, as a list of reasons. */
+function starterFaults(html, css) {
+  const out = [], at = (s) => html.indexOf(s), style = css + html.slice(at("<style>"), at("</style>")), body = html.slice(at("</style>"));
+  const h1 = body.indexOf("<h1"), lead = body.indexOf('class="lead"'), action = body.indexOf('class="action"');
+  if (h1 < 0 || action < 0 || body.split("<h1").length !== 2 || body.split('class="action"').length !== 2) out.push("needs one headline and one action");
+  if (!(h1 < lead && lead < action)) out.push("the headline comes first, then the fact, then the action");
+  // Without these the screen shows the document order.
+  if (/[\s;{]order\s*:|-reverse|tabindex|\bfloat\s*:/.test(style + body)) out.push("order is changed");
+  for (const [, sel, decls] of style.matchAll(/([^{}]+)\{([^{}]*)\}/g))
+    if (/(^|[\s,])(h1|\.words|\.side|\.lead|\.action)\b/.test(sel) && /grid-(row|area)|position|transform|translate|margin[^:]*:[^;]*-\d/.test(decls)) out.push("text is moved: " + sel.trim());
+  if (!/@media\(max-width:48em\)/.test(style)) out.push("no phone layout");
+  if (!/<!--[^>]*\nPhone: /.test(html)) out.push("phone order is not written down");
+  if (/#[0-9a-f]{3,8}\b|\b(rgb|hsl|oklch|oklab|lab|lch|color)a?\(|:\s*(white|black)\b/i.test(style) || /font-family:(?!var\()/.test(style)) out.push("sets a color or a font");
+  if (body.replace(/<[^>]*>/g, "").replace(/\{[^}]*\}/g, "").trim() || [...body.matchAll(/(?:alt|src|srcset)="([^"]*)"/g)].some((m) => !/^\{[^}]+\}$/.test(m[1]))) out.push("holds copy or a picture");
+  return out;
+}
+
+test("starters put the headline before the action and bring no colors, fonts or copy", () => {
+  const css = text(join(design, "starters/base.css")), process = text(join(design, DIRECTION));
+  assert.ok(starters.length >= 5);
+  for (const f of starters) {
+    assert.deepEqual(starterFaults(text(join(design, "starters", f)), css), [], f);
+    assert.ok(process.includes("| `" + f.slice(0, -5) + "` |"), f + " is not listed in the direction file");
+  }
+  // The check itself must see a starter that breaks the rule.
+  const good = text(join(design, "starters", "beside.html")), action = /<a class="action".*?<\/a>/.exec(good)[0];
+  assert.match(starterFaults(good.replace(action, "").replace("<h1>", action + "<h1>"), css).join(), /headline comes first/);
+  assert.match(starterFaults(good.replace("</style>", ".words{display:flex;flex-direction:column-reverse}</style>"), css).join(), /order is changed/);
+  assert.match(starterFaults(good.replace("</style>", ".action{position:absolute;top:0}</style>"), css).join(), /text is moved/);
 });
 
 test("a familiar layout is allowed, and nothing is chosen from grey boxes", () => {
