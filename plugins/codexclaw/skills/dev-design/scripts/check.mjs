@@ -38,7 +38,7 @@ if (pages.length) ran.push(`copy-lint on ${pages.length} page(s)${facts ? `, fig
 
 if (pages.length && args.includes("--render")) {
   const chosen = pages.slice(0, RENDER_MAX).map((p) => p.name);
-  const r = await lintRender(chosen, { roots: targets.filter((t) => existsSync(t) && statSync(t).isDirectory()) });
+  const r = await lintRender(chosen, { roots: targets.filter((t) => existsSync(t) && statSync(t).isDirectory()), app });
   findings.push(...withoutRepeats(findings, r.findings));
   // Copy that only exists after scripts ran
   for (const [name, tree] of r.trees) {

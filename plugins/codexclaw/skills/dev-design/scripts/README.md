@@ -26,8 +26,9 @@ URL. It starts no browser unless you ask.
 | 2 | WARN only |
 | 0 | Neither |
 
-FAIL is a defect or a house rule. WARN is a sign to judge against the brief: fix it or give the
-reason. Report every `NOT_RUN` line as not checked.
+FAIL is a defect or a rule of working screens. WARN is a sign to judge against the direction: fix it or
+give the reason. Worn-out devices are dated in [their list](../references/build/anti-slop.md) and are
+always a WARN. Report every `NOT_RUN` line as not checked.
 
 Single parts, with the same exit codes except that 3 wins over 1: `ui-lint.mjs <target> [--app] [--render]`,
 `copy-lint.mjs <target> [--facts file]`, `seo-lint.mjs <target>`.
@@ -42,11 +43,11 @@ Single parts, with the same exit codes except that 3 wins over 1: `ui-lint.mjs <
 | FE-SECTION-NUMBER-01 | WARN | 01, 02, 03 beside headings, outside an ordered list |
 | FE-ICON-TILE-01 | WARN | Three identical cards of icon, heading and sentence |
 | FE-SLOP-CONSENSUS-01 | WARN, INFO | Card in a card, blurred blob; INFO for three or more signs in one file |
-| FE-SIDE-ACCENT-01 | FAIL | Strip on one side of a box |
+| FE-SIDE-ACCENT-01 | WARN | Strip on one side of a box |
 | FE-COLOR-RESTRAINT-01 | FAIL, WARN | With `--app`: colored button without `/* brand-primary: <reason> */` or `data-brand-primary`; two accent hues |
 | FE-COLOR-CONTRAST-01 | FAIL | Button label under 4.5:1 on hover |
-| FE-GRADIENT-TEXT-01, FE-GRADIENT-02 | FAIL, WARN | Gradient text; gradient buttons and cards |
-| FE-AI-TELL-01 | FAIL, WARN | Emoji as an icon; `transition: all` |
+| FE-GRADIENT-TEXT-01, FE-GRADIENT-02 | WARN | Gradient text; gradient buttons and cards |
+| FE-AI-TELL-01 | WARN | Emoji as an icon; `transition: all` |
 | FE-TYPO-FLOOR-01, FE-DENSITY-01, FE-NEUTRAL-RAMP-01 | WARN | Text under 12 px; table rows over 44 px; warm greys with `--app` |
 | FE-VISUAL-AUDIT-02 | FAIL, WARN | Horizontal overflow; overlapping text |
 | FE-SCROLL-BASE-01 | FAIL, WARN | Text that stays invisible with reduced motion or without JavaScript |

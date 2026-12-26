@@ -14,7 +14,7 @@ import { spawnSync } from "node:child_process";
 const here = dirname(fileURLToPath(import.meta.url));
 const scripts = join(here, "..", "skills", "dev-design", "scripts");
 const fx = join(scripts, "fixtures");
-const { lintStatic, lintRender } = await import(pathToFileURL(join(scripts, "ui-lint.mjs")).href);
+const { lintStatic, lintRender, probeFindings } = await import(pathToFileURL(join(scripts, "ui-lint.mjs")).href);
 const { lintCopy } = await import(pathToFileURL(join(scripts, "copy-lint.mjs")).href);
 
 // Starting a browser on a person's machine is opt-in. CI sets this.
@@ -73,6 +73,16 @@ test("design-lint: neutral controls are asked of working screens only", () => {
   assert.deepEqual(color(page("<table><tr><td>Two nights</td></tr></table>")), [], "a price table does not make a page a tool");
   assert.deepEqual(color(page(), { app: true }), ["FAIL", "WARN"]);
   assert.deepEqual(color(page('<div role="grid"></div>')), ["FAIL", "WARN"]);
+  const seen = [{ kind: "btnhue", msg: "chromatic fill on a.btn" }, { kind: "side", msg: "left edge" }, { kind: "side", msg: "left edge" }];
+  assert.deepEqual(probeFindings(seen, 390, "p.html", false).map((f) => f.level + " " + f.id), ["WARN FE-SIDE-ACCENT-01"], "the render agrees with the source check");
+  assert.deepEqual(probeFindings(seen, 390, "p.html", true).map((f) => f.level), ["FAIL", "WARN"]);
+});
+
+test("design-lint: a worn-out device is a WARN, so a direction with a reason can keep it", () => {
+  for (const name of ["left-accent-card.html", "gradient-text.html", "generated-landing.html"]) {
+    const file = join(fx, "bad", name), device = lintStatic(name, readFileSync(file, "utf8")).filter((f) => f.level !== "INFO");
+    assert.ok(device.length && device.every((f) => f.level === "WARN"), name + JSON.stringify(device));
+  }
 });
 
 test("design-lint: owner-register devices are not flagged", () => {
@@ -83,7 +93,7 @@ test("design-lint: owner-register devices are not flagged", () => {
 test("design-lint: dev-visualizer assets pass (no FAIL)", () => {
   const dir = join(here, "..", "skills", "dev-visualizer", "assets");
   for (const n of readdirSync(dir).filter((n) => n.endsWith(".html"))) {
-    const fails = [...run(n, join(dir, n)), ...lintStatic(n, readFileSync(join(dir, n), "utf8"), [], { app: true })].filter((f) => f.level === "FAIL");
+    const fails = [...run(n, join(dir, n)), ...lintStatic(n, readFileSync(join(dir, n), "utf8"), [], { app: true })].filter((f) => f.level === "FAIL" || f.id === "FE-SIDE-ACCENT-01");
     assert.deepEqual(fails, [], `${n}: ${JSON.stringify(fails)}`);
   }
 });
@@ -99,7 +109,8 @@ test("design-lint: every reported id is defined in dev-design references", () =>
 
 test("design-lint CLI exit codes: 1 on FAIL, 0 on clean, 3 on missing input", () => {
   const ui = join(scripts, "ui-lint.mjs");
-  assert.equal(spawnSync(process.execPath, [ui, join(fx, "bad", "left-accent-card.html")]).status, 1);
+  assert.equal(spawnSync(process.execPath, [ui, join(fx, "bad", "colored-buttons.html")]).status, 1);
+  assert.equal(spawnSync(process.execPath, [ui, join(fx, "bad", "left-accent-card.html")]).status, 2);
   assert.equal(spawnSync(process.execPath, [ui, join(fx, "good", "neutral-buttons.html")]).status, 0);
   assert.equal(spawnSync(process.execPath, [ui, join(fx, "nope.html")]).status, 3);
   const cp = join(scripts, "copy-lint.mjs");
