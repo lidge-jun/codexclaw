@@ -153,7 +153,6 @@ test("the survey gives facts and needs, searches for no look and gives none to t
   assert.match(process, /\*\*First ideas\.\*\* What comes to mind first, the usual screen of the trade included/);
   assert.match(process, /\*\*Later ideas\.\*\*.*its survey really contains and the usual screen leaves out/);
   assert.match(process, /Each feels very different from the surveyed sites, also when its idea is familiar/);
-  assert.match(process, /two recent pages outside the trade, for technique only/);
   assert.match(process, /At least two of the three films come from the later ideas/);
   assert.match(section(2).replace(/\s+/g, " "), /Never take the identity or figures of a company that only has a similar name/);
 });
@@ -167,7 +166,8 @@ test("the whole page is composed as a film that scrolling plays, and no look com
   assert.match(process, /On the web, scrolling plays it\. The visitor sets the speed and stops, goes back or skips, so every shot reads by itself/);
   assert.equal(process.split("the ideal page for this visitor, imagined with the surveyed sites closed").length, 2, "said once");
   assert.match(process, /two qualities from the brief that must be true at once and usually exclude each other/);
-  assert.ok(process.includes("| Shot | Stays | Changes from A to B, or still | Visitor knows afterwards |"), "one form for every plan");
+  assert.ok(process.includes("| Shot | Subject in the window: place, size, angle | Then held, travels or leaves | Changes from A to B, or still | Visitor knows afterwards |"), "one form for every plan");
+  assert.match(process, /If the subject never moves, say why/, "a still subject is allowed and has a reason");
   assert.match(process, /If the same thing changes in the same way, two are one\./);
   assert.match(process, /the opening, the next shot and what happens between them/);
   assert.match(process, /The opening is the start of something and no hero for its own sake\. It holds the name, the offer and one action, without scrolling, and makes a promise that the next shot keeps/);
@@ -193,7 +193,7 @@ test("one subject goes through the film, and pictures are few", () => {
 
 test("a change is made with any tool, and a page of only still pictures is avoided", () => {
   const process = text(join(design, DIRECTION)).replace(/\s+/g, " "), scroll = text(scrollFile).replace(/\s+/g, " "), motion = text(motionFile).replace(/\s+/g, " ");
-  assert.match(process, /\*\*Make the change with whatever tool does it best\*\*: 3D, live or rendered, film, drawing in code, a thing the visitor handles/);
+  assert.match(process, /\*\*Make the change with whatever tool does it best\*\*: 3D, live or rendered, film, a thing the visitor handles, drawing where the drawing is the idea\./);
   assert.match(process, /Avoid a page of only still pictures, and pictures that scrolling merely enlarges, shifts or dims/);
   assert.match(process, /Only the brief or the person can ask for a page in which nothing changes/);
   assert.match(process, /let the subject go on through them/);
@@ -205,12 +205,25 @@ test("a change is made with any tool, and a page of only still pictures is avoid
   assert.match(text(join(design, "references/build/performance-budget.md")).replace(/\s+/g, " "), /live 3D with its library .* have no byte limit, if/);
 });
 
+test("an object, place or person is made convincing, and a thin version is built again", () => {
+  const process = text(join(design, DIRECTION)).replace(/\s+/g, " "), asset = text(join(design, "references/build/asset-requirements.md")).replace(/\s+/g, " ");
+  assert.match(process, /An object, place or person convinces at normal and at double size, however it is made\. A few plain shapes in its place are a sketch and no version\. Letters alone may be the idea/);
+  assert.match(process, /this step and its files, and nothing about the other films\. Never limit its means/);
+  assert.match(process, /Then look at every page yourself\. A thin or broken one is built again/);
+  assert.match(router.replace(/\s+/g, " "), /When a means fails, try another/);
+  assert.match(asset, /FE-ASSET-SKETCH-01.*A few plain shapes in CSS or SVG in place of a real object, place or person are a sketch and no finished version/);
+  // The cheap way out: drawing in code offered as one more tool, without its condition
+  for (const p of ["SKILL.md", DIRECTION, OPENING]) assert.doesNotMatch(text(join(design, p)), /drawing\s+in\s+code/i, p);
+});
+
 test("the typeface is chosen for the idea among real candidates, embedded and proven, and no family is named", () => {
   const FACE = "references/build/typeface.md", process = text(join(design, DIRECTION)).replace(/\s+/g, " "), face = text(join(design, FACE)).replace(/\s+/g, " ");
-  assert.match(process, /\*\*The typeface is part of the idea\.\*\* Set the real headline at its real size in several faces, look past the families that come to mind first, and take one with a character you would know again/);
-  assert.match(process, /Letters may be drawn or altered for the idea\. Reading text stays easy\. Hangul gets the same care, with every glyph and fitting Latin and figures/);
+  assert.match(process, /\*\*The typeface is part of the idea\.\*\* Before the page, open .references\/build\/typeface\.md. and make one picture of the real headline at its real size in at least five real faces, most of them drawn by its script\. Choose from it one with a character you would know again\. A face that came to mind first needs a reason the picture shows/);
+  assert.match(process, /Choose an easy reading face the same way\. Letters may be drawn or altered for the idea\. Hangul gets the same care, with every glyph and fitting Latin and figures/);
   assert.match(process, /The font is embedded, licensed and seen in the capture\. A silent fallback is unfinished/);
-  assert.ok(process.includes(FACE));
+  assert.match(process, /typeface and file of each version, the picture of its faces and why this one/);
+  assert.match(face, /type-sheet\.mjs --text/);
+  assert.match(face, /it is one that came to mind first, say what it does better here than the others on the sheet/);
   assert.match(face, /How it is set counts as much as which one it is/);
   assert.match(face, /also returns true for a family that does not exist/);
   assert.match(face, /The headline stays real text/);
@@ -291,10 +304,10 @@ test("three versions are three ideas, kept as files until a person has chosen", 
   assert.match(process, /If two open alike or share the idea, build one again from another idea\. If two share a headline face that neither brief nor brand sets, choose another for one/);
   assert.match(process, /Each in its own file and finished with the same effort/);
   assert.match(process, /Show all three and let the person choose\. Only if no answer can come in this run, go on with the one.*The report calls it provisional and shows all three\. Keep every file/);
-  assert.match(process, /An agent's ranking never drops a version: it is not shown to match the person's/);
+  assert.match(process, /An agent's ranking never drops a version\./);
   assert.doesNotMatch(process, /pull toward the ordinary|worse than chance/, "the evidence on agents' choices is mixed");
   assert.match(section(4).replace(/\s+/g, " "), /finds defects and says what it sees, and its preference does not decide/);
-  assert.match(process, /Give each film to its own subagent.*nothing about the other films\. It builds that idea, plans no other, and looks at its page as it builds/);
+  assert.match(process, /Give each film to its own subagent.*nothing about the other films\. Never limit its means\. It builds that idea, plans no other, and looks at its page as it builds/);
   assert.doesNotMatch(process + router, /strongest model/);
   assert.match(process, /Record in the report and in `DESIGN\.md` or the plan: idea, subject, verb, shots, typeface and file of each version/);
   assert.doesNotMatch(process, /same regions are fine/);

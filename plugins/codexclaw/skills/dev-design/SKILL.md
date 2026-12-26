@@ -15,8 +15,6 @@ Rules here say how well something is done and are never a reason to choose the e
 leave something out. A reason comes from the brief, the idea or the person, never from effort, time
 or a missing tool. When a means fails, try another, then show the best version and the gap.
 
-**Before you design, read this file and what steps 1 and 2 name.**
-
 ## 1. Settle the scope
 
 | Request | Keep | Do |

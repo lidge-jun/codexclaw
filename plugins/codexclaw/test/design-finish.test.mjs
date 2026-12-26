@@ -74,6 +74,14 @@ test("finish-lint: what the source cannot tell is a note and no finding", () => 
     page('@import url("faces.css"); ' + SYSTEM, KETTLE),
     page(SYSTEM, KETTLE + '<script src="app.js"></script>'),
     page(SYSTEM, "<canvas></canvas><script>new FontFace('Kettle Display', 'url(k.woff2)')</script>"),
+    ...[
+      "const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'faces.css'; document.head.append(l);",
+      "const s = document.createElement('script'); s.src = 'https://example.com/kit.js'; document.head.append(s);",
+      "document.head.insertAdjacentHTML('beforeend', '<style>@font-face{}</style>');",
+    ].map((code) => page('h1 { font-family: "Kettle Display", serif; }', "<canvas></canvas><script>" + code + "</script>")),
+    page('h1 { font-family: "Kettle Display", serif; }', '<canvas></canvas><script type="module">import "./main.js";</script>'),
+    page('h1 { font-family: "Kettle Display", serif; }', "<canvas></canvas>", { head: '<link rel="preload stylesheet" as="style" href="/faces.css">' }),
+    page('/* system-font: a face that the readers of this page have on their machine */ h1 { font-family: "Iowan Old Style", Georgia; }', "<canvas></canvas>"),
     page(SYSTEM + " main :is(.title, .lead) { font-family: 'Kettle Display'; }", "<canvas></canvas>"),
   ];
   for (const html of open) { const r = lint(html); assert.deepEqual(r.findings, [], html); assert.match(r.notes.join(), /typeface of the headline/); }

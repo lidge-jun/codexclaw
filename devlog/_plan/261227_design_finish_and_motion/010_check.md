@@ -34,4 +34,4 @@ because a scope class around the headline was taken for the target of a rule.
 
 Definitions: FE-TYPEFACE-01 and -02 in `typeface.md`, FE-ASSET-SKETCH-01 in `asset-requirements.md`, "Material".
 
-Acceptance: criterion c-2, with that correction.
+Acceptance: criterion c-2. The parent confirmed on 2026-12-27 how to read it: v1 and v3 on both points, v2 on the font only.

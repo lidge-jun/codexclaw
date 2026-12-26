@@ -12,11 +12,15 @@ beside or above it. No script. It ends with the section.
 its own layout, where the subject belongs. For slot i let c(i) be the scroll position at which the middle of the slot is in the
 middle of the window, kept between 0 and the end. From c(i) to c(i+1) the middle of the subject runs down the page evenly from
 slot to slot. So between slots its height in the window does not change: it is held, and words pass beside it. Only its side, size
-and angle change, in a short stretch around the border of the two sections: half a window, and never more than the distance
-between the two positions. From the first and to the last slot, which may stand off the middle, it glides to and from
-that height. After the last slot it scrolls away with the page. Two slots with the same scroll position are merged. One list of keyframes
+and angle change, in a short stretch of length w around the border of the two sections: half a window, and never more than the
+distance between the two positions. It starts at clamp(border - H/2 - w/2, c(i), c(i+1) - w), so it never begins before the
+subject has reached its slot and is always over at the next one, also in sections shorter than the window and at the page end. From the first and to the last slot, which may stand off the middle, it glides to and from
+that height. After the last slot it scrolls away with the page. Of slots with the same scroll position the last one counts, and the guide
+says to give each slot a section of its own height. The subject crosses to the other side while the border passes, so the guide
+asks for free space there, as high as the subject. One list of keyframes
 describes the path. A `ScrollTimeline` plays it where it exists, a paused animation set by one scroll listener elsewhere, which
-trails the scroll a little and may tremble. The list is made again when the width, the fonts or the pictures change. Nothing is remembered,
+trails the scroll a little and may tremble. The list is made again when the width or the height of the
+window, the fonts or the pictures change. On phones the path is not used, so an address bar that slides away costs nothing. Nothing is remembered,
 so a jump, a reload and scrolling back give the same place.
 
 | State | Layout |

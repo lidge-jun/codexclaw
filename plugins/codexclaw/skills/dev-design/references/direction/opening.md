@@ -1,15 +1,14 @@
 # The first screen (FE-OPENING-01, DEFAULT)
 
-Left open, a composition becomes the screen an agent draws for everybody. A reason from the brief or the idea
-overrules each line.
+A reason from the brief or the idea overrules each line.
 
 **One thing carries it.** Name what is seen first: an object, a place, a drawing or the words themselves. It
 takes more area than all the rest together, or its scale is out of the ordinary. The rest is one or two
 groups, with more space around a group than inside it. The words have a place in the composition, such as on a
 calm part, cut by the subject, on its edge or alone. One strong contrast decides, and a second one weakens it.
 
-**It says little.** The name, a headline of two to six words, one sentence, one action, a few links. Filters,
-panels, ratings, figures, captions and a second button wait.
+**It says little.** The name, a headline of two to six words, one sentence, one action, a few links. Everything
+else waits.
 
 **The screen every agent draws.** Habits, each only for a reason:
 

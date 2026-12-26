@@ -12,7 +12,7 @@ So the file was read. What was missing is a step that leaves a picture, candidat
 hand-over that neither limits the means nor leaves out a file. The first-hand source of the bare pages is the
 coordinator's brief. That our words "drawing in code" invited it is possible and not shown.
 
-v1 and v3 of e84844 have 28 and 30 simple SVG shapes, no picture, no canvas and the system font. The checker said nothing.
+v1 and v3 of e84844 have 28 and 23 simple SVG shapes as the finished check counts them, no picture, no canvas and the system font. The checker said nothing.
 
 ## Lanes
 

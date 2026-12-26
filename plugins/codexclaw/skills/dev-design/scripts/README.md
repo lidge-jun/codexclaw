@@ -63,6 +63,18 @@ Single parts, with the same exit codes except that 3 wins over 1: `ui-lint.mjs <
 Source checks cannot see markup that a script creates or styles from a remote stylesheet. The render
 can. No script judges visual quality, keyboard order, screen readers or real devices.
 
+## Type sheet
+
+```sh
+node scripts/type-sheet.mjs --text "<headline>" [--draw 12] [--category serif] [--weight 700] [--size 120]
+  [--ground "#fff"] [--ink "#111"] [--seed 7] [--out type-sheet.html] [id | file.woff2 | file.ttf]...
+```
+
+Sets the headline in families drawn at random from the public Fontsource catalogue and in those you name, on one page.
+Every row says whether the face was drawn, named or a local file, with weight and license, and which characters it lacks.
+It needs the network, except with `--draw 0` and local files. It ranks nothing and starts no browser. Used by
+[choosing a typeface](../references/build/typeface.md).
+
 ## React scaffold
 
 - `bash scripts/init-artifact.sh <name>`: React 19, TypeScript, Vite 8, Tailwind CSS 4. Needs pnpm and

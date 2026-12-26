@@ -14,7 +14,7 @@ const SYSTEM = new Set(("serif sans-serif monospace cursive fantasy math emoji s
     "avenir next", "gill sans", "palatino linotype", "book antiqua", "hoefler text", "apple sd gothic neo", "malgun gothic", "맑은 고딕", "nanum gothic", "applemyungjo", "batang", "gulim", "dotum",
     "pingfang sc", "hiragino sans", "microsoft yahei", "yu gothic", "apple color emoji", "segoe ui emoji", "segoe ui symbol", "noto color emoji"]));
 const REASON = /(?:\/\*|<!--)\s*system-font:\s*[^\s*>-][^*>]{7,}/i;
-const LOADS_FONTS = /new\s+FontFace\b|document\.fonts\.add|\.cssRules|insertRule|adoptedStyleSheets|\.style\.font\b|setProperty\(\s*["'`](--)?font|\.fontFamily\s*=/;
+const LOADS_FONTS = /new\s+FontFace\b|document\.fonts\.add|\.cssRules|insertRule|adoptedStyleSheets|\.style\.font\b|setProperty\(\s*["'`](--)?font|\.fontFamily\s*=|createElement\(\s*["'`](link|style|script)|<style|<link|@font-face|\bimport\s*(\(|["'{*\w])/;
 const DRAWS = /createElement\(\s*["'`](canvas|img|video|model-viewer)|new\s+Image\b|getContext\(|WebGLRenderer|innerHTML\s*[+=]/;
 const RASTER = /data:(image\/(?!svg)|video\/|model\/)|url\(\s*["']?[^"')]+\.(jpe?g|png|webp|avif|gif|mp4|webm)/i;
 const SHAPE = /^(path|circle|rect|line|ellipse|polygon|polyline|use)$/;
@@ -27,7 +27,7 @@ export function lintFinish(file, html) {
   if (!/<html\b/i.test(html) || !/<h1\b/i.test(html)) return none;
   const add = (level, id, line, message) => findings.push({ level, id, file, line, message });
   const noIcons = html.replace(/<link\b[^>]*rel\s*=\s*["']?[^"'>]*icon[^>]*>/gi, (m) => m.replace(/[^\n]/g, " "));
-  const sheets = linkedCss(file, html), links = (html.match(/<link\b[^>]*rel\s*=\s*["']?stylesheet[^>]*>/gi) || []).length;
+  const sheets = linkedCss(file, html), links = (html.match(/<link\b[^>]*rel\s*=\s*("[^"]*\bstylesheet\b|'[^']*\bstylesheet\b|stylesheet\b)[^>]*>/gi) || []).length;
   const styles = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => ({ text: m[1], at: m.index + m[0].indexOf(m[1]) }));
   const css = [...sheets.map((s) => s.text), ...styles.map((s) => s.text)].join("\n");
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter((m) => !/type\s*=\s*["']?(application\/|importmap|text\/template)/i.test(m[1]));
@@ -57,8 +57,10 @@ export function lintFinish(file, html) {
       if (SYSTEM.has(f)) { seen = "system"; break; }
       missing ??= f;
     }
-    if (seen !== "given" && missing) add("FAIL", "FE-TYPEFACE-01", h1.line, 'the headline names "' + missing + '", which this page never loads, so visitors see a fallback; embed it');
-    else if (seen !== "given" && !REASON.test(html) && !REASON.test(css)) add("WARN", "FE-TYPEFACE-01", h1.line, "the headline runs in a system font; choose a typeface for it, or give the reason in a comment, /* system-font: <reason> */");
+    const reason = REASON.test(html) || REASON.test(css);
+    if (seen !== "given" && missing && reason) notes.push('typeface of the headline: "' + missing + '" is not loaded by the page, and a reason for a system face is given; see whether visitors have it');
+    else if (seen !== "given" && missing) add("FAIL", "FE-TYPEFACE-01", h1.line, 'the headline names "' + missing + '", which this page never loads, so visitors see a fallback; embed it');
+    else if (seen !== "given" && !reason) add("WARN", "FE-TYPEFACE-01", h1.line, "the headline runs in a system font; choose a typeface for it, or give the reason in a comment, /* system-font: <reason> */");
     const setsFont = rules.flatMap((r) => [r.decls.font, r.decls["font-family"]]).filter(Boolean).map((v) => resolve(v, tokens)).join(" , ").toLowerCase();
     const attrs = all.map((n) => (n.attrs["font-family"] || "") + " " + (n.attrs.style || "")).join(" ").toLowerCase(), said = code.toLowerCase();
     for (const f of new Set(faces.filter((f) => f.embedded).map((f) => f.name)))
