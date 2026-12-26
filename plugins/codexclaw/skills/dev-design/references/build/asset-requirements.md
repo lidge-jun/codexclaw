@@ -43,14 +43,16 @@ treatment, such as one light, one ink or one material. Look at normal size and a
   page.
 - **Detail is even**: nothing rich beside something accidentally empty or blurred, and no shape copied.
 
-Two ways are complete, and the idea chooses between them:
+A picture and its ground belong to one light and one place. Two ways are complete, and the idea chooses
+between them:
 
-- **Detail to the end.** The object holds at double size on any ground.
-- **The surroundings take it in.** Ground, light and tone come close to the object, so that it belongs
-  there. A ground in strong contrast shows every flaw of a made object.
+- **The whole scene is finished** to the same detail. Ground, light and tone take the object in, best from
+  one picture or one rendering.
+- **The object stands on a plain ground** that does not pretend to be a place, and holds at double size. A
+  ground in strong contrast shows every flaw of a made object.
 
-Object and ground come from one picture or one rendering, or they are plainly two different kinds, such
-as a photograph on drawn paper. Cut-outs that only half belong to the scene behind them are unfinished.
+A half-blended picture is a defect to repair. So is a glossy render on a loud color that gives it neither
+light nor shadow.
 
 When a check fails, work on it in this order:
 
