@@ -2,7 +2,7 @@
 
 Read once, against the finished captures. This is a list of defects, not a style. The brief can ask
 for any single one. Three or more that nobody asked for, in structure (what sits where, repeated
-section shapes, nested cards), mean the direction failed: go back to
+section shapes, nested cards), mean the page was filled in without a scene: go back to
 [finding a direction](../direction/direction-process.md) (FE-SLOP-CONSENSUS-01). Fix the rest
 directly. A finding of "none" is a valid result.
 
@@ -43,15 +43,18 @@ directly. A finding of "none" is a valid result.
 | Monospace as a technical costume | Mono for code, commands and aligned figures |
 | The same easing, 150 ms hover, radius and shadow everywhere, zoom on every image | Decide each by role, or remove it |
 | Logo strip, three testimonials, four-column footer because pages have them | Only what the material supports |
-| Everything in one hue, or a grey page with one default accent (FE-ONENOTE-01) | Let photographs, data or material bring the other colors |
+| Everything in one hue, or a white and grey page with one default accent (FE-ONENOTE-01) | Let the photograph, the material or the place bring color, over whole areas |
+| A price table, calculator or tool demo as the first screen of a page that sells something else | The offer, one action and a picture. The rest moves below |
+| Every section the same height, form and strength | A strong section, then a quiet one |
+| Every heading and paragraph centered | Start text at the left. Center where the composition gives a reason |
 
 ## The second default
 
 Models told to avoid purple converge again: cream paper with a high-contrast serif and terracotta,
 near-black with one acid accent and mono, newspaper rules on a product that is not a publication,
-emerald instead of purple, plain black and white. Each is fine when the subject asks for it. If
-someone could guess the look from the category, or from its obvious opposite, it was not a decision
-(FE-REFLEX-TEST-01).
+emerald instead of purple, plain black and white. Each is fine when the subject asks for it. Ask what
+in the material or the place led to it. Without an answer it was not a decision (FE-REFLEX-TEST-01).
+A familiar layout is no sign of anything: a large headline, a large picture and one clear action work.
 
 ## Easy to forget
 

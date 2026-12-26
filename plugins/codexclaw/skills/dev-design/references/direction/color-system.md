@@ -4,13 +4,13 @@ When the user provides a brand color (or you need to generate a palette from scr
 
 ### Palette Modifier Vocabulary
 
-Palette modifiers describe color structure, not aesthetic movements. Apply one only after domain, contrast, semantic-color, and material requirements are known.
+Palette modifiers describe color structure, not aesthetic movements. Apply one only after domain, contrast, semantic-color, and material requirements are known. On a persuading page start from the material or the place (FE-COLOR-MATERIAL-01 in `references/build/color-system.md`). The budget rules below are for working screens.
 
 - **black-and-white:** Only black, white, and their opacity mixtures; name this explicitly instead of using `monochrome` when hue is absent.
 - **greyscale:** A multi-step neutral ramp without chromatic hue as the principal palette; semantic status colors may remain where meaning requires them.
 - **monochrome:** One hue family varied through lightness, chroma, and alpha; black-and-white and greyscale are related aliases in gallery retrieval but remain distinct implementation values.
-- **colourful:** Multiple hue families carry intentional hierarchy. This is not an alias for Memphis or gradient-led styling and does not waive the hue budget.
-- **single-saturated-field:** One bounded hero or chapter uses a saturated semantic brand field. It is not a full-page one-note theme and must preserve contrast, structure, and later tonal/material variation.
+- **colourful:** Multiple hue families carry intentional hierarchy. This is not an alias for Memphis or gradient-led styling.
+- **single-saturated-field:** One first screen or section is a saturated field from the brand or the material, with other tones in the sections after it.
 
 ### From Brand Color to Full Palette
 
@@ -38,7 +38,7 @@ Palette modifiers describe color structure, not aesthetic movements. Apply one o
 Field-tested extensions to the method above (Korean designer community;
 evidence: repo `devlog/_fin/260707_liquid_glass_motion_trends/000_research.md` §2):
 
-- **Hue budget:** most "AI-generated frontend looks off" complaints trace to
+- **Hue budget (working screens):** most "AI-generated frontend looks off" complaints trace to
   too many meaning-carrying hues (Von Restorff effect: emphasize everything,
   emphasize nothing). Semantic colors (success/warn/danger/info) + bg + text
   already spend most of the budget — new UI meaning should come from the

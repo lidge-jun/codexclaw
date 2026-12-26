@@ -4,13 +4,14 @@ Companion to the `dev-design/SKILL.md` pre-flight row. The router keeps the mini
 this file is the full launch/audit list. Production surfaces only (`dev` §0.2).
 
 ## Design & composition
-- [ ] Design record present, or the existing system followed
+- [ ] Design record present, or the existing system followed. For a persuading page it names three first screens and why one was chosen
 - [ ] Product surface, locale, density, asset need, soft 3D gate, motion intensity classified
 - [ ] Anti-slop defects checked on the captures ([anti-slop](anti-slop.md))
-- [ ] Oversized hero text avoided unless a true hero surface
+- [ ] Persuading page: first screen holds the offer and one action, headline and picture share one scene
+- [ ] Working screen: the most urgent item is found at a glance, no hero-sized text
 - [ ] Required assets are real, semantic, rendered — not generic decoration
 - [ ] Soft 3D/miniature/character assets pass domain and semantic gates
-- [ ] Color/shape/theme consistent across all sections
+- [ ] Persuading page: color covers whole areas, sections differ in size, form and strength. Type and controls stay consistent
 
 ## Responsive & mobile
 - [ ] Mobile layout collapse guaranteed with per-section-type rules (layout-discipline.md § Responsive Transforms)

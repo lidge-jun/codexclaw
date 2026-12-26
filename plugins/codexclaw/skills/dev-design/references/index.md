@@ -1,6 +1,6 @@
 # Topic index
 
-Open a file only for the topic in front of you.
+These files check and repair a page that exists. Open one only for the topic in front of you.
 
 | Topic | File |
 |---|---|

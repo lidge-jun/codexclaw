@@ -1,33 +1,39 @@
 // design-direction.test.mjs: a short route to the first build, one home per topic, no look recipes.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const skills = join(dirname(fileURLToPath(import.meta.url)), "..", "skills");
 const design = join(skills, "dev-design");
 const text = (file) => readFileSync(file, "utf8");
-const size = (paths) => paths.reduce((n, p) => n + statSync(join(design, p)).size, 0);
+const chars = (paths) => paths.reduce((n, p) => n + text(join(design, p)).length, 0);
 const router = text(join(design, "SKILL.md"));
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
   e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]);
 const docs = (dir) => walk(dir).filter((f) => /\.(md|ya?ml)$/.test(f));
 const section = (n) => router.split(/^## /m).find((s) => s.startsWith(n + "."));
 
-const LANDING = ["SKILL.md", "references/direction/direction-process.md", "references/copy/copy-process.md"];
-const APP = ["SKILL.md", "references/build/app-screens.md"];
+const DIRECTION = "references/direction/direction-process.md", APP = "references/build/app-screens.md";
+const PAGE_EXISTS = "\n## When the page exists";
+/** Markdown files a text links to, relative to the skill. */
+const links = (from, body) => [...body.matchAll(/\]\(([^)#]+\.md)/g)].map((m) => relative(design, join(design, dirname(from), m[1])));
 
-test("a landing page and an app screen read little before the first build", () => {
-  assert.ok(size(LANDING) <= 15000, String(size(LANDING)));
-  assert.ok(size(APP) <= 10000, String(size(APP)));
-  for (const p of LANDING.slice(1)) assert.ok(section(3).includes(p), p);
-  assert.ok(section(1).includes(APP[1]));
+test("a persuading page and a working screen read little before the first build", () => {
+  // Limits are the sizes of these sets before 2026-12-26, in characters. They may only go down.
+  assert.ok(chars(["SKILL.md", DIRECTION]) <= 12733, String(chars(["SKILL.md", DIRECTION])));
+  assert.ok(chars(["SKILL.md", APP]) <= 9283, String(chars(["SKILL.md", APP])));
 });
 
-test("the list of unwanted signs is read only after the page was looked at", () => {
-  for (const n of [1, 2, 3, 4]) assert.doesNotMatch(section(n), /anti-slop\.md/, "step " + n);
-  assert.match(section(5), /anti-slop\.md/);
+test("before the page exists SKILL.md sends the reader to one file per surface", () => {
+  const [before, after] = router.split(PAGE_EXISTS);
+  assert.deepEqual(links("SKILL.md", section(1)), [DIRECTION, APP]);
+  assert.deepEqual(links("SKILL.md", before).filter((p) => ![DIRECTION, APP].includes(p)), ["references/build/anti-slop.md"]);
+  assert.match(section(4), /anti-slop\.md/);
+  for (const p of ["references/build/seo-baseline.md", "references/build/korea-2026.md", "references/index.md"]) assert.ok(links("SKILL.md", after).includes(p), p);
+  // The two files read before building must not open a chain of further reading.
+  for (const p of [DIRECTION, APP]) assert.deepEqual(links(p, text(join(design, p))), [], p);
 });
 
 test("every reference is reachable from SKILL.md, the topic index or the stack index", () => {
@@ -48,19 +54,30 @@ test("shipped skills do not name the owner's reference site or the comparison br
   for (const f of docs(skills)) assert.doesNotMatch(text(f), /trygoat|umbrella|우산|blood bank|혈액|courier|maccy|잎집/i, f);
 });
 
-test("a direction is compared with the habit version, and the critic checks that first", () => {
-  const process = text(join(design, LANDING[1]));
+test("a direction is chosen from three finished first screens, and the critic is asked for a preference first", () => {
+  const process = text(join(design, DIRECTION));
   const step = (n) => process.split(/^## /m).find((s) => s.startsWith(n + ".")).replace(/\s+/g, " ");
-  assert.match(step(2), /only the brief, without this skill/);
-  assert.match(step(3), /differ in where the main regions sit/);
-  assert.match(step(4), /habit version region by region/);
-  assert.match(step(6), /Memorable element:/);
+  assert.match(step(2), /calculators, tables and tool demos go below, unless the brief asks/);
+  assert.match(step(3), /real words, pictures and colors\. They differ in composition, in scale and in where the color areas lie/);
+  assert.match(step(4), /1440 x 900 and 390 x 844 and look at them side by side/);
+  assert.match(step(4), /Without a browser, say that you chose without seeing them/);
   const questions = step(7).slice(step(7).indexOf("in this order:"));
-  assert.match(questions, /^in this order: - Does the first viewport still have the habit skeleton\?/);
+  assert.match(questions, /^in this order: - Which one would you choose, and what attracts you\?/);
 });
 
-test("copy starts from facts and the design record sets the order", () => {
-  const copy = text(join(design, LANDING[2]));
+test("a familiar layout is allowed, and nothing is chosen from grey boxes", () => {
+  const gone = /habit (version|layout|skeleton)|gr[ae]y[- ]box|everything around it stays quiet|layout you would build by habit/i;
+  for (const f of docs(design)) assert.doesNotMatch(text(f), gone, f);
+});
+
+test("a working screen shows one urgent item first and levels by more than color", () => {
+  const urgent = text(join(design, APP)).split(/^## /m).find((s) => s.startsWith("What is urgent")).replace(/\s+/g, " ");
+  assert.match(urgent, /\*\*One item comes first\*\*/);
+  assert.match(urgent, /State never depends on color alone/);
+});
+
+test("copy starts from facts and the first screen holds the offer", () => {
+  const copy = text(join(design, "references/copy/copy-process.md"));
   assert.match(copy, /1\. \*\*List the facts\.\*\*/);
-  assert.match(copy, /design record decides the first view and the order/);
+  assert.match(copy, /first screen holds the offer and one action/);
 });

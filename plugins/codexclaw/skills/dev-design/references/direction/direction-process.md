@@ -1,96 +1,75 @@
 # Finding a direction (UX-DIRECTION-01, DEFAULT)
 
-For a surface whose look or layout is open. The brief, the brand and an existing `DESIGN.md` win. A
-finished design from the user replaces steps 1 to 4. If only an adjective is given, ask one question
-when the answer would change the structure. Otherwise state your assumption and continue.
+For a new or redesigned persuading page. The brief, the brand and an existing `DESIGN.md` win. A
+finished design from the user replaces steps 1 to 4.
 
-## 1. Find one scene or fact
+## 1. Find one scene
 
 Write one sentence that is true of this product and hard to say about another: a moment in the
-user's day, an object they handle, the order in which things happen, a number that matters to them.
+user's day, an object they handle, a place, a number that matters to them. Take it from the brief,
+the repository or a source you opened. If nothing specific exists, use the product's main task.
 
-- Put a competitor's name in it. If it still holds, look again.
-- Take it from the brief, the repository or a source you opened. Never invent it.
-- If nothing specific exists, use the product's main task, step by step.
+Then name the picture that shows it and the headline that belongs to that picture. Cover one of the
+two: the other should feel incomplete.
 
-## 2. Write down the habit version
+## 2. Fill the first screen
 
-Send one fresh low-cost subagent only the brief, without this skill, the record or your ideas. Ask
-for the box layout it would build at 1440 and 390 px, positions and order only. Without a subagent,
-draw the layout you would have built if you had not read this file, and say so in the record.
+It holds the name, the offer, one action and the picture. Prices with conditions, calculators,
+tables and tool demos go below, unless the brief asks for them there or the tool itself is the offer.
 
-## 3. Draw three structures
+- Headline: one idea, what the visitor gets or can do. In Korean, about 14 characters, written in
+  Korean from the facts.
+- Supporting line: the one fact the headline left out.
+- Button: the action in plain words, the same label everywhere.
 
-Each starts from the scene and answers in one line each:
+## 3. Build three versions
 
-1. What does the visitor see first?
-2. What decides the order after it?
-3. What can the visitor do or change?
-4. What carries the proof?
-5. What is the one memorable element?
+Code three first screens with the real words, pictures and colors. They differ in composition, in
+scale and in where the color areas lie. One composition in three palettes counts as one version.
 
-On a data-heavy app screen, start from the working order of the job: what the person looks for,
-decides and does.
+- **Composition**: a large headline, a large picture and an obvious action may be as familiar as you
+  like. The scene and the content are what must be specific.
+- **Scale**: decide which is largest, the picture or the headline, and make the difference plain.
+- **Color**: take it from the material or the place, such as the product's surface, the light in the
+  photograph or the wall behind it. Let it cover whole areas. The action stands out against them.
+- **Type**: one or two licensed faces that suit the voice, chosen with the real headline set in them.
+  Check the scripts and weights.
+- **Alignment**: text starts at the left (at the right in right-to-left languages). Center it when
+  the composition gives a reason, such as a symmetrical picture.
 
-Sketch the first viewport of each as a grey box layout at 1440 and 390 px with real labels. The
-three must differ in where the main regions sit, not only in picture, copy or color.
+## 4. Look and choose
 
-## 4. Choose one
+Render all three at 1440 x 900 and 390 x 844 and look at them side by side. Choose the one that
+attracts you most among those where a stranger sees at once what is offered and what to do.
 
-Compare each with the habit version region by region. The same main regions in the same places, even
-mirrored, are the habit version. Rework a structure once if it is the habit version, if another
-product could use it after changing the name, words and colors, or if someone could guess it from the
-category or from the opposite of the category's usual look.
+If another product could use the words and the picture after changing the name, return to step 1.
+Do not blend versions. Show the user the choice and the reason, and continue unless they asked to
+decide. Without a browser, say that you chose without seeing them.
 
-Choose the structure that comes from the scene while the main task stays clear. If all still fail,
-choose the most specific one and record its weakness. Do not blend them. Show the user the choice
-and its reason, and continue unless they asked to decide.
+## 5. Continue down the page
 
-On a data-heavy screen usefulness wins: keep the familiar structure when the scene does not justify
-another, and record that openly instead of calling it new.
-
-## 5. Give it a look
-
-- **Type**: say what the type must do here (read quickly, sound like a voice, carry numbers). Pick
-  two or three licensed faces that do it, set the real headline in each, and choose from the render.
-  Check scripts and weights. One family is enough when its sizes and weights have clear roles.
-- **Color**: take it from the material (the product, the photographs, the place) and give it one
-  meaning. A default accent on grey is not a decision.
-- **Reference**: open one real example that solves the same structural problem, preferably outside
-  the category. Write what it does, why it works there and what you do instead. Take the reasoning,
-  never the layout, words, palette or assets. If none could be opened, record that.
-- **Past work**: if the project keeps earlier design records, do not repeat their structure and
-  type pairing for a different product.
+Give sections different sizes, forms and strengths. After a strong one, such as a full picture or a
+color area, comes a quiet one. Prices, conditions and proof are complete and easy to compare once the
+reader gets there.
 
 ## 6. Keep a short record
 
-In `DESIGN.md` or the plan. A numbered research record links to it.
-
-```text
-Scene or fact:     <sentence> (source)
-Habit version:     <layout>, <subagent or self-drawn>
-Structure:         <first view, order, action, proof>
-Memorable element: <one thing>
-Rejected:          <structure and reason> / <structure and reason>
-Weakness:          <what still fails step 4, or none>
-Type, color:       <face and job>, <color and meaning>
-Reference:         <URL or file, date opened>, <decision>
-Must not break:    <language, accessibility, performance, existing system>
-```
+In `DESIGN.md` or the plan: the scene and its source, the three versions and why one was chosen, the
+faces, the colors and where they come from, the pictures and their source, and what must not break.
 
 ## 7. Get it criticized
 
-After the whole page is built, capture 1440 and 390 px and confirm `innerWidth`. Give a critic that
-did not build it the brief, the record, the habit layout and the captures, without your reasoning or
-the lint rules. Ask, in this order:
+Give an agent that did not build it the brief and captures at 1440 and 390 px, without your
+reasoning. Set the page beside the version before it, or the first screen you did not choose, and do
+not say which is which. Ask, in this order:
 
-- Does the first viewport still have the habit skeleton? If yes, and nobody kept it on purpose, the
-  build returns to step 3 before any polishing.
+- Which one would you choose, and what attracts you?
 - What is this and what can I do?
-- Where do I see the scene and the memorable element?
-- Which parts could move to another product unchanged?
+- Where do headline and picture belong together, and where do they not?
+- Which words or pictures could move to another product unchanged?
 - What is broken, unreadable or untrue at each width?
 - Which three changes matter most, and where exactly?
 
-Make the change or reject it with a reason tied to the brief. If you cannot spawn, return the
-material to your parent, or answer in writing yourself and report "not independently reviewed".
+Make each change or reject it with a reason tied to the brief. The answer to the first question is
+one opinion. Without a second agent, answer in writing yourself and report "not independently
+reviewed".

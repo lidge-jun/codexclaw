@@ -7,7 +7,7 @@ Use this when the UI is Korean-first, Korea-facing, or likely to be judged again
 Korean product UI often values:
 
 - dense but scannable information
-- fast task completion over empty hero space
+- fast task completion over empty space
 - mobile-first navigation and sticky actions
 - trust-first presentation in finance, public services, healthcare, education, and B2B
 - concrete visual assets over abstract gradient atmosphere
@@ -115,7 +115,7 @@ Pretendard/SUIT/system sans UI** (+ mono accent for technical surfaces).
 Keep myeongjo out of dashboards, dense tools, and body-size UI text; Hangul
 serif strokes degrade at small sizes on low-DPI screens.
 
-Adjacent sans-display lane: light centered Hangul display heroes use
+Adjacent sans-display lane: light Hangul display headlines use
 Pretendard/SUIT/Wanted Sans at 300-400 **at display sizes only**
 (>= ~40px). Hairline Hangul below display scale is a
 legibility failure. This does not change the MaruBuri serif display band:
@@ -128,8 +128,9 @@ Korean AI product home (Brunch-class editorial products observed on sans).
 ### Korean leaders, measured 2026-11-21 (devlog 261121 007, 009, 010c)
 
 - **Heroes**: Toss and KakaoBank open with full-bleed brand film or photography and often
-  no CTA (17 of 30 Korean sites had no hero CTA); of Korean pages with a hero, 10 of 17 are
-  centered, and the rest carry a counterweight (FE-HERO-ALIGN-01). Portals (Naver, Kurly,
+  no CTA (17 of 30 Korean sites had no hero CTA). That is a count of brands people already know. A
+  page that introduces an offer shows its action, and its Korean headline starts at the left unless
+  the composition gives a reason to center it (FE-HERO-ALIGN-01). Portals (Naver, Kurly,
   Musinsa, Yanolja) are dense photo grids with quick-menu icon docks, not heroes.
 - **Type**: Pretendard on 14 of 30; otherwise a house face (Toss Product Sans, Karrot Sans,
   KakaoBig). Median hero weight 600.

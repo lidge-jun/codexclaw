@@ -29,7 +29,7 @@ never primitives; hardcoded colors in component CSS are a review finding
   /* primitives */
   --gray-950: oklch(0.21 0 0);
   --blue-600: oklch(0.58 0.22 260);
-  /* semantic: primary is ink; the one hue is the accent (focus, links, data) */
+  /* semantic, working screen: primary is ink; the one hue is the accent (focus, links, data) */
   --background: oklch(1 0 0);
   --primary: var(--gray-950);
   --primary-foreground: oklch(0.99 0 0);
@@ -41,7 +41,7 @@ never primitives; hardcoded colors in component CSS are a review finding
   --primary-foreground: oklch(0.18 0 0);
   --accent: oklch(0.70 0.18 260);
 }
-/* --primary stays ink unless the brief or the design record gives it one meaning (FE-COLOR-RESTRAINT-01) */
+/* on a working screen --primary stays ink (FE-COLOR-RESTRAINT-01); on a persuading page it comes from the material */
 .button-primary {
   --button-bg: var(--primary);
   --button-bg-hover: color-mix(in oklch, var(--primary) 88%, var(--background));
@@ -71,8 +71,8 @@ one channel per surface:
    emphasis carries meaning.
 
 One-sided accent bars are not a channel (FE-SIDE-ACCENT-01 in
-[anti-slop.md](anti-slop.md)). These channels are for status and data panels. For authored
-controls (buttons, tabs, nav items, chips) selection stays neutral per FE-COLOR-RESTRAINT-01
+[anti-slop.md](anti-slop.md)). These channels are for status and data panels of working screens. For
+their controls (buttons, tabs, nav items, chips) selection stays neutral per FE-COLOR-RESTRAINT-01
 below; an accent ring on a selected control is not allowed, a focus ring is.
 
 ```css
@@ -106,18 +106,25 @@ The gray ramp has a temperature, and it reads before any accent does.
 Check: compute OKLCH for every neutral token; in a work tool, any neutral with hue 40-120 and
 chroma above 0.003 fails.
 
-## Neutral Controls and Color Budget (FE-COLOR-RESTRAINT-01, DEFAULT, user contract 2026-11-21)
+## Color on Persuading Pages (FE-COLOR-MATERIAL-01, DEFAULT)
+
+Color comes from the material or the place: the surface of the product, the light in the photograph,
+the wall, the street. It covers whole areas, such as a full section, half of the first screen or the
+picture itself, and may change from section to section. The action takes the color that stands out
+most against its area, and rival actions do not share a view. A page of white and grey with colored
+details is unfinished. Text contrast rules stay as they are.
+
+## Neutral Controls and Color Budget on Working Screens (FE-COLOR-RESTRAINT-01, DEFAULT)
 
 What is clicked stays neutral; what is measured or signalled may carry hue. Reference: a
 native macOS utility toolbar (Activity Monitor): borderless monochrome glyphs grouped in a
 neutral capsule, a neutral segmented control whose selected segment is one gray step darker,
 and color only in the CPU chart and the figures that match it. Apple's HIG allows an
-accent-filled prominent button (one or two per view); this house rule is deliberately
-stricter for authored web chrome.
+accent-filled prominent button (one or two per view); this house rule is deliberately stricter.
 
-**Scope.** Authored application and marketing chrome: buttons, links styled as buttons, tabs,
+**Scope.** Authored chrome of apps, dashboards and tools: buttons, links styled as buttons, tabs,
 segmented controls, nav items, chips, toolbars, panels, cards and their borders, labels and
-decorative glyphs. Out of scope, never counted against the budget: data encodings (chart
+decorative glyphs. Persuading pages follow FE-COLOR-MATERIAL-01. Out of scope, never counted against the budget: data encodings (chart
 series, swatches, a diff gutter that FE-SIDE-ACCENT-01 allows), product imagery, photos and
 logos, system or user-chosen colors (native form controls, the OS accent, forced colors),
 and the keyboard focus indicator.
@@ -187,7 +194,7 @@ bar (FE-SIDE-ACCENT-01 in [anti-slop.md](anti-slop.md)).
 @media (forced-colors: active) { .btn, .icon-btn { border: 1px solid ButtonText; } }
 ```
 
-Checkable (wp3 lint): a button-like authored element whose resolved fill or label is
+Checkable (`ui-lint --app`): a button-like authored element whose resolved fill or label is
 chromatic without a recorded brand-primary exception (FAIL); more than one non-semantic accent
 family in authored chrome (WARN); a primary whose hover or active pair falls under 4.5:1
 (FAIL). Native controls, forced colors and data marks are not failures.

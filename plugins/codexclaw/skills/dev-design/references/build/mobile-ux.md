@@ -86,8 +86,8 @@ On desktop, users tolerate claim → feature → feature → proof. On mobile, e
 
 ## Mobile Hero Constraints
 
-The mobile hero has ~390 x 600px of usable space. The 390 px layout in the design record decides
-its structure and type size. Check the render:
+The mobile hero has ~390 x 600px of usable space. The chosen first screen at 390 px decides its
+composition and type size. Check the render:
 - The main message and the main action are visible without scrolling.
 - No text is clipped, overflowing or crushed by an image.
 - No decorative elements (trust badges, taglines below CTA, scroll cues)
