@@ -48,7 +48,7 @@ Every ledger row carries its own source. These decide the plan. The main agent r
 | Extent of the skill refresh | Bring every skill up to date | Correct ledger rows only | S9 |
 | Failing workflows | Suspected a broken action pin | Replace the trigger | S1, S2 |
 | Mermaid | Latest major | 12, hold 13 | S3 |
-| Vite 8 | Plain version bump | Also set cors: false, because the CORS middleware now runs before the dashboard's own check | 021_dependency_ledger.md |
+| Vite 8 | Plain version bump | Also set cors: false, as a fix of its own. The gap exists on Vite 6 too | 003_audit.md |
 | Version numbers in stack references | Newest patch numbers | Detect the installed version, gate conventions by major | Framework lane |
 
 ## Counter-evidence

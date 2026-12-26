@@ -11,4 +11,4 @@ Sources: 031_frontend_ledger.md (46 rows are the edit list), 032_design_research
 7. scripts/README.md:110 and init-artifact.sh disagree about Vite 7 and 8, and plugin-react is unpinned. Align both on 8 and pin the plugin's major. Run the script once in a scratch folder.
 8. WCAG 3 draft date.
 
-Accept: design-lint tests, prompt-architecture, noslopdesign sync check reports no internal references, no product names from the owner's own sites, size rule.
+Accept: design-lint tests, prompt-architecture, a noslopdesign sync in a scratch clone succeeds without --check, no product names from the owner's own sites, size rule.
