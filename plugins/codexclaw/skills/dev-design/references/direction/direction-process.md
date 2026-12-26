@@ -2,13 +2,14 @@
 
 For a new or redesigned persuading page. A finished design from the user replaces steps 1 to 4.
 
-A look written down as the rule becomes the next worn-out look, so this file names none. The way to
-diverge is an untested proposal.
+A look written down as the rule becomes the next worn-out look, so this file names none. Add no bans
+of your own either, also not in what you hand to other agents. The way to diverge is an untested
+proposal.
 
 ## 1. State the problem three ways
 
-Write down the first layout that comes to mind. It stays allowed and may win. Then say what the
-visitor needs in three different ways, without changing a fact.
+Write down the first layout that comes to mind. Then say what the visitor needs in three different
+ways, without changing a fact.
 
 Read the record of earlier work. A separate project takes another source. Another screen of the same
 product carries its direction on.
@@ -18,56 +19,70 @@ product carries its direction on.
 Another theme mostly changes the surface, so versions part before you build. The source comes from
 the subject and from outside the web: an object, an action or process, a place, a text or real data.
 The survey is no source, since examples pull ideas toward them. Take a relation from the source,
-never its decoration. List more ideas than you need and keep the three farthest apart. Write for each:
+never its decoration.
+
+List what you can really use here: supplied photos, cut-outs, drawing in code, 3D, type alone,
+motion, interaction, image generation. The idea chooses the medium. If all three versions rest on
+the same one, give the reason.
+
+List more ideas than you need and keep the three farthest apart, each one you would be willing to
+ship. No filler beside a favourite. Write for each:
 
 - a sentence that is true of this product and hard to say about another
 - the **main event** that carries the screen, such as an object, time, a place, a judgement in words
   or a trace the user leaves
-- **one verb** for what happens between words and picture, or to the words, such as stitches, lights,
-  hides or stacks
-- regions, axis, color scheme with its reason, type and material
+- **one verb** for what happens between words and picture, or to the words, such as stitches,
+  lights, hides or stacks
+- regions, axis, medium, color scheme with its reason, type and material
 
-Two versions with the same main event and verb are one version. The examples are open, and a screen
-of type alone is valid.
+The examples are open, and a screen of type alone is valid.
 
 ## 3. Build the three first screens
 
 Finished, with real words, pictures and colors, the same facts and the same effort. Build each
-without looking at the others, with separate agents if you have them. Each holds the name, the offer
-and one action. Prices with conditions, calculators, tables and tool demos go below, unless the brief
-asks for them there or the tool itself is the offer. A one-line tool that the brief needs may touch
-the lower edge of the scene.
+without looking at the others, with separate agents if you have them. Run one heavy rendering job at
+a time.
 
-The headline is one idea, what the visitor gets or can do. In Korean it has about 14 characters and
-is written in Korean from the facts. One line adds the fact it left out.
+Each holds the name, the offer and one action. Prices with conditions, calculators, tables and tool
+demos go below, unless the brief asks for them there or the tool itself is the offer. A one-line
+tool that the brief needs may touch the lower edge of the scene.
 
-`starters/` beside the main file holds worked examples of one composition each: `full-picture`,
-`one-object`, `product-view`, `type-leads`. At most one version may begin from one. Open it with
-`base.css` after the three plans are written.
+The headline is one idea, what the visitor gets or can do. One line adds the fact it left out. A
+Korean headline is written in Korean from the facts, about 14 syllables counted without spaces.
+Break it by hand where the meaning divides, never inside a word (`word-break: keep-all`), leave no
+particle or ending alone on a line, and set the line height to about 1.3.
 
 ## 4. Look and choose
 
 Render all three at 1440 x 900 and 390 x 844 and look at them side by side.
 
-1. Test each pair for sameness, at both widths. Swap their ideas: does each still make its claim?
-   Ignore color, type and picture content: are the regions, the main event and the spread of strength
-   the same? Then build one again from its problem statement. Color does not repair it.
-2. Choose the one that attracts most among those where a stranger sees at once what is offered and
-   what to do.
-3. The relation of words and picture must hold at 390 px, where they easily part.
+1. **Against each other**, at both widths. A pair is the same when regions, main event and verb all
+   match, with color, type and picture content ignored. One shared part is a question and no
+   failure. Then swap their ideas: put the sentence of one on the screen of the other. If both still
+   work, neither screen shows its idea.
+2. **Against the ordinary.** Compare each with the first layout from step 1 and with the worn-out
+   layout from the survey. The same regions are fine when a stranger sees the verb happen on the
+   screen. If the headline merely stands beside the picture, it did not happen.
+3. **On the phone.** The relation of words and picture must hold at 390 px, where they easily part.
 
-Judge the familiar by the combination of idea, content and composition, never by a single region. Do
-not blend versions. The person chooses when one is there. Otherwise choose, give the reason and go
-on. Without a browser, say that you chose without seeing them.
+Build a version that fails again from its problem statement. Color does not repair it.
+
+Then choose the one that attracts most among those where a stranger sees at once what is offered and
+what to do. Judge the familiar by the combination of idea, content and composition, never by a
+single region. Do not blend versions. The person chooses when one is there. Otherwise choose, give
+the reason and go on. Without a browser, say that you chose without seeing them.
 
 ## 5. Continue down the page
 
 Decide which sections are strong and which are quiet. Prices, conditions and proof are complete.
+Whole pages resemble each other more easily than first screens, so look at the finished page with
+words and colors ignored and rebuild each section that could belong to any site.
 
 ## 6. Keep a short record
 
-In `DESIGN.md` or the plan: source, main event, composition, color, type, the reason, the origin of
-the pictures, the survey notes.
+In `DESIGN.md` or the plan: source, main event, verb, composition, color, type, the origin of the
+pictures and the survey notes. Add which version was chosen and by whom, the reason in the person's
+own words, and what was rejected.
 
 ## 7. Get it criticized
 
