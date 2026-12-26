@@ -114,9 +114,8 @@ Numbers for the first try. No study settles them, so scroll it yourself:
 
 | Value | Kind |
 |---|---|
-| 0.8 to 1.6 windows of scrolling per state | Measured on ten sites by one observer, December 2026 |
+| 0.8 to 1.6 windows of scrolling per state | Recommended by one observer after ten award-winning sites, December 2026 |
 | 0.6 to 0.8 windows per state | Stated by one maker, December 2026 |
-| One big moment on a page, sometimes two | Observed on pages of ordinary businesses, December 2026 |
 | 600 px of height below which nothing is held | Starting value |
 
 ## Aids for finding the way

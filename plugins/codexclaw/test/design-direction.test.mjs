@@ -205,7 +205,8 @@ test("scroll techniques are found by need, unranked, in equal space and without 
   for (const c of [...code(scroll), ...code(text(motionFile).split("## 4.")[1].split("## 5.")[0])])
     assert.doesNotMatch(c, /grid-template|columns|flex|opacity|autoAlpha|scale\b/, c);
   for (const row of scroll.split("\n").filter((l) => /^\| .*(windows|moment).*\|/.test(l)))
-    assert.match(row, /Measured|Stated|Observed|Starting value/, row);
+    assert.match(row, /Recommended|Measured|Stated|Starting value/, row);
+  assert.doesNotMatch(scroll, /big moment/i, "a number of moments works as a quota");
   assert.match(scroll, /Content is readable at every point where the visitor may stop/);
   assert.match(scroll, /Scrolling back leads to the same states/);
   assert.match(scroll.replace(/\s+/g, " "), /forward, backward, fast, and with a jump to the end/);
