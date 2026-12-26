@@ -16,20 +16,21 @@ pages and tools with a system font stay quiet, so no option is needed that a bui
 | FE-ASSET-SKETCH-01 | WARN | No picture, canvas, video or model, and the only drawing is a few simple SVG shapes |
 
 Unknown means quiet, and a `NOT_RUN` line says so without changing the exit code: an unread stylesheet (remote, root-relative,
-linked from a URL, `@import`), an unread script file, a script that loads or renames fonts, a selector with `:is()` or `:where()` that sets the font of a heading, a headline without a
-known family, a headline that is visually hidden beside drawn letters.
+linked from a URL, `@import`), an unread script file, a script that loads or renames fonts, a selector with `:is()` or
+`:where()` that could hit the headline or something around it. A headline that is visually hidden beside drawn letters is not judged.
 
-Counted as drawing: SVG shapes outside links, buttons, lists and navigation, in an SVG without `<text>` that is no chart by
-name and larger than an icon. CSS shapes are not counted and the limits say so. The threshold is set from the 46 real pages
-and the fixtures, and stands here with the counts.
+Counted as drawing: SVG shapes outside links, buttons, lists and navigation, in an SVG that is larger than an icon, is no
+chart or logo by name and has fewer than one label per four shapes. Warned at up to 60 shapes with up to 3000 characters of
+path data. On the real pages without a picture the drawings had 23, 26 and 28 shapes with 658 to 1155 characters. That is a
+small sample, so the finding stays a WARN and asks whether the shapes stand for a real thing. Shapes made in CSS are not counted.
 
-Fixtures live in `plugins/codexclaw/test/design-fixtures/`, outside the shipped skill, small, with a neutral subject: thin with a
-system font, thin with a used face, unused face beside a canvas, letters alone with a used face, declared system font, missing
-face, root-relative stylesheet, `@import`, font renamed by script, small headline.
+The fixtures stand in `plugins/codexclaw/test/design-finish.test.mjs`, small and with a neutral subject.
 
 Proof: copies of the three umbrella pages. v1 and v3 give the font and the thin page. v2 gives the font and is quiet about
 the thin page, because its embedded face is used nowhere. The brief expected silence on both. The parent was told.
-All 46 pages are run once, read only. Every finding is looked at.
+All pages of the two running folders are run, read only, and every finding is looked at. On 2026-12-27 that were 57 pages:
+5 with findings, all true in the source, 2 with an open typeface, 50 quiet. Before the last change 8 pages were open,
+because a scope class around the headline was taken for the target of a rule.
 
 Definitions: FE-TYPEFACE-01 and -02 in `typeface.md`, FE-ASSET-SKETCH-01 in `asset-requirements.md`, "Material".
 

@@ -2,6 +2,7 @@
 // The structure checks run on that tree, so source files and live pages follow the same rules.
 // Node: { tag, cls, attrs, kids: [node | {text, line}], parent, line, st }
 // st: { bg: [css image or color], color, clip, italic, upper, track (em), family, block, hidden }
+// From source also: stack (the whole font list), size (px at 1440 x 900), clipped (hidden from sight only)
 
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, extname, join, resolve } from "node:path";
@@ -101,7 +102,7 @@ export function linkedCss(file, html) {
 }
 
 // --- style from source ---------------------------------------------------------------------------
-const PROPS = ["background", "background-image", "background-color", "color", "background-clip", "-webkit-background-clip", "font-style", "text-transform", "letter-spacing", "font-family", "font-size", "font", "display"];
+const PROPS = ["background", "background-image", "background-color", "color", "background-clip", "-webkit-background-clip", "font-style", "text-transform", "letter-spacing", "font-family", "font-size", "font", "display", "clip", "clip-path"];
 const SKIP_AT = /prefers-color-scheme:\s*dark|\bprint\b|max-width|width\s*<|forced-colors/i;
 
 function parseSelector(sel) {
@@ -155,6 +156,42 @@ function utilities(set) {
 }
 const inline = (css) => Object.fromEntries(css.split(";").map((d) => [d.slice(0, d.indexOf(":")).trim().toLowerCase(), d.slice(d.indexOf(":") + 1).trim()]).filter(([k]) => k));
 
+/** A CSS length in px at 1440 x 900, with clamp, min, max and calc. em: the px of 1em. null when it cannot be read. */
+export function lengthPx(value, em = 16) {
+  const unit = { px: 1, "": 1, rem: 16, em, ch: em / 2, "%": em / 100, vw: 14.4, svw: 14.4, dvw: 14.4, lvw: 14.4, vi: 14.4, cqw: 14.4, cqi: 14.4, vh: 9, svh: 9, dvh: 9, lvh: 9, vb: 9, vmin: 9, vmax: 14.4, pt: 4 / 3 };
+  const tokens = String(value).toLowerCase().match(/\d*\.?\d+(?:e[+-]?\d+)?[a-z%]*|[a-z-]+(?=\()|[-+*\/(),]|\S/g) || [];
+  let i = 0;
+  const atom = () => {
+    const t = tokens[i++];
+    if (t === "-") return -atom();
+    if (t === "+") return atom();
+    if (t === "(") { const v = sum(); if (tokens[i++] !== ")") throw 0; return v; }
+    const f = { clamp: (a, b, c) => Math.max(a, Math.min(b, c)), min: Math.min, max: Math.max, calc: (a) => a }[t];
+    if (f) { if (tokens[i++] !== "(") throw 0; const a = [sum()]; while (tokens[i] === ",") { i++; a.push(sum()); } if (tokens[i++] !== ")") throw 0; return f(...a); }
+    const m = /^(\d*\.?\d+)([a-z%]*)$/.exec(t || ""); if (!m || !(m[2] in unit)) throw 0;
+    return m[1] * unit[m[2]];
+  };
+  const product = () => { let v = atom(); while (tokens[i] === "*" || tokens[i] === "/") v = tokens[i++] === "*" ? v * atom() : v / atom(); return v; };
+  const sum = () => { let v = product(); while (tokens[i] === "+" || tokens[i] === "-") v = tokens[i++] === "+" ? v + product() : v - product(); return v; };
+  try { const v = sum(); return i === tokens.length && Number.isFinite(v) ? v : null; } catch { return null; }
+}
+/** Font list and size of one rule, in the order they are written. */
+function setFont(font, decls, val, P) {
+  const size = (v) => (/^(inherit|unset)$/.test(v) ? P.size || 16 : lengthPx(v, P.size || 16));
+  for (const [k, raw] of Object.entries(decls)) {
+    if (k === "font-family") { const v = val(raw).trim(); font.stack = /^(inherit|unset)$/.test(v) ? P.stack : v || undefined; }
+    else if (k === "font-size") font.size = size(val(raw).trim()) ?? 0;
+    else if (k === "font") {
+      const v = val(raw).trim(), parts = v.replace(/\s*\/\s*/g, "/").match(/(?:[^\s(]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))+/g) || [];
+      if (/^(inherit|unset)$/.test(v)) { font.stack = P.stack; font.size = P.size || 16; continue; }
+      const at = parts.findIndex((p) => !/^\d+$/.test(p) && lengthPx(p.split("/")[0].includes("(") ? p.replace(/\/[^()]*$/, "") : p.split("/")[0], P.size || 16) !== null);
+      if (at < 0) continue; // a system keyword such as "caption"
+      font.size = size(parts[at].includes("(") ? parts[at].replace(/\/[^()]*$/, "") : parts[at].split("/")[0]) ?? 0;
+      font.stack = parts.slice(at + 1).join(" ") || undefined;
+    }
+  }
+}
+
 /** Attach st to every element from CSS rules, utilities and style attributes. */
 export function styleTree(root, rules, tokens) {
   const index = new Map(), put = (k, v) => (index.get(k) || index.set(k, []).get(k)).push(v);
@@ -172,9 +209,10 @@ export function styleTree(root, rules, tokens) {
     const own = {}, before = [];
     const found = [n.tag, "*", "#" + n.attrs.id, ...[...n.set].map((c) => "." + c)].flatMap((k) => index.get(k) || []).filter((r) => matches(n, r.parts)).sort((a, b) => a.score - b.score || a.order - b.order);
     Object.assign(own, utilities(n.set));
-    for (const r of found) if (r.pseudo) before.push(r.decls); else Object.assign(own, r.decls);
-    if (n.attrs.style) Object.assign(own, inline(n.attrs.style));
-    const P = n.parent.st || {}, g = (k) => (own[k] === undefined ? undefined : val(own[k]));
+    const P = n.parent.st || {}, font = { stack: P.stack, size: n.tag === "h1" ? (P.size || 16) * 2 : P.size || 16 };
+    for (const r of found) if (r.pseudo) before.push(r.decls); else { Object.assign(own, r.decls); setFont(font, r.decls, val, P); }
+    if (n.attrs.style) { Object.assign(own, inline(n.attrs.style)); setFont(font, inline(n.attrs.style), val, P); }
+    const g = (k) => (own[k] === undefined ? undefined : val(own[k]));
     const em = (v) => { const x = parseFloat(v); return /em$/.test(v) ? x : /px$/.test(v) ? x / 16 : 0; };
     const color = g("color"), style = g("font-style") ?? (/\b(italic|normal)\b/.exec(g("font") || "") || [])[1], track = g("letter-spacing"), family = g("font-family");
     n.st = {
@@ -185,7 +223,8 @@ export function styleTree(root, rules, tokens) {
       upper: own["text-transform"] ? /uppercase/.test(own["text-transform"]) : !!P.upper,
       track: track ? em(track) : P.track || 0,
       family: family && family !== "inherit" ? family.split(",")[0].replace(/["']/g, "").trim().toLowerCase() : P.family,
-      block: /^(block|flex|grid)$/.test(own.display || ""),
+      block: /^(block|flex|grid)$/.test(own.display || ""), stack: font.stack, size: font.size,
+      clipped: /rect\(\s*(0|1px)[\s,]/.test(own.clip || "") || /inset\(\s*(50|100)%/.test(own["clip-path"] || ""),
       hidden: /^none/.test(own.display || "") || "hidden" in n.attrs || /(^|\s)(sr-only|visually-hidden)(\s|$)/.test(n.cls),
     };
   }
@@ -320,10 +359,16 @@ export function lintStructure(root, add) {
   if (trios.length) add("WARN", "FE-ICON-TILE-01", elements(trios[0]).find(cardShape).line, "three identical icon cards" + (trios.length > 1 ? " in " + trios.length + " places" : "") + ", first " + quote(textOf([...walk(trios[0])].find((x) => /^(h[2-6]|strong|b)$/.test(x.tag)))));
 }
 
+/** Custom properties of the light theme, first value wins. */
+export function tokensOf(rules) {
+  const tokens = {};
+  for (const r of rules) if (!r.at.some((a) => SKIP_AT.test(a)) && !/dark/i.test(r.selector)) for (const [k, v] of Object.entries(r.decls)) if (k.startsWith("--")) tokens[k] ??= v;
+  return tokens;
+}
+
 /** Structure findings for source text. extraRules: rules from stylesheets the page links. */
 export function lintSourceStructure(text, ext, rules, extraRules, add) {
-  const every = [...extraRules, ...rules], tokens = {};
-  for (const r of every) if (!r.at.some((a) => SKIP_AT.test(a)) && !/dark/i.test(r.selector)) for (const [k, v] of Object.entries(r.decls)) if (k.startsWith("--")) tokens[k] ??= v;
+  const every = [...extraRules, ...rules], tokens = tokensOf(every);
   lintStructure(styleTree(parseHtml(text, ext), every, tokens), add);
   // Numbers written by a CSS counter or held in component data
   const counter = every.find((r) => /decimal-leading-zero/.test(r.decls.content || "") && !/\b(ol|li|pre|code|line)\b/.test(r.selector));

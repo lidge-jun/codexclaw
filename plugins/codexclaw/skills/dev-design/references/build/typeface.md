@@ -76,5 +76,9 @@ await document.fonts.ready;
 [...document.fonts].map((face) => [face.family, face.weight, face.status]);  // the headline face says "loaded"
 ```
 
+The check reports a large headline in a face that the page never loads or in a system face (FE-TYPEFACE-01), and an
+embedded face that no text uses (FE-TYPEFACE-02). A system face on purpose carries its reason in the stylesheet, as
+`/* system-font: <reason> */`.
+
 Then capture the headline twice, once with the family name removed from the rule. If both pictures look the same, you see
 the fallback. Do this at 390 px too, and look for single letters that differ from their neighbours.

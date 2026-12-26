@@ -64,6 +64,12 @@ When a check fails, work on it in this order:
 That it is hard to make is no reason to change the idea. If it still falls short, show it to the person
 and name the weak point. Never replace it silently with something simpler.
 
+### Sketch (FE-ASSET-SKETCH-01, DEFAULT)
+
+A few plain shapes in CSS or SVG in place of a real object, place or person are a sketch and no finished version.
+Take another way to make it from the list above. The check warns about a page without picture, canvas, video or 3D
+whose drawing has only a few shapes. It cannot see whether the drawing is itself the idea. If it is, say so in the report.
+
 ## Asset Sourcing Workflow
 
 This source-priority list applies to CONTENT assets used in builds: photos,

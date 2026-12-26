@@ -12,6 +12,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { lintCopy } from "./copy-lint.mjs";
 import { loadFacts } from "./figures.mjs";
+import { lintFinish } from "./finish-lint.mjs";
 import { lintRender, lintSources, readTargets, withoutRepeats } from "./ui-lint.mjs";
 
 const RENDER_MAX = 20;
@@ -35,6 +36,12 @@ const findings = lintSources(input, { app });
 ran.push(`ui-lint on ${input.files.length + input.urls.length} file(s)`);
 const copy = pages.flatMap((p) => lintCopy(p.name, p.html, { facts }));
 if (pages.length) ran.push(`copy-lint on ${pages.length} page(s)${facts ? `, figures compared with ${factsFile} (${facts.figures.length ? "listed is not the same as true" : "it holds no figures"})` : ""}`);
+
+if (!app) for (const p of pages) {
+  const r = lintFinish(p.name, p.html);
+  copy.push(...r.findings); skipped.push(...r.notes.map((n) => n + (pages.length > 1 ? " (" + p.name + ")" : "")));
+}
+if (pages.length && !app) ran.push(`finish-lint on ${pages.length} page(s): typeface of a large headline, unused faces, thin pages`);
 
 if (pages.length && args.includes("--render")) {
   const chosen = pages.slice(0, RENDER_MAX).map((p) => p.name);

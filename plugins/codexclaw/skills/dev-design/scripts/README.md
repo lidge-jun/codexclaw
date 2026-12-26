@@ -52,6 +52,9 @@ Single parts, with the same exit codes except that 3 wins over 1: `ui-lint.mjs <
 | FE-VISUAL-AUDIT-02 | FAIL, WARN | Horizontal overflow; overlapping text |
 | FE-SCROLL-BASE-01 | FAIL, WARN | Text that stays invisible with reduced motion or without JavaScript |
 | FE-SCROLL-GUARD-01, -NATIVE-01, -ANCHOR-01, -PERF-01 | FAIL, WARN, INFO | Broken timelines, blocked scrolling, hidden anchors, slow listeners |
+| FE-TYPEFACE-01 | FAIL, WARN | A headline of 56 px or more in a face the page never loads; in a system face without `/* system-font: <reason> */` |
+| FE-TYPEFACE-02 | WARN | An embedded face that no text uses |
+| FE-ASSET-SKETCH-01 | WARN | No picture, canvas, video or 3D, and only a few simple SVG shapes. Shapes made in CSS are not counted |
 | copy-* | see [copy tells](../references/copy/copy-tells.md) | Residue, invented proof, stock phrases, Korean endings |
 | SEO-*, GEO-* | see [search visibility](../references/build/seo-baseline.md) | Metadata, structure, structured data, crawler access |
 
