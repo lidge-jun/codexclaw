@@ -6,6 +6,7 @@ import { codexclawApiPlugin } from "./src/server/middleware.ts";
 // (L24 store, L25 catalog, L23 detection) so the browser never shells out to ocx.
 export default defineConfig({
   plugins: [react(), codexclawApiPlugin()],
-  server: { port: 4173, strictPort: false },
+  // cors: false keeps other loopback origins from passing the preflight that guards API writes.
+  server: { port: 4173, strictPort: false, cors: false },
   build: { outDir: "dist" },
 });
