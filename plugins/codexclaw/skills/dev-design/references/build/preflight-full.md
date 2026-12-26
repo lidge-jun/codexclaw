@@ -7,7 +7,7 @@ this file is the full launch/audit list. Production surfaces only (`dev` §0.2).
 - [ ] Design record present, or the existing system followed. For a persuading page it names three sources and why one version was chosen
 - [ ] Product surface, locale, density, asset need, soft 3D gate, motion intensity classified
 - [ ] Defects fixed, worn-out devices have a reason ([anti-slop](anti-slop.md))
-- [ ] Persuading page: first screen holds the offer and one action, headline and main event say one thing
+- [ ] Persuading page: the opening holds the offer and one action, and the next scene answers what it left open
 - [ ] Working screen: the most urgent item is found at a glance
 - [ ] Required assets are real, semantic, rendered — not generic decoration
 - [ ] Soft 3D/miniature/character assets explain something and are finished

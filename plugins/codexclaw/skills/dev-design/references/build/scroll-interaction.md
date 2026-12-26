@@ -3,7 +3,8 @@
 Read before writing any scroll effect, sticky bar, in-page link, snap rail or pinned story. How much motion a
 page may have, and more recipes, are in [motion](motion.md).
 
-The defaults can yield to the concept if the design notes name the reason. One rule cannot: content that never
+Not every section needs an effect, and a page can tell its story by plain scrolling. The defaults can yield to
+the concept if the design notes name the reason. One rule cannot: content that never
 becomes visible is a defect.
 
 ## Visible base state (FE-SCROLL-BASE-01, STRICT)
@@ -68,6 +69,29 @@ Sources: [web-features](https://github.com/web-platform-dx/web-features),
 - A scrolling dialog or sheet sets `overscroll-behavior: contain`, and the page behind it is `inert`, as with
   `dialog.showModal()`.
 
+## A scene holds one thing and changes one thing (FE-SCROLL-SCENE-01, DEFAULT)
+
+Write the sentence first. "On scrolling, A becomes B, and the visitor learns C." Without C the scene stays
+still. Opacity or position alone is no change of state, and "more lively" is no C.
+
+| Kind | What the eye holds | What changes |
+|---|---|---|
+| Change of state | The object | Open, filled, cut, lit, used |
+| Same place, new content | The place or the frame | Who or what is in it |
+| Information over a picture | The picture | One layer of facts at a time |
+| Carried object | The object | The section around it, and the object's role in it |
+| Growing frame | The picture inside | The frame opens until it is the next ground |
+| Covering | The scene below | The next one slides over it and leaves a trace visible |
+| Handing over | Light or color | The last tone of one scene is the first of the next |
+
+The list is open. Prices, conditions, forms and proof stay still. An effect in every section, most often the
+same fade, is the commonest fault, and so is a pin that goes on after the change is understood, because a long
+pin feels like lost control even with native scrolling.
+
+Starting values, no limits: one big moment on the page of an ordinary business, two when the story has two
+turns. 0.8 to 1.6 screens of scrolling per state, as one observer measured on ten sites in December 2026. One
+maker recommends 0.6 to 0.8. No study settles it, so try the length by scrolling it yourself.
+
 ## Give each effect a job
 
 | The user learns | Mechanism |
@@ -113,7 +137,7 @@ story.querySelectorAll('.steps > article').forEach((step) => observer.observe(st
 ```
 
 - Style the stage from `data-step`. In the stacked layout it shows a state that makes sense alone.
-- Use 60 to 100 vh per step, 400 vh in total, and at most 2 pinned stages on a page.
+- The length per step follows the starting values above.
 - Show progress such as `2 / 4`, and link each step with `<a href="#step-2">`.
 - An ancestor with `overflow: hidden` or `auto` breaks `position: sticky`.
 - Use the [GSAP timeline](motion.md#gsap-pinned-master-timeline) only when scenes must overlap. Add a visible
@@ -147,6 +171,8 @@ Crawlers and browser agents read the same base state, so these rules also serve 
 
 1. `node <skill>/scripts/ui-lint.mjs --render <page.html>` has no FE-SCROLL FAIL. Give a reason for each WARN you
    keep.
-2. Scroll by wheel, touch emulation and keyboard. Load a hash link. Press Back.
+2. Scroll by wheel, touch emulation and keyboard, forward, backward, fast, and with a jump to the end and back.
+   Load a hash link. Press Back.
 3. Repeat with reduced motion, with JavaScript off, at 390 px wide and at 600 px high.
-4. Profile at 4x CPU slowdown. Open Firefox and Safari, or report them as not run.
+4. Capture each scene right after a jump and again when it has settled. Both show readable content.
+5. Profile at 4x CPU slowdown. Open Firefox and Safari, or report them as not run.

@@ -74,7 +74,7 @@ tokens.
 Render at 1440 and 390 px in the browser your host provides and open every image yourself. Start no
 other browser on the user's machine unless they agree. Exercise the main action and the menu.
 
-1. Beside the version before it, or the first screen you did not choose: which one would you choose,
+1. Beside the version before it, or the opening you did not choose: which one would you choose,
    and what attracts you?
 2. What is this, and what can I do?
 3. Could another product use the words and the main event unchanged? Then make those specific.

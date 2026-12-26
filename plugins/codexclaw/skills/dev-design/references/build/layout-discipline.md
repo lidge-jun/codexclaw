@@ -3,7 +3,7 @@
 Craft checks for a page that already exists. They hold unless the direction gives a reason. The
 composition itself is open.
 
-## First screen
+## Opening of the page
 
 - It holds the offer and one action, visible at 1440 and 390 px without scrolling (FE-HERO-01).
   Prices with conditions, calculators, tables, tool demos, logo walls and trust strips go below,
@@ -57,9 +57,9 @@ See `responsive-viewport.md` for the canonical containment rule (`max-w-[1400px]
 Every section type MUST declare its behavior at each viewport tier. "Tailwind handles it" is not a responsive strategy.
 
 ### Hero
-- **Desktop (≥1024px)**: the chosen first screen.
+- **Desktop (≥1024px)**: the chosen opening.
 - **Tablet (768-1023px)**: The same structure, adjusted until nothing is crushed or clipped.
-- **Mobile (<768px)**: The chosen first screen at 390 px. Offer and action visible without scrolling, no clipped or overflowing text.
+- **Mobile (<768px)**: The chosen opening at 390 px. Offer and action visible without scrolling, no clipped or overflowing text.
 
 ### Split Text-Image (60/40, 50/50)
 - **Desktop**: Side-by-side columns.

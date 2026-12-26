@@ -69,13 +69,13 @@ Tight (label-to-input, icon-to-text):   0.25rem - 0.5rem
 
 | Position | Priority | Use |
 |----------|----------|-----|
-| First screen, at the start of the reading line | Highest | Headline, then the primary action |
-| First screen, top edge | High | Brand mark, navigation |
+| Opening, at the start of the reading line | Highest | Headline, then the primary action |
+| Opening, top edge | High | Brand mark, navigation |
 | Below fold, first scroll | Medium | Social proof, key features |
 | Mid-page | Standard | Detailed features, comparison |
 | Footer area | Low | Legal, secondary nav, contact |
 
-- The primary action is on the first screen, after the headline
+- The primary action is in the opening, after the headline
 - Repeat CTA after every 2-3 sections on long pages
 - F-pattern for text-heavy pages, Z-pattern for marketing/landing
 - Mobile: stack in strict priority order (most important = topmost)
@@ -84,7 +84,7 @@ Tight (label-to-input, icon-to-text):   0.25rem - 0.5rem
 
 | Section Type | Density | Purpose |
 |-------------|---------|---------|
-| First screen | Headline, one supporting line, one action, one picture | The offer |
+| Opening | Headline, one supporting line, one action, one picture | The offer |
 | Social proof | Medium (logos + quote) | Build trust without overwhelming |
 | Features | Dense (grid/cards) | Information delivery |
 | Pricing | Complete, easy to compare | Decision |
@@ -99,7 +99,7 @@ Tight (label-to-input, icon-to-text):   0.25rem - 0.5rem
 - [ ] Weight difference between heading and body ≥ 200
 - [ ] Working screen: accent on ≤ 2 elements
 - [ ] Section gaps > internal gaps > element gaps (nesting principle)
-- [ ] First screen holds the offer and one action
+- [ ] The opening holds the offer and one action
 - [ ] Strong and quiet sections are a decision
 - [ ] F or Z reading pattern identifiable by squinting
 - [ ] Color hierarchy has ≥ 3 distinct levels

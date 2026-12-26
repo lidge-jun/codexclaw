@@ -10,7 +10,7 @@ asked for a rewrite.
 2. **Choose a voice** in one line: who speaks, to whom, how sentences end. Use the brand's own voice
    when it exists, otherwise a [register](copy-registers.md). One per page.
 3. **Answer the reader.** What is it, and is it for me? How does it work? Why should I believe it?
-   What does it cost, and what happens next? The first screen holds the offer and one action. The
+   What does it cost, and what happens next? The opening holds the offer and one action. The
    other answers follow below it. Drop a part the facts cannot fill.
 4. **Draft all of it**, including forms, empty, error and success states.
    - Headline: one idea, what the visitor gets or can do. A bare product name is not enough.

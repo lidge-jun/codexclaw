@@ -26,7 +26,7 @@ an animation before acting.
 |---|---|---|
 | TOOL | dashboard, admin, finance, public service, developer tool, sign-in, payment | None. Feedback and state changes only |
 | APP | signed-in consumer, education and community screens | None. Feedback and state changes only |
-| LANDING | landing, campaign, editorial, portfolio, marketing page of any product | As the verb asks. Starting value in 2026: about 4 moments |
+| LANDING | landing, campaign, editorial, portfolio, marketing page of any product | As the story asks. Starting value in 2026: one big moment, the rest quiet |
 | EXPERIENCE | interactive story, award entry, microsite | Continuous, if each scene advances the story and the content is reachable without precise scrolling |
 
 Games and interactive art set their own limits. The same reveal repeated on every section counts as one

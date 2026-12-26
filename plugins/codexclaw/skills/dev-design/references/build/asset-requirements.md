@@ -30,7 +30,8 @@ Visual surfaces need real visual evidence. Abstract backgrounds, blobs, and gene
 
 The idea decides whether a screen has a material, a light or a texture. That choice is direction and
 stays open. This section is craft and starts after the choice: how well it is made, in code, rendered,
-photographed or generated. Look at normal size and at double size:
+photographed or generated. Run one heavy rendering job at a time. Give all pictures of one page one
+treatment, such as one light, one ink or one material. Look at normal size and at double size:
 
 - **One light**: direction, color, softness and contact shadows agree. No glow that such a light would
   not have.
@@ -41,6 +42,15 @@ photographed or generated. Look at normal size and at double size:
 - **Interface text and button** have a clear place, on an object or on a calm area that is plainly the
   page.
 - **Detail is even**: nothing rich beside something accidentally empty or blurred, and no shape copied.
+
+Two ways are complete, and the idea chooses between them:
+
+- **Detail to the end.** The object holds at double size on any ground.
+- **The surroundings take it in.** Ground, light and tone come close to the object, so that it belongs
+  there. A ground in strong contrast shows every flaw of a made object.
+
+Object and ground come from one picture or one rendering, or they are plainly two different kinds, such
+as a photograph on drawn paper. Cut-outs that only half belong to the scene behind them are unfinished.
 
 When a check fails, work on it in this order:
 

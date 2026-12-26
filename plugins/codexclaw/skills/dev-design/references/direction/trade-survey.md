@@ -3,11 +3,10 @@
 The survey gives facts, needs and what must stay findable. It is no model for composition, picture
 or feeling.
 
-It needs web search or a browser. Search by trade, job, place and competitor names, never by a look
-such as a color, mood, style or typeface. List five to eight current sites or products before
-judging any, in the language and market of the brief, with ordinary businesses and those the visitor
-would compare. Open each at desktop and phone width where possible. A search result alone is not
-seen. Note with URL and date:
+Search by trade, job, place and competitor names, never by a look such as a color, mood, style or
+typeface. List five to eight current sites or products before judging any, in the language and
+market of the brief, with ordinary businesses and those the visitor would compare. Open each at
+desktop and phone width where possible. A search result alone is not seen. Note with URL and date:
 
 - **Expected**: what visitors look for and where (price, booking, proof).
 - **The usual screen**: one sentence on the scene, composition, color and wording that recur.
