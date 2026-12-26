@@ -19,7 +19,7 @@ const DIRECTION = "references/direction/direction-process.md", APP = "references
 const starters = readdirSync(join(design, "starters")).filter((f) => f.endsWith(".html"));
 const PAGE_EXISTS = "\n## When the page exists";
 /** Markdown files a text links to, relative to the skill. */
-const links = (from, body) => [...body.matchAll(/\]\(([^)#]+\.md)/g)].map((m) => relative(design, join(design, dirname(from), m[1])));
+const links = (from, body) => [...body.matchAll(/\]\((?!https?:)([^)#]+\.md)/g)].map((m) => relative(design, join(design, dirname(from), m[1])));
 
 test("a persuading page and a working screen read little before the first build", () => {
   // Limits are the sizes of these sets before 2026-12-26, in characters. They may only go down.
@@ -116,6 +116,20 @@ test("floor, craft and direction are told apart, and no look is prescribed", () 
   assert.match(worn, /Observed \d{4}-\d\d-\d\d\. Check again by \d{4}-\d\d-\d\d/);
   assert.match(worn, /If the direction has a reason, keep it/);
   assert.doesNotMatch(defects, /centered|card grid|gradient|eyebrow/i, "taste of the day is not a defect");
+});
+
+test("carrying a direction to more screens has one file, outside the reading set of a single page", () => {
+  const CARRY = "references/direction/carry-direction.md", carry = text(join(design, CARRY));
+  const [before, after] = router.split(PAGE_EXISTS);
+  assert.ok(!before.includes(CARRY) && links("SKILL.md", after).includes(CARRY));
+  // Section names and order of the public DESIGN.md format; the extra section stays last.
+  const record = carry.split("\`\`\`\`")[1];
+  assert.deepEqual([...record.matchAll(/^## (.+)$/gm)].map((m) => m[1]), ["Overview", "Colors", "Typography", "Layout", "Elevation & Depth",
+    "Shapes", "Motion", "Voice & Content Strategy", "Components", "Do's and Don'ts", "Across screens"]);
+  for (const list of ["Constant on every screen", "Changes with the job", "Rare"]) assert.ok(record.includes("**" + list + "**"), list);
+  assert.doesNotMatch(carry, /#[0-9a-f]{6}\b|oklch\(|rgb\(/i, "the record has no example look");
+  for (const name of ["Sign-up", "Search", "List", "Detail", "Form", "Settings", "Checkout", "Empty", "Loading", "Error"]) assert.match(carry, new RegExp("^\\| " + name + " \\|.*\\]\\(", "m"), name);
+  for (const p of links(CARRY, carry)) assert.ok(existsSync(join(design, p)), p);
 });
 
 test("a familiar layout is allowed, and nothing is chosen from grey boxes", () => {

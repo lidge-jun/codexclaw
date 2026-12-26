@@ -26,7 +26,8 @@ These files check and repair a page that exists. Open one only for the topic in 
 | Soft 3D and characters | [soft-3d-asset-gates](build/soft-3d-asset-gates.md) |
 | Brand logos of others | [brand-asset-sourcing](build/brand-asset-sourcing.md), [logo-sections](build/logo-sections.md) |
 | Product logo, favicon, share image | [favicon-logo](direction/favicon-logo.md) |
-| Design tokens, `DESIGN.md`, a new system | [design-system-bootstrap](direction/design-system-bootstrap.md) |
+| A second screen, a whole product, `DESIGN.md` | [carry-direction](direction/carry-direction.md) |
+| Names for design tokens | [design-system-bootstrap](direction/design-system-bootstrap.md) |
 | The same token declared in two places | [token-source-divergence](build/token-source-divergence.md) |
 | Korean UI and microcopy | [korea-2026](build/korea-2026.md), [ux-writing-ko](build/ux-writing-ko.md) |
 | Other languages, right to left | [i18n-global](build/i18n-global.md) |

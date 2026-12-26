@@ -24,9 +24,9 @@ reference waits until a page exists.
 | Redesign | Facts, URLs, brand assets, working features | Steps 2 to 5 |
 | New | The brief | Steps 2 to 5 |
 
-If "make it better" could mean refine or redesign, refine and say so.
+If "make it better" could mean either, refine and say so.
 
-Then name the surface, because it decides what good means:
+Then name the surface:
 
 - **Persuade** (landing, brand, campaign, service page): the visitor wants it and acts. Build three
   first screens from three different sources and choose by looking. Read
@@ -38,8 +38,8 @@ Then name the surface, because it decides what good means:
 ## 2. Collect real material
 
 List the facts, product screens, photos, logos, fonts and tokens you have. Look in the repository
-first. Ask once for what is missing and would change the page. If nobody answers, design without it
-and name the gap in the report, never disguise it on the page.
+first. Ask once for what is missing and would change the page. Without an answer, design without it
+and name the gap in the report, never hide it on the page.
 
 For a picture use the owner's, or make one with the host's image tool, or take a licensed photograph
 and note its source. Never show a made picture as a customer, a result or a real product screen.
@@ -60,7 +60,7 @@ in their installed versions.
 - **Direction, always open**: composition, color, type, image, material, density, alignment axis,
   rhythm. This skill prefers no look.
 
-Working screens keep neutral controls and one meaning per color, so that state stands out.
+Working screens keep neutral controls and one meaning per color.
 
 ## 4. Look, then fix
 
@@ -83,20 +83,21 @@ four. Then read the [defects and worn-out devices](references/build/anti-slop.md
 node <this skill>/scripts/check.mjs <page.html | url> --facts <brief.md>
 ```
 
-Add `--app` for a working screen. No browser starts, unless `--render` asks for an installed Chrome
-(CI, or a host without a browser). Fix every FAIL. Fix a WARN or give its reason. The report names
-the direction, the open gaps and what was not checked. A check that did not run never passed.
+Add `--app` for a working screen. No browser starts, unless `--render` asks for an installed Chrome.
+Fix every FAIL. Fix a WARN or give its reason. The report names the direction, the open gaps and what
+was not checked. A check that did not run never passed.
 
 ## When the page exists
 
 | Condition | Reference |
 |---|---|
+| A second screen, a whole product, `DESIGN.md` | [Carry the direction on](references/direction/carry-direction.md) |
 | The rest of the words | [Copy](references/copy/copy-process.md) |
 | Korean interface or copy | [Korean UI](references/build/korea-2026.md), [microcopy](references/build/ux-writing-ko.md) |
 | Motion or scroll effects | [Motion](references/build/motion.md), [scroll](references/build/scroll-interaction.md) |
 | Images, logos, icons, generated assets | [Assets](references/build/asset-requirements.md) |
 | Public page | [Search and AI visibility](references/build/seo-baseline.md) |
 | Audit of an existing UI | [Audit loop](references/build/visual-audit-loop.md) |
-| Anything else: accessibility, forms, nav, color, type, onboarding, AI chat | [Topic index](references/index.md) |
+| Anything else, such as accessibility, forms or color | [Topic index](references/index.md) |
 
 Moving the page into a framework or a native app: [stack index](references/stack-index.md).

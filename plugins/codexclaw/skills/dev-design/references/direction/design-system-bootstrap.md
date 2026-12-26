@@ -1,6 +1,7 @@
 ## 1. Design System Bootstrap
 
-When starting a new project or establishing a design system, use this token architecture template.
+Names for CSS tokens once a direction is proven on several screens. The numbers are examples and the
+direction decides them.
 
 ### Token Template
 ```css
@@ -108,25 +109,8 @@ Semantic tokens reference scale tokens. Components use semantic tokens. Never re
 - Do not hallucinate components — verify against local source.
 - New components must use the same token variables as existing ones.
 
-### DESIGN.md Format
+### DESIGN.md
 
-A project-root `DESIGN.md` persists design tokens and decisions across sessions. Structure:
-
-```markdown
-# Design System — [Project Name]
-
-## Tokens
-<!-- Paste the Token Template and Motion Tokens from above -->
-
-## Colors
-<!-- Semantic color palette: --color-text-primary, --color-bg-surface, etc. -->
-
-## Components
-<!-- Component inventory with variants and states -->
-
-## Rules
-<!-- Project-specific constraints: font stacks, icon system, motion policy -->
-```
-
-Keep `DESIGN.md` under 300 lines. Reference it from SKILL.md routing table, not inline.
-
+The record of a direction, its reasons and its values is described in
+[carrying a direction through a product](carry-direction.md). Take values into the tokens above only after
+they have repeated on real screens.
