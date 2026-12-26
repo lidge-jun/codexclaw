@@ -11,7 +11,7 @@ covers web content only.
 Sources: [WCAG 2.2](https://www.w3.org/TR/WCAG22/),
 [What's new in 2.2](https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/),
 [axe-core rules](https://github.com/dequelabs/axe-core/blob/develop/doc/rule-descriptions.md).
-Checked 2026-10-28.
+Rule names checked against axe-core 4.14.1 on 2026-12-26.
 
 ## Verdict rules
 
@@ -63,13 +63,13 @@ Install the two packages in a scratch directory and point Node at it, so the pro
 no dependency:
 
 ```sh
-mkdir -p /tmp/axe-wcag22 && (cd /tmp/axe-wcag22 && npm init -y >/dev/null && npm i playwright@1 @axe-core/playwright@4)
-NODE_PATH=/tmp/axe-wcag22/node_modules node /absolute/path/axe-wcag22.cjs "file:///absolute/path/page.html"
+dir="$HOME/.cache/axe-wcag22"; mkdir -p "$dir" && (cd "$dir" && npm init -y >/dev/null && npm i playwright@1 @axe-core/playwright@4)
+NODE_PATH="$dir/node_modules" node /absolute/path/axe-wcag22.cjs "file:///absolute/path/page.html"
 ```
 
-The subshell keeps the working directory unchanged; pass the script's own path.
+It uses the installed Google Chrome. Remove the directory afterwards.
 
-Two traps, both observed on 2026-10-28 with axe-core 4.14: AxeBuilder fails with "Please use
+Two traps with axe-core 4.14: AxeBuilder fails with "Please use
 browser.newContext()" on a page from `browser.newPage()`, and
 `npx @axe-core/cli <url> --tags <same tags> --exit` exits 2 when its bundled ChromeDriver does
 not match the installed Chrome. Use the CLI only after
@@ -78,8 +78,7 @@ failure, never a pass.
 
 Drive the page into each in-scope state before `analyze()` (dialog open, errors shown), not
 only first load. Record the command, URL and state, axe version and violations by rule id.
-"Needs review" results are manual items, not passes. Adding axe or Playwright to a project is
-a new dependency; the scratch install above keeps an audit from adding one.
+"Needs review" results are manual items, not passes.
 
 Automated rules decide only part of the criteria. Everything marked "manual" below needs a
 person or a scripted interaction.
@@ -117,7 +116,7 @@ Check these every time; they are the criteria older checklists miss.
 | 1.2.3 | Audio Description or Media Alternative | A | — | Visual information is in description or text |
 | 1.2.4 | Captions (Live) | AA | — | Live media has synchronised captions |
 | 1.2.5 | Audio Description (Prerecorded) | AA | — | Key visual information is described |
-| 1.3.1 | Info and Relationships | A | list, listitem, definition-list, dlitem, td-headers-attr, th-has-data-cells, aria-required-children, aria-required-parent, p-as-heading | Headings, lists, tables and groups are marked up as such |
+| 1.3.1 | Info and Relationships | A | list, listitem, definition-list, dlitem, td-headers-attr, th-has-data-cells, aria-required-children, aria-required-parent, aria-hidden-body, p-as-heading | Headings, lists, tables and groups are marked up as such |
 | 1.3.2 | Meaningful Sequence | A | — | Reading order preserves meaning |
 | 1.3.3 | Sensory Characteristics | A | — | Instructions do not rely on shape, position, colour or sound alone |
 | 1.3.4 | Orientation | AA | css-orientation-lock | Works in portrait and landscape |
@@ -159,7 +158,7 @@ Check these every time; they are the criteria older checklists miss.
 | 3.2.4 | Consistent Identification | AA | — | Same function, same name and icon |
 | 3.2.6 | Consistent Help | A | — | See "New in 2.2" |
 | 3.3.1 | Error Identification | A | — | The field in error and the error are described in text |
-| 3.3.2 | Labels or Instructions | A | label, form-field-multiple-labels | Inputs have labels and needed instructions |
+| 3.3.2 | Labels or Instructions | A | form-field-multiple-labels | Inputs have labels and needed instructions |
 | 3.3.3 | Error Suggestion | AA | — | Known corrections are suggested |
 | 3.3.4 | Error Prevention (Legal, Financial, Data) | AA | — | Submissions are reversible, checked, or confirmed |
 | 3.3.7 | Redundant Entry | A | — | See "New in 2.2" |
@@ -169,7 +168,7 @@ Check these every time; they are the criteria older checklists miss.
 
 ## Product rules beyond AA
 
-These are codexclaw defaults, labelled so they are never reported as WCAG AA results.
+These are defaults of this skill. Never report them as WCAG AA results.
 
 - Honour `prefers-reduced-motion` for non-essential motion. WCAG 2.3.3 Animation from
   Interactions is Level AAA; auto-moving content falls under 2.2.2 (A).

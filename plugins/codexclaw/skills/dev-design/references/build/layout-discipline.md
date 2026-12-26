@@ -1,4 +1,6 @@
-# Layout Discipline Rules
+# Section layouts
+
+Checks for a structure that already exists. The design record decides the structure.
 
 ## Hero basics
 
@@ -18,10 +20,9 @@ or a photograph.
 
 Apps, dashboards and tools do not open with a hero.
 
-## Eyebrow Restraint (MANDATORY)
-- Maximum 1 eyebrow per 3 sections (hero counts as 1)
-- Pre-flight mechanical check: count uppercase+tracking instances ≤ ceil(sectionCount / 3)
-- Alternative: drop the eyebrow. Headline alone is enough.
+## Labels above headings (FE-EYEBROW-01)
+
+None by default. Keep one only when it says something the heading does not.
 
 ## Section Layout Repetition Ban
 Do not repeat one section layout without a reason in the content.
@@ -30,9 +31,9 @@ Do not repeat one section layout without a reason in the content.
 - Max 2 consecutive left-image/right-text alternating sections
 - 3rd consecutive = fail. Break with full-width, vertical-stack, bento, or different family
 
-## Split-Header Ban
-- "Left big headline + right small explainer paragraph" as section header: BANNED as default
-- Stack vertically: headline on top, body below, max-width 65ch
+## Section headers
+
+Heading, then body at up to 65ch. A large left heading with a small paragraph parked at the right is a habit, so it needs a reason.
 
 ## Bento Rules
 - Cell count: EXACTLY as many cells as content items. No empty cells.
@@ -52,35 +53,7 @@ A bento is one composed object, not a pile of cards. Catch these failures before
 
 **Pre-ship check**: screenshot the bento, squint. If it reads as one interlocking slab, pass. If it reads as boxes floating near each other, recompose spans before touching colors.
 
-### App Bento (FE-BENTO-APP-01, DEFAULT, owner review 2026-11-21)
-
-Home screens, personal boards and overview pages legitimately need a bento: several unlike
-things (focus list, calendar, decisions, agent runs) share one viewport. The slop is not the
-grid; it is a marketing bento's grammar inside a tool. Rules:
-
-- **Size classes, not free spans.** Pick 2-3 fixed cell sizes (Apple widget model: S, M, L) on
-  one column grid, and design each module's content for its size. A module never stretches to
-  fill leftover height.
-- **Height comes from content, and columns end together.** No fixed-height module with empty
-  interior (a day calendar showing eight empty hours, a 545px list holding four rows). Trim to
-  the range that has data or collapse it. Ragged column bottoms read as floating boxes.
-- **One container grammar.** Either every module is a panel or none is; no card inside a card
-  (nest with a hairline or a label, never a second fill and radius), and no page that switches
-  to bare columns halfway down.
-- **Tool radius and chrome.** 6-8px panels, 12px gutters, 13px section labels with a count,
-  12px meta. 14px+ radius and 20px+ module titles are consumer-card styling.
-- **Every module must earn its cell.** Delete or merge modules that duplicate the sidebar,
-  show only zero counts, or list connector health that needs no action; demote them to a status
-  line. Order by what needs the user now (decisions, overdue) before ambient context.
-- **Semantic color budget.** Red marks one thing (needs action now). Overdue times, collector
-  warnings and "not checked" states in the same red turn the screen into alarm noise; use ink-2
-  for stale and reserve red for the single most urgent class.
-- **Default-stack tell.** `#0a0a0a` page + `#171717` cards + `white/10` borders + Inter + Geist
-  Mono is the stock shadcn dark theme. Ship at least one deliberate departure (type pairing,
-  surface model, or density) so the board reads as this product.
-
-Check: at 1440x900 the first viewport answers "what needs me now"; no module has more than 30%
-empty interior; column bottoms align within 24px; one nesting level.
+Boards inside an app follow FE-BENTO-APP-01 in [app screens](app-screens.md).
 
 ## Section Content Limits
 - Long lists (>5 items): use cards/tabs/accordion/scroll-snap/carousel, not default <ul>
@@ -133,7 +106,7 @@ Every section type MUST declare its behavior at each viewport tier. "Tailwind ha
 ### Logo Wall
 - **Desktop**: Horizontal row or multi-row grid.
 - **Tablet**: Wrap to 2 rows if needed.
-- **Mobile**: Horizontal scroll-snap marquee or compact 2×3 grid. No orphan cells.
+- **Mobile**: Compact grid or wrapped rows. No orphan cells.
 
 ### Pricing/Spec Grid
 - **Desktop**: 2-3 column card layout.

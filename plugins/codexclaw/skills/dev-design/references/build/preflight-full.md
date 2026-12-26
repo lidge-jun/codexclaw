@@ -10,8 +10,7 @@ this file is the full launch/audit list. Production surfaces only (`dev` §0.4).
 - [ ] Oversized hero text avoided unless a true hero surface
 - [ ] Required assets are real, semantic, rendered — not generic decoration
 - [ ] Soft 3D/miniature/character assets pass domain and semantic gates
-- [ ] Eyebrow count ≤ ceil(sectionCount / 3) (layout-discipline.md)
-- [ ] Color/shape/theme locks consistent across all sections (consistency-locks.md)
+- [ ] Color/shape/theme consistent across all sections
 
 ## Responsive & mobile
 - [ ] Mobile layout collapse guaranteed with per-section-type rules (layout-discipline.md § Responsive Transforms)

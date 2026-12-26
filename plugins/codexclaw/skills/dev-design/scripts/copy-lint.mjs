@@ -2,7 +2,10 @@
 // copy-lint.mjs — counts the countable copy tells in references/copy/copy-tells.md
 // (FE-COPY-TELLS-01). Zero dependencies, Node 22+.
 //
-//   node copy-lint.mjs <file|dir>... [--json] [--year 2026]
+//   node copy-lint.mjs <file|dir|url>... [--facts brief.md] [--json] [--year 2026]
+//
+// Proof figures (counts, ratings, percentages, multiples) are compared with the --facts file: a
+// figure that is not in it is a FAIL. Without --facts they are one WARN, "not checked".
 //
 // Reads the copy a visitor reads: visible HTML text (script, style, svg, code, pre,
 // noscript, template, [hidden] and aria-hidden parts removed) or .md/.txt drafts (fenced
@@ -15,11 +18,11 @@ import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, extname, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import { lineAt, emit } from "./lint-core.mjs";
+import { blocks, decodeEntities as decode, parseHtml, TOOL_PAGE, walk as nodes } from "./page-model.mjs";
+import { checkFigure, loadFacts, proofFigures } from "./figures.mjs";
 
 const EXT = new Set([".html", ".htm", ".md", ".txt", ".mdx"]);
 const blank = (s) => s.replace(/[^\n]/g, " ");
-const ENT = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&nbsp;": " ", "&mdash;": "—", "&ndash;": "–", "&hellip;": "…", "&middot;": "·", "&rarr;": "→", "&copy;": "©" };
-const decode = (s) => s.replace(/&[a-z]+;|&#\d+;|&#x[0-9a-f]+;/gi, (e) => ENT[e.toLowerCase()] ?? (e.startsWith("&#x") ? String.fromCodePoint(parseInt(e.slice(3), 16)) : e.startsWith("&#") ? String.fromCodePoint(parseInt(e.slice(2))) : e));
 export const isKo = (s) => { const h = (s.match(/[\uac00-\ud7a3]/g) || []).length, l = (s.match(/[A-Za-z\uac00-\ud7a3]/g) || []).length; return l > 0 && h / l > 0.3; };
 
 /** Visible text segments {text, line, tag} in document order. */
@@ -60,17 +63,31 @@ const HYPE_KO = /(혁신적인|차세대|스마트한|원활한|획기적인)/;
 const STOCK = /(in today'?s fast-paced world|unlock the power of|the future of [\w\s]{1,20} is here|say goodbye to|look no further|\bmade simple\b|at your fingertips|in just a few clicks|one-stop shop|whether you'?re|ready to transform)/i;
 const RESIDUE = /(certainly!|i hope this helps|as an ai\b|\[company name\]|\[your [^\]]+\]|\[회사명\]|\{\{[^}]+\}\}|lorem ipsum|\[need\]|\bTODO\b|물론입니다!|도움이 되었길)/i;
 const CAST = /\b(acme|northwind|contoso|halcyon|brightloop|jane doe|john doe|priya|okafor|sarah j\.|lena m\.)\b|홍길동|김철수|아무개/i;
-const FIG = /(\b\d{1,3}(,\d{3})+\+|\b\d+(\.\d+)?[kKmM]\+|\b9\d\.\d+%|\b\d+(\.\d+)?x (faster|more|better|cheaper|quicker)\b|\b\d+\+\s(teams|companies|customers|users|businesses|brands|developers)\b|\d+\s?(만|천)\s?(명|개|곳|\+)[^.。]{0,12}(선택|사용|이용|신뢰)|\d+(만|천)\+)/i;
 const META = /(this section (shows|lists|covers)|below,? you'?ll find|scroll down to|as shown (below|above)|아래 카드에서|이 섹션(에서는|은)|목업입니다|작은 화면에서는|\b390\s?\/\s?768\s?\/\s?1440\b)/i;
 const CONTRAST = /(\bnot (just |only |merely )?[\w-]+(\s[\w-]+){0,3},? but\b|\brather than\b|\binstead of\b|\bwithout the\b|\bisn'?t just\b|(가|이) 아니라|대신(에)?\s)/gi;
 const TRANSLATIONESE = [/원활한 경험을 제공/, /혁신적인 솔루션/, /처리가 완료되었습니다/, /정상적으로 (조회|처리)되었습니다/, /을 통해 [^.。]{0,20}제공합니다/, /를 통해 [^.。]{0,20}제공합니다/, /에 있어서/, /진행하시겠습니까/, /에 최적화된 솔루션/, /하는 것이 가능합니다/];
 const HONOR = /(께서|으시|하시|십시오|드립니다|님께|으십니다)/g;
 const SPEC_TAGS = /^(dd|dt|td|th|li|caption|figcaption|small)$/;
 const SPEC_VERB_END = /(다|니다|어요|아요|해요|예요|에요|돼요|죠)[.!。]?$/;
-const PROOF = /(trusted by|loved by|used by) (over |more than )?\d|\b(testimonial|고객 후기)\b/i;
+const PROOF = /\btestimonials?\b|고객 ?후기|\b(what|why) (our )?(customers|clients|users|teams) (say|are saying|love)\b/i;
 
-export function lintCopy(file, src, { year = new Date().getFullYear() } = {}) {
-  const segs = segmentsOf(file, src);
+/** Text blocks for the figure check: whole lines, so "<b>12,480</b> teams" stays together. */
+function figureBlocks(file, src, segs, tree) {
+  if (!tree && /\.(md|mdx|txt)$/i.test(file)) return segs.map((s) => ({ ...s, inTable: /^\|.*\|$/.test(s.text) }));
+  const root = tree || parseHtml(src);
+  for (const n of nodes(root)) { // counters that animate up from 0
+    const goal = Object.entries(n.attrs).find(([k, v]) => /^data-(count|target|to|end|value|counter)/.test(k) && /^[\d,.]{2,}$/.test(v));
+    if (goal && /^\D{0,2}0\D{0,2}$/.test(n.kids.map((k) => k.text || "").join(""))) n.kids = [{ text: goal[1], line: n.line }];
+  }
+  return blocks(root).map((b) => { let t = b.node; while (t && !/^(table|title|figure)$/.test(t.tag) && !/(^|[\s_-])(legend|chart|graph)/i.test(t.cls)) t = t.parent; return { text: b.text, line: b.line, node: b.node, inTable: !!t }; });
+}
+/** Copy segments of a rendered page (page-model snapshot). */
+export function segmentsOfTree(tree) {
+  return blocks(tree).map((b) => { let t = b.node; while (t.parent && !/^(h[1-6]|button|a|li|dd|dt|td|th|caption|small|label|figcaption|blockquote|footer)$/.test(t.tag)) t = t.parent; return { text: b.text, line: 0, tag: t.parent ? t.tag : "p" }; });
+}
+
+export function lintCopy(file, src, { year = new Date().getFullYear(), facts = null, tree = null } = {}) {
+  const segs = tree ? segmentsOfTree(tree) : segmentsOf(file, src);
   const findings = [];
   const add = (level, id, line, message) => findings.push({ level, id, file, line, message });
   const once = new Set();
@@ -82,9 +99,8 @@ export function lintCopy(file, src, { year = new Date().getFullYear() } = {}) {
     let m;
     if ((m = t.match(RESIDUE))) add("FAIL", "copy-residue", s.line, `residue "${m[0]}"`);
     if (!s.md && /\*\*[^*]+\*\*|(^|\s)#{2,3}\s/.test(t)) add("FAIL", "copy-residue", s.line, "rendered markdown on the page");
-    if ((m = t.match(CAST))) add("FAIL", "copy-default-cast", s.line, `default cast name "${m[0]}"`);
-    if ((m = t.match(FIG))) add("FAIL", "copy-invented-figure", s.line, `round unsourced figure "${m[0]}"; use fact-sheet figures only`);
-    if (PROOF.test(t)) add("FAIL", "copy-fake-proof", s.line, `proof claim "${t.slice(0, 50)}"; waive only if the brief supplies it`);
+    if ((m = t.match(CAST))) addOnce("c" + m[0].toLowerCase(), "FAIL", "copy-default-cast", s.line, `default cast name "${m[0]}"`);
+    if (PROOF.test(t) && !facts?.quotes) addOnce("proof", facts ? "FAIL" : "WARN", "copy-fake-proof", s.line, `customer quotes ("${t.slice(0, 50)}") ${facts ? "but the fact list has none" : "not checked against a fact list (--facts)"}`);
     if ((m = t.match(/(?:©|copyright|\bas of)\s*(?:\d{4}\s*[-–]\s*)?(\d{4})/i)) && +m[1] < year) add("FAIL", "copy-stale-year", s.line, `year ${m[1]} older than ${year}`);
     if ((m = t.match(META))) add("FAIL", "copy-meta", s.line, `copy narrates the page itself: "${m[0]}"`);
     if ((m = t.match(HYPE_EN)) && !ko) addOnce("h" + m[0].toLowerCase(), "WARN", "copy-hype-word", s.line, `hype word "${m[0]}"; name the fact it stands for`);
@@ -115,6 +131,13 @@ export function lintCopy(file, src, { year = new Date().getFullYear() } = {}) {
     if (/(세요|십시오)[.!。]?$/.test(s.text) && isKo(s.text)) run.push(s);
     else { if (run.length >= 3) add("WARN", "copy-imperative-chain-ko", run[0].line, `${run.length} imperative sentences in a row ("${run.map((r) => r.text).join(" ").slice(0, 50)}")`); run = []; }
   }
+  const figures = proofFigures(figureBlocks(file, src, segs, tree), { tool: tree ? [...nodes(tree)].some((n) => n.tag === "table" || /grid|table/.test(n.attrs.role || "")) : TOOL_PAGE.test(src) });
+  if (figures.length && !facts) add("WARN", "copy-invented-figure", figures[0].line, `${figures.length} proof figure${figures.length > 1 ? "s" : ""} not checked against a fact list (--facts): ${figures.slice(0, 6).map((f) => `"${f.raw}"`).join(", ")}${figures.length > 6 ? ", ..." : ""}`);
+  if (facts) for (const f of figures) {
+    const state = checkFigure(f, facts);
+    if (state === "missing") add("FAIL", "copy-invented-figure", f.line, `figure "${f.raw}" is not in ${facts.path}`);
+    if (state === "other") add("WARN", "copy-invented-figure", f.line, `figure "${f.raw}": ${facts.path} lists the number, but for something else`);
+  }
   if (em.length > 1) add("WARN", "copy-em-dash", em[1], `${em.length} em dashes; budget is 1 per page`);
   if (ex.length > 1) add("WARN", "copy-exclaim", ex[1], `${ex.length} exclamation marks in body copy`);
   if (contrast.length > 2) add("WARN", "copy-contrast", contrast[2][0], `${contrast.length} contrast frames ("${contrast.map((c) => c[1]).join('", "').slice(0, 60)}"); budget is 2`);
@@ -128,17 +151,23 @@ function walk(p, out) {
   else if (EXT.has(extname(p).toLowerCase())) out.push(p);
 }
 
-function main() {
-  const args = process.argv.slice(2);
-  const json = args.includes("--json");
-  const yi = args.indexOf("--year"), year = yi >= 0 ? +args[yi + 1] : new Date().getFullYear();
-  const targets = args.filter((a, i) => !a.startsWith("--") && !(yi >= 0 && i === yi + 1));
-  if (!targets.length) { process.stderr.write("usage: copy-lint.mjs <file|dir>... [--json] [--year N]\n"); process.exit(3); }
-  const files = [];
-  for (const t of targets) { if (!existsSync(t)) { process.stderr.write(`not found: ${t}\n`); process.exit(3); } walk(t, files); }
-  if (!files.length) { process.stdout.write("NOT_RUN no .html/.md/.txt files found\n"); process.exit(3); }
-  const findings = [];
-  for (const f of files) findings.push(...lintCopy(relative(process.cwd(), f) || f, readFileSync(f, "utf8"), { year }));
+async function main() {
+  const args = process.argv.slice(2), json = args.includes("--json");
+  const option = (name) => { const i = args.indexOf(name); return i < 0 ? undefined : args.splice(i, 2)[1] ?? ""; };
+  const y = option("--year"), factsFile = option("--facts"), targets = args.filter((a) => !a.startsWith("--"));
+  if (!targets.length) { process.stderr.write("usage: copy-lint.mjs <file|dir|url>... [--facts brief.md] [--json] [--year N]\n"); process.exit(3); }
+  let facts = null;
+  if (factsFile !== undefined) try { facts = loadFacts(factsFile); } catch (e) { process.stdout.write(`NOT_RUN cannot read the fact list: ${e.message}\n`); process.exit(3); }
+  const opts = { year: y ? +y : new Date().getFullYear(), facts }, files = [], findings = []; let read = 0;
+  for (const t of targets) {
+    if (/^https?:/.test(t)) {
+      try { const r = await fetch(t); if (!r.ok) throw new Error("HTTP " + r.status); findings.push(...lintCopy(t, await r.text(), opts)); read++; }
+      catch (e) { process.stdout.write(`NOT_RUN could not fetch ${t}: ${e.message}\n`); process.exit(3); }
+    } else if (existsSync(t)) walk(t, files);
+    else { process.stderr.write(`not found: ${t}\n`); process.exit(3); }
+  }
+  if (!files.length && !read) { process.stdout.write("NOT_RUN no .html/.md/.txt files found\n"); process.exit(3); }
+  for (const f of files) findings.push(...lintCopy(relative(process.cwd(), f) || f, readFileSync(f, "utf8"), opts));
   process.exit(emit(findings, { json, label: "copy-lint" }));
 }
 

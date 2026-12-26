@@ -61,7 +61,7 @@ export function parseColor(v) {
     const [r, g, b] = oklchToRgb(L, C, H);
     return { r, g, b, a: p[3] ? num(p[3]) : 1, oklchC: C };
   }
-  if (NAMED[v]) { const [r, g, b] = NAMED[v]; return { r: r / 255, g: g / 255, b: b / 255, a: 1 }; }
+  if (Object.hasOwn(NAMED, v)) { const [r, g, b] = NAMED[v]; return { r: r / 255, g: g / 255, b: b / 255, a: 1 }; }
   return null;
 }
 
@@ -95,11 +95,24 @@ export function colorIn(value, tokens = {}, depth = 0) {
   return parseColor(m[0]);
 }
 
-/** Byte offset -> 1-based line. */
+/** Every color in a CSS value, transparent ones left out. */
+export function colorsIn(value) {
+  return [...String(value || "").matchAll(/#[0-9a-fA-F]{3,8}\b|(?:rgb|hsl)a?\([^)]*\)|oklch\([^)]*\)|\b[a-z]+\b/gi)].map((m) => parseColor(m[0])).filter((c) => c && c.a >= 0.15);
+}
+
+/** Byte offset -> 1-based line. The line starts of the last few texts are kept, so large files stay fast. */
+const lineCache = new Map();
 export function lineAt(text, idx) {
-  let n = 1;
-  for (let i = 0; i < idx && i < text.length; i++) if (text.charCodeAt(i) === 10) n++;
-  return n;
+  let starts = lineCache.get(text);
+  if (!starts) {
+    starts = [0];
+    for (let i = text.indexOf("\n"); i >= 0; i = text.indexOf("\n", i + 1)) starts.push(i + 1);
+    if (lineCache.size > 4) lineCache.clear();
+    lineCache.set(text, starts);
+  }
+  let lo = 0, hi = starts.length;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (starts[mid] <= idx) lo = mid; else hi = mid; }
+  return lo + 1;
 }
 
 /**
@@ -184,11 +197,12 @@ export function inlineStyleRules(html) {
   return out;
 }
 
-export function emit(findings, { json = false, label = "" } = {}) {
+export function emit(findings, { json = false, label = "", notRun = [] } = {}) {
   const order = { FAIL: 0, WARN: 1, INFO: 2 };
   findings.sort((a, b) => order[a.level] - order[b.level] || a.file.localeCompare(b.file) || a.line - b.line);
-  if (json) process.stdout.write(JSON.stringify({ tool: label, findings }, null, 1) + "\n");
+  if (json) process.stdout.write(JSON.stringify({ tool: label, findings, ...(notRun.length && { notRun }) }, null, 1) + "\n");
   else for (const f of findings) process.stdout.write(`${f.level} ${f.id} ${f.file}:${f.line} ${f.message}\n`);
+  if (!json) for (const m of notRun) process.stdout.write(`NOT_RUN ${m}\n`);
   const fail = findings.some((f) => f.level === "FAIL"), warn = findings.some((f) => f.level === "WARN");
   return fail ? 1 : warn ? 2 : 0;
 }

@@ -1,11 +1,11 @@
 // design-lint.test.mjs — dev-design ui-lint / copy-lint fixtures (static mode).
 // Good fixtures and the dev-visualizer assets must produce no FAIL; bad fixtures must
-// produce their expected rule ids. Render mode is exercised only when playwright-core can
-// be imported, and then only asserts it never reports a pass when it did not run.
+// produce their expected rule ids. Render mode runs when a browser is installed; without one the
+// tests only assert that nothing is reported as passed.
 import { pathToFileURL } from "node:url";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +16,9 @@ const scripts = join(here, "..", "skills", "dev-design", "scripts");
 const fx = join(scripts, "fixtures");
 const { lintStatic, lintRender } = await import(pathToFileURL(join(scripts, "ui-lint.mjs")).href);
 const { lintCopy } = await import(pathToFileURL(join(scripts, "copy-lint.mjs")).href);
+
+const { browserCandidates, launchInstalled } = await import(pathToFileURL(join(scripts, "browser.mjs")).href);
+const { checkFigure, loadFacts, proofFigures } = await import(pathToFileURL(join(scripts, "figures.mjs")).href);
 
 const run = (name, file) => {
   const text = readFileSync(file, "utf8");
@@ -31,6 +34,7 @@ const BAD = {
   "brand-two-hues.html": ["FE-COLOR-RESTRAINT-01"],
   "gradient-text.html": ["FE-GRADIENT-TEXT-01", "FE-GRADIENT-02"],
   "transition-all.html": ["FE-AI-TELL-01"],
+  "generated-landing.html": ["FE-HERO-GRADIENT-01", "FE-HEADLINE-ACCENT-01", "FE-EYEBROW-01", "FE-SECTION-NUMBER-01", "FE-ICON-TILE-01", "copy-invented-figure"],
   "ai-residue-copy.html": ["copy-residue", "copy-default-cast", "copy-invented-figure", "copy-stale-year", "copy-meta", "copy-em-dash", "copy-stock-phrase"],
   "korean-spec-endings.html": ["copy-spec-ending-ko"],
   "korean-translationese.html": ["copy-translationese-ko", "copy-imperative-chain-ko", "copy-honorific-overuse-ko", "copy-hype-word"],
@@ -75,11 +79,11 @@ test("design-lint: dev-visualizer assets pass (no FAIL)", () => {
 
 test("design-lint: every reported id is defined in dev-design references", () => {
   const refs = join(here, "..", "skills", "dev-design", "references");
-  const corpus = ["build/anti-slop.md", "build/color-system.md", "build/slop-consensus-2026.md", "build/visual-audit-loop.md", "build/scroll-interaction.md", "copy/copy-tells.md"].map((p) => readFileSync(join(refs, p), "utf8")).join("\n");
+  const corpus = readdirSync(refs, { recursive: true }).filter((p) => p.endsWith(".md")).map((p) => readFileSync(join(refs, p), "utf8")).join("\n");
   const seen = new Set();
   for (const dir of ["bad", "good"]) for (const n of readdirSync(join(fx, dir))) for (const f of run(n, join(fx, dir, n))) seen.add(f.id);
   for (const id of seen) assert.ok(corpus.includes(id), `undefined rule id ${id}`);
-  for (const id of ["FE-VISUAL-AUDIT-02", "FE-TYPO-FLOOR-01", "FE-COLOR-CONTRAST-01"]) assert.ok(corpus.includes(id) || readFileSync(join(refs, "build/color-system.md"), "utf8").includes(id), id);
+  for (const id of ["FE-VISUAL-AUDIT-02", "FE-TYPO-FLOOR-01", "FE-COLOR-CONTRAST-01"]) assert.ok(corpus.includes(id), id);
 });
 
 test("design-lint CLI exit codes: 1 on FAIL, 0 on clean, 3 on missing input", () => {
@@ -215,4 +219,88 @@ test("design-lint: FE-NEUTRAL-RAMP-01 flags warm neutrals only in work tools", (
   assert.ok(!page.some((f) => f.id === "FE-NEUTRAL-RAMP-01"), "editorial page is not flagged");
   const cool = lintStatic("c.html", `<style>:root{--bg:#f3f3f3;--line:#e5e5e5;--line-2:#d0d7de}</style><table></table>`);
   assert.ok(!cool.some((f) => f.id === "FE-NEUTRAL-RAMP-01"), "achromatic and cool grays pass");
+});
+
+test("design-lint: structure signs are found in Tailwind components", () => {
+  const card = (t) => `<div className="rounded-xl p-6"><Zap className="h-6 w-6" /><svg className="h-6" /><h3>${t}</h3><p>One plain sentence about it.</p></div>`;
+  const page = `const steps = [{ n: "01", t: "a" }, { n: "02", t: "b" }, { n: "03", t: "c" }];
+export default function Page() { const [open, setOpen] = useState<boolean>(false); return (
+  <main><section className="bg-gradient-to-br from-indigo-500 to-purple-600" onClick={() => setOpen(!open)}>
+    <span className="text-sm uppercase tracking-widest">New release</span>
+    <h1 className="text-6xl">Ship work <span className="italic">faster</span></h1></section>
+    <div className="grid grid-cols-3">${card("One")}${card("Two")}${card("Three")}</div></main>); }`;
+  const got = ids(lintStatic("page.tsx", page));
+  for (const id of ["FE-HERO-GRADIENT-01", "FE-EYEBROW-01", "FE-HEADLINE-ACCENT-01", "FE-SECTION-NUMBER-01", "FE-ICON-TILE-01"]) assert.ok(got.has(id), id + " missing from " + [...got]);
+});
+
+test("design-lint: style from a linked stylesheet counts, an unread one is not guessed", () => {
+  const page = '<link rel="stylesheet" href="a.css"><section class="top"><h1>Plain <em>words</em></h1></section>';
+  const css = [{ file: "a.css", text: ".top { background: linear-gradient(90deg, #4f46e5, #9333ea) } em { font-style: normal }" }];
+  assert.deepEqual([...ids(lintStatic("p.html", page, css))], ["FE-HERO-GRADIENT-01"]);
+  assert.deepEqual(lintStatic("p.html", page, null), []);
+});
+
+test("design-lint: © and arrows are text, a rocket is an emoji icon", () => {
+  const emoji = (s) => lintStatic("p.html", `<a href="/x">${s}</a>`).filter((f) => f.id === "FE-AI-TELL-01").length;
+  assert.deepEqual(["© Crown copyright", "Docs ↗", "✓ Saved", "🚀 Launch", "⚙️ Settings"].map(emoji), [0, 0, 0, 1, 1]);
+});
+
+test("copy-lint: proof figures against a fact list", () => {
+  const dir = mkdtempSync(join(tmpdir(), "facts-"));
+  try {
+    const path = join(dir, "brief.md");
+    writeFileSync(path, "# Brief\n- 12,480 teams, billing export 2026-12\n- 38% fewer reopened tickets\n- 고객사 3만 곳\nDo not use 4.9/5, unverified.\n");
+    const facts = loadFacts(path);
+    const state = (s) => proofFigures([{ text: s, line: 1 }]).map((f) => checkFigure(f, facts));
+    assert.deepEqual(state("Trusted by 12,480 teams"), ["listed"]);
+    assert.deepEqual(state("12K+ teams"), ["listed"], "rounding down is fair");
+    assert.deepEqual(state("13K+ teams"), ["missing"]);
+    assert.deepEqual(state("12,480 invoices sent"), ["other"]);
+    assert.deepEqual(state("38% fewer reopened tickets"), ["listed"]);
+    assert.deepEqual(state("Rated 4.9/5"), ["missing"], "a figure the brief forbids is not a fact");
+    assert.deepEqual(state("30,000곳이 선택"), ["listed"]);
+    for (const s of ["20% off", "Up to 10 members", "10,000 events per month", "Open 24/7", "Step 4/5", "Since 2019", "SOC 2", "v1.4.2", "$12 a month", "3개월 무료", "Call 010-1234-5678"]) assert.deepEqual(state(s), [], s);
+    const page = '<h1>Relay</h1><b data-count="8200">0</b> <p>teams</p><p>What our customers say</p>';
+    const bare = lintCopy("p.html", page, { year: 2026 });
+    assert.deepEqual(bare.map((f) => f.level + " " + f.id).sort(), ["WARN copy-fake-proof", "WARN copy-invented-figure"]);
+    for (const f of bare) assert.match(f.message, /not checked against a fact list/);
+    assert.deepEqual(lintCopy("p.html", page, { year: 2026, facts }).map((f) => f.level), ["FAIL", "FAIL"]);
+    assert.equal(spawnSync(process.execPath, [join(scripts, "copy-lint.mjs"), join(fx, "good", "chart.html"), "--facts", join(dir, "none.md")]).status, 3);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("browser: no browser or a broken one is an error, and no profile is left", async () => {
+  const left = () => readdirSync(tmpdir()).filter((n) => n.startsWith("ui-lint-browser-"));
+  const before = new Set(left());
+  assert.match((await launchInstalled([])).error, /no Chrome, Edge or Chromium/);
+  assert.match((await launchInstalled([process.execPath])).error, /exited|closed/);
+  assert.deepEqual(left().filter((n) => !before.has(n) && existsSync(join(tmpdir(), n))), []);
+  assert.deepEqual(browserCandidates({ CHROME_PATH: process.execPath }, "win32", "/none")[0], process.execPath);
+});
+
+test("design-lint --render: a page that hangs or stays empty is not a pass", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "ui-lint-hang-"));
+  try {
+    const [hang, empty] = ["hang.html", "empty.html"].map((n) => join(dir, n));
+    writeFileSync(hang, "<title>t</title><p>Text</p><script>addEventListener('load', () => { for (;;); })</script>");
+    writeFileSync(empty, '<title>t</title><div id="root"></div><script type="module" src="/src/main.tsx"></script>');
+    const r = await lintRender([hang, empty], { pageLimit: 15000 });
+    if (r.notRun) { t.skip(r.notRun); return; }
+    assert.ok(r.partial.some((p) => p.includes(hang) && /stopped after/.test(p)), r.partial.join("\n"));
+    assert.ok(r.partial.some((p) => p.includes(empty) && /no visible text/.test(p)), r.partial.join("\n"));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("check.mjs: one report, facts, and what did not run", () => {
+  const check = (...a) => spawnSync(process.execPath, [join(scripts, "check.mjs"), ...a], { encoding: "utf8", timeout: 120000 });
+  const bad = check(join(fx, "bad", "generated-landing.html"));
+  assert.match(bad.stdout, /WARN copy-invented-figure .*not checked against a fact list/);
+  assert.match(bad.stdout, /NOT_RUN seo-lint: add --public/);
+  assert.match(bad.stdout, /NOT_RUN proof figures/);
+  assert.equal(bad.status, /NOT_RUN render/.test(bad.stdout) ? 3 : 2, bad.stdout);
+  const pub = JSON.parse(check(join(fx, "seo", "bad"), "--public", "--json").stdout);
+  assert.ok(pub.ran.includes("seo-lint") && pub.findings.some((f) => f.id.startsWith("SEO-")));
+  assert.equal(check("nope.html").status, 3);
+  assert.equal(check("--fact", "x.md", "page.html").status, 3, "a mistyped option is not ignored");
+  const css = check(join(scripts, "fixtures", "none")); assert.equal(css.status, 3);
 });
