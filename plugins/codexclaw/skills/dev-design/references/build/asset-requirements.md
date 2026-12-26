@@ -11,7 +11,7 @@ Visual surfaces need real visual evidence. Abstract backgrounds, blobs, and gene
 | Dashboard / tool | real state preview, chart, table, workflow screenshot, or diagram |
 | AI tool | process state, provenance, result preview, permission boundary, or diagram |
 | Education / kids / community | illustration, character, or guided visual allowed |
-| Fintech / gov / B2B | what explains the service: a real screen, true data, an object or a scene. The survey and the idea decide |
+| Fintech / gov / B2B | what explains the service: a real screen, true data, an object or a scene. The idea decides |
 | Game | game assets mandatory |
 | Documentation | screenshots or diagrams when they clarify a task |
 

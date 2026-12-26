@@ -17,7 +17,7 @@ Do not treat "Korean design" as automatically cute, pastel, or mascot-heavy.
 
 ## What visitors need, by domain
 
-The survey and the idea decide how each of these looks. This table names only what the visitor needs.
+The idea decides how each of these looks. This table names only what the visitor needs.
 
 | Domain | Needs | Common failure |
 | --- | --- | --- |

@@ -1,34 +1,37 @@
 # Finding a direction (UX-DIRECTION-01, DEFAULT)
 
-For a new or redesigned persuading page. A finished design from the user replaces steps 1 to 4.
-
-A look written down as the rule becomes the next worn-out look, so this file names none. Add no bans
-of your own, also not for other agents. The way to diverge is an untested proposal.
+For a new or redesigned persuading page. A finished design from the user replaces steps 1 to 4. A
+look written down as the rule becomes the next worn-out look, so this file names none. Add no bans
+of your own, nor for other agents.
 
 ## 1. State the problem three ways
 
-Write down the first layout that comes to mind. Then say what the visitor needs in three different
-ways, without changing a fact.
+Write down in one sentence each the first layout that comes to mind and the usual screen of the
+trade. The ordinary layout is your own default too. Every version leaves both, in at least the scene
+and the relation of words and picture. What visitors need stays, in a form that belongs to the
+scene.
 
-Write one sentence on the visitor's situation, from the brief or the survey: what happened just
-before they came, what they need to be sure of, how much time and attention they have. Age, gender,
-trade or hobby says nothing about the look.
+Then say what the visitor needs in three different ways, without changing a fact. Write one sentence
+on the visitor's situation, from the brief or the survey: what happened just before they came, what
+they need to be sure of, how much time and attention they have. Age, gender, trade or hobby says
+nothing about the look.
 
 For a separate project, read the record of earlier work and take another source.
 
 ## 2. Give each version its own source
 
-Versions part before you build. The source comes from the subject and from outside the web: an
-object, an action or process, a place, a text or real data. The survey is no source, since examples
-pull ideas toward them. Take a relation from the source, never its decoration.
+The source comes from the subject and from outside the web: an object, an action or process, a
+place, a text or real data. Take a relation from it, never its decoration. The survey is no source,
+since examples pull ideas toward them.
 
 List what you can really use here: supplied photos, cut-outs, drawing in code, 3D, type alone,
-motion, interaction, image generation. The idea chooses the medium. Three versions on the same one
-need a reason in the idea.
+motion, interaction, image generation. Look at two or three recent pages outside the trade for
+technique, never for a look. The idea chooses the medium.
 
 List more ideas than you need and keep the three farthest apart, each one you would be willing to
-ship. They may also differ in how strongly they speak and by what means, such as size, color,
-emptiness, movement, detail or one odd thing. Write for each:
+ship. They never share their main picture, unless the brief prescribes it. Three croppings or
+layouts of one idea count as one. They may also differ in how strongly they speak and by what means,
+such as size, color, emptiness, movement, detail or one odd thing. Write for each:
 
 - a sentence that is true of this product and hard to say about another
 - the **main event** that carries the screen, such as an object, time, a place, a judgement in words
@@ -39,32 +42,31 @@ emptiness, movement, detail or one odd thing. Write for each:
 
 ## 3. Build the three first screens
 
-Finished, with real words, pictures and colors, the same facts and the same effort. Build each
-without looking at the others, with separate agents if you have them. Run one heavy rendering job at
-a time.
+Finished, each in its own file, with real words, pictures and colors, the same facts and the same
+effort. Build each without looking at the others, with separate agents if you have them. Run one
+heavy rendering job at a time.
 
-Decide where the words go before you make or cut a picture, and leave that area free in it. Give all
-pictures of one page one treatment.
+Decide where the words go before you make or cut a picture, and leave that area free. Give all
+pictures of one page one treatment. Ask of every small label, caption and panel around the scene
+whether the visitor would miss it.
 
 Each holds the name, the offer and one action. Prices with conditions, calculators, tables and tool
 demos go below, unless the brief asks for them there or the tool itself is the offer.
 
 The headline is one idea, what the visitor gets or can do. One line adds the fact it left out. A
 Korean headline is written in Korean from the facts, about 14 syllables counted without spaces.
-Break it by hand where the meaning divides, never inside a word, leave no particle or ending alone
-on a line, and set the line height to about 1.3.
+Break it by hand where the meaning divides, leave no particle or ending alone on a line, and set the
+line height to about 1.3.
 
 ## 4. Look and choose
 
-Render all three at 1440 x 900 and 390 x 844 and look at them side by side.
+Render all three at 1440 x 900 and 390 x 844, side by side.
 
-1. **Against each other**, at both widths. A pair is the same when regions, main event and verb all
-   match, with color, type and picture content ignored. One shared part is a question and no
-   failure. Then swap their ideas: put the sentence of one on the screen of the other. If both still
-   work, neither screen shows its idea.
-2. **Against the ordinary.** Compare each with the first layout from step 1 and with the worn-out
-   layout from the survey. The same regions are fine when a stranger sees the verb happen on the
-   screen. If the headline merely stands beside the picture, it did not happen.
+1. **Against each other.** Ignore color, type and picture content. A pair is the same when it shares
+   the main picture or the idea, or when regions, main event and verb all match. Then put the
+   sentence of one on the screen of the other. If both still work, neither shows its idea.
+2. **Against the ordinary.** Compare each with the two sentences of step 1. A version with that
+   scene or that relation of words and picture has not left it.
 3. **On the phone.** The relation of words and picture must hold at 390 px.
 
 Build a version that fails again from its problem statement. Color does not repair it.
@@ -74,15 +76,15 @@ compete, choose one and change what surrounds it. Does anything push you away or
 the way in? If not, a large or loud screen is fine. A repair keeps the idea and its strength: change
 surroundings, distance, proportion or order first. Making everything smaller or paler is no repair.
 
-If a version shows a material, a light or a texture, check how well it is made with the section
-"Material" of `references/build/asset-requirements.md`, and read only that section. A failed check
-there asks for more work on the same idea.
+For a material, a light or a texture, read only the section "Material" of
+`references/build/asset-requirements.md`. A failed check there asks for more work on the same idea.
 
-Then choose the one that attracts most among those where a stranger sees at once what is offered and
-what to do. Judge the familiar by the combination of idea, content and composition, never by a
-single region. Do not blend versions. The person chooses when one is there. Otherwise choose, give
-the reason and go on. Without a browser of your own, use another host tool or an agent or thread
-that has one. Choose unseen only when no render is possible and nobody is there, and say so.
+Show all three and let the person choose. If nobody is there, choose the one that attracts most and
+tells a stranger at once what is offered and what to do. Keep the other two beside the result and
+say so. Do not blend versions.
+
+Choose unseen only when no other tool, agent or thread has a browser and nobody is there, and say
+so.
 
 ## 5. Continue down the page
 
@@ -92,17 +94,17 @@ to any site.
 
 ## 6. Keep a short record
 
-In `DESIGN.md` or the plan: source, main event, verb, composition, color, type, the origin of the
-pictures and the survey notes. Add which version was chosen and by whom, the reason in the person's
-own words, and what was rejected.
+In the report and in `DESIGN.md` or the plan: source, main event, verb and file of each version, who
+chose which, the reason in the person's own words, and what was rejected. Add composition, color,
+type, the origin of the pictures and the survey notes.
 
 ## 7. Get it criticized
 
 The critic gets the brief, the sentence on the visitor and the captures, without your reasoning or
 which version is newer. Ask the questions of step 4 in the main file in their order. Then ask what
 happens between the words and the picture, without telling what you meant. If the critic cannot say,
-it did not happen. Ask too whether anything pushes that visitor away. Last, ask which three changes
-matter most.
+it did not happen. Ask too whether anything pushes that visitor away, and what matters most to
+change.
 
 Make each change. A rejected one appears in the report with its reason. Without a second agent, ask
 another thread or the person. Only when nobody is there answer yourself, and report "not

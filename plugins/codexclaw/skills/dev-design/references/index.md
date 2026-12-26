@@ -33,6 +33,8 @@ These files check and repair a page that exists. Open one only for the topic in 
 | Other languages, right to left | [i18n-global](build/i18n-global.md) |
 | Native mobile apps | [mobile-native-ux](direction/mobile-native-ux.md), [stack](stacks/mobile-native.md) |
 | Search and AI answers | [seo-baseline](build/seo-baseline.md) |
+| The trade: what visitors expect, the usual screen | [trade-survey](direction/trade-survey.md) |
+| Three first screens. The method is an untested proposal | [direction-process](direction/direction-process.md) |
 | Accessibility | [a11y-patterns](build/a11y-patterns.md), [wcag22-aa](build/wcag22-aa.md) |
 | Performance | [performance-budget](build/performance-budget.md) |
 | API data, sign-in, security in the UI | [backend-contracts](build/backend-contracts.md) |
