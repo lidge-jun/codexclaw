@@ -55,7 +55,7 @@ Architect는 현재 호출 도구가 지원하는 형식에 맞춰 사용한다.
 
 **Recall** — 사용자에게 다시 묻기 전에 디스크 아티팩트에서 과거 Codex 대화와 메모리 저장소를 검색한다. 세션이 바뀌거나 컨텍스트가 압축돼도 이전 맥락을 이어 간다. 대화 색인은 `~/.codexclaw/recall/index-v3.sqlite`에 있다. 색인 형식마다 파일이 따로 있어 오래된 codexclaw가 비울 수 없다. 첫 검색 때 색인을 만든다.
 
-**Repo Map** — `cxc map <dir>`는 tree-sitter 파싱과 PageRank 순위 계산으로 낯선 코드베이스의 구조 개요를 만든다. 에이전트가 `rg`로 깊이 파고들기 전에 전체 구조를 파악할 수 있다. (리포 체크아웃 전용 — 번들된 Python 툴체인이 필요하다.)
+**Repo Map** — `cxc map <dir>`는 tree-sitter 파싱과 PageRank 순위 계산으로 낯선 코드베이스의 구조 개요를 만든다. 에이전트가 `rg`로 깊이 파고들기 전에 전체 구조를 파악할 수 있다. (리포 체크아웃 전용 — `uv`가 있거나, Python 3에 [requirements.txt](plugins/codexclaw/skills/repo-map/scripts/requirements.txt)의 패키지가 설치돼 있어야 한다.)
 
 **Skill Search** — `cxc skill search <query>`는 cli-jaw-skills(기본), ClawHub, Hermes 카탈로그에서 비활성 스킬을 찾는다. `cxc skill show <id>`로 필요한 스킬을 불러온다.
 
@@ -244,8 +244,8 @@ codexclaw는 참조 구현이다. 방법론과 스킬은 에이전트에 종속�
 | Repo | Role |
 |------|------|
 | [pabcd_initiative](https://github.com/lidge-jun/pabcd_initiative) | Methodology spec + docs-site + agent-neutral skill set |
-| [cli-jaw](https://github.com/lidge-jun/cli-jaw) | Boss/employee agent harness with skills_ref submodule |
-| [ima2-gen](https://github.com/lidge-jun/ima2-gen) | Image generation tool with ima2-front/ima2-uiux skills |
+| [cli-jaw](https://github.com/lidge-ai/cli-jaw) | Boss/employee agent harness with skills_ref submodule |
+| [ima2-gen](https://github.com/lidge-ai/ima2-gen) | Image generation tool with ima2-front/ima2-uiux skills |
 | [noslopdesign](https://github.com/lidge-jun/noslopdesign) | Standalone `dev-design` as `noslop-design` (0.3; `noslop-frontend` / `noslop-uiux` are redirects), synced weekly from here |
 
 ## 문서
@@ -259,6 +259,8 @@ codexclaw는 참조 구현이다. 방법론과 스킬은 에이전트에 종속�
 ## 기여
 
 Pull request는 `dev` 통합 브랜치로 보낸다. `main`은 메인테이너의 승격으로만 움직이며 릴리스를 담당한다.
+
+개발 환경, 검사, 커밋 규칙은 [CONTRIBUTING.md](CONTRIBUTING.md)에 있다. 보안 문제는 [SECURITY.md](SECURITY.md)에 적힌 방법으로 알린다.
 
 ## 라이선스
 

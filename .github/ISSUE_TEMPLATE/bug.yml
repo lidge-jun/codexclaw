@@ -1,0 +1,45 @@
+name: Bug report
+description: Something in codexclaw does not work
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: Output of "cxc --version" and "codex --version".
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      description: Name and version. Say so if you use WSL.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of cxc doctor
+      description: Without cxc on PATH, run node "<plugin-root>/bin/cxc.mjs" doctor. Remove private paths and names first. If it does not run, paste the error.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Include the exact error message.
+    validations:
+      required: true

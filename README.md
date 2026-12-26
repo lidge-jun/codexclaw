@@ -63,7 +63,7 @@ CLI list/get/set/reset accept trailing `--global`. MCP `subagents_get`/`subagent
 
 **Recall** — searches past Codex conversations and the memory store from disk artifacts before asking the user, so context survives session boundaries and compaction. The chat index is `~/.codexclaw/recall/index-v3.sqlite`, one file per index format, so an older codexclaw cannot empty it. The first search builds it.
 
-**Repo Map** — `cxc map <dir>` runs tree-sitter parsing + PageRank ranking to produce a structure overview of unfamiliar code, letting the agent orient before deep `rg` dives. (Repo checkout only — requires the vendored Python toolchain.)
+**Repo Map** — `cxc map <dir>` runs tree-sitter parsing + PageRank ranking to produce a structure overview of unfamiliar code, letting the agent orient before deep `rg` dives. (Repo checkout only — needs `uv`, or Python 3 with the packages from [requirements.txt](plugins/codexclaw/skills/repo-map/scripts/requirements.txt).)
 
 **Skill Search** — `cxc skill search <query>` discovers dormant skills across cli-jaw-skills (primary), ClawHub, and Hermes catalogs. `cxc skill show <id>` loads them on demand.
 
@@ -273,8 +273,8 @@ codexclaw is the reference implementation. The methodology and skills are ported
 | Repo | Role |
 |------|------|
 | [pabcd_initiative](https://github.com/lidge-jun/pabcd_initiative) | Methodology spec + docs-site + agent-neutral skill set |
-| [cli-jaw](https://github.com/lidge-jun/cli-jaw) | Boss/employee agent harness with skills_ref submodule |
-| [ima2-gen](https://github.com/lidge-jun/ima2-gen) | Image generation tool with ima2-front/ima2-uiux skills |
+| [cli-jaw](https://github.com/lidge-ai/cli-jaw) | Boss/employee agent harness with skills_ref submodule |
+| [ima2-gen](https://github.com/lidge-ai/ima2-gen) | Image generation tool with ima2-front/ima2-uiux skills |
 | [noslopdesign](https://github.com/lidge-jun/noslopdesign) | Standalone `dev-design` as `noslop-design` (0.3; `noslop-frontend` / `noslop-uiux` are redirects), synced weekly from here |
 
 ## Documentation
@@ -291,16 +291,7 @@ Methodology and research provenance: **[lidge-jun.github.io/pabcd_initiative](ht
 
 Pull requests target the `dev` integration branch; `main` moves by maintainer promotion and carries releases.
 
-CI on a pull request runs the checks a reviewer needs; the slow installation lanes run when a change lands on an integration line.
-
-| Check | Pull request | Push to `dev` / `main` |
-|---|---|---|
-| `ci` (aggregate of `test (ubuntu-latest, false)`, `test (macos-latest, false)`, four Windows shards) | yes | yes |
-| `artifact (…)` / `install (…)` packed-install lifecycle | yes | yes |
-| `enforce-target` | yes | — |
-| `wsl (drvfs /mnt/c)`, `wsl (native ext4 ~)` | no (also `workflow_dispatch`) | yes |
-
-`ci` fails when any leg fails, is cancelled or is skipped; it is the one check to require. The ubuntu lane runs the whole suite in one process and is where the tests badge total is measured; a badge that lags behind new tests only gets a notice with the exact `inventory.mjs --write --tests <n>` command, and the release gate requires the exact number. The Windows legs run `scripts/test.mjs --shard i/2`.
+Setup, checks and commit rules: [CONTRIBUTING.md](CONTRIBUTING.md). Report a security problem as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

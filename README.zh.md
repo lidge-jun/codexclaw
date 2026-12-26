@@ -55,7 +55,7 @@ Architect 按当前调度工具的实际参数选择调用方式。若工具暴�
 
 **Recall** — 在向用户提问前，先从磁盘产物中搜索历史 Codex 对话和 memory store，使上下文在跨会话及压缩后仍可恢复。对话索引位于 `~/.codexclaw/recall/index-v3.sqlite`，每种索引格式使用单独的文件，旧版 codexclaw 无法将其清空。首次搜索时会建立索引。
 
-**Repo Map** — `cxc map <dir>` 结合 tree-sitter 解析与 PageRank 排名，为陌生代码库生成结构概览，帮助代理在深入使用 `rg` 前快速建立整体认知。（仅限仓库检出——需要内置的 Python 工具链。）
+**Repo Map** — `cxc map <dir>` 结合 tree-sitter 解析与 PageRank 排名，为陌生代码库生成结构概览，帮助代理在深入使用 `rg` 前快速建立整体认知。（仅限仓库检出——需要 `uv`，或已安装 [requirements.txt](plugins/codexclaw/skills/repo-map/scripts/requirements.txt) 中各个包的 Python 3。）
 
 **Skill Search** — `cxc skill search <query>` 可从 cli-jaw-skills（主要来源）、ClawHub 和 Hermes 目录中发现未加载的 skills。使用 `cxc skill show <id>` 可按需加载。
 
@@ -243,8 +243,8 @@ codexclaw 是参考实现。其方法论和 skills 已移植到以下项目中�
 | Repo | Role |
 |------|------|
 | [pabcd_initiative](https://github.com/lidge-jun/pabcd_initiative) | Methodology spec + docs-site + agent-neutral skill set |
-| [cli-jaw](https://github.com/lidge-jun/cli-jaw) | Boss/employee agent harness with skills_ref submodule |
-| [ima2-gen](https://github.com/lidge-jun/ima2-gen) | Image generation tool with ima2-front/ima2-uiux skills |
+| [cli-jaw](https://github.com/lidge-ai/cli-jaw) | Boss/employee agent harness with skills_ref submodule |
+| [ima2-gen](https://github.com/lidge-ai/ima2-gen) | Image generation tool with ima2-front/ima2-uiux skills |
 | [noslopdesign](https://github.com/lidge-jun/noslopdesign) | Standalone `dev-design` as `noslop-design` (0.3; `noslop-frontend` / `noslop-uiux` are redirects), synced weekly from here |
 
 ## 文档
@@ -258,6 +258,8 @@ codexclaw 是参考实现。其方法论和 skills 已移植到以下项目中�
 ## 贡献
 
 Pull request 请提交到 `dev` 集成分支；`main` 仅通过维护者提升更新，并承载正式发布。
+
+开发环境、检查和提交规则见 [CONTRIBUTING.md](CONTRIBUTING.md)。安全问题请按 [SECURITY.md](SECURITY.md) 中的方式报告。
 
 ## 许可证
 
