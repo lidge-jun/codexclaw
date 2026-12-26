@@ -15,7 +15,7 @@ An independent reviewer sampled 40 rows, built both web projects on the target v
 | monorepo-tooling.md:15 | Install turbo and add turbo.json. create-turbo is for a new repository |
 | monorepo-tooling.md:44 | --graph previews tasks and shows no cache hits |
 | ci-cd-deploy.md:85 | Also fix the path. Reusable workflows cannot live in a subdirectory of .github/workflows |
-| api-docs.md:80 | Use \`oasdiff breaking --fail-on ERR\` from @oasdiff/oasdiff |
+| api-docs.md:80 | Use `oasdiff breaking --fail-on ERR` from @oasdiff/oasdiff |
 | barrel-discipline.md:40 | Change lines 40, 43 and 46 together |
 | agentic-ai-security.md | Remap the bodies to the official titles and add missing topics. New titles over old bodies are wrong. Update llm-supply-chain.md:5 and 139 and mcp-supply-chain.md:24 |
 | governance.md:56 | 24 months applies to the records. Keep it apart from the lookback label |
@@ -26,7 +26,7 @@ An independent reviewer sampled 40 rows, built both web projects on the target v
 
 ## Dashboard cross-origin access
 
-Measured with the real API plugin and \`Origin: http://localhost:9999\`.
+Measured with the real API plugin and `Origin: http://localhost:9999`.
 
 | Vite | cors | OPTIONS | GET |
 |---|---|---|---|
