@@ -170,6 +170,8 @@ function sweep() {
 
 /** Start the first installed browser that answers. Returns {browser, name} or {error}. */
 export async function launchInstalled(found = browserCandidates()) {
+  // Without this folder macOS shows a "keychain not found" dialog for every start.
+  if (process.platform === "darwin" && !existsSync(join(homedir(), "Library", "Keychains"))) return { error: "no browser started: this home folder has no login keychain" };
   let error = "no Chrome, Edge or Chromium found (install one, or set CHROME_PATH)";
   try { sweep(); } catch {}
   for (const exe of found) {

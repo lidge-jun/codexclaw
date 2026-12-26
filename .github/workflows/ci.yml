@@ -19,6 +19,8 @@ env:
   # GitHub runners preinstall uv, which would flip the repo-map smoke test
   # from skip to a live network dependency resolve. Keep CI deterministic.
   CODEXCLAW_SKIP_REPOMAP_SMOKE: "1"
+  # Hosted runners ship Chrome. On a person's machine these tests stay skipped.
+  CXC_RENDER_TESTS: "1"
 
 jobs:
   # The one lane that runs the whole suite in a single process. Its measured total

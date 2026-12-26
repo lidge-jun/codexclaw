@@ -3,14 +3,16 @@
 Node 22 or newer, no packages to install.
 
 ```sh
-node scripts/check.mjs <page|dir|url>... [--facts brief.md] [--public] [--json]
+node scripts/check.mjs <page|dir|url>... [--facts brief.md] [--render] [--public] [--json]
 ```
 
-Runs the source and copy checks, renders each page at 390 and 1280 px in an installed Chrome, Edge
-or Chromium, and prints one report. Pass the built page, its folder or a running URL.
+Runs the source and copy checks and prints one report. Pass the built page, its folder or a running
+URL. It starts no browser unless you ask.
 
 - `--facts`: the brief or fact list. A proof figure that is not in it is a FAIL. Without it, figures
   are a WARN, "not checked". Listed means that number and unit are in the file, not that it is true.
+- `--render`: also open each page at 390 and 1280 px in an installed Chrome, Edge or Chromium with a
+  temporary profile. Use it in CI, or when the host has no browser and the user agrees.
 - `--public`: also run the SEO checks, for pages that search engines should index.
 - `CHROME_PATH` picks another browser. `CHROME_NO_SANDBOX=1` is for containers where the sandbox
   cannot start. Use it only on pages you trust.

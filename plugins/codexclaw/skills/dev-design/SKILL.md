@@ -66,7 +66,8 @@ An adjective such as "clean" or "모던하게" is not a direction. Do not turn i
 
 ## 5. Look, then fix
 
-Render at 1440 and 390 px wide and open every image yourself. Exercise the main action and the menu.
+Render at 1440 and 390 px wide in the browser your host provides and open every image yourself. Start
+no other browser on the user's machine unless they agree. Exercise the main action and the menu.
 
 1. First view: what is this, and what can I do? Is the memorable element there?
 2. Could another product use this page after changing its name and colors? Then the structure is
@@ -83,6 +84,7 @@ compare the page with [signs of generated design](references/build/anti-slop.md)
 node <this skill>/scripts/check.mjs <page.html | url> --facts <brief.md>
 ```
 
+It starts no browser. `--render` adds an installed Chrome, for CI or a host without a browser.
 Fix every FAIL. Fix a WARN or give its reason. A check that did not run is reported as not run,
 never as passed. The report names the direction, the open gaps and what was not checked.
 

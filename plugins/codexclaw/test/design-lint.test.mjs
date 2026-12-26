@@ -17,6 +17,8 @@ const fx = join(scripts, "fixtures");
 const { lintStatic, lintRender } = await import(pathToFileURL(join(scripts, "ui-lint.mjs")).href);
 const { lintCopy } = await import(pathToFileURL(join(scripts, "copy-lint.mjs")).href);
 
+// Starting a browser on a person's machine is opt-in. CI sets this.
+const noBrowser = process.env.CXC_RENDER_TESTS !== "1" && "set CXC_RENDER_TESTS=1 to start an installed Chrome";
 const { browserCandidates, launchInstalled } = await import(pathToFileURL(join(scripts, "browser.mjs")).href);
 const { checkFigure, loadFacts, proofFigures } = await import(pathToFileURL(join(scripts, "figures.mjs")).href);
 
@@ -97,7 +99,7 @@ test("design-lint CLI exit codes: 1 on FAIL, 0 on clean, 3 on missing input", ()
   assert.ok(JSON.parse(js.stdout).findings.some((f) => f.id === "FE-COLOR-RESTRAINT-01"));
 });
 
-test("design-lint --render: hover contrast and rails, or NOT_RUN with exit 3", () => {
+test("design-lint --render: hover contrast and rails, or NOT_RUN with exit 3", { skip: noBrowser }, () => {
   const ui = join(scripts, "ui-lint.mjs");
   const good = spawnSync(process.execPath, [ui, "--render", join(fx, "good", "neutral-buttons.html")], { encoding: "utf8", timeout: 120000 });
   if (/NOT_RUN/.test(good.stdout)) { assert.equal(good.status, 3); return; }
@@ -117,7 +119,7 @@ test("design-lint --render: hover contrast and rails, or NOT_RUN with exit 3", (
   assert.ok(!JSON.parse(ok.stdout).findings.some((f) => f.id === "FE-SCROLL-BASE-01"), ok.stdout);
 });
 
-test("design-lint --render: hover and focus menus pass, text nobody can reveal still fails", () => {
+test("design-lint --render: hover and focus menus pass, text nobody can reveal still fails", { skip: noBrowser }, () => {
   const ui = join(scripts, "ui-lint.mjs");
   const render = (name) => spawnSync(process.execPath, [ui, "--render", "--json", join(fx, name)], { encoding: "utf8", timeout: 120000 });
   const menu = render("render-only-hover-menu.html");
@@ -166,7 +168,7 @@ const REVEALS = [
     `<nav><ul>${'<li><a href="#a">Item</a><ul><li>Entry</li></ul></li>'.repeat(63)}</ul></nav>`, [`${REDUCED} WARN 3`, `${NO_JS} WARN 3`]],
 ];
 
-test("design-lint --render: what counts as a way to reveal hidden text", async (t) => {
+test("design-lint --render: what counts as a way to reveal hidden text", { skip: noBrowser }, async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "ui-lint-reveal-"));
   try {
     const files = REVEALS.map(([, css, body], i) => {
@@ -278,7 +280,7 @@ test("browser: no browser or a broken one is an error, and no profile is left", 
   assert.deepEqual(browserCandidates({ CHROME_PATH: process.execPath }, "win32", "/none")[0], process.execPath);
 });
 
-test("design-lint --render: a page that hangs or stays empty is not a pass", async (t) => {
+test("design-lint --render: a page that hangs or stays empty is not a pass", { skip: noBrowser }, async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "ui-lint-hang-"));
   try {
     const [hang, empty] = ["hang.html", "empty.html"].map((n) => join(dir, n));
@@ -297,7 +299,9 @@ test("check.mjs: one report, facts, and what did not run", () => {
   assert.match(bad.stdout, /WARN copy-invented-figure .*not checked against a fact list/);
   assert.match(bad.stdout, /NOT_RUN seo-lint: add --public/);
   assert.match(bad.stdout, /NOT_RUN proof figures/);
-  assert.equal(bad.status, /NOT_RUN render/.test(bad.stdout) ? 3 : 2, bad.stdout);
+  assert.match(bad.stdout, /NOT_RUN render: .*add --render/, "no browser starts unless asked");
+  assert.doesNotMatch(bad.stdout, /RAN render/);
+  assert.equal(bad.status, 2, bad.stdout);
   const pub = JSON.parse(check(join(fx, "seo", "bad"), "--public", "--json").stdout);
   assert.ok(pub.ran.includes("seo-lint") && pub.findings.some((f) => f.id.startsWith("SEO-")));
   assert.equal(check("nope.html").status, 3);
