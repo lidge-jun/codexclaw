@@ -9,7 +9,7 @@ Checks for a page that already exists.
   unless the brief asks for them there or the tool itself is the offer.
 - Headline and picture belong to one scene. Plan their sizes together so neither crushes the other.
 - **Alignment (FE-HERO-ALIGN-01, DEFAULT).** Text starts at the left, and center needs a reason in the
-  composition. A headline must not sit beside an empty half: a picture or a color area carries it.
+  composition, such as a picture with a central axis. A headline must not sit beside an empty half: a picture or a color area carries it.
 - **Split (FE-HERO-SPLIT-01, DEFAULT).** Words beside a large picture are fine. The defect is a boxed,
   generic screenshot or device frame that shows nothing real.
 
@@ -21,7 +21,8 @@ None by default. Keep one only when it says something the heading does not.
 
 ## Rhythm of sections
 On a persuading page neighbors differ in size, form and strength. A strong section, such as a full
-picture or a color area, is followed by a quiet one. Repeat a layout only for content that repeats.
+picture or a color area, is followed by a quiet one, and three neighbors never have equal strength. Repeat a layout only for
+content that repeats.
 
 ## Zigzag Alternation Cap
 - Max 2 consecutive left-image/right-text alternating sections

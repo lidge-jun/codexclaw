@@ -18,7 +18,7 @@ Level 6 (legal/fine print): 0.75rem
 
 - Adjacent levels must differ by at least 1.25x ratio (L1:L2 ≥ 1.5x, L2:L3 ≥ 1.25x)
 - Never use more than 4 levels on a single viewport screen
-- On a persuading page either the headline or the picture is plainly the largest thing. Four times body size is a small headline there
+- On a persuading page either the headline or the picture is plainly the largest thing. About eight times body size is a usual headline there
 
 ## 2. Weight Contrast
 
