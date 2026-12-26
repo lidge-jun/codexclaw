@@ -35,6 +35,7 @@ These files check and repair a page that exists. Open one only for the topic in 
 | Other languages, right to left | [i18n-global](build/i18n-global.md) |
 | Native mobile apps | [mobile-native-ux](direction/mobile-native-ux.md), [stack](stacks/mobile-native.md) |
 | Search and AI answers | [seo-baseline](build/seo-baseline.md) |
+| The first screen of a public page. A trial, its effect is not proven | [opening](direction/opening.md) |
 | The trade: what visitors expect, the usual screen | [trade-survey](direction/trade-survey.md) |
 | Three films, each with its opening. The method is revised and untested | [direction-process](direction/direction-process.md) |
 | Accessibility | [a11y-patterns](build/a11y-patterns.md), [wcag22-aa](build/wcag22-aa.md) |

@@ -32,7 +32,8 @@ Then name the surface:
 
 - **Persuade** (landing, brand, campaign and every other public page that offers something, also one
   with an interactive object): the visitor wants it and acts. Read
-  [finding a direction](references/direction/direction-process.md).
+  [finding a direction](references/direction/direction-process.md) and
+  [the first screen](references/direction/opening.md).
 - **Operate** (app, dashboard, admin): people return to do repeated work, and the next task is
   faster. Read [app screens](references/build/app-screens.md).
 - **Read** (docs, article, public information): the answer is found at once and reads well.

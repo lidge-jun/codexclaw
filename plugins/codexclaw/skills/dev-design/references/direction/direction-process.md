@@ -41,6 +41,7 @@ it. For each:
 - the **subject** that goes through
 - the shots, in the words of the subject and without naming a technique:
   `| Shot | Stays | Changes from A to B, or still | Visitor knows afterwards |`
+- the opening, composed by `references/direction/opening.md`. Its builder reads that too
 - then medium, how the change is made, colors with their reason, material. The idea chooses the medium. Look
   at two recent pages outside the trade, for technique only
 

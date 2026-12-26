@@ -15,7 +15,7 @@ const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
 const docs = (dir) => walk(dir).filter((f) => /\.(md|ya?ml)$/.test(f));
 const section = (n) => router.split(/^## /m).find((s) => s.startsWith(n + "."));
 
-const DIRECTION = "references/direction/direction-process.md", APP = "references/build/app-screens.md", SURVEY = "references/direction/trade-survey.md";
+const DIRECTION = "references/direction/direction-process.md", APP = "references/build/app-screens.md", SURVEY = "references/direction/trade-survey.md", OPENING = "references/direction/opening.md";
 const PAGE_EXISTS = "\n## When the page exists";
 /** Markdown files a text links to, relative to the skill. */
 const links = (from, body) => [...body.matchAll(/\]\((?!https?:)([^)#]+\.md)/g)].map((m) => relative(design, join(design, dirname(from), m[1])));
@@ -27,19 +27,19 @@ test("a persuading page and a working screen read little before the first build"
   // whole before the opening is built, with a shot list, and the old set said nothing about that.
   // On 2026-12-27 the owner asked for shorter principles, so it went down to the size of that day.
   // A new page also reads the survey file, so it counts in both sets.
-  const persuade = chars(["SKILL.md", SURVEY, DIRECTION]), operate = chars(["SKILL.md", SURVEY, APP]);
+  const persuade = chars(["SKILL.md", SURVEY, DIRECTION, OPENING]), operate = chars(["SKILL.md", SURVEY, APP]);
   assert.ok(persuade <= 13988, "persuade " + persuade);
   assert.ok(operate <= 9283, "operate " + operate);
 });
 
 test("before the page exists SKILL.md sends the reader to the survey and one file per surface", () => {
   const [before, after] = router.split(PAGE_EXISTS);
-  assert.deepEqual(links("SKILL.md", section(1)), [DIRECTION, APP]);
-  assert.deepEqual(links("SKILL.md", before).filter((p) => ![DIRECTION, APP].includes(p)), [SURVEY, "references/stack-index.md", "references/build/anti-slop.md"]);
+  assert.deepEqual(links("SKILL.md", section(1)), [DIRECTION, OPENING, APP]);
+  assert.deepEqual(links("SKILL.md", before).filter((p) => ![DIRECTION, OPENING, APP].includes(p)), [SURVEY, "references/stack-index.md", "references/build/anti-slop.md"]);
   assert.match(section(4), /anti-slop\.md/);
   for (const p of ["references/build/korea-2026.md", "references/index.md"]) assert.ok(links("SKILL.md", after).includes(p), p);
   // The two files read before building must not open a chain of further reading.
-  for (const p of [DIRECTION, APP, SURVEY]) assert.deepEqual(links(p, text(join(design, p))), [], p);
+  for (const p of [DIRECTION, OPENING, APP, SURVEY]) assert.deepEqual(links(p, text(join(design, p))), [], p);
 });
 
 test("every reference is reachable from SKILL.md, the topic index or the stack index", () => {
@@ -219,7 +219,7 @@ test("the typeface is chosen for the idea among real candidates, embedded and pr
   // A family named before the first build becomes the next worn-out look.
   const family = /\b(Inter|Pretendard|Fraunces|Playfair|Roboto|Helvetica|Poppins|Montserrat|Geist|Besley|Figtree|Bricolage|Instrument (Sans|Serif)|DM (Sans|Serif)|Space Grotesk|IBM Plex|JetBrains|Noto (Sans|Serif)|SUIT|Cormorant)\b/;
   assert.match("Set it in Space Grotesk", family);
-  for (const p of ["SKILL.md", SURVEY, DIRECTION, FACE]) assert.doesNotMatch(text(join(design, p)), family, p);
+  for (const p of ["SKILL.md", SURVEY, DIRECTION, OPENING, FACE]) assert.doesNotMatch(text(join(design, p)), family, p);
 });
 
 test("cut-outs are blended on the ground that works", () => {
@@ -228,10 +228,23 @@ test("cut-outs are blended on the ground that works", () => {
   assert.match(asset, /White bg → light page \| .mix-blend-mode: multiply/);
 });
 
+// A trial since 2026-12-27. One revert takes out the file, its links and this test, and nothing that has to last.
+test("the first screen has one main thing and few words, and nobody calls the effect proven", () => {
+  const opening = text(join(design, OPENING)).replace(/\s+/g, " "), process = text(join(design, DIRECTION)).replace(/\s+/g, " ");
+  assert.match(opening, /A reason from the brief or the idea overrules each line/);
+  assert.match(opening, /Name what is seen first: an object, a place, a drawing or the words themselves\. It takes more area than all the rest together, or its scale is out of the ordinary/);
+  assert.match(opening, /The words have a place in the composition/);
+  assert.match(opening, /a headline of two to six words, one sentence, one action, a few links/);
+  assert.match(opening, /Habits, each only for a reason/);
+  assert.match(opening, /Shrink the desktop capture to 360 px\. Is there one shape you would know again, and without it more than that column\? If not, rebuild/);
+  assert.match(process, /the opening, composed by .references\/direction\/opening\.md.\. Its builder reads that too/);
+  assert.match(text(join(design, "references/index.md")), /A trial, its effect is not proven \| \[opening\]/);
+});
+
 test("the reading set has no kit, no recipe, no composition cards and no branch by model", () => {
   const kit = /composition cards?|starter (kit|layouts?)|\b(opus|astra|gemini|neon|sonnet|gpt-\d)[^.|]{0,40}\b(should|must|gets?|use[sd]?|reads?)\b/i;
   assert.match("Opus should skip this file", kit);
-  for (const p of ["SKILL.md", SURVEY, DIRECTION]) assert.doesNotMatch(text(join(design, p)).replace(/\s+/g, " "), kit, p);
+  for (const p of ["SKILL.md", SURVEY, DIRECTION, OPENING]) assert.doesNotMatch(text(join(design, p)).replace(/\s+/g, " "), kit, p);
 });
 
 test("the shot list is written before the scroll reference and in no words of technique", () => {
