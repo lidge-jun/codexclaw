@@ -71,11 +71,11 @@ test("a direction is chosen from three finished first screens, and the critic is
   assert.match(step(3), /real words, pictures and colors/);
   assert.match(step(3), /where the words go before you make or cut a picture.*pictures of one page one treatment/);
   assert.match(step(3), /calculators, tables and tool demos go below, unless the brief asks/);
-  assert.match(step(3), /about 14 syllables counted without spaces.*word-break: keep-all.*no particle or ending alone/);
+  assert.match(step(3), /about 14 syllables counted without spaces.*never inside a word.*no particle or ending alone/);
   assert.match(step(4), /The person chooses when one is there/);
   assert.match(step(4), /combination of idea, content and composition, never by a single region/);
   assert.match(step(4), /1440 x 900 and 390 x 844 and look at them side by side/);
-  assert.match(step(4), /Without a browser of your own, use another host tool or an agent or thread that has one.*the person chooses\. Only when nobody is there choose unseen, and say so/);
+  assert.match(step(4), /Without a browser of your own, use another host tool or an agent or thread that has one.*Choose unseen only when no render is possible and nobody is there, and say so/);
   assert.match(step(7), /what happens between the words and the picture, without telling what you meant/);
   assert.match(step(7), /questions of step 4 in the main file in their order/);
   const look = section(4).replace(/\s+/g, " ");
@@ -97,6 +97,21 @@ test("a material is worked out completely, and no text advises leaving it out", 
   assert.match("take the material out", advice);
   assert.match("flat and graphic on purpose", advice);
   for (const f of docs(design)) assert.doesNotMatch(text(f).replace(/\s+/g, " "), advice, f);
+});
+
+test("strength is judged as the visitor, with no look for an audience and no size ceiling", () => {
+  const process = text(join(design, DIRECTION)).replace(/\s+/g, " ");
+  assert.match(process, /one sentence on the visitor's situation, from the brief or the survey/);
+  assert.match(process, /Age, gender, trade or hobby says nothing about the look/);
+  assert.match(process, /What is seen first, second and third\?.*a large or loud screen is fine/);
+  assert.match(process, /A repair keeps the idea and its strength.*Making everything smaller or paler is no repair/);
+  assert.match(process, /Ask too whether anything pushes that visitor away/);
+  const audience = /\b(people|visitors|users|customers|women|men|girls|boys|teens|teenagers|children|kids|seniors|gamers|gardeners|developers|parents)\b[^.|]{0,40}\b(like|love|prefer|want|respond to)\b[^.|]{0,40}\b(colou?rs?|green|blue|pink|calm|dark|pastels?|soft|bold|bright|playful|minimal|large|small)\b/i;
+  const ceiling = /\b(at most|no (larger|bigger|more) than|maximum|max|not (above|over)|up to|never above|limit)\b[^.]{0,40}\d\s?(px|rem|em|vw|vh|svh|%|percent)|\d\s?(px|rem|em|vw|%|percent) (at most|or less|maximum)/i;
+  assert.match("People who garden like green and calm pages", audience);
+  assert.match("a headline of at most 72 px", ceiling);
+  for (const f of docs(design)) assert.doesNotMatch(text(f).replace(/\s+/g, " "), audience, f);
+  for (const p of ["SKILL.md", DIRECTION]) assert.doesNotMatch(text(join(design, p)).replace(/\s+/g, " "), ceiling, p);
 });
 
 test("no rule can be passed by doing less", () => {
