@@ -59,11 +59,20 @@ for (const name of readdirSync(join(fx, "good"))) {
 
 test("design-lint: a colored primary passes with a reason from the design record", () => {
   const page = (note) => "<style>" + note + " .btn { background: #2B59C3; color: #fff; }</style><button class=\"btn\">Send</button>";
-  const color = (note) => lintStatic("page.html", page(note)).filter((f) => f.id === "FE-COLOR-RESTRAINT-01");
+  const color = (note) => lintStatic("page.html", page(note), [], { app: true }).filter((f) => f.id === "FE-COLOR-RESTRAINT-01");
   assert.deepEqual(color("/* brand-primary: design record, blue means a confirmed step */"), []);
   const [bare] = color("");
   assert.equal(bare.level, "FAIL");
   assert.match(bare.message, /design record/);
+});
+
+test("design-lint: neutral controls are asked of working screens only", () => {
+  const page = (body = "") => "<style>:root { --sea: #0e5a6b; --rust: #b5482a; --sand: #ead9b8; } .btn { background: var(--rust); color: #fff; }</style>" + body + '<h1>Two nights on the island</h1><a class="btn" href="/book">Book the boat</a>';
+  const color = (html, options) => lintStatic("page.html", html, [], options).filter((f) => /^FE-(COLOR-RESTRAINT|NEUTRAL-RAMP)-01$/.test(f.id)).map((f) => f.level);
+  assert.deepEqual(color(page()), []);
+  assert.deepEqual(color(page("<table><tr><td>Two nights</td></tr></table>")), [], "a price table does not make a page a tool");
+  assert.deepEqual(color(page(), { app: true }), ["FAIL", "WARN"]);
+  assert.deepEqual(color(page('<div role="grid"></div>')), ["FAIL", "WARN"]);
 });
 
 test("design-lint: owner-register devices are not flagged", () => {
@@ -74,7 +83,7 @@ test("design-lint: owner-register devices are not flagged", () => {
 test("design-lint: dev-visualizer assets pass (no FAIL)", () => {
   const dir = join(here, "..", "skills", "dev-visualizer", "assets");
   for (const n of readdirSync(dir).filter((n) => n.endsWith(".html"))) {
-    const fails = run(n, join(dir, n)).filter((f) => f.level === "FAIL");
+    const fails = [...run(n, join(dir, n)), ...lintStatic(n, readFileSync(join(dir, n), "utf8"), [], { app: true })].filter((f) => f.level === "FAIL");
     assert.deepEqual(fails, [], `${n}: ${JSON.stringify(fails)}`);
   }
 });
@@ -218,11 +227,11 @@ test("design-lint: scroll checks distinguish guarded from unguarded timelines", 
 
 test("design-lint: FE-NEUTRAL-RAMP-01 flags warm neutrals only in work tools", () => {
   const css = `<style>:root{--bg:#f5f5f4;--line:#e4e4e0;--line-2:#d6d6d1}</style>`;
-  const tool = lintStatic("t.html", css + "<table><tr><td>1</td></tr></table>");
-  assert.ok(tool.some((f) => f.id === "FE-NEUTRAL-RAMP-01"), "warm grays in a table page warn");
+  const tool = lintStatic("t.html", css + "<table><tr><td>1</td></tr></table>", [], { app: true });
+  assert.ok(tool.some((f) => f.id === "FE-NEUTRAL-RAMP-01"), "warm grays in a tool warn");
   const page = lintStatic("p.html", css + "<main><p>editorial</p></main>");
   assert.ok(!page.some((f) => f.id === "FE-NEUTRAL-RAMP-01"), "editorial page is not flagged");
-  const cool = lintStatic("c.html", `<style>:root{--bg:#f3f3f3;--line:#e5e5e5;--line-2:#d0d7de}</style><table></table>`);
+  const cool = lintStatic("c.html", `<style>:root{--bg:#f3f3f3;--line:#e5e5e5;--line-2:#d0d7de}</style><table></table>`, [], { app: true });
   assert.ok(!cool.some((f) => f.id === "FE-NEUTRAL-RAMP-01"), "achromatic and cool grays pass");
 });
 
@@ -302,6 +311,7 @@ test("check.mjs: one report, facts, and what did not run", () => {
   assert.match(bad.stdout, /WARN copy-invented-figure .*not checked against a fact list/);
   assert.match(bad.stdout, /NOT_RUN seo-lint: add --public/);
   assert.match(bad.stdout, /NOT_RUN proof figures/);
+  assert.match(bad.stdout, /NOT_RUN color rules of working screens: add --app/);
   assert.match(bad.stdout, /NOT_RUN render: .*add --render/, "no browser starts unless asked");
   assert.doesNotMatch(bad.stdout, /RAN render/);
   assert.equal(bad.status, 2, bad.stdout);

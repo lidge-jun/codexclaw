@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // ui-lint.mjs — executable checks for the dev-design ban list. Zero dependencies (Node 22+).
 //
-//   node ui-lint.mjs <file|dir|url>... [--render] [--json]
+//   node ui-lint.mjs <file|dir|url>... [--app] [--render] [--json]
 //
+// --app adds the color rules of working screens. A page with role="grid", role="treegrid" or
+// data-density="compact|tool" gets them without it.
 // Static mode reads .html .htm .css .jsx .tsx .vue .svelte text and the HTML a URL serves.
 // --render also opens .html files and URLs in a browser: through playwright-core when it can be
 // imported, otherwise an installed Chrome, Edge or Chromium. What could not be rendered is printed
@@ -70,12 +72,14 @@ function oklch(c) {
 function colorKey(c) { return c ? `${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)}` : ""; }
 
 /** linked: stylesheets the page loads, as {file, text}. They give context and are not linted here.
- *  null: they could not be read, so the checks that depend on style are left to the render. */
-export function lintStatic(file, text, linked = []) {
+ *  null: they could not be read, so the checks that depend on style are left to the render.
+ *  app: a working screen, where controls are neutral. On other pages color may cover areas and actions. */
+export function lintStatic(file, text, linked = [], { app = false } = {}) {
   const findings = [];
   const add = (level, id, line, message) => findings.push({ level, id, file, line, message });
   const ext = extname(file).toLowerCase();
   const isMarkup = ext !== ".css";
+  const isTool = app || /role=["'](grid|treegrid)["']|data-density=["'](compact|tool)["']/i.test(text);
   // collect css
   let rules = [];
   if (ext === ".css") rules = parseCss(text, 0, text);
@@ -129,11 +133,11 @@ export function lintStatic(file, text, linked = []) {
       if (isChromatic(c)) {
         const fam = Math.round(hue(c) / 40) % 9;
         if (!buttonHues.has(fam)) buttonHues.set(fam, r);
-        if (!optIn) add("FAIL", "FE-COLOR-RESTRAINT-01", r.line, `chromatic button fill on \`${sel.slice(0, 60)}\`; primary is ink, others neutral (opt in with a /* brand-primary: <reason> */ comment or data-brand-primary when the brief names a brand-colored action or the design record gives the color one meaning)`);
+        if (isTool && !optIn) add("FAIL", "FE-COLOR-RESTRAINT-01", r.line, `chromatic button fill on \`${sel.slice(0, 60)}\`; primary is ink, others neutral (opt in with a /* brand-primary: <reason> */ comment or data-brand-primary when the brief names a brand-colored action or the design record gives the color one meaning)`);
       }
       if (grad) add("WARN", "FE-GRADIENT-02", r.line, `gradient fill on button-like \`${sel.slice(0, 60)}\``);
       const lab = colorIn(d.color || "", tokens);
-      if (isChromatic(lab) && !optIn && !/link/.test(sel)) add("WARN", "FE-COLOR-RESTRAINT-01", r.line, `chromatic label color on button-like \`${sel.slice(0, 60)}\``);
+      if (isTool && isChromatic(lab) && !optIn && !/link/.test(sel)) add("WARN", "FE-COLOR-RESTRAINT-01", r.line, `chromatic label color on button-like \`${sel.slice(0, 60)}\``);
     } else if (CARDISH.test(sel) && /gradient/.test(fill) && !/radial-gradient\([^)]*transparent/.test(fill)) {
       add("WARN", "FE-GRADIENT-02", r.line, `gradient fill on opaque functional surface \`${sel.slice(0, 60)}\``);
     }
@@ -147,7 +151,7 @@ export function lintStatic(file, text, linked = []) {
     if ((/radial-gradient/.test(fill) && /blur\(\s*([4-9]\d|\d{3,})px/.test(d.filter || "")) || /\.(orb|blob|bokeh)[\w-]*/i.test(sel) && /blur|radial-gradient/.test(r.body))
       add("WARN", "FE-SLOP-CONSENSUS-01", r.line, `decorative orb/bokeh blob on \`${sel.slice(0, 60)}\``);
   }
-  if (optIn && buttonHues.size > 1) {
+  if (isTool && optIn && buttonHues.size > 1) {
     const second = [...buttonHues.values()][1];
     add("FAIL", "FE-COLOR-RESTRAINT-01", second.line, `${buttonHues.size} hue families on buttons; a brand-primary opt-in allows exactly one`);
   }
@@ -158,10 +162,9 @@ export function lintStatic(file, text, linked = []) {
     const c = colorIn(v, tokens);
     if (isChromatic(c)) { const f = Math.round(hue(c) / 40) % 9; if (!fams.has(f)) fams.set(f, k); }
   }
-  if (fams.size > 1) add("WARN", "FE-COLOR-RESTRAINT-01", 1, `${fams.size} non-semantic accent hue families in tokens (${[...fams.values()].join(", ")}); budget is one`);
+  if (isTool && fams.size > 1) add("WARN", "FE-COLOR-RESTRAINT-01", 1, `${fams.size} non-semantic accent hue families in tokens (${[...fams.values()].join(", ")}); budget is one`);
 
   // FE-NEUTRAL-RAMP-01: warm (stone/greige) neutrals in a work tool
-  const isTool = /<table\b|role=["'](grid|table|treegrid)["']|data-density=["'](compact|tool)["']/i.test(text);
   if (isTool) {
     const warm = [];
     for (const [k, v] of Object.entries(tokens)) {
@@ -184,7 +187,7 @@ export function lintStatic(file, text, linked = []) {
       if ((side || sideTop) && !isTab && !/^(td|th|tr|hr|table)$/.test(elTag)) add("FAIL", "FE-SIDE-ACCENT-01", line, `one-sided border utility \`${side || "border-t-*"}\` on <${elTag}>`);
       const btn = elTag === "button" || cls.some((c) => /^(btn|button|cta)/.test(c)) || /role=["']button/.test(before);
       const hueBg = cls.find((c) => new RegExp(`^(hover:)?bg-(${TW_HUES})-\\d{2,3}$`).test(c));
-      if (btn && hueBg && !hueBg.startsWith("hover:") && !optIn) add("FAIL", "FE-COLOR-RESTRAINT-01", line, `chromatic button fill \`${hueBg}\` on <${elTag}>`);
+      if (isTool && btn && hueBg && !hueBg.startsWith("hover:") && !optIn) add("FAIL", "FE-COLOR-RESTRAINT-01", line, `chromatic button fill \`${hueBg}\` on <${elTag}>`);
       if (btn && cls.some((c) => /^bg-gradient-|^bg-linear-/.test(c))) add("WARN", "FE-GRADIENT-02", line, `gradient fill utility on button <${elTag}>`);
       if (cls.includes("bg-clip-text")) add("FAIL", "FE-GRADIENT-TEXT-01", line, "gradient text utility `bg-clip-text`");
       if (cls.includes("transition-all")) add("WARN", "FE-AI-TELL-01", line, "`transition-all` utility; enumerate properties");
@@ -701,19 +704,19 @@ export async function readTargets(targets) {
 }
 
 /** Static findings for everything readTargets returned. */
-export function lintSources({ files, urls }) {
-  return [...files.flatMap((f) => { const s = readFileSync(f, "utf8"); return lintStatic(f, s, /\.html?$/i.test(f) ? linkedCss(f, s) : []); }), ...urls.flatMap(({ url, html }) => lintStatic(url, html, null))];
+export function lintSources({ files, urls }, options) {
+  return [...files.flatMap((f) => { const s = readFileSync(f, "utf8"); return lintStatic(f, s, /\.html?$/i.test(f) ? linkedCss(f, s) : [], options); }), ...urls.flatMap(({ url, html }) => lintStatic(url, html, null, options))];
 }
 
 async function main() {
   const args = process.argv.slice(2);
   const json = args.includes("--json"), render = args.includes("--render");
   const targets = args.filter((a) => !a.startsWith("--"));
-  if (!targets.length) { process.stderr.write("usage: ui-lint.mjs <file|dir|url>... [--render] [--json]\n"); process.exit(3); }
+  if (!targets.length) { process.stderr.write("usage: ui-lint.mjs <file|dir|url>... [--app] [--render] [--json]\n"); process.exit(3); }
   let input;
   try { input = await readTargets(targets); } catch (e) { process.stderr.write(e.message + "\n"); process.exit(3); }
   if (!input.files.length && !input.urls.length) { process.stdout.write("NOT_RUN no page, stylesheet or component found\n"); process.exit(3); }
-  const findings = lintSources(input), missed = [];
+  const findings = lintSources(input, { app: args.includes("--app") }), missed = [];
   if (!render && input.urls.length) missed.push("structure checks on a URL: add --render");
   if (render) {
     const roots = targets.filter((t) => existsSync(t) && statSync(t).isDirectory());
