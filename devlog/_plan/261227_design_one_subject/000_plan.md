@@ -30,13 +30,14 @@ and a first screen with one thing and few words. The next blind experiment is pr
 | 7 | Hard rules stay fixed, directions stay open, no rule is passed by doing less | `SKILL.md`, unchanged and extended by "leave something out" | "no rule can be passed by doing less" |
 | 8 | All versions stay and a person chooses. The evidence on agents' choices is mixed, so the text claims no more | step 4, its reason corrected | versions test |
 | 9 | Short principles, one text for all models. No kit, recipe or cards | the reading set may not grow | size test, limit lowered |
+| 10 | The typeface is considered with the same care as the design, an uncommon one with character, embedded and seen. Added by the owner while wp2 ran | `direction-process.md` step 3, new `typeface.md`, [evidence](012_typeface.md) | "the typeface is chosen for the idea" |
 
 ## Work phases
 
 | Phase | Document | Result |
 |---|---|---|
 | wp1 | this file and the phase documents | the roadmap |
-| wp2 | [010](010_skill_text.md) | the text, the tests, the answers to a reader who did not write it |
+| wp2 | [010](010_skill_text.md), [reader](011_reader.md) | the text, the tests, the answers to a reader who did not write it |
 | wp3 | [020](020_documents.md) | READMEs, structure, docs-site, changelog, full test and gate |
 | wp4 | [030](030_experiment.md) | 12 folders built from the commit and verified on every host |
 

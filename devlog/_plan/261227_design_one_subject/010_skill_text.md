@@ -74,3 +74,14 @@ A subagent that saw none of this reads only the skill, as the builder of a new p
 loopholes and places that push toward still pictures or one look. Each finding is fixed or answered in `011_reader.md`.
 
 Acceptance: criteria c-1, c-2 and c-4.
+
+## What changed while building
+
+- Decision 10 came in. The typeface has a paragraph in step 3 and its own file, opened when needed.
+- The colors "cream with a thin serif" and "near-black with one accent" left the opening file. `anti-slop.md` keeps them
+  with a date, and a list of looks before the build works against open directions.
+- Lengths at the end: `SKILL.md` 5589, survey 1047, direction 6005, opening 1327, together 13968 of 13988. The
+  working-screen set has 9235 of 9283.
+- "What comes first, the usual screen" stays a legal third film only through "at least two of the three", and "familiar is
+  no reason to reject" moved into the choice when no person answers.
+- The trial of the first screen is the last commit on the skill, so that one revert is enough.
