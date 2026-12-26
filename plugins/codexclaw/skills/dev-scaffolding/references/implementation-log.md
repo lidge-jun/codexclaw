@@ -3,7 +3,7 @@
 Canonical placement and documentation routine for implementation units.
 Numbering and general residence belong to
 [Implementation units](../../pabcd/references/implementation-units.md);
-folder introduction belongs to ../SKILL.md §2.1.
+introducing the folder belongs to [Project docs](source-of-truth-layout.md).
 Read this routine for C2+/multi-phase unit documentation, not every small edit.
 cxc-dev §0.1 is canonical for the C0 exemption and existing-unit-only C1 record.
 
@@ -60,7 +60,7 @@ standard", translate:
 | A-phase doc audit | Design review / RFC final-comment-period — review BEFORE code |
 | Evidence in C, attestation in D | CI gate records + review sign-off |
 | `_fin/` closure record | Shipped postmortem + changelog entry |
-| Hard-to-reverse decisions | ADR (see `dev-scaffolding` §2.1 — separate, immutable) |
+| Hard-to-reverse decisions | ADR (separate, immutable) |
 | Issue/ticket | Still useful: one issue per unit LINKING to the folder; sub-issues for tracking granularity |
 
 Two deliberate differences from common practice, kept on purpose:

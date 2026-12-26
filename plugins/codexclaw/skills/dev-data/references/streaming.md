@@ -1,6 +1,6 @@
 # Streaming & Event-Driven Data Patterns
 
-**Last reviewed**: 2026-07-02
+**Last reviewed**: 2026-12-26
 
 Kafka patterns, stream processing selection, and CDC integration.
 
@@ -26,10 +26,10 @@ Kafka patterns, stream processing selection, and CDC integration.
 - `batch.size`: 16-64KB for throughput (default 16KB)
 - `linger.ms`: 5-50ms to allow batching
 - `compression.type`: `lz4` (speed) or `zstd` (ratio)
-- Always enable `enable.idempotence=true`
+- Keep `enable.idempotence=true` (the Java client default). `acks=0` or `acks=1` turns it off
 
 ### Consumer Patterns
-- Prefer cooperative rebalancing (`partition.assignment.strategy=cooperative-sticky`)
+- Prefer cooperative rebalancing. Kafka 4 brokers and clients: set `group.protocol=consumer` and do not set `partition.assignment.strategy`, which that protocol rejects. Classic protocol, Java: `org.apache.kafka.clients.consumer.CooperativeStickyAssignor`. Classic protocol, librdkafka clients: `cooperative-sticky`
 - Commit offsets after processing, not before
 - Monitor consumer lag via Prometheus metrics
 
@@ -54,7 +54,7 @@ PostgreSQL (WAL) → Debezium Connector → Kafka Topic → Consumer/Flink/Spark
 | Need | Choose |
 |------|--------|
 | Ultra-low latency (<100ms) + complex state | Apache Flink |
-| Existing Spark infrastructure + can tolerate >1s | Spark Structured Streaming |
+| Existing Spark infrastructure + can tolerate about 100ms to seconds | Spark Structured Streaming |
 | Simple transforms, data stays in Kafka | Kafka Streams (no extra cluster) |
 | Latency >1min acceptable | Batch with frequent scheduling |
 
@@ -77,7 +77,7 @@ Handle **late data** with watermarks: define maximum acceptable lateness, drop o
 ```
 Is real-time insight required?
 ├── Latency <100ms + complex joins/aggregations → Flink
-├── Latency <1s + existing Spark cluster → Spark Structured Streaming
+├── Latency 100ms to seconds + existing Spark cluster → Spark Structured Streaming
 ├── Latency <1s + Kafka-only transforms → Kafka Streams
 ├── Latency 1-60s + simple enrichment → Kafka consumer with micro-batch
 └── Latency >60s → Batch (Airflow/Dagster scheduled jobs)

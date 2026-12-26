@@ -5,7 +5,7 @@ defer to an existing mature convention when one is present (§2). Three pillars:
 
 1. **Screaming Architecture** — folder names reveal what the app does (`stock-price/`, `auth/`, `report/`)
 2. **Colocation** — related files live together (logic + test + schema in the same folder)
-3. **Public Boundary Export** — each feature/package exposes a single public entry point (`index.ts`, `index.js`, `__init__.py`, or Go package) at its boundary; internal convenience barrels are banned (owned by `dev-architecture` §5)
+3. **Public Boundary Export** — each feature/package exposes a single public entry point (`index.ts`, `index.js`, `__init__.py`, or Go package) at its boundary; internal convenience barrels are banned (owned by `dev-architecture` `references/barrel-discipline.md`)
 
 ## 2.2 Project Skeleton
 
@@ -18,7 +18,7 @@ When creating an approved new project skeleton, include the source-of-truth and 
 `.env.example` + `.gitignore`, `src/` with a `shared/` for truly shared code,
 `config/`, `docs/`, and `tests/e2e/` when they fit the stack. Then add the
 language-appropriate package manifest, entry point, language config, and per-feature
-public boundary exports (per `dev-architecture` §5; file names from language detection, §3).
+public boundary exports (per `dev-architecture` `references/barrel-discipline.md`; file names from language detection, §3).
 Defer exact layout to the framework's own generator when one exists.
 
 ## 3. Language Detection
@@ -74,7 +74,7 @@ When adding a new feature, create a folder under `src/` with these files:
 | Rust       | `kebab-case/` | `name.rs`      | inline `#[cfg(test)]` or `tests/` | `lib.rs`/parent `mod name;` |
 
 The `index.*` file is the feature's **public boundary export**. Barrel discipline is owned
-by `dev-architecture` §5: external consumers import this boundary, internal code imports
+by `dev-architecture` `references/barrel-discipline.md`: external consumers import this boundary, internal code imports
 sources directly, and convenience-only internal barrels are banned.
 
 Principle: “flat until you can't” — start flat, add a sub-folder only when a folder becomes hard to scan.

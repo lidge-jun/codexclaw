@@ -12,17 +12,17 @@ attach a debugger, profile performance, or hunt regressions.
 ```bash
 node --inspect app.js              # attach anytime via chrome://inspect
 node --inspect-brk app.js         # break before first line of user code
-node --inspect-wait app.js        # wait for debugger (Node 22+)
+node --inspect-wait app.js        # wait for debugger (Node 20.15+ / 22.2+)
 # Default: ws://127.0.0.1:9229 → open chrome://inspect
 ```
 
 ### Debugging Test Runners and Frameworks
 
 ```bash
-node --inspect-brk node_modules/.bin/vitest run --single-thread  # Vitest
+npx vitest run --inspect-brk --no-file-parallelism                # Vitest
 node --inspect-brk node_modules/.bin/jest --runInBand             # Jest
 NODE_OPTIONS='--inspect' next dev                                 # Next.js
-node --inspect-brk --loader tsx src/server.ts                     # TypeScript
+node --inspect-brk --import tsx src/server.ts                     # TypeScript
 ```
 
 ### Console Techniques
@@ -100,7 +100,7 @@ logger.error('Connection failed', exc_info=True)  # includes traceback
 
 ```python
 import debugpy
-debugpy.listen(("0.0.0.0", 5678))
+debugpy.listen(("127.0.0.1", 5678))  # remote host: use an SSH tunnel; the port runs any code
 debugpy.wait_for_client()  # blocks until VS Code attaches
 ```
 

@@ -1,17 +1,17 @@
 ## 2. Circular Dependency Detection & Prevention
 
 **Severity: CRITICAL**
-**Rule:** No circular dependency may exist between modules. Every detected cycle MUST be resolved before merge.
+**Rule:** Add no circular dependency. Every new cycle MUST be resolved before merge. A recorded baseline may hold older ones ([ARCH-CONFORMANCE-01](04-architecture-review.md#architecture-conformance-tests-arch-conformance-01-default)).
 
 ### Required Agent Workflow
 
 | Phase | Required Action | Pass Condition |
 |-------|-----------------|----------------|
-| 1. Detect | Run ecosystem-specific detection command | Command exits clean (no cycles reported) |
+| 1. Detect | Run ecosystem-specific detection command | Cycles listed and compared with the baseline |
 | 2. Classify | Identify cycle type: direct A<->B or transitive A->B->C->A | Type documented |
 | 3. Analyze | Determine root cause: shared type? callback? event? | Root interface identified |
 | 4. Fix | Apply appropriate fix strategy (see references/) | Detection command passes |
-| 5. Verify | Re-run detection + confirm no regressions | Zero cycles in report |
+| 5. Verify | Re-run detection + confirm no regressions | No cycle outside the baseline |
 
 Detection commands are ecosystem-specific. See `../references/circular-dependencies.md`
 for command templates, examples, and verification details.
@@ -83,13 +83,13 @@ refactoring patterns, and banned review responses.
 |---------|-----------------|-----------|
 | Library/package public API (`packages/ui/index.ts`) | YES | Single entry point for consumers |
 | Framework plugin entry (`plugin/index.ts`) | YES | Plugin contract requires it |
-| Feature public boundary export (`features/auth/index.ts` as the feature's single external entry) | YES | Public Boundary Export (dev-scaffolding §1); external consumers import the boundary |
-| Feature internal convenience barrel (re-exporting siblings for imports inside the feature) | NO | Hides internal structure, breaks tree-shaking |
+| Feature public boundary export (`features/auth/index.ts` as the feature's single external entry) | YES | Public Boundary Export (`dev-scaffolding` `references/scaffold-layout.md` §1); external consumers import the boundary |
+| Feature internal convenience barrel (re-exporting siblings for imports inside the feature) | NO | Hides internal structure and can close an import cycle |
 | Utility folder (`utils/index.ts`) | NO | Creates coupling magnet |
 | Component folder re-exporting siblings | NO | Direct imports are clearer |
 | Monorepo package boundary (`@org/shared/index.ts`) | YES | Cross-package contract |
 
 See `../references/barrel-discipline.md` for import examples, tree-shaking
-details, ESLint enforcement, and the safe barrel template.
+details, automated enforcement, and the safe barrel template.
 
 ---

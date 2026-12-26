@@ -1,12 +1,8 @@
 # Infrastructure as Code — OpenTofu, Terraform, Pulumi
 
-Last reviewed: 2026-06-16
-Applies to: OpenTofu 1.9+, Terraform 1.10+, Pulumi 3.x
+Last reviewed: 2026-12-26
+Applies to: OpenTofu 1.10+, Terraform 1.11+, Pulumi 3.x (S3 lock files need these versions)
 When to read: Infrastructure provisioning tasks
-Canonical owner: dev-devops §4
-
-Cross-ref: read `platform-engineering.md` for provider-routing breadth,
-platform guardrails, and DORA capability framing before broad IaC refreshes.
 
 ---
 
@@ -44,16 +40,23 @@ infra/
 
 | Rule | Detail |
 |------|--------|
-| Remote backend | S3+DynamoDB, Terraform Cloud, or OpenTofu native |
+| Remote backend | S3 with `use_lockfile = true`, HCP Terraform, or another backend that locks |
 | State isolation | Separate state per app/layer/env |
-| Locking | DynamoDB or backend-native lock |
-| No local state | Ever. `terraform.tfstate` in `.gitignore` |
+| Locking | S3 lock file. Terraform deprecated DynamoDB locking; OpenTofu still supports it but prefers the lock file. To migrate, set both, apply everywhere, then remove `dynamodb_table` |
+| No local state | Keep `*.tfstate*` and saved plans out of Git; both can hold secrets |
 
 ### OpenTofu State Encryption
+
+The `encryption` block is OpenTofu only. Terraform rejects it, so there keep only the backend block.
 
 ```hcl
 terraform {
   encryption {
+    key_provider "aws_kms" "default" {
+      kms_key_id = "alias/tf-state"
+      region     = "ap-northeast-2"
+      key_spec   = "AES_256"
+    }
     method "aes_gcm" "default" {
       keys = key_provider.aws_kms.default
     }
@@ -66,11 +69,11 @@ terraform {
   }
 
   backend "s3" {
-    bucket         = "myorg-tf-state"
-    key            = "payments/prod/terraform.tfstate"
-    region         = "ap-northeast-2"
-    dynamodb_table = "tf-lock"
-    encrypt        = true
+    bucket       = "myorg-tf-state"
+    key          = "payments/prod/terraform.tfstate"
+    region       = "ap-northeast-2"
+    use_lockfile = true
+    encrypt      = true
   }
 }
 ```
@@ -149,18 +152,20 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: opentofu/setup-opentofu@v1
+      # Add cloud credentials here through OIDC (needs id-token: write).
+      - uses: actions/checkout@v7
+      - uses: opentofu/setup-opentofu@v2
       - run: tofu init
         working-directory: infra/environments/${{ matrix.env }}
       - run: tofu plan -out=tfplan -no-color
         working-directory: infra/environments/${{ matrix.env }}
-      - run: tofu show -json tfplan > plan.json
-        working-directory: infra/environments/${{ matrix.env }}
-      # Post plan summary as PR comment
-      - uses: borchero/terraform-plan-comment@v2
+      - uses: borchero/terraform-plan-comment@v3
         with:
-          plan-file: infra/environments/${{ matrix.env }}/plan.json
+          token: ${{ github.token }}
+          planfile: tfplan
+          terraform-cmd: tofu
+          working-directory: infra/environments/${{ matrix.env }}
+          header: "Plan: ${{ matrix.env }}"
     strategy:
       matrix:
         env: [dev, staging, prod]
@@ -184,9 +189,18 @@ on:
 
 jobs:
   drift:
+    runs-on: ubuntu-latest
     steps:
-      - run: tofu plan -detailed-exitcode
-      # Exit code 2 = changes detected → notify
+      - uses: actions/checkout@v7
+      - uses: opentofu/setup-opentofu@v2
+      - run: tofu init
+        working-directory: infra/environments/prod
+      - id: plan
+        run: tofu plan -detailed-exitcode
+        working-directory: infra/environments/prod
+      # The setup action's wrapper lets exit code 2 (changes found) pass.
+      - if: steps.plan.outputs.exitcode == '2'
+        run: echo "::error::Drift detected" && exit 1
 ```
 
 ---
@@ -226,10 +240,10 @@ export const vpcId = vpc.id;
 | Factor | OpenTofu | Pulumi |
 |--------|----------|--------|
 | Language | HCL (declarative) | TS, Python, Go, C# |
-| State | S3/Cloud/native encrypted | Pulumi Cloud or self-managed |
+| State | S3 or another remote backend, client-side encryption | Pulumi Cloud or self-managed |
 | Ecosystem | Massive provider ecosystem | Growing; wraps Terraform providers |
 | Learning curve | Lower for ops | Lower for developers |
-| Testing | `terraform test` (limited) | Standard test frameworks |
+| Testing | `tofu test` | Standard test frameworks |
 
 ---
 
@@ -244,12 +258,12 @@ Infrastructure provisioning needed?
 │       └── Team prefers declarative? → OpenTofu
 │
 ├── Existing Terraform codebase?
-│   └── Yes → Continue Terraform or migrate to OpenTofu (drop-in compatible)
+│   └── Yes → Stay on Terraform, or follow the OpenTofu migration guide for your version
 │
 └── Starting fresh?
-    └── OpenTofu recommended (open governance, state encryption, Terraform-compatible)
+    └── OpenTofu (open source, state encryption). Choose Terraform for HashiCorp support; check its BSL terms
 
-⚠️ CDKTF is deprecated (2025-12, HashiCorp) — do NOT adopt for new projects.
+⚠️ CDKTF is deprecated and archived (2025-12). Do not start new projects on it.
 ```
 
 ---
@@ -260,7 +274,7 @@ Infrastructure provisioning needed?
 |--------|-----|-----|
 | Local state file | Lost on disk crash; no locking; no team sharing | Remote backend with locking |
 | Manual console changes | Drift; no audit trail; breaks next `apply` | All changes via code |
-| Hardcoded values | Can't reuse; env-specific secrets leak | `variable` + `terraform.tfvars` |
+| Hardcoded values | Can't reuse | `variable` + `terraform.tfvars`; secrets come from the secret store, never tfvars in Git |
 | Monolithic main.tf | 1000+ line file; blast radius = everything | Modular decomposition |
 | CDKTF (new projects) | Deprecated by HashiCorp | OpenTofu or Pulumi |
 | Unpinned versions | Provider update breaks infra silently | `required_providers` with `~>` |

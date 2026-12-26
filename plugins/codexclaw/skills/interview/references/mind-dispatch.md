@@ -17,8 +17,8 @@ and actual-returned-handle rules apply; this is still Interview, not an A gate.
   lens label and read-only scope in the message and map the returned native handle
   to the label. Do not invent arguments, IDs or native role enforcement.
 - Use a NON-full-history task: V2 fork_turns:"none" only where exposed; V1 omit
-  fork_context (or use supported false). A full-history fork rejects model/effort
-  overrides upstream; do not use it to transport a Mind snapshot.
+  fork_context (or use supported false). A full-history fork carries the whole
+  conversation, so do not use it to transport a Mind snapshot.
 - Select lowest-scoring dimensions, with concurrent cap 3. Preserve the five
   existing lenses: contrarian, socratic, ontologist, evaluator and simplifier.
   Pack the lens prompt plus current scores, knowns, open assumptions and draft

@@ -1,12 +1,8 @@
 # SRE Foundations — SLO, Incident Response, Postmortem
 
-Last reviewed: 2026-06-16
-Applies to: Google SRE principles, 2026 observability practices
+Last reviewed: 2026-12-26
+Applies to: production services with SLOs and on-call
 When to read: Production operations, incident response, SLO definition
-Canonical owner: dev-devops §5
-
-Cross-ref: read `platform-engineering.md` for DORA metrics and platform
-engineering context before broad DevOps capability refreshes.
 
 ---
 
@@ -76,7 +72,7 @@ slos:
 │ → Routine monitoring                            │
 │ → Normal on-call rotation                       │
 ├─────────────────────────────────────────────────┤
-│ ACCELERATED BURN (budget 20-50%)                │
+│ ACCELERATED BURN (budget above 0% up to 50%)    │
 │ → Heightened alerting thresholds                │
 │ → Reliability triage before new features        │
 │ → Reduced release frequency                    │
@@ -109,8 +105,9 @@ Burn-rate alerts use the SLO itself as the reference.
 
 | Alert Type | Burn Rate | Time to Exhaust | Window | Action |
 |-----------|-----------|-----------------|--------|--------|
-| Fast burn | 14.4× | ~2 hours (of 28-day budget) | 1h long, 5m short | **Page** (wake someone up) |
-| Slow burn | 6× | ~5 days | 6h long, 30m short | **Ticket** (next business day) |
+| Fast burn | 14.4× | ~2 days (of a 28-day budget) | 1h long, 5m short | **Page** (wake someone up) |
+| Medium burn | 6× | ~5 days | 6h long, 30m short | **Page** |
+| Slow burn | 1× | 28 days | 3d long, 6h short | **Ticket** (next business day) |
 
 ### Formula
 
@@ -194,6 +191,24 @@ N+M    Root cause identified → permanent fix planned
 
 ---
 
+### Runbook Template
+
+```markdown
+## [Service]: [Symptom]
+### Diagnosis
+1. Logs: `kubectl logs -l app=<name> --tail=100`
+2. Metrics: [dashboard URL]
+3. Dependencies: `curl -fsS http://<dep>/health`
+### Emergency mitigation
+1. Rollback: revert the digest commit in the deploy repo (Argo CD auto-sync
+   blocks `argocd app rollback`)
+2. Traffic block: ...
+### Escalation
+- Owner and paging policy: ...
+```
+
+---
+
 ## §5 Blameless Postmortem Template
 
 ```markdown
@@ -273,43 +288,21 @@ N+M    Root cause identified → permanent fix planned
 
 ### §7.1 Process identity (`DEVOPS-STALE-PROCESS-01`, STRICT)
 
-A live long-running process is not candidate evidence until its start time,
-binary, and config are proven to match the build under test.
+A running process is not evidence for your build until its start time, binary and
+config are shown to match that build. Check in this order:
 
-This exists because an OpenCodex train had a 100-call live canary as a GO
-criterion, and the process on the expected port turned out to be PID 922, started
-two days earlier: the reporter's own pre-fix proxy
-(`260824_v2_32_1_hotfix_train/090_wp9_issue2472_mixed_sequence_regression.md`:21-23).
-The canary was rejected as the wrong instrument BEFORE it was run, and the phase
-substituted a deterministic mixed-sequence regression
-(`080_wp8_freeze_verification_and_go_nogo.md`:24). The lesson is the identity
-check, not a bad measurement — the measurement never happened, because the
-identity check came first.
+1. process start time is later than the artifact's modification time;
+2. the resolved binary path is the one you built;
+3. the config the process loaded is the one on disk.
 
-Check, in this order: process start time versus the artifact's mtime, the
-resolved binary path versus the one you built, and the config the process
-actually loaded versus the one on disk. A matching port and a healthy `/healthz`
-prove neither.
-
-Independently learned in this project's own history: a cli-jaw deployment proof
-required comparing process start time against the installed `dist` mtime, because
-a matching version string and a green health endpoint were both satisfied by a
-process running the previous build.
+A matching port, version string or healthy endpoint proves none of these. An old
+process can satisfy all three.
 
 ### §7.2 Operator signals (`DEVOPS-OBS-SIGNAL-01`, DEFAULT)
 
-When an operator surface is missing a signal, **add the missing signal**. Never
-flip an already-true status bit to compensate.
+When a status surface lacks a signal, **add the missing signal**. Never change a
+status that is already true to stand in for it. If the proxy is up but routing is
+degraded, keep the proxy line green and add a routing line.
 
-The instructive case: a status command showed a green proxy line, and users in a
-degraded routing state complained it was misleading. It was not — the proxy was
-up and answering `/healthz`, and the reporter proved that himself by curling it.
-Turning that line yellow would have made the one honest signal lie in order to
-cover for one that was never emitted. The fix is a second line, not a corrupted
-first one
-(`260825_operator_visibility_train/020_wp3_issue2411_status_routing_visibility.md`:16-22).
-
-The negative form of the same rule: a degraded, ineligible, or skipped verdict
-that can reach an operator command must carry a message. A silent `ineligible`
-is how `start`, `ensure`, and `repair` all reported success while doing nothing
-(`260825_operator_visibility_train/001_current_state_inventory.md`:97-118).
+A degraded, ineligible or skipped result that reaches an operator command must
+carry a message. Do not let the command report success when it did nothing.

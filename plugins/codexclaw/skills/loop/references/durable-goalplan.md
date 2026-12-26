@@ -1,50 +1,15 @@
 # Durable goalplan
 
 Read when creating, registering, amending, or inspecting a goalplan.
-Mode selection and external permission scope remain in ../SKILL.md.
+Mode selection and permission scope are in [cxc-loop](../SKILL.md).
 
-## HOTL Goal-Setting Rule
+## Goal text and registration
 
-When entering HOTL mode, the main agent MUST create a host goal with
-`create_goal` so that Codex continues the work. Create the goal without `token_budget`
-unless the user asked for a budget. The objective should be detailed, concrete, and
-approach the host limit of 4000 characters.
-
-The objective must include the [plan output](../../pabcd/references/plan-output.md)
-fields, with:
-
-- The concrete outcome to achieve.
-- The file change scope and explicit out-of-scope boundaries.
-- Acceptance criteria, including what counts as `DONE`, `NOOP`, `BLOCKED`,
-  `UNSAFE`, `NEEDS_HUMAN`, or `BUDGET_EXHAUSTED`.
-- Verification commands or evidence artifacts expected before each completion claim.
-- The expected terminal outcome and the first work-phase to run.
-
-A vague or short objective under 500 characters is a discipline violation for
-HOTL mode.
-
-Append this block to the objective, where compaction does not remove it:
-
-```text
-Loop protocol:
-- At the start of every goal turn and after compaction, run cxc loop status and follow its next line. If it prints --cwd, use that --cwd on every cxc command.
-- Completion condition: cxc loop finish exits 0 and prints a line starting LOOP DONE. Do not call update_goal with status complete before that line appears.
-- If status says to wait for the user, do not repeat the question or poll.
-```
-
-It goes last because the plan's slug comes from the first 48 characters of the
+[cxc-loop](../SKILL.md#start) has the goal text, the block to append and the registration commands.
+The block goes last because the plan's slug comes from the first 48 characters of the
 objective. A common opening would give every loop the same slug, and `loop init` would
-refuse the second one.
-
-After `create_goal`, run `cxc loop init --objective "<same text>"` to create the
-durable local plan bound to the session.
-
-After `loop init`, REGISTER the plan: fill `workPhases[]` (with tasks) and
-`criteria[]` in the goalplan file before the first work-phase. An init-only
-empty plan FAILS `cxc loop validate` (E8) and `cxc loop finish`. Finish also needs at least
-one live work-phase and one criterion. It owns the
-[completion gate](runtime-lifecycle.md#completion-gate-goal-complete-gate-01-shipped)
-(GOAL-COMPLETE-GATE-01); an unregistered plan cannot certify completion.
+refuse the second one. A plan without work phases or criteria fails `cxc loop validate`
+and `cxc loop finish`.
 
 ## Durable Goalplan
 
@@ -150,6 +115,10 @@ Ledger events are `created`, `workphase_started`, `workphase_done`, `task_done`,
 The host owns goal state in `goals_1.sqlite`; codexclaw reads it read-only to decide
 HITL vs HOTL. A goalplan records work phases, criteria, evidence, and assumptions; it
 is not another goal database.
+
+In Persistent mode (GPT-6.3 Astra, 2026-12-11) `/goal` and `/persistent` do the same thing and there is
+no separate goal to manage. Work continues inside one turn, so a missing goal row is not a
+fault and needs no recovery. The goalplan and `cxc loop finish` work as usual.
 
 ## Compatibility
 

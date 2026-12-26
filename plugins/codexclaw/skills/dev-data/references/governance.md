@@ -1,6 +1,6 @@
 # Data Governance — PII, Masking, Compliance
 
-**Last reviewed**: 2026-07-02
+**Last reviewed**: 2026-12-26
 
 Security and privacy patterns for production data pipelines.
 
@@ -51,9 +51,10 @@ User deletion request
 
 | CCPA Requirement | Difference from GDPR | Engineering Pattern |
 |-----------------|---------------------|---------------------|
-| Right to opt-out of sale | No GDPR equivalent | Boolean `do_not_sell` flag on user profile; filter in data sharing pipelines |
+| Right to opt-out of sale or sharing | No GDPR equivalent | Boolean `do_not_sell_or_share` flag on user profile; filter in data sharing pipelines |
 | Financial incentive disclosure | No GDPR equivalent | Metadata on loyalty/discount programs linked to data collection |
-| 12-month lookback | GDPR has no fixed window | Retain deletion request logs for 12 months |
+| Lookback for access requests | GDPR has no fixed window | Cover the 12 months before the request, and older data collected since 2022-01-01 unless that is impossible or disproportionate (11 CCR § 7024) |
+| Request records | GDPR sets no fixed period | Keep consumer requests, deletion requests included, and your responses for at least 24 months (11 CCR § 7101) |
 
 ---
 

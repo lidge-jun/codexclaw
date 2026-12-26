@@ -1,7 +1,7 @@
 # Plan output contract
 
-Read for C2+ P-phase plans, including plan-only requests. Begin the plan with a
-compact loop-spec header making all nine concepts below explicit. A short sentence
+Read when a field of the [plan template](../SKILL.md#p-plan) is unclear or the plan is for a
+host goal. The plan makes all nine concepts below explicit. A short sentence
 may cover several fields; no verbose fixed format is required, but brevity must
 not silently remove a field.
 

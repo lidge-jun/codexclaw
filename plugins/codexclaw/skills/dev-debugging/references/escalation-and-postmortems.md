@@ -2,7 +2,7 @@
 
 ### Keep Digging When:
 
-- You have untested hypotheses from Phase 2
+- You have untested hypotheses
 - You haven't read the full error message or stack trace
 - You haven't checked recent changes (`git log`, `git diff`)
 - You haven't found working comparison code yet

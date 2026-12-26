@@ -50,7 +50,7 @@ When analysis involves statistics:
 | Latency Requirement | Framework | Complexity |
 |---------------------|-----------|------------|
 | Sub-100ms, complex stateful | Apache Flink | High (dedicated cluster) |
-| Sub-second, existing Spark infra | Spark Structured Streaming | Medium |
+| About 100ms to seconds, existing Spark infra | Spark Structured Streaming | Medium |
 | Sub-second, Kafka-centric | Kafka Streams (embedded library) | Low-Medium |
 | Minutes acceptable | Batch with frequent scheduling | Low |
 

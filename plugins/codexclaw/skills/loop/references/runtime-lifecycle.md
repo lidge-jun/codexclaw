@@ -6,7 +6,7 @@ Mode selection belongs to [cxc-loop](../SKILL.md); follow the live host tool con
 ## Entry and resume
 
 Before claiming loop progress, apply ORCH-MANDATE-01 in
-[cxc-loop](../SKILL.md#execution-invariants) and the binding, status and artifact procedure in
+[cxc-loop](../SKILL.md#each-cycle) and the binding, status and artifact procedure in
 [phase control](../../pabcd/references/phase-control.md)
 (SESSION-IDENTITY-01, ORCH-ARTIFACT-01, ATTEST-SHAPE-01).
 A phase without a persisted transition and real artifact did not happen.
@@ -24,7 +24,9 @@ create_goal
   -> update_goal status complete
 ```
 
-The [durable plan](durable-goalplan.md) owns the goal text and registration. On resume,
+`create_goal` and `update_goal` are deferred tools by default (`defer_goal_tools`, Codex 0.180). Search for
+them before you report them missing. [cxc-loop](../SKILL.md#start) has the goal text and
+registration commands. On resume,
 inspect and reuse the matching active goal and plan. Resolve scope mismatches instead of
 overwriting them: `loop init` refuses to replace an open cycle or an unfinished plan. HITL enters only within its requested scope and without a host goal.
 After D closes to IDLE, run `cxc loop status` and apply the

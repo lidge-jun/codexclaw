@@ -183,8 +183,7 @@ registration. Dependency order follows PHASE-SPLIT-01 in
 
 Depth is a heuristic: aim for 2–4 layers and reassess at 5. Each layer adds review,
 CI and cascade work; land a lower group before extending a long map.
-[Historical research](../../../../../devlog/_plan/260803_stacked_pull_requests/000_research.md)
-holds practitioner estimates. Every layer remains gated unless the owner
+These numbers are practitioner estimates. Every layer remains gated unless the owner
 explicitly selects the named DEV-STACK-08 tip-coverage exception.
 
 ## DEV-STACK-02 — Cascading edits (STRICT)
@@ -316,5 +315,3 @@ reuse dated recipes. Primary sources:
 [native rules and CI](https://docs.github.com/en/pull-requests/get-started/about-stacked-prs),
 [stack REST API](https://docs.github.com/en/rest/pulls/stacks), and
 [API/webhook and async merge contract](https://docs.github.com/en/pull-requests/reference/stacked-pull-requests-apis-and-webhooks).
-Claim-by-claim history is in
-[the research record](../../../../../devlog/_plan/260803_stacked_pull_requests/000_research.md).

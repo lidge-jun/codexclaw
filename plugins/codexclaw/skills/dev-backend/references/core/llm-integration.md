@@ -1,7 +1,7 @@
 # LLM Integration Patterns
 
-**Last reviewed**: 2026-07-02
-**Applies to**: Python (LangChain 1.x, LlamaIndex 0.12+), TypeScript (Vercel AI SDK 4.x+), any LLM provider
+**Last reviewed**: 2026-12-26
+**Applies to**: Python (LangChain 1.x, LlamaIndex), TypeScript (Vercel AI SDK), any LLM provider. Read the installed version first
 **When to read**: RAG implementation, LLM API integration, structured output, prompt engineering, change-surface: ML or LLM integration
 **Canonical owner**: `dev-backend` — integration patterns, API layer, provider abstraction
 **Non-goals**: Model serving infrastructure (→ `ml-serving.md`), ML training (→ `dev-data/references/ml-pipeline.md`), security (→ `dev-security/references/llm-supply-chain.md`)
@@ -78,7 +78,7 @@ top_k = [doc for doc, _ in reranked[:5]]
 | **Qdrant** | Hybrid search, large-scale, filtering | Self-hosted / cloud | Rich payload filters | ✅ Best balance of features |
 | **Pinecone** | Managed, zero-ops, rapid prototype | Cloud only | Metadata filters | ✅ Fastest to start |
 | **Weaviate** | Multi-modal, GraphQL API | Self-hosted / cloud | GraphQL filters | ✅ Multi-modal leader |
-| **ChromaDB** | Local dev, prototyping | Embedded / self-hosted | Basic metadata | ⚠️ Dev only — not production |
+| **ChromaDB** | Local dev, prototyping, simple retrieval | Embedded / self-hosted / Chroma Cloud | Metadata and document filters | ✅ Small to medium workloads; run the server or Cloud in production |
 
 ### Decision Rule
 
@@ -98,27 +98,26 @@ IF   multi-modal (text + images)             → Weaviate
 ```python
 from langchain_openai import ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_core.output_parsers import PydanticOutputParser
 
-# 2026 default: current stable OpenAI flagship model for higher-capability extraction
-llm = ChatOpenAI(model="gpt-5.5", temperature=0)
+llm = ChatOpenAI(model=settings.LLM_MODEL)  # keep the model ID in configuration
 
 prompt = ChatPromptTemplate.from_messages([
     ("system", "Extract structured data from the user's message."),
     ("human", "{input}"),
 ])
 
-chain = prompt | llm | PydanticOutputParser(pydantic_object=ExtractedData)
-result = chain.invoke({"input": user_message})
+chain = prompt | llm.with_structured_output(ExtractedData)
+result = chain.invoke({"input": user_message})  # an ExtractedData instance
 ```
 
-### LlamaIndex 0.12 (AgentWorkflow)
+For agents, pass the schema as `response_format` to `create_agent` and read `structured_response`.
+
+### LlamaIndex (AgentWorkflow)
 
 ```python
 from llama_index.core.agent.workflow import AgentWorkflow
 from llama_index.core.tools import FunctionTool
 
-# v0.12: AgentWorkflow replaces legacy AgentRunner
 def search_docs(query: str) -> str:
     """Search the document index."""
     return index.as_query_engine().query(query).response
@@ -133,16 +132,16 @@ response = await agent.run(user_msg="Find info about X")
 
 ### Framework Decision
 
-| Factor | LangChain 1.x | LlamaIndex 0.12+ | Vercel AI SDK 4.x+ |
+| Factor | LangChain 1.x | LlamaIndex | Vercel AI SDK |
 |--------|---------------|------------------|---------------------|
 | **Best for** | Complex chains, multi-step agents | RAG-first, document Q&A | TypeScript/Next.js, streaming UI |
 | **Learning curve** | Medium | Low-Medium | Low |
 | **Streaming** | LCEL native | AgentWorkflow events | Built-in RSC streaming |
-| **Structured output** | PydanticOutputParser | Structured LLM | `generateObject()` |
+| **Structured output** | `with_structured_output()` | Structured LLM | v6+: `generateText({ output: Output.object({ schema }) })`; v5 and older: `generateObject()` |
 
 ### Provider Model IDs
 
-Use current provider docs before hard-pinning examples. As of this review, examples should prefer OpenAI `gpt-5.5` for high-capability extraction and Anthropic `claude-sonnet-5` for balanced Claude workloads; reserve higher-cost Claude IDs such as `claude-opus-4-8` for tasks that justify the latency/cost.
+Model IDs change every few months. Read the provider's list before choosing one, keep the ID in configuration, and rerun your evaluation set when it changes. Lists: [OpenAI](https://developers.openai.com/api/docs/models), [Anthropic](https://platform.claude.com/docs/en/models/overview). Examples listed on 2026-12-26 are `gpt-6.3-astra` and `claude-opus-5-6`, and the smaller `gpt-6-luna` and `claude-haiku-5-5`. Do not copy sampling parameters such as `temperature` between models without checking support.
 
 ---
 
@@ -150,8 +149,9 @@ Use current provider docs before hard-pinning examples. As of this review, examp
 
 | Method | Provider Support | Reliability | When to Use |
 |--------|-----------------|-------------|-------------|
-| **JSON mode** | OpenAI, Anthropic, Gemini | High | Simple key-value extraction |
-| **Function calling** | OpenAI, Anthropic, Gemini | Highest | Complex schemas, tool use |
+| **Native structured output** | OpenAI, Anthropic, Gemini | Highest | Default when the answer must match a schema |
+| **Function calling, strict schema** | OpenAI, Anthropic, Gemini | Highest | The model must choose or call a tool |
+| **JSON mode** | OpenAI and compatible APIs | Valid JSON only, no schema | Older models without structured output |
 | **Pydantic + instructor** | Any (wraps function calling) | Highest | Python apps needing validation |
 | **Grammar-constrained** | vLLM, SGLang, llama.cpp | Guaranteed | Local models, strict format |
 
@@ -160,16 +160,14 @@ Use current provider docs before hard-pinning examples. As of this review, examp
 ```python
 import instructor
 from pydantic import BaseModel, Field
-from openai import OpenAI
 
 class ExtractedEntity(BaseModel):
     name: str = Field(description="Entity name")
     entity_type: str = Field(description="person, org, or location")
     confidence: float = Field(ge=0, le=1)
 
-client = instructor.from_openai(OpenAI())
+client = instructor.from_provider(settings.LLM_PROVIDER_MODEL)  # "provider/model-id"
 entities = client.chat.completions.create(
-    model="gpt-5.5",
     response_model=list[ExtractedEntity],
     messages=[{"role": "user", "content": text}],
 )
@@ -211,8 +209,8 @@ Cross-reference `dev-security/references/llm-supply-chain.md` for the full LLM s
 
 **Minimum inline rules:**
 
-- [ ] Sanitize user input before injecting into prompts — no raw string interpolation
-- [ ] Set `max_tokens` limits on all LLM calls to prevent cost runaway
+- [ ] Treat user and retrieved text as untrusted data. Keep it out of the system prompt and limit what the model's tools can do. Sanitizing alone does not stop prompt injection
+- [ ] Set the provider's output token limit on all LLM calls to prevent cost runaway
 - [ ] Rate limit LLM endpoints (per-user, per-org) — GPU time is expensive
 - [ ] Never expose raw model errors to clients — map to application error codes
 - [ ] Log prompt/response pairs for audit (redact PII before logging)
@@ -227,9 +225,9 @@ Cross-reference `dev-security/references/llm-supply-chain.md` for the full LLM s
 | Fixed-size chunking for structured documents | Lost context, bad retrieval | Structure-aware chunking (§1) |
 | Dense-only search | Misses keyword matches | Hybrid dense+sparse with RRF (§1) |
 | No reranking | Low precision in top-k | Cross-encoder reranker (§1) |
-| ChromaDB in production | Data loss, no filtering | pgvector, Qdrant, or Pinecone (§2) |
+| Embedded in-process vector DB shared by several app instances | Lost or conflicting writes | Run a server or managed service (§2) |
 | Inline prompt strings | Unversioned, untestable | File-based prompts with versioning (§5) |
-| Raw user input in prompts | Prompt injection | Input sanitization + guardrails (§6) |
+| Untrusted text mixed into instructions | Prompt injection | Separate it as data and limit tool authority (§6) |
 | Unbounded `max_tokens` | Cost explosion | Always set explicit limits |
 
 ## Pre-flight Checklist

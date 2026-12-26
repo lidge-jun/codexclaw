@@ -9,8 +9,9 @@ inventory lives in `structure/60_native_capabilities.md` (re-verified per Codex 
 
 ## The two collab surfaces
 
-V1 is codexclaw's default, but the model catalog selects V2 for sol/terra and V1 for
-luna; `features.multi_agent_v2` is the fallback selector for other models. The chosen
+The model catalog selects the surface. In the catalog bundled with Codex 0.180.0 every GPT-6 model, Luna included,
+selects V2, and only the older `gpt-5.6-luna` selects V1. A provider such as opencodex can supply its own catalog.
+`features.multi_agent_v2` decides for models without a catalog value, and V1 is its default. The chosen
 surface pins on the session's first turn. V1 collab tools
 (`multi_agent_v1.spawn_agent` / `wait_agent` / `send_input` / `resume_agent` /
 `close_agent`) are deferred behind `tool_search`; V2 tools are direct. If
@@ -43,7 +44,7 @@ fallback tier:
 Every interactive rung follows the verification loop: inspect → act → re-inspect, with
 screenshot + `view_image` fallback when DOM inspection fails.
 
-## Computer-use QA (owned by `cxc-dev-testing` §4.6)
+## Computer-use QA (owned by `cxc-dev-testing`)
 
 Playwright owns deterministic suites; the native tools own exploratory QA — "does this
 change work in the real UI right now". Drive the flow, capture screenshots, read them
@@ -58,12 +59,10 @@ must stay guarded into Playwright.
 | `imagegen` | `cxc-dev-design` — real bitmap assets instead of placeholders |
 | `view_image` | design reads, screenshot evidence, blocked-source captures |
 | `multi_tool_use.parallel` | `cxc-lunasearch` / `cxc-search` Tier-3 parallel lanes |
-| `list_available_plugins_to_install` / `request_plugin_install` | `cxc-skill-hub` capability discovery |
+| `list_available_plugins_to_install` / `request_plugin_install` | `cxc-dev` capability discovery |
 
-CSV batch fan-out via `spawn_agents_on_csv` remains flag-gated and is documented as a
-future surface. `memories.dedicated_tools` is not: `cxc enable` turns it on so
+Codex 0.180.0 no longer has CSV batch fan-out (`spawn_agents_on_csv`).
+`cxc enable` turns on `memories.dedicated_tools` so
 `memories.search` / `read` / `list` / `add_ad_hoc_note` appear, and `cxc disable`
 restores the previous value. codexclaw does not block the write tool. The skills tell the agent to write
 memory only when the user asks for it.
-V2 is live through catalog selection or the fallback feature flag; it is not part
-of this "not shipped" set.

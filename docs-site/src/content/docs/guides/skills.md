@@ -1,21 +1,23 @@
 ---
 title: Skills
-description: How codexclaw skills load — the implicit set, on-demand skills, the four naming forms, and the dev-* routing table.
+description: How codexclaw skills load, why to name them, the four naming forms, and the dev-* routing table.
 ---
 
-codexclaw ships its discipline as skills. Seven are implicit-visible; the rest load on demand.
+codexclaw ships its discipline as skills.
+
+:::tip[Name the skill to be sure it loads]
+Since Codex 0.176 the model's skill list shows only names and locations by default, without the descriptions and their
+trigger words. Mention the skill you want, for example `$cxc-dev` or `$cxc-loop`. To show the descriptions again, set
+`omit_skill_descriptions = false` under `[features]` in `~/.codex/config.toml`.
+:::
 
 ## Implicit vs on-demand
 
-- **Seven skills are implicit.** The shipped implicit set is `dev`, `search`, `interview`,
-  `pabcd`, `recall`, `loop`, and `dev-design`. `cxc-dev` remains the coding work classifier
-  ([C0-C5](/codexclaw/concepts/work-classes/)); the others expose current lookup,
-  interview, workflow, recall, work-loop, and design/anti-slop affordances when their triggers match.
-- **Everything else is on-demand.** `dev-backend`, `dev-testing`, `qa`,
-  `repo-map`, `ast-grep`, and the rest load when the task or you call them.
-
-The skill hub is a **catalog**, not a runtime loader. It lists what exists; it does not
-auto-load skills behind your back.
+- **Seven skills are implicit.** Codex lists `dev`, `search`, `interview`, `pabcd`, `recall`, `loop`
+  and `dev-design` to the model, which may pick one by its name. `cxc-dev` classifies coding work
+  ([C0-C5](/codexclaw/concepts/work-classes/)).
+- **Everything else is on-demand.** `dev-backend`, `dev-testing`, `qa`, `repo-map`, `ast-grep` and the rest
+  load when you name them or when `cxc-dev` sends the agent to them.
 
 ## Four names for one skill
 
@@ -68,8 +70,7 @@ overlays:
 
 ## Shipped skill inventory
 
-codexclaw ships 30 skill folders. Six are redirects from old names: `orchestrate`, `goalplan`, `skill-hub`,
-`dev-frontend`, `dev-uiux-design` and `dev-diagram-viewer`. The other 24:
+codexclaw ships 24 skill folders. Six old names were removed. Use the new ones: `orchestrate` → `pabcd`, `goalplan` → `loop`, `skill-hub` → `dev`, `dev-frontend` and `dev-uiux-design` → `dev-design`, `dev-diagram-viewer` → `dev-visualizer`.
 
 | Skill | Folder | Role |
 |---|---|---|
@@ -81,7 +82,7 @@ codexclaw ships 30 skill folders. Six are redirects from old names: `orchestrate
 | `cxc-dev-backend` | `dev-backend` | API, server, database, queues, and backend operations. |
 | `cxc-dev-data` | `dev-data` | Pipelines, ETL/ELT, SQL, schema, backfills, and reports. |
 | `cxc-dev-debugging` | `dev-debugging` | Runtime root-cause debugging method. |
-| `cxc-dev-design` | `dev-design` | Finding a direction from one fact of the product, UX states, copy, frontend build, WCAG 2.2 AA checks, critique rounds, audits, lint. Replaced `cxc-dev-frontend` and `cxc-dev-uiux-design` (2026-11-21). |
+| `cxc-dev-design` | `dev-design` | Finding a direction from one fact of the product, UX states, copy, frontend build, WCAG 2.2 AA checks, critique rounds, audits, lint. |
 | `cxc-dev-testing` | `dev-testing` | Test strategy, QA, Playwright, contracts, CI, and coverage. |
 | `cxc-qa` | `qa` | Manual surface-driving QA evidence for web, TUI, CLI, API, and desktop GUI surfaces. |
 | `cxc-dev-code-reviewer` | `dev-code-reviewer` | Review verdicts, findings, and risk assessment. |
@@ -90,7 +91,7 @@ codexclaw ships 30 skill folders. Six are redirects from old names: `orchestrate
 | `cxc-dev-scaffolding` | `dev-scaffolding` | Project/module scaffolding and source-of-truth docs. |
 | `cxc-search` | `search` | Current/public lookup ladder and source-proof discipline. |
 | `cxc-recall` | `recall` | Read-only past chat and memory recall before asking the user. |
-| `cxc-repo-map` | `repo-map` | Tree-sitter/PageRank repository overview for unfamiliar codebase exploration. |
+| `cxc-repo-map` | `repo-map` | Files of a folder with the symbols they define, for unfamiliar code. |
 | `cxc-ast-grep` | `ast-grep` | AST-aware structural search and deterministic codemods. |
 | `cxc-lunasearch` | `lunasearch` | Parallel public-web discovery lane that depends on `cxc-search`. |
 | `cxc-dev-visualizer` | `dev-visualizer` | Visual documents, reports, charts and diagrams, rendered and checked. |

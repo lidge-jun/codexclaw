@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml"><img src="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/tests-2%2C984-brightgreen" alt="2,984 tests">
-  <img src="https://img.shields.io/badge/skills-30-blue" alt="30 skills">
+  <img src="https://img.shields.io/badge/skills-24-blue" alt="24 skills">
   <img src="https://img.shields.io/badge/hooks-0-blue" alt="0 hooks">
   <a href="https://lidge-jun.github.io/codexclaw/"><img src="https://img.shields.io/badge/docs-codexclaw-black" alt="Documentation"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT"></a>
@@ -55,7 +55,7 @@ Architect는 현재 호출 도구가 지원하는 형식에 맞춰 사용한다.
 
 **Recall** — 사용자에게 다시 묻기 전에 디스크 아티팩트에서 과거 Codex 대화와 메모리 저장소를 검색한다. 세션이 바뀌거나 컨텍스트가 압축돼도 이전 맥락을 이어 간다. 대화 색인은 `~/.codexclaw/recall/index-v3.sqlite`에 있다. 색인 형식마다 파일이 따로 있어 오래된 codexclaw가 비울 수 없다. 첫 검색 때 색인을 만든다.
 
-**Repo Map** — `cxc map <dir>`는 tree-sitter 파싱과 PageRank 순위 계산으로 낯선 코드베이스의 구조 개요를 만든다. 에이전트가 `rg`로 깊이 파고들기 전에 전체 구조를 파악할 수 있다. (리포 체크아웃 전용 — `uv`가 있거나, Python 3에 [requirements.txt](plugins/codexclaw/skills/repo-map/scripts/requirements.txt)의 패키지가 설치돼 있어야 한다.)
+**Repo Map** — `cxc map <dir>`는 폴더를 tree-sitter로 파싱해 파일마다 정의된 심볼을 보여 준다. 에이전트가 `rg`로 깊이 파고들기 전에 무엇을 읽을지 고를 수 있다. (`uv`가 있거나, Python 3에 [requirements.txt](plugins/codexclaw/skills/repo-map/scripts/requirements.txt)의 패키지가 설치돼 있어야 한다.)
 
 **Skill Search** — `cxc skill search <query>`는 cli-jaw-skills(기본), ClawHub, Hermes 카탈로그에서 비활성 스킬을 찾는다. `cxc skill show <id>`로 필요한 스킬을 불러온다.
 
@@ -94,7 +94,7 @@ node "<plugin-root>/bin/cxc.mjs" orchestrate status
 
 Codex 안에서는 `--session`을 생략한다. 일반 터미널에서는 `orchestrate`, `loop` 같은 PABCD 명령에 `--session cli`를 붙인다.
 
-PATH 수준 `cxc`는 리포 체크아웃에서 쓰는 선택 사항이다(`cxc map`과 `cxc gui`도 여기서 열린다):
+PATH 수준 `cxc`는 리포 체크아웃에서 쓰는 선택 사항이다(`cxc gui`도 여기서 열린다):
 
 ```bash
 git clone https://github.com/lidge-jun/codexclaw
@@ -170,7 +170,7 @@ plugins/codexclaw/
 │
 ├── bin/cxc.mjs                  payload CLI dispatcher (ships with every install)
 │
-├── skills/                      30 skill folders, 6 of them redirects from old names
+├── skills/                      24 skill folders
 │   ├── dev/                     canonical parent — work classifier, routing, verification gate
 │   ├── dev-*/                   11 surface routers (architecture → visualizer)
 │   ├── pabcd/                   PABCD workflow phases + attestation
@@ -178,7 +178,7 @@ plugins/codexclaw/
 │   ├── interview/               IPABCD requirements discovery
 │   ├── search/                  web search + evidence routing ladder
 │   ├── recall/                  past-session + memory store search
-│   └── repo-map/                tree-sitter + PageRank structure map
+│   └── repo-map/                tree-sitter structure map
 │
 ├── components/                  9 isolated feature modules (src + dist)
 │   ├── pabcd-state/             FSM engine, session files, orchestrate CLI, attest gates
@@ -194,7 +194,7 @@ plugins/codexclaw/
 └── gui/                         local dashboard (Vite + React, build from source)
 ```
 
-_PATH 수준 `cxc` 진입점(`bin/codexclaw.mjs` + `cli/` 워크스페이스)은 리포 루트에 있고, 페이로드의 `bin/cxc.mjs` 디스패처가 마켓플레이스 설치에서 같은 명령(단 `map`/`gui` 제외)을 담당한다._
+_PATH 수준 `cxc` 진입점(`bin/codexclaw.mjs` + `cli/` 워크스페이스)은 리포 루트에 있고, 페이로드의 `bin/cxc.mjs` 디스패처가 마켓플레이스 설치에서 같은 명령(단 `gui` 제외)을 담당한다._
 
 ## Dev Skill Family
 
@@ -229,7 +229,7 @@ cxc loop finish                           # LOOP DONE, or the reasons it is not
 cxc loop <verb>                           # durable goalplan: init/show/validate/steer/ready and more
 cxc scan record                           # record interview questions, answers and scan rounds
 cxc bg run|list|get|cancel|drain          # background jobs
-cxc map <dir>                             # tree-sitter structure map (repo checkout only)
+cxc map <dir>                             # tree-sitter structure map
 cxc skill search <query>                  # remote skill discovery
 cxc skill show <id>                       # load a discovered skill
 cxc help                                  # command reference

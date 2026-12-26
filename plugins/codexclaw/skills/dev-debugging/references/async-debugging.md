@@ -111,7 +111,7 @@ propagation impossible to follow. Refactor to async/await with try/catch.
 | `await` in a loop | Requests serialize — N items take N x latency | `Promise.all()` or `Promise.allSettled()` for independent operations |
 | Fire-and-forget without error handling | Silent failures, lost data | Always attach `.catch()` or `try/catch` — log at minimum |
 | Shared mutable state across async ops | Intermittent wrong values | Isolate state per request, or use atomic operations |
-| Missing `await` on async function | Returns Promise instead of value, downstream TypeError | Lint rule: `require-await`, check return types |
+| Missing `await` on async function | Returns Promise instead of value, downstream TypeError | Lint rule: `@typescript-eslint/no-floating-promises`, check return types |
 | `setTimeout` for sequencing | Brittle, fails under load | Use proper coordination: events, queues, or await |
 | Catching and swallowing errors | Bug disappears but root cause persists | Catch, log with context, re-throw or handle meaningfully |
 
@@ -124,7 +124,7 @@ propagation impossible to follow. Refactor to async/await with try/catch.
 | `async_hooks` | Trace async operation lifecycle (init, before, after, destroy). Identify leaked contexts. |
 | `wtfnode` | Detect what is keeping the process alive (open handles, timers, sockets) |
 | `why-is-node-running` | Similar to wtfnode — prints active handles preventing exit |
-| `clinic.js` | Suite: Doctor (event loop), Bubbleprof (async flow), Flame (CPU) |
+| `node --cpu-prof app.js` | CPU profile to open in DevTools. Clinic.js is no longer maintained and may give wrong results |
 | `--trace-warnings` | Shows stack trace for unhandled rejections and deprecation warnings |
 | `process._getActiveHandles()` | Quick REPL check for open handles (sockets, timers, servers) |
 | `node --inspect` + Performance tab | Record async timeline, identify gaps and queuing |

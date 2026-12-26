@@ -1,6 +1,6 @@
 ## 1. Data Processing Principles
 
-Five rules that apply to every data task:
+Five rules behind the procedure in [dev-data](../SKILL.md):
 
 | Principle | What It Means |
 |-----------|---------------|
@@ -31,7 +31,8 @@ For large or frequently updated data sources:
 1. Use a **watermark column** (e.g., `updated_at`, `id`) to track the last processed record.
 2. Store the watermark after successful load. On failure, restart from the last saved watermark.
 3. Process in batches (tune based on source limits and memory), not all-at-once.
-4. Validate row counts: `loaded_rows` should equal `source_rows_since_watermark`.
+4. Read a small overlap before the watermark and merge on the key, because rows can arrive late or share the last timestamp.
+5. Reconcile counts: rows read = loaded + quarantined + removed duplicates.
 
 ### Schema Validation on Ingest
 
@@ -59,12 +60,12 @@ Before any transformation, validate incoming data:
 
 ### dbt Integration Patterns
 
-Engine landscape (verified 2026-07-02): dbt Core remains the default; dbt Fusion is the separately-documented/licensed current engine (check feature matrix + license before adopting); SQLMesh is a credible active alternative. Lakehouse format: choose Delta vs Iceberg by ecosystem — both active; never claim a "winner".
+Engine landscape (verified 2026-12-26): `pip install dbt` now installs dbt v2, the Rust engine formerly called Fusion, under the dbt license agreement. `dbt-oss` is the Apache 2.0 distribution. dbt v1 (`dbt-core`) projects keep working. Run `dbt --version` first, and check adapter support and license before you upgrade. SQLMesh is a credible active alternative. Lakehouse format: choose Delta vs Iceberg by ecosystem — both active; never claim a "winner".
 
 When using dbt for transformations, follow the **staging → intermediate → mart** layer architecture:
 
 **Rules:**
-- **Staging models**: rename, cast, filter NULLs — no joins, no business logic
+- **Staging models**: rename and cast, one model per source table — no joins, no business logic, no silent row filtering
 - **Intermediate models**: joins across staging, deduplication, business transforms
 - **Mart models**: aggregations, final business entities consumed by BI/analytics
 - Every model has a `schema.yml` with tests (not_null, unique, relationships, custom SQL).

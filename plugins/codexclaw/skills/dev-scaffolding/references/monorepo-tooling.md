@@ -1,7 +1,7 @@
 # Monorepo Tooling — Turborepo vs Nx (2026)
 
-Last reviewed: 2026-06-16
-Applies to: Turborepo 2.x, Nx 21.x
+Last reviewed: 2026-12-26
+Applies to: Turborepo 2.x, Nx 24.x
 When to read: Setting up or optimizing a monorepo build system
 Canonical owner: dev-scaffolding
 
@@ -9,12 +9,12 @@ Cross-ref: `dev-architecture` (module boundaries, dependency rules), `dev-devops
 
 ## 1. Decision Table: Turborepo vs Nx
 
-| Factor | Turborepo 2.x | Nx 21.x |
+| Factor | Turborepo 2.x | Nx 24.x |
 |--------|--------------|---------|
 | **Philosophy** | Build orchestrator — minimal, fast, zero-config start | Full platform — graph analysis, code generation, migrations |
-| **Setup complexity** | Low — `npx turbo init`, works with existing package.json scripts | Medium — `npx create-nx-workspace`, opinionated project structure |
-| **Task graph** | Inferred from `package.json` scripts + `turbo.json` pipeline | Explicit project graph with `project.json` or inferred from `package.json` |
-| **Remote cache** | Vercel Remote Cache (free tier) or self-hosted (Turborepo server) | Nx Cloud (free tier) or self-hosted (Nx Powerpack) |
+| **Setup complexity** | Low — in an existing repo, `npm install turbo --save-dev` and add `turbo.json`; `npx create-turbo@latest` is for a new one | Medium — `npx create-nx-workspace`, opinionated project structure |
+| **Task graph** | Inferred from `package.json` scripts + `turbo.json` `tasks` | Explicit project graph with `project.json` or inferred from `package.json` |
+| **Remote cache** | Vercel Remote Cache (free tier) or self-hosted (Turborepo server) | Nx Cloud (free tier). The self-hosted `@nx/*-cache` packages are deprecated: CVE-2025-36852 lets a PR poison the cache and cannot be patched |
 | **Code generation** | None built-in — use custom scripts | Built-in generators (`nx generate`), community plugins |
 | **Migrations** | Manual — update `turbo.json` and scripts | Automated migrations (`nx migrate`) across framework versions |
 | **IDE support** | Standard — relies on TypeScript project references | Nx Console extension for VSCode/WebStorm |
@@ -41,12 +41,12 @@ AI agents benefit from predictable, deterministic task execution:
 | Run only affected | `turbo run test --filter=...[HEAD~1]` | `nx affected -t test` | Both support; Nx is more granular |
 | Dependency graph | `turbo run build --graph` | `nx graph` | Both generate; Nx provides interactive UI |
 | Parallel execution | Automatic based on graph | Automatic based on graph | Both parallelize independent tasks |
-| Cache hit detection | `turbo run build --dry` | `nx run-many -t build --dry-run` | Check cache status before running |
+| Cache hit detection | `turbo run build --dry` | None: `nx run-many -t build --graph=stdout` previews tasks only | Turborepo shows cache status in advance; Nx reports it during the run |
 | Task targeting | `turbo run test --filter=@scope/pkg` | `nx run @scope/pkg:test` | Target specific package tasks |
 
 Rules for AI agents working in monorepos:
 - Always use `--affected` or `--filter` to scope work — never run all tasks across all packages.
-- Check cache status with dry-run before executing — avoid redundant work.
+- Preview the tasks before a broad run.
 - Use the dependency graph to determine build order — do not guess.
 - When modifying shared packages, verify downstream consumers with affected analysis.
 
@@ -114,8 +114,8 @@ Rules:
 | Banned | Symptom | Fix |
 |--------|---------|-----|
 | Running all tasks in CI | 30-minute CI on a 2-line change | Use `affected` / `--filter` (§4) |
-| No remote cache | Every CI run rebuilds from scratch | Configure Vercel/Nx Cloud or self-hosted cache (§4) |
-| Circular package dependencies | Build fails unpredictably, task graph errors | Enforce boundaries with `@nx/enforce-module-boundaries` or `turbo` pipeline ordering |
+| No remote cache | Every CI run rebuilds from scratch | Configure Vercel Remote Cache or Nx Cloud (§4) |
+| Circular package dependencies | Build fails unpredictably, task graph errors | Enforce boundaries with `@nx/enforce-module-boundaries` or `turbo boundaries` |
 | Mixing Turborepo and Nx in same repo | Conflicting task runners, cache confusion | Choose one — see §1 decision table |
 | `*` dependencies between workspace packages | Phantom version resolution, non-deterministic builds | Use `workspace:*` protocol or exact version pins |
 
@@ -125,4 +125,4 @@ Rules:
 - [ ] Remote cache configured and verified in CI (§4)
 - [ ] `affected` filtering used in CI pipeline — no full-repo runs on PRs (§4)
 - [ ] Package dependency graph has no circular dependencies
-- [ ] AI agents use `affected`/`filter` and dry-run before executing tasks (§2)
+- [ ] AI agents use `affected`/`filter` and preview tasks before executing tasks (§2)

@@ -3,7 +3,7 @@
 Last reviewed: 2026-09-09
 Applies to: GitHub repositories receiving pull requests or issues from coding agents — Copilot cloud agent, Codex cloud, Claude Code GitHub Actions, and human-driven agent sessions pushing from a personal account
 When to read: Many agent PRs or issues; designing or auditing an intake policy; a superseded or duplicate PR; deciding what to auto-close
-Canonical owner: dev-devops §2.9 (`DEVOPS-AGENT-INTAKE-01`)
+Rule list: branch-hygiene-rules.md
 
 ---
 
@@ -18,10 +18,8 @@ names the mechanism: agentic programming "eliminated the natural effort-based
 backpressure." A policy therefore prices reviewer attention; it does not police who
 typed the code.
 
-Volume looks different from what a bot filter expects. On lidge-jun/opencodex on
-2026-09-09, 0 of 72 open PRs were authored by a bot account, while 37 carried
-machine-style branch names (24 in the `codex/`, `copilot/`, `claude/` family plus 13
-`agent/<slug>-<date>`) pushed from human accounts, and 56 were drafts.
+A bot filter misses most agent PRs: many are pushed from human accounts and show only a
+machine-style branch name such as `codex/` or `agent/<slug>`.
 
 ## §1 Identity tiers (`DEVOPS-AGENT-IDENTITY-01`, DEFAULT)
 
@@ -44,7 +42,7 @@ Agent conventions as documented on 2026-09-09:
 | Workflow gate | "Approve and run workflows" required by default; admin toggle "Require approval for workflow runs" with a documented secret-exposure warning | n/a | `GITHUB_TOKEN` pushes do not trigger workflows; use the Claude App or a custom App token |
 | Instruction files | `.github/copilot-instructions.md`, `.github/instructions/**/*.instructions.md`, `AGENTS.md`, `CLAUDE.md` | `AGENTS.override.md` → `AGENTS.md`, root-down, 32 KiB cap | `CLAUDE.md` from the base branch; `AGENTS.md` unsupported |
 
-Cells marked unverified come from the ledger; do not tighten them without a source.
+Do not rely on a cell marked unverified until you find a source for it.
 
 ## §2 Draft-first (`DEVOPS-DRAFT-FIRST-01`, DEFAULT)
 
@@ -103,7 +101,7 @@ Four disagreements the sources do not settle; record which side the repository t
   incentive worked where banning the tool would not.
   Do not cite curl as proof that AI reports are worthless.
 - **Ban the tool or cap the rate.** Zig, QEMU, Gentoo and Servo judge AI-ness (total
-  bans; see the policy summary in `oss-ai-contribution-policies.md` under the unit evidence); Godot's ban is announced but not yet in its CONTRIBUTING. OpenSSL,
+  bans); Godot's ban is announced but not yet in its CONTRIBUTING. OpenSSL,
   llama.cpp, GitHub and Crossplane cap concurrency regardless of provenance. GitHub's
   implementation is the tell: agent PRs count toward the limit, drafts do not.
 
@@ -116,14 +114,14 @@ elasticsearch-py, Home Assistant, Fedora, Node.js, Trickster).
 Issues attract agent PRs. Laravel disabled Issues on most packages (2026-09-03) and asks
 for a PR from an agent instead, on the reasoning that a PR at least carries a diff.
 GitHub announced per-user issue limits as in development. The medium option is a
-`needs-info` label with a stale-close workflow (opencodex `stale-needs-info.yml`) and
+`needs-info` label with a stale-close workflow and
 removal of bait labels (`repo-bootstrap.md` §6).
 
 ## §6 Anti-patterns
 
 | Banned | Why | Fix |
 |---|---|---|
-| Bot-account filter as the only agent detector | 0 hits on a repository with 37 machine-branch PRs | Tier 0 branch heuristics plus a declared tier |
+| Bot-account filter as the only agent detector | Agent PRs pushed from human accounts pass it | Tier 0 branch heuristics plus a declared tier |
 | Auto-approving workflow runs for agent pushes | Unreviewed code reaches secrets (GitHub's own warning) | Keep "Require approval for workflow runs" |
 | `required_signatures` without checking each agent path | Claude Actions unsigned by default; Codex unverified | `repo-bootstrap.md` §2 |
 | Requiring a trailer an upstream bans | Contributors cannot satisfy both | Choose per upstream; document it |
@@ -133,10 +131,9 @@ removal of bait labels (`repo-bootstrap.md` §6).
 ## §7 Sources (read 2026-09-09)
 
 - Copilot cloud agent: https://docs.github.com/en/copilot/concepts/agents/cloud-agent/risks-and-mitigations ; https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/configuring-agent-settings ; https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/use-cloud-agent-on-github
-- Codex cloud branch format: live settings UI at chatgpt.com/codex/cloud/settings/general; PR author identity and draft default were searched in the Codex docs and not found (negative result recorded in `devlog/_plan/260909_agent_swarm_repo_hygiene/evidence/research/github-rulesets-and-agent-conventions.md` §2.2)
-- Claude Code GitHub Actions: action inputs and docs as summarized in `devlog/_plan/260909_agent_swarm_repo_hygiene/evidence/research/github-rulesets-and-agent-conventions.md` §2.3
+- Codex cloud branch format: live settings UI at chatgpt.com/codex/cloud/settings/general; PR author identity and draft default were searched in the Codex docs and not found
+- Claude Code GitHub Actions inputs: https://github.com/anthropics/claude-code-action
 - Agent control plane GA (`actor_is_agent`): https://github.blog/changelog/2026-02-26-enterprise-ai-controls-agent-control-plane-now-generally-available ; Agents tab: https://github.blog/changelog/2026-01-26-introducing-the-agents-tab-in-your-repository
 - Pull request limits: https://github.blog/open-source/maintainers/how-pull-request-limits-are-cutting-down-the-noise/
-- Practitioner policies (LLVM, OpenSSL, dotnet/runtime, ghostty, Godot, Kubernetes, Crossplane, llama.cpp, curl, Zig, Ladybird, OpenSSF): `devlog/_plan/260909_agent_swarm_repo_hygiene/evidence/research/agent-pr-flood-practitioner-writeups.md` and `evidence/research/oss-ai-contribution-policies.md` in the same unit, each entry with its URL
+- Project policies (LLVM, OpenSSL, dotnet/runtime, ghostty, Godot, Kubernetes, Crossplane, llama.cpp, curl, Zig, Ladybird, OpenSSF): each project\'s contribution guide; reopen it before quoting it
 - Laravel Issues decision: https://x.com/taylorotwell/status/2095516796748996843 (first-hand report)
-- Live opencodex numbers: `devlog/_plan/260909_agent_swarm_repo_hygiene/evidence/research/lidge-jun-repos-settings-audit.md` §5.1

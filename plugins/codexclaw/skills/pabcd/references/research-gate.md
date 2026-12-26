@@ -43,7 +43,7 @@ A later cycle of the same unit names the same record. Add rows only when its sta
 If neither can run, or the user forbids both, search directly and write `No lane tool:` with the reason in the record.
 
 Use the packet contract in [Delegation](delegation.md) and attach cxc-search. Take the model from
-`cxc subagents get explorer`. If none is set, use the luna row of the alias table, and inherit when the spawn rejects it.
+`cxc subagents get explorer`. If none is set, use Luna from the [model table](delegation.md#dispatch-card), and inherit when the spawn rejects it.
 
 ```text
 TASK: <one question>. It decides <decision>.

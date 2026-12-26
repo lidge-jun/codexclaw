@@ -1,7 +1,5 @@
 # Backend Testing Patterns
 
-> Deep reference for `dev-testing` §2 Backend & API Testing.
-
 ## 1. Vitest Service Layer Pattern
 
 ```typescript

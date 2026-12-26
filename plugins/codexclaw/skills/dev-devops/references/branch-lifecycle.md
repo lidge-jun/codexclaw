@@ -3,7 +3,7 @@
 Last reviewed: 2026-09-09
 Applies to: GitHub repositories with pull-request workflows; git worktrees
 When to read: Stale branch/worktree cleanup, or automating branch deletion
-Canonical owner: dev-devops §2.9
+Rule list: branch-hygiene-rules.md
 
 ---
 
@@ -27,10 +27,6 @@ gh api repos/OWNER/REPO --jq .delete_branch_on_merge   # true => merged heads au
 The third row is deliberate. A branch with no pull request has no recorded
 terminal decision, so no rule can infer that its work was abandoned. Automating
 it deletes work that was merely parked.
-
-> **Verified case:** OpenCodex had `delete_branch_on_merge` enabled and still
-> accumulated 59 deletable remote branches. Enabling the setting and calling
-> branch hygiene done is the single most common version of this mistake.
 
 ---
 
@@ -72,10 +68,8 @@ const isCrossRepository =
 Re-check host branch protection at delete time, not only at plan time. The plan
 is a snapshot; protection is authoritative.
 
-Rules 8-10 are the ones a name-only planner misses. They were added after the planner
-nearly deleted reused branches (lidge-jun/opencodex `59d9bc95f`, 2026-08-27, "stop
-deleting reused branches"): a `codex/`-style name reused for new work inherited the
-closed history of every earlier PR that had used it. Rule 8 makes the disposable
+Rules 8-10 are the ones a name-only planner misses. A `codex/`-style name reused for new work inherits the
+closed history of every earlier PR that used it. Rule 8 makes the disposable
 namespace an explicit allowlist (`DISPOSABLE_BRANCH_PREFIXES`); a repository adopting
 the planner declares its own. Rules 9-10 bind deletion to the exact commit a closed PR
 pointed at. The shipped check, last because it is the most expensive
@@ -163,11 +157,13 @@ an ancestor of the target and reads as unmerged.
 **3. Audit worktrees before removing them (`DEVOPS-WORKTREE-DIRTY-01`).**
 
 ```bash
-git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt; do
-  n="$(git -C "$wt" status --porcelain --untracked-files=no 2>/dev/null | wc -l)"
-  [ "$n" != "0" ] && echo "DIRTY $n $wt"
+git worktree list --porcelain | sed -n 's/^worktree //p' | while IFS= read -r wt; do
+  if ! out="$(git -C "$wt" status --porcelain)"; then echo "UNREADABLE $wt"
+  elif [ -n "$out" ]; then echo "DIRTY $wt"; fi
 done
 ```
+
+Keep every tree this prints. Untracked files count: no reflog can restore them.
 
 A detached-HEAD worktree needs its own check: if its commit is reachable from no
 branch and sits ahead of the integration line, it holds unique work.
@@ -180,7 +176,7 @@ git rev-list --count origin/dev..<sha>    # >0 => carries commits dev does not
 **4. Delete in order:** worktrees, then remote branches, then local branches.
 
 ```bash
-git worktree remove --force <path>          # only after the dirty audit
+git worktree remove <path>                  # no --force; if Git refuses, keep the tree
 git push --no-verify origin ':branch-a' ':branch-b'
 git branch -D branch-a branch-b
 ```
@@ -215,21 +211,3 @@ branches already deleted upstream. It does not, and must not, touch the fork.
 | Deleting by name match alone | A reused name inherits every earlier PR's closed state | Rules 9-10: tip must equal a closed PR head |
 | Treating every closed-PR branch as disposable | Human-named branches may be parked work with a closed PR | Rule 8: declared disposable namespace only |
 | Fork branch matching by name | Same-name forks get misclassified as local | Compare repo ids |
-
----
-
-## §6 Source
-
-OpenCodex branch and worktree cleanup, 2026-08-26. The repository carried 101
-remote branches, 228 local branches, and 67 worktrees; 59 remote, 177 local, and
-59 worktrees were removed against per-branch evidence, with open PRs, protected
-lines, dirty worktrees, and one unreferenced detached commit preserved.
-
-The automation gap in §1 was found during that cleanup and closed by
-`.github/workflows/cleanup-closed-pr-branches.yml` with the plan extracted to
-`.github/scripts/closed-pr-branch-cleanup.cjs` (lidge-jun/opencodex#2664,
-merged as `bae100aa7`).
-
-Rules 8-10 were reconciled against the live planner on 2026-09-09
-(`closed-pr-branch-cleanup.cjs` `KEEP_REASONS`, lines 60-71 and 157-224; commit
-`59d9bc95f`); this document had lagged the code by one commit since 2026-08-27.

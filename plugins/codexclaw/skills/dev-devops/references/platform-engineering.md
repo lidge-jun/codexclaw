@@ -1,31 +1,9 @@
-# Platform Engineering — DevOps Capability Routing
+# Platform Engineering — DORA Metrics and Guardrails
 
 Last reviewed: 2026-06-21
-Applies to: DevOps capability refresh, platform guardrails, DORA metrics, provider routing, agent automation
-When to read: Broad DevOps refresh, platform engineering decisions, provider-spanning CI/CD/IaC/SRE work
-Canonical owner: dev-devops platform and capability routing
+When to read: Using DORA metrics, or designing an internal platform
 
 ---
-
-## §1 Purpose
-
-Use this reference to route broad DevOps work by capability instead of dumping
-vendor snippets into `dev-devops/SKILL.md`. Keep the main skill lightweight and
-load detailed references only when the task needs them.
-
-## §2 Capability Map
-
-| Capability | Read first | Evidence to collect |
-|---|---|---|
-| Continuous integration | `dev-testing/references/ci-pipeline.md` | lint/type/test/contract/e2e order, artifacts, matrix reasoning |
-| Continuous delivery/deployment | `ci-cd-deploy.md` | environments, approvals, rollback, smoke, progressive strategy |
-| Package release | `package-release.md` | auth model, provenance, install smoke, token fallback reason |
-| Cross-platform release | `cross-platform-release.md` | CI matrix proof and target OS/local proof gaps |
-| Infrastructure as Code | `iac.md` | state boundary, module ownership, plan/apply gate, drift detection |
-| Containers | `docker.md` | base pinning, scan, SBOM, signing, private install secret handling |
-| Kubernetes | `kubernetes.md` | Gateway API, rollout, HPA/VPA/PDB, GitOps boundary |
-| SRE/operations | `sre-foundations.md` | SLO, burn-rate alert, incident role, recovery evidence |
-| Supply chain / SLSA | `dev-security/references/supply-chain-sbom.md` | SBOM, signing, provenance, dependency audit, verification policy |
 
 ## §3 DORA Metrics Use
 
@@ -60,8 +38,6 @@ guardrails, evidence bundles, and rollback paths before increasing automation.
 
 ## §5 Provider Route Rows
 
-Keep provider notes table-only unless a task asks for provider-specific depth.
-
 | Provider/platform | Route | Do not confuse with |
 |---|---|---|
 | GitHub Actions | OIDC, environments, reusable workflows, GitHub Packages | Registry-native trusted publishing unless the registry supports it |
@@ -87,14 +63,3 @@ DevOps proof should record:
 
 Read `dev-security/references/supply-chain-sbom.md` for SLSA, SBOM, signing,
 dependency audit, and provenance policy instead of duplicating those rules here.
-
-## §7 Broad Refresh Checklist
-
-Before changing broad DevOps guidance:
-
-1. Identify the capability being changed.
-2. Read the canonical reference in the capability map.
-3. Check whether `dev-testing` or `dev-security` is the owner.
-4. Keep provider examples as table rows unless provider-specific implementation
-   is the task.
-5. Update `dev-devops/SKILL.md` only as a route, not as a long example host.

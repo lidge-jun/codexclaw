@@ -31,15 +31,15 @@ in `references/visual-qa.md`.
   path captured when the tool claims it.
 - **Signal/cleanup** — for long-running commands, SIGINT mid-run, then
   capture the cleanup receipt (no orphan processes via `ps`, no stale
-  lockfiles/temp dirs). Pair with SKILL.md §6 teardown.
+  lockfiles/temp dirs). Clean up as SKILL.md step 6 says.
 
 ## TUI session mechanics (tmux)
 
 Deterministic lifecycle — never drive a TUI in your own terminal:
 
 1. `tmux new-session -d -s qa-<id> -x <cols> -y <rows>` — FIXED dims, stated
-   in the matrix (defaults: 80x24 + one narrow run, e.g. 40 cols, as the §4
-   narrow class).
+   in the matrix (defaults: 80x24 + one narrow run, e.g. 40 cols, as the
+   narrow-width case).
 2. `tmux send-keys -t qa-<id> '<cmd>' Enter` — one action per send.
 3. **Wait for a marker, never sleep-and-hope**: poll
    `tmux capture-pane -pt qa-<id>` until an expected string appears (bounded
@@ -47,7 +47,7 @@ Deterministic lifecycle — never drive a TUI in your own terminal:
 4. Capture evidence: `capture-pane -p` (plain) and `-e` (ANSI) copies, taken
    at each asserted state, numbered per step.
 5. `tmux kill-session -t qa-<id>` + `tmux ls` clean output = the teardown
-   receipt (SKILL.md §6).
+   receipt.
 
 Interaction claims (keystrokes, resize) re-inspect after every action —
 inspect -> act -> re-inspect, same protocol as browser QA. Resize behavior:
@@ -55,11 +55,11 @@ inspect -> act -> re-inspect, same protocol as browser QA. Resize behavior:
 stale fragments is a finding.
 
 Width/overflow and wide-char (CJK) column checks run on the plain captures
-(`awk 'length > COLS'` minimum gate); their RUBRIC and harness escalation
+(`awk -v COLS=80 'length > COLS'` minimum gate); their RUBRIC and harness escalation
 (VHS/teatest) live in `references/visual-qa.md` §TUI.
 
 ## Artifacts
 
-Per SKILL.md §3: `invocation.txt` carries the full tmux/shell command
+Per [the evidence contract](evidence-contract.md): `invocation.txt` carries the full tmux/shell command
 sequence (copy-pasteable); captures are numbered per step; `verdict.json`
 per scenario. Env-matrix runs are separate scenarios, not overwrites.

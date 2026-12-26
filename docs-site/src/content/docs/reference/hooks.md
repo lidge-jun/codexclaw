@@ -91,5 +91,7 @@ prefix_rule(
 ```
 
 - It compares literal leading words and does not understand paths.
-- Redirections, variables, `sh -c` and input to an open shell can bypass it. `apply_patch` never consults it.
+- Codex splits a plain `sh -c` or `bash -lc` script into its commands and checks each one. A script with redirections,
+  variables, substitutions, wildcards or control flow is not split and can bypass the rule. So can input to an open
+  shell. `apply_patch` never consults it.
 - One syntax error disables all user and project rules.

@@ -1,93 +1,41 @@
 ---
 name: cxc-remote
-description: "Use for Telegram/Discord bridge setup. Triggers: remote, messenger, pairing, tokens, webhooks, 텔레그램 연결, 디스코드 연결, 메신저 연결, 봇 연결, 원격, 페어링."
+description: "Use for Telegram/Discord bridge setup. Skip for changing the bridge's code. Triggers: remote, messenger, pairing, tokens, webhooks, 텔레그램 연결, 디스코드 연결, 메신저 연결, 봇 연결, 원격, 페어링."
 metadata:
   last-verified: "2026-07-07"
-  short-description: "Agent-run messenger-bridge onboarding ladder: serve -> token -> agent -> pair -> smoke."
+  short-description: "Connect codexclaw to Telegram or Discord and prove that it answers."
 ---
 
-# remote — Messenger Bridge Setup Ladder
+# Connect Telegram or Discord
 
-Use this skill when the user wants codexclaw reachable from Telegram or
-Discord ("텔레그램 연결해줘", "connect discord", "set up remote"). The agent
-runs every step below itself and verifies each one; the user is only needed
-for the two steps a bot platform requires a human for (creating the bot and
-tapping the pairing trigger).
+Make codexclaw reachable from a messenger. Run every step yourself and check its result. The user does only two things: create the bot and pair the chat. Changing how the bridge works is `cxc-dev` work.
 
-All API calls target the local bridge at `http://127.0.0.1:7717`. Every
-mutating request MUST send BOTH headers, or the server answers 403:
+The API is at `http://127.0.0.1:7717`. Every POST needs both headers, or it returns 403:
 
-```bash
+```sh
 -H 'content-type: application/json' -H 'x-codexclaw-local: 1'
 ```
 
-## Ladder (both platforms)
+## Procedure
 
-1. **Preflight — is the bridge up?**
-   `curl -s http://127.0.0.1:7717/api/health` -> `{"ok":true,...}`.
-   Not running? Foreground: `cxc serve --port 7717 --cwd <project>`.
-   Daemon (macOS launchd): `cd <project>` FIRST (install binds the current
-   working directory as `--cwd`), then `cxc service install --port 7717`.
-   Check with `cxc service status`; logs at `~/.codexclaw/serve.{out,err}.log`.
-   There is no `serve status` subcommand.
-   On Linux, use systemd user units. On Windows, use Task Scheduler. See
-   platform-specific sections in `references/telegram.md` and `references/discord.md`.
-2. **Token (human step).** Walk the user through bot creation — exact steps in
-   [references/telegram.md](references/telegram.md) /
-   [references/discord.md](references/discord.md). Never echo the token into
-   logs, commit it, or paste it back in chat responses.
-3. **Create the named agent (validates the token).** `GET /api/agents` to see
-   existing ones. New: `POST /api/agents` with
-   `{"name":"...","kind":"telegram"|"discord","token":"..."}` — the server
-   validates via TG `getMe` / DC `users/@me` and answers 400 on a bad token
-   (stop and re-ask), 200 with `username`/`botId` on success. Existing agent:
-   `POST /api/agents/update` with `{"id":<n>,"token":"..."}` (same
-   validation). Then `POST /api/agents/enable` with `{"id":<n>,"enabled":true}`.
-4. **Pair the chat (human tap).** Snapshot the baseline first:
-   `GET /api/agents/handshake/status?id=<n>` -> note `allowlistCount`.
-   - TG preferred — one-tap deep link: `POST /api/agents/pairing-link` with
-     `{"id":<n>,"seconds":600}` (default 600, cap 3600) returns
-     `{"ok":true,"url":"https://t.me/<bot>?start=<code>","code":...,
-     "expiresAt":...}`. Send the `url` to the user; tapping it makes Telegram
-     send `/start <code>` — the code is single-use and TTL-bounded, no open
-     window needed. Never paste the code anywhere else.
-   - Window fallback (and the only DC path):
-     `POST /api/agents/handshake/open` with `{"id":<n>,"seconds":120}`
-     (default 120, cap 600); the user sends `/start` (TG) or types
-     `!cxc start` in a channel the bot can read (DC — pairing is a text
-     trigger; slash commands reject unpaired channels).
-   Either way, poll the status endpoint: pairing succeeded when
-   `allowlistCount` grows past the baseline; on expiry mint a fresh link or
-   reopen the window.
-5. **Smoke test.** `POST /api/agents/test-send` with `{"id":<n>}` messages
-   the newest paired chat (an explicit `"chatId"` must already be paired;
-   400 otherwise). Then have the user send `/status` (TG) or `!cxc status`
-   (DC) — the first gateway command creates the binding row, and only THEN
-   does `GET /api/bindings` show it.
-6. **Anything wrong** -> [references/troubleshooting.md](references/troubleshooting.md)
-   (symptom -> cause -> fix, all distilled from real incidents).
+1. **Start the bridge.** `curl -s http://127.0.0.1:7717/api/health` must return `"ok":true`. If it does not, run one of these from the project folder:
 
-## Platform references
+   ```sh
+   cxc serve --port 7717 --cwd "$PWD"      # foreground
+   cxc service install --port 7717         # macOS background service for the current folder
+   cxc service status
+   ```
 
-Human-facing overview: the bridge README (served at
-`http://127.0.0.1:7717/readme` while the bridge runs).
+   Linux uses a systemd user unit and Windows uses Task Scheduler. The platform guides below have the steps.
+2. **Get the token.** Guide the user through creating the bot: [Telegram](references/telegram.md) or [Discord](references/discord.md). Never print, log or commit the token.
+3. **Create the agent.** `GET /api/agents` lists existing ones.
+   - New: `POST /api/agents` with `{"name":"...","kind":"telegram","token":"..."}`. The kind can also be `discord`. 200 returns `username` and `botId`. 400 names the problem, often a bad token.
+   - Existing: `POST /api/agents/update` with `{"id":<n>,"token":"..."}`.
+   - Then `POST /api/agents/enable` with `{"id":<n>,"enabled":true}`.
+4. **Pair the chat.** Note `allowlistCount` from `GET /api/agents/handshake/status?id=<n>`.
+   - Telegram: `POST /api/agents/pairing-link` with `{"id":<n>,"seconds":600}`. Give the user the returned `url` to tap. It works once and expires after at most 3600 seconds.
+   - Discord, or if the link fails: `POST /api/agents/handshake/open` with `{"id":<n>,"seconds":120}` (at most 600). The user sends `!cxc start` in a Discord channel the bot can read, or `/start` in Telegram.
+   - Read the status again until `allowlistCount` has grown. If the time runs out, make a new link or window.
+5. **Test it.** `POST /api/agents/test-send` with `{"id":<n>}` must reach the chat. Then the user sends `/status` (Telegram) or `!cxc status` (Discord). Setup is complete when the bot answers and `GET /api/bindings` lists the chat.
 
-- [references/telegram.md](references/telegram.md) — BotFather steps, TG
-  command surface, forum-topic sessions, optional webhook mode
-  (HTTPS `/webhook/telegram/<secret>`, auto-fallback to long-poll).
-- [references/discord.md](references/discord.md) — Developer Portal steps,
-  Message Content intent, invite URL (`scope=bot&permissions=3072`), slash vs
-  text command split, thread mode (slash: `/mode value:thread|plain`; text:
-  `!cxc mode thread|plain`).
-
-## Scope guard
-
-- The GUI at `http://127.0.0.1:7717` can do this visually: the **Agents** page
-  is the named-agent setup flow (same `/api/agents/*` surface); the Channels
-  page is the legacy single-channel shim. Offer the Agents page when the user
-  prefers clicking over chat.
-- `/api/connect/*` is the legacy single-channel shim (its `validate` even
-  stores the token as a side effect); teach and use the `/api/agents/*`
-  surface.
-- This skill configures the bridge only. Bridge behavior changes (commands,
-  adapters, gates) are `cxc-dev` territory, not setup.
+If a step fails, read [Troubleshooting](references/troubleshooting.md). A user who prefers clicking can use the **Agents** page at `http://127.0.0.1:7717`. Do not use `/api/connect/*`: it is the old interface, and its check stores the token.

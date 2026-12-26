@@ -42,7 +42,6 @@ Ownership note: this section covers analytical SQL, warehouse/lakehouse queries,
   only with authorized execution on representative isolated data and a resource budget.
   A rollback does not undo every possible external effect; never treat ANALYZE as a
   read-only diagnostic. See the PostgreSQL EXPLAIN documentation for the pinned version.
-- Slow query threshold: > 100ms for OLTP, > 5s for OLAP/analytics
 - Index strategy: B-tree for equality/range, GIN for array/JSONB, GiST for geo
 - Missing index detection: `pg_stat_user_tables` → seq_scan / idx_scan ratio
 - Partition tables > 10M rows if query patterns allow time-range or hash partitioning
@@ -50,7 +49,7 @@ Ownership note: this section covers analytical SQL, warehouse/lakehouse queries,
 
 For pipeline observability, follow the OpenTelemetry patterns in `../../dev-backend/references/core/observability.md`. Instrument pipeline stages as spans, data quality checks as events.
 
-When pipeline errors surface through APIs, use the AppError taxonomy from `../../dev-backend/SKILL.md` §3. Map pipeline failures to appropriate HTTP status codes (422 for validation, 502 for upstream failures, 503 for capacity).
+When pipeline errors surface through APIs, use the AppError taxonomy from `../../dev-backend/SKILL.md` §3. Keep the API's existing status for validation errors, and use 502 for upstream failures and 503 for capacity.
 
 For data API patterns (pagination of large datasets, cursor-based access, streaming responses), see `../../dev-backend/references/core/api-design.md`.
 
@@ -63,8 +62,8 @@ Data engineering does not exist in isolation. Cross-reference these skills when 
 | Companion | When to Consult | Key Sections |
 |-----------|-----------------|--------------|
 | `dev-backend` | Exposing data via API, response envelope shape, pagination | §5 API Response Contract, §2 Layered Architecture |
-| `dev-security` | PII handling, data classification, access controls, audit logging, input validation policy (per dev-security §10 ownership matrix) | §1 Input Validation, §4 Secrets, §8 Pre-Flight |
-| `dev-testing` | Pipeline validation, contract tests for data APIs, CI gates | §2 Backend & API Testing, §3 Contract Testing |
+| `dev-security` | PII handling, data classification, access controls, audit logging, input validation policy (ownership matrix in `references/05-security-review.md` §10) | `references/02-access-controls.md` §1, `03-runtime-controls.md` §4, `05-security-review.md` §9 |
+| `dev-testing` | Pipeline validation, contract tests for data APIs, CI gates | `references/api-test-patterns.md` §2 and §3 |
 | `dev-design` | Downstream reporting/dashboard consumers, data format expectations | §15 Backend Contract & Security Alignment |
 
 **Integration patterns:**

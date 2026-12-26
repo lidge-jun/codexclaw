@@ -4,7 +4,7 @@ This is a local risk checklist, not the complete OWASP ASVS and not an official 
 mapping. Keep existing assurance requirements: the local baseline target is L1 for
 ordinary authenticated apps and L2 for admin, multi-tenant, PII, payments, uploads,
 and elevated internal tools. The threat model may require more; lowering an existing
-target requires a separately approved policy, not this documentation rewrite.
+target requires a separately approved policy.
 Passing these summaries alone does not establish ASVS compliance.
 
 ## Official baseline
@@ -27,7 +27,7 @@ standard to discover omissions; no compliance claim without full applicable cove
 - Identify assets, attacker capability, entrypoints and trust boundaries.
 - Check authentication and authorization separately, including tenant/object ownership.
 - Cover admin, bulk, exports, jobs, uploads, webhooks and recovery paths.
-- Password hashing and lifecycle follow the security router's current policy.
+- Password hashing and lifecycle follow `02-access-controls.md`.
 - Check token lifetime, revocation, reuse detection and session termination.
 - Cookie flags do not replace CSRF protection on state-changing requests.
 - Step-up and MFA requirements follow the threat model and selected ASVS level.

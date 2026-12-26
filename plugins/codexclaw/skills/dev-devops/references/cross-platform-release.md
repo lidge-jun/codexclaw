@@ -3,7 +3,6 @@
 Last reviewed: 2026-06-21
 Applies to: CLI packages, desktop-affecting releases, browser automation, installers, shell shims
 When to read: Release claims include Linux/macOS/Windows support or local OS behavior
-Canonical owner: dev-devops cross-platform release proof
 
 ---
 
@@ -50,7 +49,7 @@ Examples:
 - Browser profile or desktop app behavior matters:
   ask for a visible target app/session and use the native tools as appropriate —
   `browser:control-in-app-browser` / `chrome:control-chrome` for browser flows,
-  `computer-use:computer-use` for desktop apps (see `cxc-dev-testing` §4.6).
+  `computer-use:computer-use` for desktop apps (see `cxc-dev-testing` `references/browser-testing.md` §4.7).
 
 ## §4 Platform Matrix Scope
 
@@ -67,5 +66,5 @@ Matrix only platforms the project declares or the release claims to support.
 
 Use `dev-testing/references/ci-pipeline.md` for runner matrix mechanics.
 Use `computer-use:computer-use` only when direct visible app/OS proof is
-needed (protocol: `cxc-dev-testing` §4.6). Do not duplicate desktop tool
+needed (protocol: `cxc-dev-testing` `references/browser-testing.md` §4.7). Do not duplicate desktop tool
 instructions in this reference.

@@ -1,6 +1,6 @@
 # Circular Dependency Detection & Resolution
 
-Last reviewed: 2026-07-02
+Last reviewed: 2026-12-26
 
 Deep reference for detecting, classifying, and resolving circular dependencies across ecosystems.
 
@@ -12,14 +12,19 @@ Deep reference for detecting, classifying, and resolving circular dependencies a
 
 ```bash
 # madge — the standard tool for JS/TS circular detection
-npx madge --circular --extensions ts,tsx src/
+npx madge --circular --extensions ts,tsx src/   # exits 1 on a cycle
+# With path aliases add --ts-config tsconfig.json; otherwise madge skips them and reports no cycle
 npx madge --circular --extensions ts,tsx --image graph.svg src/  # visual graph
 
 # dpdm — faster for single-entry analysis
-npx dpdm --circular --tree false src/index.ts
+# --exit-code is required for a gate; without it dpdm exits 0 even when it prints a cycle
+npx dpdm --no-tree --no-warning --exit-code circular:1 src/index.ts
 
 # ESLint rule (catches at lint time, not just CI)
-# .eslintrc: { "rules": { "import/no-cycle": ["error", { "maxDepth": 3 }] } }
+# eslint.config.js with eslint-plugin-import-x, a parser and a TypeScript resolver:
+#   plugins: { 'import-x': importX }, rules: { 'import-x/no-cycle': 'error' }
+# A repo already on eslint-plugin-import and ESLint 9 or older keeps import/no-cycle.
+# import-x ignores type-only imports unless includeTypes is set, and maxDepth hides longer cycles.
 
 # dependency-cruiser — most configurable
 npx depcruise --validate .dependency-cruiser.cjs src/
@@ -28,24 +33,17 @@ npx depcruise --validate .dependency-cruiser.cjs src/
 ### Python
 
 ```bash
-# pydeps — package-level cycle detection
-pydeps --no-output --show-cycles src/
+# Quick check: exits 8 on a cycle. Run it from the directory that contains the package.
+uvx pylint --disable=all --enable=cyclic-import mypackage
 
-# importlab — Google's import analysis tool
-importlab --trim src/
-
-# Manual: grep for cross-imports
-grep -rn "from.*import" src/ | sort | uniq -d
+# CI rule: an import-linter contract of type acyclic_siblings in .importlinter, exits 1 on a cycle
+uvx --from import-linter lint-imports
 ```
 
 ### Go
 
 ```bash
-# Go compiler catches import cycles at build (always enforced)
-go build ./...  # cycle = compile error
-
-# For analysis without build:
-go vet ./...
+go build ./...  # the compiler rejects every package import cycle
 ```
 
 ### Rust

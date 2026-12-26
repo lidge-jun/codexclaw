@@ -1,7 +1,7 @@
 # Architecture Patterns
 
 When to use which pattern, how to structure code, and when to split.
-Synthesized from dev-backend + dev-scaffolding (Lidge Standard) + senior-architect (alirezarezvani).
+Synthesized from dev-backend + dev-scaffolding + senior-architect (alirezarezvani).
 
 ---
 
@@ -31,7 +31,7 @@ Routes → Controllers → Services → Repositories → Database
 | Module needs different scaling             | Extract to separate service          |
 | Separate team needs independent deploy     | Extract to microservice              |
 | Technology mismatch (Python ML + Node API) | Separate per technology              |
-| File > 500 lines                           | Split by domain within same layer    |
+| File > 400 lines                           | Look for a second responsibility     |
 | Feature > 10 files                         | Create sub-folders by responsibility |
 | **Everything else**                        | Keep in monolith                     |
 
@@ -108,42 +108,9 @@ TimescaleDB → Time-series with SQL
 
 ---
 
-## The Lidge Standard (Project Scaffolding)
+## Project Layout
 
-Three pillars every project must follow:
-
-1. **Screaming Architecture** — folder names reveal what the app does (`stock-price/`, `auth/`, `report/`)
-2. **Colocation** — related files live together (logic + test + schema in same folder)
-3. **Barrel Export** — each feature exposes a single entry point
-
-### Project Skeleton
-
-```
-<project>/
-├── AGENTS.md              # AI context (propose in plan — do not create silently per dev §0.5)
-├── README.md              # Human overview
-├── .env.example           # Env template (never commit .env)
-│   ├── _plan/             # Active plans
-│   ├── _fin/              # Completed work
-│   └── str_func/          # Module documentation
-├── src/                   # Feature-based layout
-│   ├── auth/              # Feature folder
-│   │   ├── auth.tool.ts
-│   │   ├── auth.test.ts
-│   │   └── index.ts       # Public API barrel (package boundary only — see dev-architecture §5)
-│   └── shared/            # Truly shared utils only
-├── config/
-├── docs/
-└── tests/e2e/
-```
-
-### Feature Module Files
-
-| Language   | Main File      | Test File      | Barrel        |
-| ---------- | -------------- | -------------- | ------------- |
-| TypeScript | `name.tool.ts` | `name.test.ts` | `index.ts`    |
-| Python     | `name_tool.py` | `test_name.py` | `__init__.py` |
-| Go         | `name.go`      | `name_test.go` | *(package)*   |
+For folder structure, file placement and feature entry files, use `dev-scaffolding`.
 
 ---
 

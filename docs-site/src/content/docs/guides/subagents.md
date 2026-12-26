@@ -53,7 +53,7 @@ A separate reviewer performs the independent audit. The registrar also supports 
 {
   "role": "reviewer",           // explorer | reviewer | executor | architect
   "mode": "model",              // "default" (main model) or "model" (needs a model id)
-  "model": "gpt-5.5",           // required when mode is "model"
+  "model": "gpt-6.2-sol",       // required when mode is "model"
   "promptOverride": "..."       // optional per-role prompt, or null
 }
 ```
@@ -71,7 +71,7 @@ editors so you can set roles without hand-editing JSON.
 codexclaw does not change a spawn call. Saved settings reach a child only when the main agent passes them:
 
 1. Read the role with `cxc subagents get <role>` or `subagents_get`. Pass `model` and `reasoning_effort`, and put the
-   prompt override at the top of the task. A full-history fork accepts neither model nor effort.
+   prompt override at the top of the task. Full-history forks accept both too (Codex 0.180).
 2. Name every skill the child must read, with the full path of its `SKILL.md`.
 3. State what the child may write and add "You are a leaf. Do not spawn agents."
 4. Treat the child's report as unverified and rerun the decisive check.

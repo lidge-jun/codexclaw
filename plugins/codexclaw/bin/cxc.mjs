@@ -13,9 +13,9 @@
  * dispatcher's payload-servable subset; a parity test pins the two tables
  * against each other (plugins/codexclaw/test/payload-bin.test.mjs).
  *
- * Not here (repo-checkout-only, by design): `gui` (needs node_modules) and
- * `map` (root bin owns the python bootstrap ladder; the repo-map skill docs
- * the payload path). Both print a pointer instead of failing cryptically.
+ * Not here (repo-checkout-only, by design): `gui`, which needs node_modules. It
+ * prints a pointer instead of failing cryptically. `map` runs a Python script of
+ * the repo-map skill and has no component, so it is not in COMMAND_TABLE.
  */
 import { spawnSync } from "node:child_process";
 import { readFileSync, realpathSync } from "node:fs";
@@ -86,6 +86,7 @@ const HELP = [
   "  doctor | reset                 plugin health / state reset",
   "",
   "Workspace intelligence:",
+  "  map [dir]                      list the files of a folder with the symbols they define",
   '  chat search "q" | memory search "q"   recall over ~/.codex artifacts',
   "  skill search|show              dormant-skill discovery",
   "",
@@ -94,7 +95,7 @@ const HELP = [
   "  bg run|list|get|cancel|drain   background tasks; drain collects this session's results",
   "",
   "Repo-checkout only (not in the payload dispatcher):",
-  "  gui, map — use a git checkout of codexclaw (README: Development)",
+  "  gui — use a git checkout of codexclaw (README: Development)",
   "",
   "Agent notes:",
   "  Every command takes --help or -h, prints its usage and changes nothing.",
@@ -141,9 +142,14 @@ if (isMain) {
       process.exit(1);
     }
   }
-  if (cmd === "gui" || cmd === "map") {
+  if (cmd === "map") {
+    const { runRepoMap } = await import("./repo-map.mjs");
+    const { commandInvocation } = await import("../components/cxc-ops/dist/win-exec.js");
+    process.exit(runRepoMap(process.argv.slice(3), commandInvocation));
+  }
+  if (cmd === "gui") {
     console.log(
-      `cxc ${cmd}: available from a repo checkout only (github.com/lidge-jun/codexclaw — see README Development section).`,
+      `cxc gui: available from a repo checkout only (github.com/lidge-jun/codexclaw — see README Development section).`,
     );
     process.exit(process.argv.slice(3).some((a) => a === "--help" || a === "-h") ? 0 : 1);
   }

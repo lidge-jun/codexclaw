@@ -15,8 +15,8 @@ Inside Codex, omit `--session`. The commands that change PABCD state verify the 
 :::caution[Two CLI tiers]
 For v0.1.1 the plugin payload ships its own dispatcher at `bin/cxc.mjs`, so every marketplace
 install has a working terminal surface: `node "<pluginRoot>/bin/cxc.mjs" <command>`. A PATH-level `cxc` / `codexclaw` binary remains a repo-checkout convenience
-(npm link or a shell alias to `bin/codexclaw.mjs`). The payload dispatcher excludes `gui` and
-`map` (repo-checkout-only) and prints a pointer for those instead.
+(npm link or a shell alias to `bin/codexclaw.mjs`). The payload dispatcher excludes `gui`
+(repo-checkout-only) and prints a pointer instead.
 :::
 
 Every command takes `--help` or `-h`, prints its usage and changes nothing. A flag that a command does not know is
@@ -47,7 +47,7 @@ that they run.
 | `cxc bg <verb>` | bg-wake | Run background jobs and collect their results (see below). |
 | `cxc gui` | gui | Start the local dashboard (Vite). |
 | `cxc subagents` | subagent-config | Read/write per-role subagent model and prompt config. |
-| `cxc map` | repo-map | Generate a ranked repository map from the `repo-map` skill. |
+| `cxc map` | repo-map | List the files of a folder with the symbols they define, from the `repo-map` skill. |
 | `cxc provider` | provider-bridge | Show read-only opencodex (`ocx`) provider status (detect mode). |
 | `cxc chat search` / `cxc chat index` | recall | Search or index read-only Codex rollout history under `CODEX_HOME` / `~/.codex`. |
 | `cxc memory search` | recall | Search read-only Codex memory artifacts under `CODEX_HOME` / `~/.codex`. |
@@ -205,9 +205,9 @@ holds the session state, for a linked worktree. Nothing wakes the agent when a j
 cxc map [path] [--map-tokens N|--budget N] [--chat-files <path>...] [--mentioned-idents <name>...] [--verbose]
 ```
 
-`map` runs the `repo-map` skill's vendored tree-sitter/PageRank mapper. It is a stateless
+`map` runs the `repo-map` skill's vendored tree-sitter mapper. It is a stateless
 overview command for unfamiliar repositories and degrades to an install hint when Python
-dependencies are missing.
+dependencies are missing. Files rank equally unless `--chat-files` or `--mentioned-idents` puts some first.
 
 ## skill sub-grammar
 

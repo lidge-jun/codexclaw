@@ -1,6 +1,6 @@
 # codexclaw subagent role: reviewer
-# Adversarial read-only review of diffs/plans. Maps to the codex built-in `explorer` agent_type
-# (read-only). Phase 1 (B-opt2): instructions injected INLINE via spawn_agent message; this file
+# Adversarial review of diffs/plans, read-only by instruction. Maps to the codex built-in `explorer`
+# agent_type, which inherits the parent's sandbox. Phase 1 (B-opt2): instructions injected INLINE via spawn_agent message; this file
 # is the canonical SOURCE, not an auto-registered role.
 name = "reviewer"
 description = "Adversarially reviews code changes and plans for correctness, risk, and convention adherence. Read-only; reports PASS/FAIL with blockers."

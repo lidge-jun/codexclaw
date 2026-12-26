@@ -5,46 +5,65 @@ metadata:
   last-verified: "2026-09-09"
   short-description: "Container, deploy, Kubernetes, IaC, SRE, and branch-lifecycle guidance for production delivery."
 ---
-# Dev-DevOps — Production Infrastructure & Delivery
+# DevOps
 
-> **Backend handoff rule:** When a deploy/SRE gate needs app behavior, `dev-backend` implements
-> the hook (health handler, readiness dependency check, trace/span/log fields, migration
-> compatibility, shutdown hook). `dev-devops` defines the operational gate, rollout/rollback
-> behavior, alert policy, and release proof. This skill owns deployment strategy, rollback
-> proof, observability operations, health/readiness operational gates, SLOs, incident response,
-> and infrastructure/runtime delivery.
+Change how software is built, shipped, hosted or operated, and prove that the change works and can be undone.
 
-Class, fast path, rule authority, proof, and safety: [dev](../dev/SKILL.md). Current/public evidence: [dev routing](../dev/SKILL.md#conditional-routes).
+Not for application code: health handlers, telemetry code and migrations belong to `dev-backend`, test design to `dev-testing`, security policy to `dev-security`. This skill owns the gates that use them.
 
-Severity and rule authority are distinct (`dev` §0.2). Safety/correctness and release
-proof remain mandatory; architecture/tool preferences need project-specific justification.
+## Before you change anything outside the working tree
 
-### §2.7 Release Proof Contract (STRICT)
+- Editing files, rendering and planning need no extra approval. Applying, deploying, publishing, deleting, rotating credentials and changing host settings need an instruction that names the target.
+- Production changes, and any delete, scale-to-zero or revoke, need confirmation for that specific resource, even when writes are already allowed.
+- **DEVOPS-AUTH-01 (STRICT):** use OIDC, workload identity or trusted publishing. Use a stored token only when those are unavailable. Scope it narrowly, keep it in the managed secret store and name who rotates it. Never put a secret in Git, a Dockerfile `ARG` or `ENV`, or a log.
 
-**Rule (DEVOPS-RELEASE-PROOF-01):** A release claim must name the artifact digest, workflow/builder identity, deploy target/environment, smoke-test evidence, and rollback evidence. Keep the proof at router level; detailed package, platform, and SLSA mechanics live in [package-release.md](references/package-release.md), [cross-platform-release.md](references/cross-platform-release.md), and [platform-engineering.md](references/platform-engineering.md).
+## Procedure
 
-## Modular References
+1. **Read the current state.** Find the workflows, Dockerfiles, manifests and IaC that own this behavior, and the last green run. Keep the project's tools and pinned versions unless the task is to change them.
+2. **Write down the rollback first.** Name the previous digest or version and the command that restores it. Every deployment must be able to roll back within 5 minutes. Database changes stay compatible with the running version: add, backfill, switch reads, then drop in a later release.
+3. **Make the smallest change.** Pin what you add: base images by digest, third-party actions by commit SHA, providers and modules by version. Give each workflow job only the permissions it uses.
+4. **Check it** with the matching row. If a tool or cluster is missing, report that check as NOT RUN. Do not install shared tools or swap in a weaker check.
+
+| Surface | Command | Pass |
+|---|---|---|
+| GitHub workflow | `actionlint` | exit 0, then a green run on this commit |
+| Dockerfile | `docker buildx build --check .` then `docker buildx build --load -t app:check .` | both exit 0 |
+| Image user | `docker image inspect -f '{{.Config.User}}' app:check` | prints a user other than root or 0 |
+| Image scan | `trivy image --severity CRITICAL,HIGH --exit-code 1 app:check` | exit 0; a finding blocks the push |
+| Kubernetes | `kubectl config current-context`, then `kubectl diff -k <overlay>` | intended cluster; exit 0 or 1 with only intended changes (above 1 is an error) |
+| OpenTofu (or `terraform`) | `tofu fmt -check -recursive && tofu validate && tofu plan -out=tfplan` | exit 0; no unexplained destroy or replace |
+| npm package | `npm pack --dry-run` | only intended files are listed |
+
+5. **Deliver when authorized.** Build once and promote that digest: staging, smoke test, production approval, production, smoke test. For Kubernetes wait on `kubectl rollout status deployment/<name> --timeout=5m`. If a smoke test fails, roll back first and diagnose second.
+6. **Report** the commands run, their results and what was NOT RUN.
+
+**DEVOPS-RELEASE-PROOF-01 (STRICT):** a release claim names the artifact digest, the workflow or builder that made it, the target environment, the smoke-test evidence and the rollback evidence.
+
+A new production service also needs resource limits, probes, a user-facing SLO with alerts, and a runbook.
+
+## References
+
+Read one only when its condition applies.
 
 | Condition | Reference |
 |---|---|
-| Container builds or image push | [container-build-rules.md](references/container-build-rules.md); [docker.md](references/docker.md) |
-| Deploy pipeline, rollout, rollback, secrets, or GitOps | [deployment-pipeline-rules.md](references/deployment-pipeline-rules.md); [ci-cd-deploy.md](references/ci-cd-deploy.md) |
-| Freeze or GO/NO-GO publication decision | [release-readiness.md](references/release-readiness.md) |
-| Package publishing, registry auth, trusted publishing, or distribution channels | [package-release.md](references/package-release.md) |
-| Release depends on OS-local behavior | [cross-platform-release.md](references/cross-platform-release.md) |
-| Tauri, AppKit/SwiftUI, WidgetKit, menu-bar/tray, embedded runtimes; desktop acceptance or release readiness | [native-desktop-acceptance.md](references/native-desktop-acceptance.md) |
-| TCC, Gatekeeper, login/background items, keychain, or Apple Events approval prompts | [macos-system-approvals.md](references/macos-system-approvals.md) |
-| Homebrew Formula/Cask distribution | [homebrew.md](references/homebrew.md) |
-| Platform, DORA, provider routing, or SLSA handoff | [platform-engineering.md](references/platform-engineering.md) |
-| K8s deploys, Gateway API, scaling, or manifest checks | [kubernetes-basics.md](references/kubernetes-basics.md); [kubernetes.md](references/kubernetes.md) |
-| Stacked/dependent PRs or unexpected CI runs | [Stacked PRs](../dev/references/stacked-prs.md) |
-| Authorized branch/worktree cleanup | [branch-hygiene-rules.md](references/branch-hygiene-rules.md); [branch-lifecycle.md](references/branch-lifecycle.md) |
-| Repository setup, rulesets, auto-delete, or PR limits | [repo-bootstrap.md](references/repo-bootstrap.md) |
-| Agent-authored intake policy or superseded PRs | [agent-pr-intake.md](references/agent-pr-intake.md) |
-| Local worktree/branch GC or scheduled cleanup | [local-gc.md](references/local-gc.md) |
-| IaC modules, state, or blast radius | [infrastructure-code-rules.md](references/infrastructure-code-rules.md); [iac.md](references/iac.md) |
-| SLO, error budget, incident, or runbook | [sre-basics.md](references/sre-basics.md); [sre-foundations.md](references/sre-foundations.md) |
-| Edge/serverless delivery | [edge-serverless.md](references/edge-serverless.md) |
-| GPU clusters, model registry, scaling, or MLOps | [ml-infra.md](references/ml-infra.md) |
-| Ownership overlaps with app, testing, or security work | [delivery-boundaries.md](references/delivery-boundaries.md) |
-| Submitting infrastructure changes | [infrastructure-preflight.md](references/infrastructure-preflight.md) |
+| Writing a Dockerfile or Compose file; scanning or signing images | [docker.md](references/docker.md) |
+| Reusable workflows, GitOps, canary or blue-green rollout, migrations | [ci-cd-deploy.md](references/ci-cd-deploy.md) |
+| CI expense or runs on stacked PRs | [stacked PRs](../dev/references/stacked-prs.md) |
+| Writing manifests, Gateway API, scaling, Helm, Argo CD | [kubernetes.md](references/kubernetes.md) |
+| State, modules, drift or IaC tool choice | [iac.md](references/iac.md) |
+| Publishing a package or image; registry auth | [package-release.md](references/package-release.md) |
+| Homebrew Formula or Cask | [homebrew.md](references/homebrew.md) |
+| Freeze, or a decision to publish | [release-readiness.md](references/release-readiness.md) |
+| A release claim depends on local OS behavior | [cross-platform-release.md](references/cross-platform-release.md) |
+| Tauri, AppKit/SwiftUI, WidgetKit, menu-bar apps, embedded runtimes | [native-desktop-acceptance.md](references/native-desktop-acceptance.md) |
+| macOS privacy, Gatekeeper, login-item or keychain prompts | [macos-system-approvals.md](references/macos-system-approvals.md) |
+| SLO, alerting, incident, runbook or postmortem | [sre-foundations.md](references/sre-foundations.md) |
+| Workers, edge functions, Lambda@Edge | [edge-serverless.md](references/edge-serverless.md) |
+| GPU scheduling, model registry or serving | [ml-infra.md](references/ml-infra.md) |
+| DORA metrics or an internal platform | [platform-engineering.md](references/platform-engineering.md) |
+| Giving an agent infrastructure credentials | [agent-infra-safety.md](references/agent-infra-safety.md) |
+| Deleting branches, or automating it | [branch-hygiene-rules.md](references/branch-hygiene-rules.md), then [branch-lifecycle.md](references/branch-lifecycle.md) |
+| Cleaning local worktrees and branches | [local-gc.md](references/local-gc.md) |
+| Repository setup, rulesets, merge settings, PR limits | [repo-bootstrap.md](references/repo-bootstrap.md) |
+| Policy for agent-written PRs; superseded PRs | [agent-pr-intake.md](references/agent-pr-intake.md) |

@@ -43,14 +43,6 @@
       "name": "cxc-dev-devops"
     },
     {
-      "folder": "dev-diagram-viewer",
-      "name": "cxc-dev-diagram-viewer"
-    },
-    {
-      "folder": "dev-frontend",
-      "name": "cxc-dev-frontend"
-    },
-    {
       "folder": "dev-scaffolding",
       "name": "cxc-dev-scaffolding"
     },
@@ -63,16 +55,8 @@
       "name": "cxc-dev-testing"
     },
     {
-      "folder": "dev-uiux-design",
-      "name": "cxc-dev-uiux-design"
-    },
-    {
       "folder": "dev-visualizer",
       "name": "cxc-dev-visualizer"
-    },
-    {
-      "folder": "goalplan",
-      "name": "cxc-goalplan"
     },
     {
       "folder": "interview",
@@ -89,10 +73,6 @@
     {
       "folder": "lunasearch",
       "name": "cxc-lunasearch"
-    },
-    {
-      "folder": "orchestrate",
-      "name": "cxc-orchestrate"
     },
     {
       "folder": "pabcd",
@@ -117,10 +97,6 @@
     {
       "folder": "search",
       "name": "cxc-search"
-    },
-    {
-      "folder": "skill-hub",
-      "name": "cxc-skill-hub"
     },
     {
       "folder": "worktree-guardian",

@@ -47,6 +47,17 @@ test("cxc map surfaces fixture symbols across TS/Python/Rust", (t) => {
     assert.match(res.stdout, /alphaFn/);
     assert.match(res.stdout, /gamma_helper/);
     assert.match(res.stdout, /epsilon_run/);
+
+    // A budget that cuts the map keeps the same files in every run. PYTHONHASHSEED changes set order.
+    const cut = (seed, ...extra) => {
+      const r = spawnSync(process.execPath,
+        [join(repoRoot, "bin", "codexclaw.mjs"), "map", fixturesDir, "--budget", "60", ...extra],
+        { encoding: "utf8", cwd: repoRoot, env: { ...process.env, CODEXCLAW_REPOMAP_CACHE: cacheDir, PYTHONHASHSEED: String(seed) } });
+      assert.equal(r.status, 0, `stderr: ${r.stderr}`);
+      return r;
+    };
+    assert.ok(cut(1).stdout.length < res.stdout.length, "the small budget must cut the map");
+    assert.equal(new Set([1, 2, 3, 4, 5, 6].map((seed) => cut(seed).stdout)).size, 1);
     const strays = readdirSync(repoRoot).filter((f) => f.startsWith(".repomap.tags.cache"));
     assert.deepEqual(strays, [], "stray upstream cache dir created in cwd");
   } finally {

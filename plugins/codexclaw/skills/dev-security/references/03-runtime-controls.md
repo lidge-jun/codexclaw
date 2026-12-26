@@ -23,7 +23,7 @@ This skill owns header policy values.
 `dev-backend` owns middleware ordering and integration points.
 
 **Minimum production header baseline**
-- `Strict-Transport-Security: max-age=31536000; includeSubDomains`
+- `Strict-Transport-Security: max-age=31536000; includeSubDomains` (add `includeSubDomains` only when every subdomain serves HTTPS)
 - `Content-Security-Policy` with explicit `default-src`, `script-src`, `style-src`, `img-src`, `connect-src`, `frame-ancestors`, and `base-uri`
 - `X-Content-Type-Options: nosniff`
 - `Referrer-Policy: strict-origin-when-cross-origin`
@@ -40,7 +40,7 @@ Apply these via the framework's standard header middleware (Helmet for Express, 
 - Prefer cookies over browser storage for session tokens.
 
 See `../references/owasp-top10.md` A02 and A05.
-See `dev-design/SKILL.md` §§5-7 for performance and accessibility guardrails that still apply after security changes.
+The performance and accessibility rules in `dev-design` still apply after security changes.
 
 ## 6. Rate Limiting
 

@@ -5,7 +5,7 @@
    **SoT sync (DEFAULT, SOT-SYNC-01):** locate the repo's general source-of-truth
    docs (architecture/INDEX docs, or equivalent) — found in P, patched HERE so SoT
    and code never diverge silently; if the repo has none, recommend creating one
-   (dev-scaffolding §2.1) in the D summary.
+   ([dev-scaffolding](../../dev-scaffolding/references/source-of-truth-layout.md) §2.1) in the D summary.
 
    **C-READER-01 (DEFAULT):** when the work-phase delivers a document, report or
    visualization to a person, C includes the fresh-reader check from

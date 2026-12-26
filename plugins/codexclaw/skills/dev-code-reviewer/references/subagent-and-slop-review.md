@@ -1,6 +1,6 @@
 ## 6. Subagent Review Mode
 
-Parallelize review only when domain breadth exceeds one reviewer's context (e.g., frontend + backend + infra in a single diff, or when the diff spans too many unrelated domains for a single pass). Each subagent receives its file subset, the review process from sections 1-5, and outputs structured findings. The main agent deduplicates, normalizes severity, and presents a unified review.
+Parallelize review only when domain breadth exceeds one reviewer's context (e.g., frontend + backend + infra in a single diff, or when the diff spans too many unrelated domains for a single pass). Each subagent receives its file subset, the procedure in SKILL.md, and outputs structured findings. The main agent deduplicates, normalizes severity, and presents a unified review.
 
 ### AI Tool Integration Awareness
 
@@ -51,4 +51,4 @@ is removed too. For a **non-replacing** deletion, a regression that goes RED pro
 is load-bearing — do not approve the deletion.
 
 Test adequacy for prose-wording changes follows `dev-testing`'s `TEST-PROMPT-SEAM-01`; that
-skill owns test adequacy (see §"Scope" above) and this rule does not restate it.
+skill owns test adequacy.

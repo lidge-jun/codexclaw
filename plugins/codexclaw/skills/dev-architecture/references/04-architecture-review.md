@@ -24,8 +24,7 @@ When reviewing any PR that adds/modifies module structure, verify:
 | Dead files/exports/deps | knip | `npx knip` |
 | Monorepo package consistency | sherif | `npx sherif` |
 | Import boundaries | eslint-plugin-boundaries | ESLint with boundaries config |
-| Layer violations | dependency-cruiser | `npx depcruise --validate .dependency-cruiser.cjs src/` |
-| Barrel abuse | custom ESLint rule | `no-restricted-imports` pattern for internal index files |
+| Barrel abuse | dependency-cruiser | Rules in [Barrel files](barrel-discipline.md#automated-enforcement) |
 | Module size | custom script | `find src -name '*.ts' -exec wc -l {} + | awk '$1 > 400'` |
 
 On Windows without Unix tools, use PowerShell equivalents: `Get-ChildItem -Recurse`,

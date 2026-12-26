@@ -28,8 +28,8 @@ Skills carry the development discipline. Seven skills are implicit-visible in th
 `agents/openai.yaml` files: `dev`, `search`, `interview`, `pabcd`, `recall`, `loop`,
 and `dev-design`.
 Everything else (`dev-backend`, `dev-testing`, `qa`, `repo-map`, `ast-grep`, ...) loads on
-demand by explicit mention, trigger match, or `cxc-dev` routing. The skill hub is a catalog, not
-a runtime loader. See the [Skills guide](/codexclaw/guides/skills/).
+demand by explicit mention or `cxc-dev` routing. Name a skill to be sure it loads: since Codex 0.176 the model
+sees skill names without their descriptions by default. See the [Skills guide](/codexclaw/guides/skills/).
 
 ## No lifecycle hooks
 

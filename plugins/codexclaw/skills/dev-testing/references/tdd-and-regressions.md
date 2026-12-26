@@ -51,7 +51,7 @@ When the project supports a sandbox/mock mode, use it for fast DB-free regressio
 - Force sandbox mode in test setup: `process.env.SANDBOX_MODE = 'true'`
 - Assert sandbox responses match the same contract as production responses.
 - Treat sandbox/production parity as a high-priority regression target.
-- In sandbox/spike mode, write tests for bugs found — coverage grows organically. For production refactors, see §1.5 (tests required for behavior changes).
+- In sandbox/spike mode, write tests for bugs found — coverage grows organically. For production refactors, behavior changes need tests.
 
 ---
 ## 6.7 Test-Induced Production Defense Detection

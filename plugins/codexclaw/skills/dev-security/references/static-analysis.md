@@ -1,6 +1,6 @@
 # Static Analysis and Security Tooling
 
-Last reviewed: 2026-07-02
+Last reviewed: 2026-12-26
 
 Security tooling belongs inside the development loop: write code, scan locally, fix findings, scan again, then let CI enforce the same baseline.
 
@@ -19,10 +19,13 @@ Security tooling belongs inside the development loop: write code, scan locally, 
 ## Semgrep
 
 ```bash
-semgrep --config=auto .
-semgrep --config=p/owasp .
-semgrep --config=p/trailofbits .
+semgrep scan --config=p/default --error .
+semgrep scan --config=p/owasp-top-ten --error .
+semgrep scan --config=p/trailofbits --error .
 ```
+
+Without `--error`, findings still exit 0 and a gate built on them never fails. `--config=auto` sends the
+project URL to the Semgrep registry. Add `--metrics=off` to a named ruleset to stop usage reports.
 
 Custom rule example:
 ```yaml
@@ -40,55 +43,66 @@ rules:
 
 ## CodeQL
 
+Prefer GitHub's default setup. Use a workflow only when you need custom queries or build steps.
+
 ```yaml
 name: codeql
 on:
   pull_request:
   push:
-    branches: [main, agent]
+    branches: [main]
 
 jobs:
   analyze:
     runs-on: ubuntu-latest
     permissions:
-      actions: read
+      actions: read # private repositories only
       contents: read
       security-events: write
+    strategy:
+      matrix:
+        include: # keep only the languages in the repository
+          - { language: javascript-typescript, build-mode: none }
+          - { language: python, build-mode: none }
+          - { language: go, build-mode: autobuild }
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2 (unverified)
-      - uses: github/codeql-action/init@6bb031f19398d5e737441fa72f52dc95012a9e8a # v3.28.16 (unverified)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
-          languages: javascript-typescript, python, go
-      - uses: github/codeql-action/autobuild@6bb031f19398d5e737441fa72f52dc95012a9e8a # v3.28.16 (unverified)
-      - uses: github/codeql-action/analyze@6bb031f19398d5e737441fa72f52dc95012a9e8a # v3.28.16 (unverified)
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
 ```
 
 ## ESLint Security Plugin
 
 ```bash
-npm install --save-dev eslint-plugin-security
+npm install --save-dev eslint @eslint/js eslint-plugin-security
 ```
 
 ```js
-module.exports = {
-  extends: ['eslint:recommended'],
-  plugins: ['security'],
-  rules: {
-    'security/detect-eval-with-expression': 'error',
-    'security/detect-child-process': 'warn',
-    'security/detect-non-literal-fs-filename': 'warn',
-  },
-};
+// eslint.config.js in a CommonJS package. Use import and export default in an ES module package.
+const js = require('@eslint/js');
+const pluginSecurity = require('eslint-plugin-security');
+
+module.exports = [
+  js.configs.recommended,
+  pluginSecurity.configs.recommended, // reports warnings
+  { rules: { 'security/detect-eval-with-expression': 'error' } },
+];
 ```
+
+ESLint 10 no longer reads `.eslintrc` files.
 
 ## Dependency Audits
 
 ```bash
 npm audit --audit-level=high
-pip-audit
-python -m bandit -q -r .
+pip-audit -r requirements.txt   # or: pip-audit .   for pyproject.toml
 govulncheck ./...
 ```
+
+`pip-audit` without an argument audits the active Python environment, which may not be the project's.
 
 Rules:
 - Fail CI on high or critical findings unless an exception is documented.
@@ -105,29 +119,23 @@ bandit -q -r app tests scripts
 ## Gitleaks
 
 ```bash
-gitleaks detect --source=. --no-git
-gitleaks protect --staged --verbose
+gitleaks git --redact .                         # committed history
+gitleaks dir --redact .                         # files on disk
+gitleaks git --pre-commit --staged --redact .   # staged changes, for hooks
 ```
 
-Use `detect` for repository scans and `protect --staged` in hooks.
+These commands need v8.19 or newer. Older versions use `detect` and `protect`.
 
 ## Pre-commit Hook
 
-Use a repo-local hook when pre-commit is not standardized.
+Use a repo-local hook when pre-commit is not standardized. Leave slow scans to CI.
 
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
 
-gitleaks protect --staged --verbose
-semgrep --config=auto .
-if [ -f package.json ]; then
-  npm audit --audit-level=high
-fi
-if [ -f requirements.txt ] || [ -f pyproject.toml ]; then
-  pip-audit
-  bandit -q -r .
-fi
+gitleaks git --pre-commit --staged --redact .
+semgrep scan --config=p/default --error .
 ```
 
 ## GitHub Actions Security Pipeline
@@ -137,34 +145,30 @@ name: security
 on:
   pull_request:
   push:
-    branches: [agent]
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
-  sast:
+  scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2 (unverified)
-      - uses: actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8 # v4.0.2 (unverified)
-        if: hashFiles('package-lock.json') != ''
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: '22'
-      - uses: actions/setup-python@42375524ce98b5c2f38de1235a9ff8635e4d5d80 # v5.1.0 (unverified)
-        if: hashFiles('requirements.txt', 'pyproject.toml') != ''
-        with:
-          python-version: '3.12'
-      - run: npm ci
-        if: hashFiles('package-lock.json') != ''
+          fetch-depth: 0 # gitleaks needs the history
+          persist-credentials: false
+      - run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git --redact /repo
+      - run: pipx run semgrep==1.190.0 scan --config=p/default --error .
       - run: npm audit --audit-level=high
         if: hashFiles('package-lock.json') != ''
-      - run: python -m pip install pip-audit bandit semgrep
+      - run: pipx run pip-audit==2.10.1 -r requirements.txt
+        if: hashFiles('requirements.txt') != ''
+      - run: pipx run bandit==1.9.4 -q -r .
         if: hashFiles('requirements.txt', 'pyproject.toml') != ''
-      - run: pip-audit
-        if: hashFiles('requirements.txt', 'pyproject.toml') != ''
-      - run: bandit -q -r .
-        if: hashFiles('requirements.txt', 'pyproject.toml') != ''
-      - run: semgrep --config=auto .
-      - run: gitleaks detect --source=. --no-git
 ```
+
+The versions were current on 2026-12-26. Look up newer ones before copying. Pin actions by commit SHA.
 
 ## Recommended Gate by Stack
 

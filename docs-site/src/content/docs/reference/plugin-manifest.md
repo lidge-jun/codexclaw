@@ -24,8 +24,7 @@ tells Codex which skills and MCP servers to load.
 The empty object states that the plugin has no hook, so Codex does not look for a default hooks file.
 The build, `cxc doctor` and the inventory check refuse any other value.
 
-The payload contains nine component packages under `components/` and 30 skill folders under `skills/`, six of
-them redirects from old names. The GUI is a separate workspace package under `plugins/codexclaw/gui/`.
+The payload contains nine component packages under `components/` and 24 skill folders under `skills/`. The GUI is a separate workspace package under `plugins/codexclaw/gui/`.
 
 ## Interface metadata
 

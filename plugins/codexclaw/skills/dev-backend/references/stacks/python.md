@@ -30,7 +30,7 @@ uv add --dev pytest httpx ruff mypy
 # pyproject.toml
 [tool.ruff]
 line-length = 88
-target-version = "py312"
+# Ruff reads requires-python from [project]; set target-version only without it
 
 [tool.mypy]
 strict = true
@@ -102,6 +102,8 @@ async def get_dashboard(user_id: str):
     )
     return {"profile": profile, "orders": orders, "notifications": notifications}
 
+# One SQLAlchemy AsyncSession cannot run concurrent queries; give each task its own session
+
 # ❌ BAD — blocking the event loop
 import time
 time.sleep(5)  # Use asyncio.sleep(5) instead
@@ -154,7 +156,7 @@ from httpx import AsyncClient
 async def test_create_user(client: AsyncClient):
     response = await client.post("/api/users", json={"email": "test@example.com", "name": "Test"})
     assert response.status_code == 201
-    assert response.json()["data"]["email"] == "test@example.com"
+    assert response.json()["email"] == "test@example.com"
 ```
 
 ---

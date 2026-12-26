@@ -1,6 +1,6 @@
 # ML Infrastructure — GPU Clusters, Model Registry, Serving
 
-Last reviewed: 2026-06-16
+Last reviewed: 2026-12-26
 Applies to: NVIDIA GPU clusters, model serving platforms, MLOps
 When to read: ML infrastructure provisioning or model deployment
 Canonical owner: dev-devops (infra layer); dev-backend owns API/serving code patterns
@@ -97,10 +97,10 @@ models/
 
 | Pattern | When | Tool |
 |---------|------|------|
-| REST/gRPC API | Low-medium throughput, general models | FastAPI, TorchServe, Triton |
+| REST/gRPC API | Low-medium throughput, general models | FastAPI, vLLM, Triton (TorchServe is no longer maintained) |
 | Batch inference | Large dataset, latency-tolerant | Spark, Ray, SageMaker Batch |
 | Streaming | Real-time features, event-driven | Kafka + model sidecar |
-| Edge inference | Latency-critical, privacy-sensitive | ONNX Runtime, TF Lite, Core ML |
+| Edge inference | Latency-critical, privacy-sensitive | ONNX Runtime, LiteRT (formerly TF Lite), Core ML |
 
 ### K8s Serving with Scale-to-Zero
 
@@ -119,8 +119,8 @@ spec:
     - type: prometheus
       metadata:
         serverAddress: http://prometheus:9090
-        metricName: http_requests_total
-        query: rate(http_requests_total{service="model-server"}[2m])
+        # Measure at the gateway. Pods report nothing while scaled to zero.
+        query: sum(rate(gateway_requests_total{service="model-server"}[2m]))
         threshold: "10"
   cooldownPeriod: 300  # 5min before scale-down
 ```
@@ -175,7 +175,7 @@ Full model (PyTorch/TF)
 | ONNX Runtime | Cross-platform | General inference, web |
 | TensorRT | NVIDIA GPU | GPU-optimized inference |
 | Core ML | Apple devices | iOS/macOS on-device |
-| TF Lite | Mobile/embedded | Android, IoT |
+| LiteRT (formerly TF Lite) | Mobile/embedded | Android, IoT |
 
 ---
 

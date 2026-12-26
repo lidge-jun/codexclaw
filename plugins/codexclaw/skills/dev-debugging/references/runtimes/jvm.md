@@ -23,8 +23,8 @@ containerized JVMs may not be visible from the host.
 1. **Logs + health endpoint** — structured logging is always the first probe.
 2. **`jcmd` live diagnostics** — thread dumps (`Thread.print -l`), class
    histograms (`GC.class_histogram`), heap dumps (`GC.heap_dump`), VM
-   command line (`VM.command_line`). Prefer `jcmd` over `jstack`/`jmap`
-   (deprecated paths in JDK 24+).
+   command line (`VM.command_line`). Prefer `jcmd` over `jstack`/`jmap`,
+   which Oracle documents as experimental and unsupported.
 3. **JFR short profile** — `jcmd $PID JFR.start name=debug settings=profile
    duration=120s filename=debug.jfr`, then `jfr view hot-methods debug.jfr`.
    Low overhead, production-safe.

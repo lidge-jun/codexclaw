@@ -1,7 +1,7 @@
 # Full Pre-Flight Checklist (launch/audit depth)
 
 Companion to the `dev-design/SKILL.md` pre-flight row. The router keeps the minimum blocking gates;
-this file is the full launch/audit list. Production surfaces only (`dev` §0.4).
+this file is the full launch/audit list. Production surfaces only (`dev` §0.2).
 
 ## Design & composition
 - [ ] Design record present, or the existing system followed
