@@ -79,12 +79,10 @@ test("a direction is chosen from three finished first screens, and the critic is
   assert.match(step(4), /More controls, labels or information are no advantage unless the brief needs them there/);
   assert.doesNotMatch(step(4), /against the ordinary/i);
   assert.match(step(4), /1440 x 900 and 390 x 844, side by side/);
-  assert.match(step(4), /Choose by yourself or unseen only when nothing else is possible, and say so/);
   assert.match(step(7), /what happens between the words and the picture, without telling what you meant/);
   assert.match(step(7), /questions of step 4 in the main file in their order/);
   const look = section(4).replace(/\s+/g, " ");
   assert.match(look, /1\. Beside the version before it, or the first screen you did not choose: which one would you choose, and what attracts you\? 2\. What is this/);
-  assert.match(look, /no proof of taste/);
 });
 
 test("a material is worked out completely, and no text advises leaving it out", () => {
@@ -166,7 +164,11 @@ test("three versions are three ideas, kept as files until a person has chosen", 
   assert.match(process, /never share their main picture, unless the brief prescribes it\. Three croppings or layouts of one idea count as one/);
   assert.match(process, /A pair is the same when it shares the main picture or the idea, or when regions, main event and verb all match/);
   assert.match(process, /each in its own file/);
-  assert.match(process, /Whenever a person is there, show all three and let the person choose\. If nobody is there, do not choose alone\. A separate agent.*without knowing which one you prefer.*Keep all three files and show them in the report/);
+  assert.match(process, /Whenever a person is there, show all three and let the person choose\. If nobody is there, go on with one\. The report calls that choice provisional.*shows all three captures\. Keep every file/);
+  assert.match(process, /An agent's ranking is never the reason to drop a version/);
+  assert.match(process, /and keep the old file/);
+  for (const words of [process, section(4).replace(/\s+/g, " ")]) assert.match(words, /finds defects and says what it sees[.,] (Its|and its) preference does not decide/);
+  assert.doesNotMatch(process + router, /strongest model/);
   assert.match(process, /In the report and in `DESIGN\.md` or the plan: source, main event, verb and file of each version/);
   assert.match(process, /every small label, caption and panel around the scene whether the visitor would miss it/);
   assert.doesNotMatch(process, /same regions are fine/);

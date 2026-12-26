@@ -80,10 +80,11 @@ other browser on the user's machine unless they agree. Exercise the main action 
 3. Could another product use the words and the main event unchanged? Then make those specific.
 4. What is broken, clipped, unreadable or untrue?
 
-For Redesign and New, let an agent that did not build it answer first. Its preference is one opinion
-and no proof of taste. Fix the most important problems and render again, until no defect of the
-floor and no failed main event is left. After four rounds show the person what remains and do not
-call it finished. Then read the [defects and worn-out devices](references/build/anti-slop.md) once.
+For Redesign and New, let an agent that did not build it answer first. It finds defects and says
+what it sees, and its preference does not decide. Fix the most important problems and render again,
+until no defect of the floor and no failed main event is left. After four rounds show the person
+what remains and do not call it finished. Then read the
+[defects and worn-out devices](references/build/anti-slop.md) once.
 
 ## 5. Check
 

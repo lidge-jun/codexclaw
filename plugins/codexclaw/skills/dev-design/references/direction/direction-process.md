@@ -64,7 +64,7 @@ Render all three at 1440 x 900 and 390 x 844, side by side.
 
 1. **Against each other.** Ignore color, type and picture content. A pair is the same when it shares
    the main picture or the idea, or when regions, main event and verb all match. Build one of them
-   again from its problem statement. Color does not repair it.
+   again from its problem statement and keep the old file. Color does not repair it.
 2. **On the phone.** The relation of words and picture must hold at 390 px.
 
 Look at each as the visitor of step 1. What is seen first, second and third? If several compete,
@@ -80,11 +80,12 @@ familiar, a cliche or weak in its verb is never enough to reject it when it attr
 controls, labels or information are no advantage unless the brief needs them there. Defects that can
 be repaired count little, since the choice is refined anyway. Do not blend versions.
 
-Whenever a person is there, show all three and let the person choose. If nobody is there, do not
-choose alone. A separate agent on the strongest model available ranks the captures in this order,
-without knowing which one you prefer. Keep all three files and show them in the report.
+Whenever a person is there, show all three and let the person choose. If nobody is there, go on with
+one. The report calls that choice provisional, says if it was made unseen and shows all three
+captures. Keep every file.
 
-Choose by yourself or unseen only when nothing else is possible, and say so.
+An agent's ranking is never the reason to drop a version, because agents pull toward the ordinary.
+Untested proposal: show a ranking agent earlier choices of this person first.
 
 ## 5. Continue down the page
 
@@ -103,9 +104,8 @@ type, the origin of the pictures and the survey notes.
 The critic gets the brief, the sentence on the visitor and the captures, without your reasoning or
 which version is newer. Ask the questions of step 4 in the main file in their order. Then ask what
 happens between the words and the picture, without telling what you meant. If the critic cannot say,
-make it stronger. Ask too whether anything pushes that visitor away, and what matters most to
-change.
+make it stronger. Ask too whether anything pushes that visitor away.
 
-Make each change. A rejected one appears in the report with its reason. Without a second agent, ask
-another thread or the person. Only when nobody is there answer yourself, and report "not
-independently reviewed".
+The critic finds defects and says what it sees. Its preference does not decide. Repair each defect,
+or give the reason in the report. Without a second agent, ask another thread or the person. Only
+when nobody is there answer yourself, and report "not independently reviewed".
