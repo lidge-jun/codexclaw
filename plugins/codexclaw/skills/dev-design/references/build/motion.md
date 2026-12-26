@@ -7,15 +7,15 @@ Read when adding, changing or reviewing animation. For anything tied to scrollin
 ## 1. Decide by how often it happens
 
 Name the job first: feedback, a state change, where something came from, or a planned story moment. On a
-working screen, motion without a job goes. On a persuading page ask first what the verb of the direction
-looks like in motion, and decide after you have seen it.
+working screen, motion without a job goes. On a persuading page the shot list says what changes and what
+holds still, and it is written before this file is opened. The recipes here serve it and are no suggestions.
 
 | How often the user sees it | Examples | Default |
 |---|---|---|
 | Constantly, or started by a key | typing, shortcuts, command palette, table sorting | None |
 | Many times a day | hover, press, menu, select, tab | Color, opacity or a small transform, 100-150 ms |
 | Now and then | dialog, drawer, toast, reorder | 150-250 ms, exit shorter than enter |
-| Once or rarely | first run, success, landing hero | Up to about 600 ms, one planned moment |
+| Once or rarely | first run, success, the opening of a page | Up to about 600 ms if it plays by itself |
 
 The times are starting points. Large surfaces take longer than small ones. The user must never wait for
 an animation before acting.
@@ -26,11 +26,10 @@ an animation before acting.
 |---|---|---|
 | TOOL | dashboard, admin, finance, public service, developer tool, sign-in, payment | None. Feedback and state changes only |
 | APP | signed-in consumer, education and community screens | None. Feedback and state changes only |
-| LANDING | landing, campaign, editorial, portfolio, marketing page of any product | As the story asks. Starting value in 2026: one big moment, the rest quiet |
-| EXPERIENCE | interactive story, award entry, microsite | Continuous, if each scene advances the story and the content is reachable without precise scrolling |
+| LANDING | landing, campaign, editorial, portfolio, marketing page of any product | As the shot list says, from none to several |
+| EXPERIENCE | interactive story, microsite | Continuous, if each scene advances the story and the content is reachable without precise scrolling |
 
-Games and interactive art set their own limits. The same reveal repeated on every section counts as one
-moment. A sticky-header shadow, scroll shadows and form progress are state and are allowed everywhere.
+Games and interactive art set their own limits. A sticky-header shadow, scroll shadows and form progress are state and are allowed everywhere.
 
 ### Match the record (FE-MOTION-HONESTY-01, DEFAULT)
 
@@ -87,13 +86,11 @@ recipe in [platform 2026](platform-2026.md#recipes).
 ### Entrance on load
 
 ```css
-@keyframes enter { from { opacity: 0; translate: 0 12px; } }
-@media (prefers-reduced-motion: no-preference) {
-  .enter { animation: enter .5s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i, 0) * 60ms); }
-}
+@keyframes enter { from { /* the state before */ } }
+@media (prefers-reduced-motion: no-preference) { .enter { animation: enter .5s ease-out both; } }
 ```
 
-Use it on one group with at most about 5 steps. Do not delay the largest image or the main heading.
+The resting style is the finished one. Do not delay the largest image or the main heading.
 
 ### Card to detail
 
@@ -145,45 +142,25 @@ export function Items({ items }: { items: { id: string; name: string }[] }) {
 Keep pointer and scroll values in `useMotionValue` and `useTransform`, because state would render on every
 frame. Do not let GSAP and Motion animate the same element.
 
-### Pointer follow
+### Following the pointer
 
-For landing and expressive pages only. Use one listener for the group and keep the pull under 12 px.
+For landing and expressive pages. The fragment gives the position from -0.5 to 0.5, and the direction says what
+answers to it. Reset both values on `pointerleave`, and give touch and keyboard users the same content.
 
 ```js
-const cluster = document.querySelector('.chip-cluster');
 if (matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) {
-  let frame = 0, x = 0, y = 0;
-  cluster.addEventListener('pointermove', (event) => {
-    x = event.clientX; y = event.clientY;
+  let frame = 0, last;
+  area.addEventListener('pointermove', (event) => {
+    last = event;
     frame ||= requestAnimationFrame(() => {
       frame = 0;
-      const box = cluster.getBoundingClientRect();
-      cluster.style.setProperty('--px', ((x - box.left) / box.width - .5).toFixed(3));
-      cluster.style.setProperty('--py', ((y - box.top) / box.height - .5).toFixed(3));
+      const box = area.getBoundingClientRect();
+      area.style.setProperty('--px', (last.clientX - box.left) / box.width - .5);
+      area.style.setProperty('--py', (last.clientY - box.top) / box.height - .5);
     });
-  });
-  cluster.addEventListener('pointerleave', () => {
-    cancelAnimationFrame(frame); frame = 0;
-    cluster.style.setProperty('--px', 0); cluster.style.setProperty('--py', 0);
   });
 }
 ```
-
-```css
-.chip { transition: transform .2s ease-out;
-  transform: translate(calc(var(--px, 0) * var(--pull, 12px)), calc(var(--py, 0) * var(--pull, 12px))); }
-```
-
-## 4. Recipes: scroll (LANDING and EXPERIENCE)
-
-| Need | Use |
-|---|---|
-| Reveal or progress | The guarded recipe in [scroll interaction](scroll-interaction.md#visible-base-state-fe-scroll-base-01-strict) |
-| Browse cards sideways | Native rail below |
-| Cards that stack | `position: sticky` with `top: calc(24px + var(--i) * 18px)`. No script |
-| Wipe, line drawing, growing circle | Scroll-linked CSS below |
-| 3-6 steps beside a held visual | [Pinned stage](scroll-interaction.md#pinned-stage). GSAP timeline below only if scenes must overlap |
-| Product turning frame by frame | Frame sequence below |
 
 ### Native rail
 
@@ -194,45 +171,34 @@ if (matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: 
 
 Add previous and next buttons, and let part of the next card show.
 
-### Scroll-linked CSS
+## 4. Scroll (LANDING and EXPERIENCE)
 
-```css
-@property --r { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
-@keyframes wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-@keyframes draw { from { stroke-dashoffset: 1; } }
-@keyframes portal { from { --r: 8%; } }
-.route { stroke-dasharray: 1; }                      /* <path class="route" pathLength="1"> */
-.portal { clip-path: circle(var(--r) at 50% 50%); }  /* 100% covers the corners */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .wipe, .route, .portal { animation: wipe linear both; animation-timeline: view(); animation-range: entry 20% cover 45%; }
-    .route { animation-name: draw; }
-    .portal { animation-name: portal; }
-  }
-}
-```
+Techniques by need are in [scroll interaction](scroll-interaction.md#techniques-by-need). Here are only the parts
+that go wrong.
 
-Without `@property` the circle jumps instead of growing. Keep the headline as one text node.
+- A custom property jumps instead of changing smoothly until `@property` registers its type.
+- `pathLength="1"` on an SVG path makes its length 1, so `stroke-dashoffset: 1` with `stroke-dasharray: 1` hides
+  all of it at any size.
+- A circle in `clip-path` covers the corners at 100%.
+- Text that changes stays one text node, so that it is read once and as a whole.
 
-### GSAP pinned master timeline
+### GSAP timeline
 
 One timeline with one ScrollTrigger. `gsap.matchMedia()` replaces the deprecated `ScrollTrigger.matchMedia()`
 and reverts everything when the query stops matching.
 
 ```js
 gsap.registerPlugin(ScrollTrigger);
-const media = gsap.matchMedia();
-media.add('(min-width: 721px) and (min-height: 601px) and (prefers-reduced-motion: no-preference)', () => {
-  gsap.timeline({
-    defaults: { ease: 'none' },
-    scrollTrigger: { trigger: '.story', start: 'top top', end: '+=200%', pin: true, scrub: true },
-  })
-    .to('.s1', { autoAlpha: 0, scale: .94 })
-    .from('.s2', { autoAlpha: 0, scale: 1.04 }, '<');
+gsap.matchMedia().add('(min-height: 601px) and (prefers-reduced-motion: no-preference)', () => {
+  const timeline = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: scene, scrub: true } });
+  timeline.from(part, { /* state A of the shot */ });
 });
 ```
 
-- Stack the scenes with CSS only inside the same media query, so all of them stay readable elsewhere.
+- `pin: true` holds the scene. Add it only if the shot list says that something stays, with an `end` from the
+  numbers in scroll interaction and a visible link past the scene.
+- Stack scenes with CSS only inside the same media query, so all of them stay readable elsewhere.
+- Call `ScrollTrigger.refresh()` after images and fonts load.
 - For a zoom, scale a small element or an SVG. A large scaled bitmap can exhaust memory on phones.
 - In React, call this inside `useGSAP(() => { ... }, { scope })` from `@gsap/react`, which cleans up on unmount.
 
@@ -250,31 +216,18 @@ for f in frames/*.png; do cwebp -quiet -q 80 "$f" -o "${f%.png}.webp" && rm "$f"
 This avoids `-c:v libwebp`, which some ffmpeg builds lack, including Homebrew's.
 
 ```js
-function frameSequence(section, canvas, count, url) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;  // the poster stays
-  const context = canvas.getContext('2d'), frames = [];
-  let queued = 0, shown = -1;
-  const draw = () => {
-    queued = 0;
-    const travel = section.offsetHeight - innerHeight;
-    const progress = Math.min(1, Math.max(0, -section.getBoundingClientRect().top / travel));
-    const index = Math.round(progress * (count - 1)), image = frames[index];
-    if (index === shown || !image?.complete || !image.naturalWidth) return;
-    shown = index;
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    canvas.classList.add('ready');  // CSS shows the canvas over the poster
-  };
-  const request = () => { queued ||= requestAnimationFrame(draw); };
-  new IntersectionObserver((entries, observer) => {
-    if (!entries.some((entry) => entry.isIntersecting)) return;
-    observer.disconnect();
-    for (let i = 0; i < count; i++) {
-      frames[i] = new Image(); frames[i].onload = request; frames[i].src = url(i + 1);
-    }
-    addEventListener('scroll', request, { passive: true });
-  }, { rootMargin: '100% 0px' }).observe(section);
+const travel = section.offsetHeight - innerHeight;
+const progress = Math.min(1, Math.max(0, -section.getBoundingClientRect().top / travel));
+const image = frames[Math.round(progress * (frames.length - 1))];
+if (image?.complete && image.naturalWidth) {
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  canvas.classList.add('ready');  // only now does CSS show the canvas over the poster
 }
 ```
+
+- Run it from one passive scroll listener that requests one animation frame, and again when a frame has loaded.
+- Start loading the frames with an IntersectionObserver, one window before the section arrives.
+- Under reduced motion load nothing and bind nothing. The poster stays.
 
 ## 5. Video
 

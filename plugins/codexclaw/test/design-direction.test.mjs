@@ -23,8 +23,8 @@ const links = (from, body) => [...body.matchAll(/\]\((?!https?:)([^)#]+\.md)/g)]
 test("a persuading page and a working screen read little before the first build", () => {
   // Limits in characters. They may only go down. 9283 is the size of the working-screen set before
   // 2026-12-26. The persuading set was 12733 and rose twice by decision of the owner's lead: to 13050
-  // for the survey of the trade (about 1100), and to 14000 because a version is now a story, planned,
-  // built and judged with its next scene, and the old set said nothing about that.
+  // for the survey of the trade (about 1100), and to 14000 because the page is now composed as a
+  // whole before the opening is built, with a shot list, and the old set said nothing about that.
   // A new page also reads the survey file, so it counts in both sets.
   const persuade = chars(["SKILL.md", SURVEY, DIRECTION]), operate = chars(["SKILL.md", SURVEY, APP]);
   assert.ok(persuade <= 14000, "persuade " + persuade);
@@ -63,7 +63,7 @@ test("a direction is chosen from three finished openings, and the critic is aske
   const process = text(join(design, DIRECTION));
   const step = (n) => process.split(/^## /m).find((s) => s.startsWith(n + ".")).replace(/\s+/g, " ");
   assert.match(step(1), /first layout that comes to mind/);
-  assert.match(step(2), /comes from the subject and from outside the web/);
+  assert.match(step(2), /its own source, from the subject and from outside the web/);
   assert.match(step(2), /keep the three farthest apart/);
   assert.match(step(2), /each one you would be willing to ship/);
   assert.match(step(2), /The idea chooses the medium/);
@@ -79,8 +79,8 @@ test("a direction is chosen from three finished openings, and the critic is aske
   assert.match(step(4), /Attraction comes first.*familiar, a cliche or weak in its verb is never enough to reject it when it attracts more/);
   assert.match(step(4), /More controls, labels or information are no advantage unless the brief needs them there/);
   assert.doesNotMatch(step(4), /against the ordinary/i);
-  assert.match(step(4), /1440 x 900 and 390 x 844 as opening, middle of the change and next scene, side by side/);
-  assert.match(step(7), /what happens between the words and the picture, and what changes on the way down, without telling what you meant/);
+  assert.match(step(4), /1440 x 900 and 390 x 844 as opening, middle and next shot, side by side/);
+  assert.match(step(7), /without your reasoning, the shot list or which version is newer.*what happens between the words and the picture, what changed on the way down, what one learned from it/);
   assert.match(step(7), /questions of step 4 in the main file in their order/);
   const look = section(4).replace(/\s+/g, " ");
   assert.match(look, /1\. Beside the version before it, or the opening you did not choose: which one would you choose, and what attracts you\? 2\. What is this/);
@@ -108,7 +108,7 @@ test("strength is judged as the visitor, with no look for an audience and no siz
   assert.match(process, /Age, gender, trade or hobby says nothing about the look/);
   assert.match(process, /What is seen first, second and third\?.*a large or loud screen is fine/);
   assert.match(process, /A repair keeps the idea and its strength.*Making everything smaller or paler is no repair/);
-  assert.match(process, /Ask too whether anything pushes that visitor away/);
+  assert.match(process, /what one learned from it and whether anything pushes that visitor away/);
   const audience = /\b(people|visitors|users|customers|women|men|girls|boys|teens|teenagers|children|kids|seniors|gamers|gardeners|developers|parents)\b[^.|]{0,40}\b(like|love|prefer|want|respond to)\b[^.|]{0,40}\b(colou?rs?|green|blue|pink|calm|dark|pastels?|soft|bold|bright|playful|minimal|large|small)\b/i;
   const ceiling = /\b(at most|no (larger|bigger|more) than|maximum|max|not (above|over)|up to|never above|limit)\b[^.]{0,40}\d\s?(px|rem|em|vw|vh|svh|%|percent)|\d\s?(px|rem|em|vw|%|percent) (at most|or less|maximum)/i;
   assert.match("People who garden like green and calm pages", audience);
@@ -160,25 +160,55 @@ test("the survey gives facts and needs, searches for no look and is no source of
   assert.match(section(2).replace(/\s+/g, " "), /Never take the identity or figures of a company that only has a similar name/);
 });
 
-test("a version is a story with its next scene, and no effect or number of scenes is demanded", () => {
-  const process = text(join(design, DIRECTION)).replace(/\s+/g, " "), scroll = text(join(design, "references/build/scroll-interaction.md")).replace(/\s+/g, " ");
+const scrollFile = join(design, "references/build/scroll-interaction.md"), motionFile = join(design, "references/build/motion.md");
+
+test("the whole page is composed as a film, a still shot on equal terms, and no look comes with it", () => {
+  const process = text(join(design, DIRECTION)).replace(/\s+/g, " ");
+  const film = process.indexOf("Compose the whole page the way a film is composed, before you build the opening");
+  assert.ok(film > 0 && film < process.indexOf("## 1."), "the principle comes before the steps");
+  assert.match(process, /On the web, scrolling is what plays the film\. The visitor sets the speed and stops, goes back or skips, so every shot reads by itself\. A still shot is a shot too, and plain scrolling past it plays the film as well/);
+  assert.match(process, /order and cuts and says nothing about the look/);
   assert.match(process, /the ideal page for this visitor, as if none of those sites existed/);
   assert.match(process, /two qualities from the brief that must be true at once and usually exclude each other/);
-  assert.match(process, /\*\*story\*\*: opening state, turn, last state, the next three states of the main event/);
-  assert.match(process, /A story needs no effect\. Plain scrolling from one state to the next tells it too/);
-  assert.match(process, /the opening, the scene after it and the change between them/);
+  assert.ok(process.includes("| Version | Shot | Stays | Changes from A to B, or still | Visitor knows afterwards | Hands on |"), "one form for every plan");
+  assert.match(process, /A page without any change names the one you considered and why the still version tells it better\. Neither is the default, and "too hard" counts for neither/);
+  assert.match(process, /the same thing changes in the same way are one, whatever the speed or direction/);
+  assert.match(process, /the opening, the next shot and the cut between them/);
   assert.match(process, /The opening holds the name, the offer and one action, at once and without scrolling/);
-  assert.match(process, /opening, middle of the change and next scene/);
-  assert.match(process, /A section may stay still\./);
-  assert.ok(process.includes("references/build/scroll-interaction.md"));
-  assert.match(scroll, /Not every section needs an effect/);
-  assert.match(scroll, /"On scrolling, A becomes B, and the visitor learns C\."/);
-  assert.match(scroll, /Starting values, no limits/);
-  assert.match(scroll, /Content is readable when the effect does not run/);
-  assert.match(scroll, /forward, backward, fast, and with a jump to the end/);
-  const demand = /every section (needs|has|gets|must have) (an? )?(effect|animation|motion|change)|(exactly|at least|always) (\d+|two|three|four|five|six) (pinned|scenes|moments|effects)/i;
+  const demand = /every (section|shot) (needs|has|gets|must have) (an? )?(effect|animation|motion|change)|(exactly|at least|at most|always) (\d+|one|two|three|four|five|six) (pinned|held|scenes|shots|moments|effects)/i;
   assert.match("Every section needs an effect", demand);
-  for (const words of [process, scroll]) assert.doesNotMatch(words.replace("Not every section needs an effect", ""), demand);
+  for (const f of [join(design, DIRECTION), scrollFile, motionFile]) assert.doesNotMatch(text(f).replace(/\s+/g, " "), demand, f);
+});
+
+test("the shot list is written before the scroll reference and in no words of technique", () => {
+  const process = text(join(design, DIRECTION)).replace(/\s+/g, " "), scroll = text(scrollFile).replace(/\s+/g, " ");
+  assert.match(process, /in the words of the subject and without naming a technique/);
+  assert.match(process, /Only with the shot lists written, read .references\/build\/scroll-interaction\.md./);
+  assert.match(scroll.slice(0, 200), /Open this after the shot list is written/);
+  assert.doesNotMatch(process, /\b(pin(ned|s)?|parallax|reveals?|scrub(bed)?|fades?|sticky|snap|wipe|zoom|morph)\b/i, "the plan is not primed with effects");
+});
+
+test("scroll techniques are found by need, unranked, in equal space and without a ready layout", () => {
+  const scroll = text(scrollFile);
+  const part = scroll.split(/^## /m).find((s) => s.startsWith("Techniques by need"));
+  assert.match(part.replace(/\s+/g, " "), /In alphabetical order\. The list is neither complete nor ranked, and techniques combine/);
+  const rows = part.split("\n").filter((l) => /^\| (?!The shot list says)/.test(l)).map((l) => l.split("|").slice(1, -1).map((c) => c.trim()));
+  const needs = rows.map(([need]) => need), sizes = rows.map(([, how]) => how.length);
+  assert.ok(rows.length >= 7 && needs.includes("Nothing moves"));
+  assert.deepEqual(needs, [...needs].sort(), "alphabetical, so no entry is the first choice");
+  assert.ok(Math.max(...sizes) <= 1.4 * Math.min(...sizes), "equal space: " + sizes);
+  const code = (s) => [...s.matchAll(/^```(?:css|js|html|tsx)\n([\s\S]*?)^```/gm)].map((m) => m[1]);
+  const fragments = code(part);
+  assert.ok(fragments.length >= 3);
+  for (const c of fragments) assert.ok(c.trim().split("\n").length <= 7, "a fragment, no scene:\n" + c);
+  // No columns and no ready-made effect in the code of either file. A rail is an interface control.
+  for (const c of [...code(scroll), ...code(text(motionFile).split("## 4.")[1].split("## 5.")[0])])
+    assert.doesNotMatch(c, /grid-template|columns|flex|opacity|autoAlpha|scale\b/, c);
+  for (const row of scroll.split("\n").filter((l) => /^\| .*(windows|moment).*\|/.test(l)))
+    assert.match(row, /Measured|Stated|Observed|Starting value/, row);
+  assert.match(scroll, /Content is readable at every point where the visitor may stop/);
+  assert.match(scroll, /Scrolling back leads to the same states/);
+  assert.match(scroll.replace(/\s+/g, " "), /forward, backward, fast, and with a jump to the end/);
 });
 
 test("a made object is finished or taken in by its surroundings", () => {
@@ -197,7 +227,7 @@ test("three versions are three ideas, kept as files until a person has chosen", 
   assert.match(process, /and keep the old file/);
   for (const words of [process, section(4).replace(/\s+/g, " ")]) assert.match(words, /finds defects and says what it sees[.,] (Its|and its) preference does not decide/);
   assert.doesNotMatch(process + router, /strongest model/);
-  assert.match(process, /In the report and in `DESIGN\.md` or the plan: source, main event, verb, story and file of each version/);
+  assert.match(process, /In the report and in `DESIGN\.md` or the plan: source, main event, verb, shot list and file of each version/);
   assert.doesNotMatch(process, /same regions are fine/);
 });
 

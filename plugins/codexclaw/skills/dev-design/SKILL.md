@@ -15,8 +15,8 @@ Rules here say how well something is done and are never a reason to choose the e
 reason comes from the brief, the idea or the person, never from effort, time or a missing tool. When
 a means fails, try another, then show the person the best version and what is missing.
 
-**Before you design, read this file and what steps 1 and 2 name.** The other references wait until a
-page exists.
+**Before you design, read this file and what steps 1 and 2 name.** The others wait until a step
+names them or a page exists.
 
 ## 1. Settle the scope
 
