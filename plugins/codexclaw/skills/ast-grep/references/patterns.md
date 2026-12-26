@@ -65,6 +65,6 @@ target and sg demands a project config ("No ast-grep project configuration is fo
 
 | What | Evidence |
 | --- | --- |
-| All rows above | Executed 2026-07-02 against scratch fixtures (`sample.ts`, `sample.py`, `unawaited.yml`), ast-grep 0.44.0 (Homebrew), helper v0.1.0 |
+| All rows above | Executed 2026-12-26 against scratch fixtures with ast-grep 0.44.0 and 0.51.4, helper v0.2.0 |
 | LLMs mis-write ast-grep patterns (why this file exists) | https://ast-grep.github.io/blog/more-llm-support.html (checked 2026-07-02) |
 | Pattern syntax reference | https://ast-grep.github.io/guide/pattern-syntax.html (checked 2026-07-02) |

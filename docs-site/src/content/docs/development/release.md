@@ -91,11 +91,12 @@ is pushed, that tag stays pinned to the commit that failed. Retagging is not an
 option. Run the Release workflow through `workflow_dispatch` against `main`
 instead of the `push: tags` trigger, which is what `v0.2.7` had to do.
 
-**A workflow change cannot vouch for its own promotion.** The `enforce-target` check
-runs on `pull_request_target`, which always executes the workflow file from the BASE
-branch. So a PR that changes that workflow is still judged by `main`'s old copy, and
-the first promotion after such a change can never benefit from it. Merge that one with
-`--admin`; the next promotion is the real confirmation.
+**A pull request can change its own target check.** The `enforce-target` check runs on
+`pull_request`, and GitHub then takes the workflow file from the pull request's merge commit. A
+contributor can therefore edit the check that judges them. It is advisory: no branch rule
+requires it. The branch rules and the maintainer who merges remain the control, so read the
+diff of `.github/` before you merge. GitHub starts no `pull_request` workflow while the pull
+request has a merge conflict, so a missing check proves nothing about the target.
 
 ## Promotions are exempt from the target-branch rule
 
@@ -103,6 +104,6 @@ the first promotion after such a change can never benefit from it. Merge that on
 PR from this repository. A fork branch merely named `dev` is not exempt, since the
 check compares `head.repo.full_name`.
 
-If the token cannot draft a PR, the check warns instead of failing - the title prefix
-and the explanatory comment are the enforcement that matters, and a permission the
-repository never granted should not turn into a red check.
+The check has a read-only token. On a wrong base it fails with a message that names `dev` and
+says how to retarget. It changes neither the title nor the draft state. Changing the base starts
+it again, and a rerun reads the current base.

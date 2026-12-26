@@ -8,8 +8,8 @@ it is allowed to do with it.
 ## Host envelope
 
 Use the live tool schema if it differs. Recorded bounds and evidence locators
-live in `test/fixtures/host-thread-bounds.json`; re-derive available artifacts with
-`scripts/check-host-bounds.mjs`. Missing artifacts are NOT RUN, not proof of a bound.
+live in `<pluginRoot>/test/fixtures/host-thread-bounds.json`; re-derive available artifacts with
+`<pluginRoot>/scripts/check-host-bounds.mjs`. Missing artifacts are NOT RUN, not proof of a bound.
 
 | Purpose | Schema or recorded bound |
 |---|---|
@@ -22,7 +22,7 @@ live in `test/fixtures/host-thread-bounds.json`; re-derive available artifacts w
 | fork | `fork_thread({ threadId?, environment? })` |
 | move | `handoff_thread({ threadId, destinationHostId?, followUpPrompt? })` |
 | managed worktree retention | `keepCount` default 15 |
-| subagent capacity | `agents.max_threads` / `maxThreads` default 6 on V1; V2 `features.multi_agent_v2.max_concurrent_threads_per_session` minus the session itself |
+| subagent capacity | `agents.max_concurrent_threads_per_session` counts children only (`agents.max_threads` is its old name). Unset, V1 allows 6 children and V2 allows 3. `features.multi_agent_v2.max_concurrent_threads_per_session` overrides it on V2 and counts the session itself, default 4 |
 | capacity error | `agent thread limit reached` |
 
 ## LANE-LOOP-AUTH-01 (STRICT) — a lane may loop; a leaf never may
@@ -82,7 +82,7 @@ Offsets, normalized impossible dates and local timestamps are rejected. For exam
 
 This fragment accompanies the packet's required lane, work and reporting fields.
 
-Validate with `node plugins/codexclaw/scripts/check-lane-packet.mjs <packet.json>
+Validate with `node "<pluginRoot>/scripts/check-lane-packet.mjs" <packet.json>
 [--mode dispatch|pending|bound] [--json]`. Options may precede or follow the single file;
 missing values, duplicate options, unknown flags/modes and extra files are rejected.
 Single-packet JSON includes `resolved.mode`, and successful text output prints `mode=...`.

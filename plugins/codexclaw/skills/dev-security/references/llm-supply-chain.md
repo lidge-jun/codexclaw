@@ -2,11 +2,28 @@
 
 LLM-integrated systems inherit classical supply-chain risks plus new attack surfaces where natural language is the control plane.
 Use this file when the system ingests external text into LLM context, retrieves documents for RAG, consumes tool/agent output, or exposes prompt-driven workflows to users.
-Cross-references: `agentic-ai-security.md` ASI01/ASI06/ASI07, `dev-backend` refs `llm-integration.md` §6.
+For agents that use tools or memory, also read `agentic-ai-security.md` ASI01, ASI02, ASI04 and ASI06.
+
+[OWASP Top 10 for LLM Applications 2026](https://genai.owasp.org/top-10-for-llm-applications-2026/) (checked 2026-12-26). The 2026 list renumbers the 2025 one, so write the year with each ID.
+
+| ID | Risk | Where to act |
+|---|---|---|
+| LLM01:2026 | Prompt Injection | §1, §4 |
+| LLM02:2026 | Sensitive Information Disclosure | Keep data the user may not see out of the context. Redact logs |
+| LLM03:2026 | Excessive Agency | §1 capability scoping, §3 |
+| LLM04:2026 | Supply Chain | Pin models, datasets, packages and tool servers, and verify their source |
+| LLM05:2026 | Data and Model Poisoning | §2 |
+| LLM06:2026 | Unbounded Consumption | Limit tokens, requests, time and cost per user, plus the call cap in §3 |
+| LLM07:2026 | Misinformation | Check claims against sources before they drive an action. Show uncertainty |
+| LLM08:2026 | Hidden Context Exposure | Assume the system prompt can leak. Keep secrets and access rules out of it |
+| LLM09:2026 | Vector and Embedding Weaknesses | §2 isolation. Authorize retrieval per user |
+| LLM10:2026 | Improper Output Handling | §1 output validation. Encode or parameterize output before HTML, SQL or a shell |
 
 ## §1 Indirect Prompt Injection
 
 Direct injection puts malicious text in the user prompt. Indirect injection hides it in data the LLM consumes — retrieved docs, tool output, web pages, database rows, image alt-text, or email bodies.
+
+No filter or delimiter stops injection reliably. Authorization and tool limits enforced in code must still hold when an injection succeeds.
 
 **Defense layers (apply all, not one):**
 
@@ -55,7 +72,7 @@ collection.add(
     metadatas=[{
         "source": source_url,
         "trust_tier": "internal",
-        "ingested_at": datetime.utcnow().isoformat(),
+        "ingested_at": datetime.now(timezone.utc).isoformat(),
         "content_hash": hashlib.sha256(doc.encode()).hexdigest(),
     } for doc in docs],
 )
@@ -136,6 +153,6 @@ describe("prompt injection defense", () => {
 - [ ] Chained tool calls are capped per request to prevent runaway loops
 
 Cross-references:
-- Agent-level defenses: `references/agentic-ai-security.md` ASI01 (prompt injection), ASI06 (supply chain), ASI07 (memory poisoning)
-- LLM integration patterns: `dev-backend` refs `llm-integration.md` §6 (security hardening)
-- Agent config audit: `dev-security` §8 (MCP vetting, sandbox, blast radius)
+- Agent-level defenses: `agentic-ai-security.md` ASI01 (goal hijack), ASI02 (tool misuse), ASI04 (supply chain), ASI06 (memory and context poisoning)
+- LLM integration patterns: `dev-backend` reference `llm-integration.md`
+- Agent configuration, sandboxing and blast radius: `04-agent-integrity.md`

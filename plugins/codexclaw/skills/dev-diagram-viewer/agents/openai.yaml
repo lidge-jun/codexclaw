@@ -1,5 +1,0 @@
-interface:
-  display_name: "cxc-dev-diagram-viewer"
-  short_description: "Deprecated alias for cxc-dev-visualizer."
-policy:
-  allow_implicit_invocation: false

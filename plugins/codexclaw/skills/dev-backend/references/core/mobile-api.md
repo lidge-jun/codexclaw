@@ -1,6 +1,6 @@
 # Mobile API Patterns
 
-**Last reviewed**: 2026-06-16
+**Last reviewed**: 2026-12-26
 **Applies to**: REST/GraphQL APIs serving mobile clients (iOS, Android, cross-platform)
 **When to read**: Building or modifying APIs consumed by mobile apps, change-surface: mobile-native consumers
 **Canonical owner**: `dev-backend` — API design and server-side patterns for mobile
@@ -78,7 +78,7 @@ const resolvers = {
 | App install / first launch | Register token with server; store `(userId, token, platform, createdAt)` |
 | Token refresh (FCM callback) | Update server record; invalidate old token |
 | User logout | Disassociate token from user (keep token for anonymous push if needed) |
-| App uninstall | FCM returns `NotRegistered` → delete token from DB |
+| App uninstall | FCM HTTP v1 returns `UNREGISTERED` (HTTP 404) → delete token from DB |
 | Token age > 2 months with no activity | Prune from DB to avoid silent delivery failures |
 
 ### Token storage schema
@@ -100,17 +100,20 @@ CREATE INDEX idx_push_tokens_user ON push_tokens(user_id);
 
 | Rule | Detail |
 |------|--------|
-| 야간 푸시 제한 | 21:00~08:00 KST 광고성 푸시 금지 (정보통신망법 제50조) |
+| 야간 푸시 제한 | 21:00~08:00 KST 광고성 푸시는 일반 수신 동의와 별도의 사전 동의가 있어야 전송 가능 (정보통신망법 제50조 제3항) |
 | 수신 동의 | 광고성 푸시는 별도 opt-in 필수; 서비스 알림은 동의 불필요 |
 | 발신자 표시 | 광고성 푸시에 `(광고)` 접두어 + 수신거부 방법 포함 |
-| 야간 발송 처리 | 서버에서 KST 21:00 이후 광고 푸시를 큐에 보관, 08:00에 일괄 발송 |
+| 야간 발송 처리 | 야간 동의가 없는 수신자의 광고 푸시는 서버 큐에 보관하고 08:00 이후 발송 |
 
 ```typescript
 // Push scheduling with KST night restriction
-function shouldDelayPush(type: "ad" | "service", nowKst: Date): boolean {
-  if (type === "service") return false; // Service notifications exempt
-  const hour = nowKst.getHours();
-  return hour >= 21 || hour < 8; // 21:00-08:00 KST blocked for ads
+function shouldDelayPush(type: "ad" | "service", now: Date, nightConsent: boolean): boolean {
+  if (type === "service" || nightConsent) return false;
+  // getHours() would use the server's time zone
+  const hour = Number(new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Seoul", hour: "2-digit", hourCycle: "h23",
+  }).format(now));
+  return hour >= 21 || hour < 8; // 21:00-08:00 KST
 }
 ```
 
@@ -137,7 +140,7 @@ interface SyncQueueItem {
   entityId: string;
   operation: "create" | "update" | "delete";
   payload: unknown;
-  timestamp: number;     // client-side ISO timestamp
+  timestamp: number;     // client clock, epoch milliseconds
   retryCount: number;
 }
 
@@ -156,7 +159,8 @@ async function flushSyncQueue(queue: SyncQueueItem[]): Promise<void> {
         await localDb.removeSyncItem(item.id);
       } else {
         item.retryCount++;
-        if (item.retryCount >= 5) await localDb.removeSyncItem(item.id);
+        // Keep the user's change and show the failure. Never delete it silently.
+        if (item.retryCount >= 5) await localDb.markSyncFailed(item.id);
       }
     }
   }
@@ -190,7 +194,7 @@ User action → Update local state immediately → Show success UI
 | Platform | Where | Never |
 |----------|-------|-------|
 | iOS | Keychain Services (`kSecClassGenericPassword`) | `UserDefaults`, plain files, `NSCache` |
-| Android | EncryptedSharedPreferences (Jetpack Security) or Android Keystore | `SharedPreferences`, plain files, SQLite |
+| Android | Encrypt with an Android Keystore key and store only the ciphertext. Jetpack `EncryptedSharedPreferences` is deprecated, so plan a migration where it is in use | `SharedPreferences`, plain files, SQLite |
 | React Native | `expo-secure-store` (maps to Keychain/Keystore) | `AsyncStorage` (unencrypted) |
 
 ### Refresh token flow
@@ -266,7 +270,7 @@ GET /api/v1/items?since=2026-06-15T10:00:00Z
 |--------|---------|-----|
 | Mobile client making 5+ API calls per screen | Slow load, battery drain, waterfall requests | BFF pattern — one query per screen (§1) |
 | Uncompressed JSON responses to mobile | High data usage on cellular, slow TTFB | gzip at minimum; brotli for static (§5) |
-| 광고 푸시 21시~08시 KST 발송 | 정보통신망법 위반, 과태료 | 야간 큐 + 08:00 일괄 발송 (§2) |
+| 야간 동의 없이 광고 푸시 21시~08시 KST 발송 | 정보통신망법 위반, 과태료 | 야간 큐 + 08:00 일괄 발송 (§2) |
 | Tokens in unencrypted storage | Credential theft via device backup/extraction | Keychain (iOS), Keystore (Android), expo-secure-store (RN) (§4) |
 | Full dataset sync on every app launch | Bandwidth waste, slow startup | Delta sync with `?since=` timestamp (§5) |
 
@@ -274,7 +278,7 @@ GET /api/v1/items?since=2026-06-15T10:00:00Z
 
 - [ ] BFF or aggregation layer exists for screens with 3+ data sources
 - [ ] Push token lifecycle handles refresh, logout disassociation, and uninstall cleanup
-- [ ] 야간 광고 푸시 제한 (21:00~08:00 KST) enforced server-side
+- [ ] 야간 광고 푸시 제한 (21:00~08:00 KST, 별도 동의 없는 수신자) enforced server-side
 - [ ] Offline sync strategy selected (LWW default, CRDT if collaborative)
 - [ ] Auth tokens stored in platform secure storage (never plain storage)
 - [ ] Refresh tokens are one-time-use with rotation

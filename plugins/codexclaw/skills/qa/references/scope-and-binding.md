@@ -1,15 +1,15 @@
 ## 0. Scope split (single ownership)
 
 - `cxc-dev-testing` owns AUTOMATED verification: unit, contract, E2E,
-  Playwright suites and CI gates. Browser selection lives in the shared dev policy;
-  `dev-testing` §4.7 connects that policy to exploratory tests.
+  Playwright suites and CI gates. Browser selection lives in
+  `dev/references/browser-routing.md`.
 - `cxc-qa` (this skill) owns the manual QA PROCEDURE: scenario matrix,
   faithful channels, evidence contract, adversarial classes, oracle passes,
   teardown receipts.
 - Both feed PABCD C. Neither replaces the other: a green suite without a
   driven surface can still ship a broken border or a dead route; a driven
   surface without a suite has no regression guard. Promote a QA flow to a
-  deterministic test (dev-testing §4.1) when it must stay guarded.
+  deterministic test when it must stay guarded.
 
 ## 7. Binding to PABCD C
 

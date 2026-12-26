@@ -76,7 +76,7 @@ Apply in this sequence (order matters):
 
 ## 5. API Response Contract
 
-API endpoints should use a **stable response envelope** (DEFAULT) unless the protocol (GraphQL, gRPC, SSE) defines its own or the repo already has a different established contract — follow the existing contract first. Envelope, OTel, health checks, and deployment-readiness checks are production-surface concerns (`dev` §0.4 shared definition), conditional by project scope, not universal blockers.
+API endpoints should use a **stable response envelope** (DEFAULT) unless the protocol (GraphQL, gRPC, SSE) defines its own or the repo already has a different established contract — follow the existing contract first. Envelope, OTel, health checks, and deployment-readiness checks are production-surface concerns (production is defined in `dev` §0.2), conditional by project scope, not universal blockers.
 
 **Rules:**
 - `success` boolean at top level — never infer from HTTP status alone

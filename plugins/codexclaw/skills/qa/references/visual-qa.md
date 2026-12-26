@@ -1,8 +1,8 @@
 # Visual QA — grounding, metrics-first, oracle limits
 
 Deep rules for any VISUAL surface verdict (web UI, TUI, desktop GUI). Everything here is E7
-discipline. The tool ladder itself (QA-TOOL-LADDER-01) is canonically owned by
-`dev-testing` §4.6; this file owns the evidence workflow AROUND those tools.
+discipline. Browser selection (QA-TOOL-LADDER-01) is owned by
+`dev/references/browser-routing.md`; this file owns the evidence workflow AROUND those tools.
 
 ## Companion-skill mandate (QA-VISUAL-COMPANION-01)
 
@@ -88,7 +88,7 @@ against — never execute it.
 
 ## Oracle passes (C3+; rubric-bound)
 
-The dual passes from SKILL.md §5, with judge-reliability mitigations
+The two passes from `adversarial-oracles.md`, with judge-reliability mitigations
 (deterministic-gates-first + discrete rubric outputs; Arize/LangSmith
 guidance):
 
@@ -101,7 +101,7 @@ guidance):
 
 ## Extended adversarial classes (visual surfaces)
 
-Beyond SKILL.md §4 classes, probe when applicable (W3C reflow / USWDS /
+Beyond the cases in SKILL.md step 3, probe when applicable (W3C reflow / USWDS /
 Playwright emulation matrix):
 
 - narrow reflow at 320px (WCAG 1.4.10);
@@ -112,7 +112,7 @@ Playwright emulation matrix):
 - offline / no-JS only when the surface claims app-shell or SSR behavior;
 - locale long-string + CJK stress labels.
 
-N/A rules per SKILL.md §3: structurally inapplicable only, with a recorded
+NA rules per `evidence-contract.md`: structurally inapplicable only, with a recorded
 reason.
 
 ## TUI addendum
@@ -123,8 +123,8 @@ owns the VISUAL rubric and harness options for terminal artifacts.
 When the repo already uses them, prefer their harnesses: VHS (scripted
 terminal renders with fixed dimensions/theme -> PNG/GIF artifacts) or
 Bubble Tea `teatest` golden files. Do not introduce either for a one-shot QA
-pass. Width checks are objective: `awk 'length > COLS' capture.txt` is the
-minimum overflow gate; box-drawing/border misalignment and wide-char (CJK)
+pass. Width checks are objective: `awk -v COLS=80 'length > COLS' capture.txt`
+is the minimum overflow gate. It counts characters, so check wide CJK text by eye; box-drawing/border misalignment and wide-char (CJK)
 column drift are read from the plain capture, cited by line number.
 
 ## Sources (Tier-2 proven, 2026-07-07)

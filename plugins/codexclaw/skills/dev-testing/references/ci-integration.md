@@ -3,7 +3,7 @@
 ### 5.1 Pipeline Order
 `quality -> unit/integration -> contract -> Playwright E2E -> security -> coverage/artifacts`
 See `ci-pipeline.md` for job dependencies, concurrency, matrices, sharding,
-Playwright dependencies, and full GitHub Actions/GitLab CI templates.
+Playwright dependencies, and GitHub Actions templates.
 Matrix only across supported runtimes, required OS behavior, or suites exceeding CI budget.
 ### 5.4 Flaky Test Remediation
 A flake is a defect, not a category of test. `TEST-FLAKE-ELIMINATE-01`,

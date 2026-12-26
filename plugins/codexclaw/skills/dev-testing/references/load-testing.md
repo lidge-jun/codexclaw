@@ -1,9 +1,7 @@
 # Load & Performance Testing
 
-> Deep reference for `dev-testing` §1.3 risk-first priorities and CI pipeline performance gates.
-
-**Last reviewed**: 2026-06-16
-**Applies to**: k6 0.52.x, Locust 2.x, Node 22+, Python 3.12+
+**Last reviewed**: 2026-12-26
+**Applies to**: k6 2.x (check `k6 version`), Locust 2.x, Node 22+, Python 3.12+
 **When to read**: Performance/load testing, launch-readiness work, or C3+ production-facing API work
 **Canonical owner**: `dev-testing` — infrastructure-level performance (auto-scaling, resource sizing) → `dev-devops`
 
@@ -25,11 +23,11 @@ Skip for C0–C2 internal tools with <10 concurrent users. Use unit benchmarks (
 
 ## §2 Tool Selection
 
-| Criterion | k6 0.52 ✅ | Locust 2.x ✅ | Artillery 2.x |
+| Criterion | k6 2.x ✅ | Locust 2.x ✅ | Artillery 2.x |
 |-----------|-----------|--------------|---------------|
 | **Language** | JavaScript/TypeScript | Python | YAML + JS hooks |
 | **Protocol** | HTTP, gRPC, WebSocket, browser | HTTP, custom | HTTP, WebSocket, Socket.IO |
-| **Distributed** | `k6 cloud` / `k6 operator` (K8s) | built-in master/worker | Artillery Cloud |
+| **Distributed** | `k6 cloud run` / `k6 operator` (K8s) | built-in master/worker | Artillery Cloud |
 | **CI integration** | `grafana/setup-k6-action@v1` | `pip install locust` + script | `npx artillery` |
 | **Browser perf** | `k6/browser` (Chromium) | ✕ | ✕ |
 | **Dashboard** | Grafana Cloud k6 / InfluxDB | built-in web UI | Artillery Cloud |
@@ -89,7 +87,7 @@ export default function () {
 - `thresholds` are the pass/fail gate — without them, the test measures but never judges
 - `checks` validate response correctness; `thresholds` on checks enforce the gate
 - Run locally: `k6 run --env BASE_URL=http://localhost:3000 tests/perf/smoke.js`
-- Run with cloud dashboard: `k6 cloud tests/perf/smoke.js` (requires `K6_CLOUD_TOKEN`)
+- Run with cloud dashboard: `k6 cloud run tests/perf/smoke.js` (requires `K6_CLOUD_TOKEN`, and a Grafana Cloud stack from k6 2.0)
 
 ---
 
@@ -131,18 +129,18 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: grafana/setup-k6-action@v1
       - uses: grafana/run-k6-action@v1
         with:
           path: tests/perf/smoke.js
-          flags: --env BASE_URL=http://localhost:3000
+          flags: --env BASE_URL=${{ vars.PERF_BASE_URL }}  # staging; this job starts no server
 
   load:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: grafana/setup-k6-action@v1
       - uses: grafana/run-k6-action@v1
         env:
@@ -187,7 +185,6 @@ Before merging a load test change:
 
 ## Cross-References
 
-- `dev-testing` §5 CI Pipeline — pipeline stage ordering
-- `references/ci-pipeline.md` — full GHA/GitLab CI templates
-- `dev-backend` §9 — p95 SLO definitions and observability
+- `references/ci-pipeline.md` — GitHub Actions templates and stage order
+- `dev-backend` `references/core/04-production-delivery.md` §9 — p95 SLO definitions and observability
 - `dev-devops` — infrastructure-level performance (auto-scaling, resource allocation)

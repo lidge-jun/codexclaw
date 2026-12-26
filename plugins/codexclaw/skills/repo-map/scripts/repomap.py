@@ -3,8 +3,8 @@
 Standalone RepoMap Tool
 
 A command-line tool that generates a "map" of a software repository,
-highlighting important files and definitions based on their relevance.
-Uses Tree-sitter for parsing and PageRank for ranking importance.
+listing files and the definitions in them.
+Uses Tree-sitter for parsing. PageRank needs numpy and scipy, which requirements.txt leaves out.
 """
 
 import argparse
@@ -137,7 +137,7 @@ Examples:
     parser.add_argument(
         "--exclude-unranked",
         action="store_true",
-        help="Exclude files with Page Rank 0 from the map"
+        help="Exclude files with rank 0 from the map"
     )
     
     args = parser.parse_args()

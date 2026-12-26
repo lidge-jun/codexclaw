@@ -131,15 +131,20 @@ and apply managed fallback first. With `CODEXCLAW_SPAWN_V1=1`, use
 `tools.multi_agent_v1__spawn_agent`; wait, close, `send_input` and resume use the
 same `multi_agent_v1__` prefix. Catalog membership does not prove runtime routing.
 
-Aliases (map 2026-09-24; local catalog membership only):
+OpenAI model names, read from the Codex 0.180.0 catalog on 2026-12-26:
 
-| Alias | ID |
-|---|---|
-| deepseek | `command-code/deepseek-deepseek-v4.1-flash` |
-| swe2 | `devin/swe-2` |
-| kimi | `kimi/kimi-for-coding-highspeed` |
-| sol | `gpt-6-sol` |
-| luna | `gpt-6-luna` |
+| Name | ID | Use |
+|---|---|---|
+| astra | `gpt-6.3-astra` | hardest work |
+| sol | `gpt-6.2-sol` | everyday coding |
+| terra | `gpt-6.1-terra` | visual and computer use |
+| luna | `gpt-6-luna` | cheap search and simple tasks; OpenAI suggests starting at `high` effort |
+
+For a newer date, or a name from another provider, read the IDs on this machine:
+
+```sh
+codex debug models | python3 -c 'import json,sys; [print(m["slug"]) for m in json.load(sys.stdin)["models"] if m["visibility"]=="list"]'
+```
 
 ```js
 const n = ALL_TOOLS.map(t => t.name), has = r => n.some(x => r.test(x));
@@ -147,7 +152,7 @@ const s = n.filter(x => /spawn_agent$/.test(x));
 if (s.length !== 1) throw new Error("expected one spawn_agent helper, found " + s.length);
 const v1 = has(/(send_input|close_agent|resume_agent)$/), v2 = has(/(followup_task|interrupt_agent|list_agents)$/);
 if (v1 === v2) throw new Error("collab family unresolved: v1=" + v1 + " v2=" + v2);
-const a = {message:"Report your model and say OK; do not edit files.",model:"command-code/deepseek-deepseek-v4.1-flash",reasoning_effort:"low"};
+const a = {message:"Report your model and say OK; do not edit files.",model:"gpt-6-luna",reasoning_effort:"low"};
 text(await tools[s[0]](v1 ? a : {...a, task_name:"model_probe", fork_turns:"none"}));
 ```
 
@@ -161,7 +166,7 @@ text(await tools[s[0]](v1 ? a : {...a, task_name:"model_probe", fork_turns:"none
 | follow-up | `send_input({ target, message \| items, interrupt? })` |
 | stop | `close_agent({ target })`, returning the previous status — which, for a completed child, can contain the ENTIRE report |
 | restore | `resume_agent({ id })` |
-| history | `fork_context: true` copies the parent's history; default is prompt-only |
+| history | `fork_context: true` copies the parent's history and rejects `agent_type`; default is prompt-only |
 
 A spawn needs `message` or `items` even if the schema marks neither required.
 Address `agent_id`, never `nickname`. Before Code Mode spawn, follow
@@ -183,7 +188,7 @@ substitute a model or re-plan the requested ratio.
 | interrupt | `interrupt_agent` stops the current turn; the agent stays available |
 | close/resume | none |
 | listing | `list_agents` |
-| history | `fork_turns: "none" \| "all" \| "<n>"`, not a boolean; a full-history fork inherits the parent model and rejects overrides |
+| history | `fork_turns: "none" \| "all"`, default `all`. A number is read as `all`. A full-history fork accepts model and effort overrides (Codex 0.180) |
 
 ### V1 consume-once lifecycle
 
@@ -221,8 +226,7 @@ for main's spot-check.
 **DISPATCH-PACKET-01 (DEFAULT).** Nothing completes a spawn for you. Main does this itself:
 
 1. Read the role's saved settings with `cxc subagents get <role>` or the `subagents_get`
-   tool. Pass `model` and `reasoning_effort` yourself when they are set and the spawn is
-   not a full-history fork. Put `promptOverride` at the top of the task.
+   tool. Pass `model` and `reasoning_effort` yourself when they are set. Put `promptOverride` at the top of the task.
 2. Name every skill the child must read and give the full path of its `SKILL.md`. A skill
    mention in a V2 message is not expanded.
 3. State the write scope and add "You are a leaf. Do not spawn agents."
@@ -268,7 +272,7 @@ out of role prompt overrides. Use supported payload instructions and skill attac
 Retain configured model/effort, default inheritance and caller overrides; no
 provider is a universal architect default. Saved settings reach a child only
 when main passes them. A prompt label does not prove runtime settings.
-Honor full-history fork restrictions and report unobserved routing as unverified.
+On V1 a full-history fork rejects `agent_type`. Report unobserved routing as unverified.
 
 Use the returned handle for proposal, reflection and decision revisions within
 one plan. Start fresh for a new plan; promise no reuse cost savings. Empty timed

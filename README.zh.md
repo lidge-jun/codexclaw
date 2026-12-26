@@ -13,8 +13,8 @@
 
 <p align="center">
   <a href="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml"><img src="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tests-2%2C984-brightgreen" alt="2,984 tests">
-  <img src="https://img.shields.io/badge/skills-30-blue" alt="30 skills">
+  <img src="https://img.shields.io/badge/tests-3%2C006-brightgreen" alt="3,006 tests">
+  <img src="https://img.shields.io/badge/skills-24-blue" alt="24 skills">
   <img src="https://img.shields.io/badge/hooks-0-blue" alt="0 hooks">
   <a href="https://lidge-jun.github.io/codexclaw/"><img src="https://img.shields.io/badge/docs-codexclaw-black" alt="Documentation"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT"></a>
@@ -55,7 +55,7 @@ Architect 按当前调度工具的实际参数选择调用方式。若工具暴�
 
 **Recall** — 在向用户提问前，先从磁盘产物中搜索历史 Codex 对话和 memory store，使上下文在跨会话及压缩后仍可恢复。对话索引位于 `~/.codexclaw/recall/index-v3.sqlite`，每种索引格式使用单独的文件，旧版 codexclaw 无法将其清空。首次搜索时会建立索引。
 
-**Repo Map** — `cxc map <dir>` 结合 tree-sitter 解析与 PageRank 排名，为陌生代码库生成结构概览，帮助代理在深入使用 `rg` 前快速建立整体认知。（仅限仓库检出——需要内置的 Python 工具链。）
+**Repo Map** — `cxc map <dir>` 用 tree-sitter 解析一个文件夹，列出其中的文件及各文件定义的符号，帮助代理在深入使用 `rg` 前决定先读什么。（需要 `uv`，或已安装 [requirements.txt](plugins/codexclaw/skills/repo-map/scripts/requirements.txt) 中各个包的 Python 3。）
 
 **Skill Search** — `cxc skill search <query>` 可从 cli-jaw-skills（主要来源）、ClawHub 和 Hermes 目录中发现未加载的 skills。使用 `cxc skill show <id>` 可按需加载。
 
@@ -94,7 +94,7 @@ node "<plugin-root>/bin/cxc.mjs" orchestrate status
 
 在 Codex 内请省略 `--session`。在普通终端中，请为 `orchestrate`、`loop` 等 PABCD 命令传入 `--session cli`。
 
-PATH 级 `cxc` 是仓库检出下的可选便利方式（`cxc map` 和 `cxc gui` 也需要它）：
+PATH 级 `cxc` 是仓库检出下的可选便利方式（`cxc gui` 也需要它）：
 
 ```bash
 git clone https://github.com/lidge-jun/codexclaw
@@ -169,7 +169,7 @@ plugins/codexclaw/
 │
 ├── bin/cxc.mjs                  payload CLI dispatcher (ships with every install)
 │
-├── skills/                      30 skill folders, 6 of them redirects from old names
+├── skills/                      24 skill folders
 │   ├── dev/                     canonical parent — work classifier, routing, verification gate
 │   ├── dev-*/                   11 surface routers (architecture → visualizer)
 │   ├── pabcd/                   PABCD workflow phases + attestation
@@ -177,7 +177,7 @@ plugins/codexclaw/
 │   ├── interview/               IPABCD requirements discovery
 │   ├── search/                  web search + evidence routing ladder
 │   ├── recall/                  past-session + memory store search
-│   └── repo-map/                tree-sitter + PageRank structure map
+│   └── repo-map/                tree-sitter structure map
 │
 ├── components/                  9 isolated feature modules (src + dist)
 │   ├── pabcd-state/             FSM engine, session files, orchestrate CLI, attest gates
@@ -193,7 +193,7 @@ plugins/codexclaw/
 └── gui/                         local dashboard (Vite + React, build from source)
 ```
 
-_PATH 级 `cxc` 入口（`bin/codexclaw.mjs` + `cli/` 工作区）位于仓库根目录；payload 内的 `bin/cxc.mjs` 调度器在 marketplace 安装中承担同样的命令（`map`/`gui` 除外）。_
+_PATH 级 `cxc` 入口（`bin/codexclaw.mjs` + `cli/` 工作区）位于仓库根目录；payload 内的 `bin/cxc.mjs` 调度器在 marketplace 安装中承担同样的命令（`gui` 除外）。_
 
 ## Dev Skill Family
 
@@ -228,7 +228,7 @@ cxc loop finish                           # LOOP DONE, or the reasons it is not
 cxc loop <verb>                           # durable goalplan: init/show/validate/steer/ready and more
 cxc scan record                           # record interview questions, answers and scan rounds
 cxc bg run|list|get|cancel|drain          # background jobs
-cxc map <dir>                             # tree-sitter structure map (repo checkout only)
+cxc map <dir>                             # tree-sitter structure map
 cxc skill search <query>                  # remote skill discovery
 cxc skill show <id>                       # load a discovered skill
 cxc help                                  # command reference
@@ -243,8 +243,8 @@ codexclaw 是参考实现。其方法论和 skills 已移植到以下项目中�
 | Repo | Role |
 |------|------|
 | [pabcd_initiative](https://github.com/lidge-jun/pabcd_initiative) | Methodology spec + docs-site + agent-neutral skill set |
-| [cli-jaw](https://github.com/lidge-jun/cli-jaw) | Boss/employee agent harness with skills_ref submodule |
-| [ima2-gen](https://github.com/lidge-jun/ima2-gen) | Image generation tool with ima2-front/ima2-uiux skills |
+| [cli-jaw](https://github.com/lidge-ai/cli-jaw) | Boss/employee agent harness with skills_ref submodule |
+| [ima2-gen](https://github.com/lidge-ai/ima2-gen) | Image generation tool with ima2-front/ima2-uiux skills |
 | [noslopdesign](https://github.com/lidge-jun/noslopdesign) | Standalone `dev-design` as `noslop-design` (0.3; `noslop-frontend` / `noslop-uiux` are redirects), synced weekly from here |
 
 ## 文档
@@ -258,6 +258,8 @@ codexclaw 是参考实现。其方法论和 skills 已移植到以下项目中�
 ## 贡献
 
 Pull request 请提交到 `dev` 集成分支；`main` 仅通过维护者提升更新，并承载正式发布。
+
+开发环境、检查和提交规则见 [CONTRIBUTING.md](CONTRIBUTING.md)。安全问题请按 [SECURITY.md](SECURITY.md) 中的方式报告。
 
 ## 许可证
 

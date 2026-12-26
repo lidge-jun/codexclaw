@@ -1,7 +1,7 @@
 # ML Pipeline Engineering
 
-**Last reviewed**: 2026-06-16
-**Applies to**: Python (MLflow 3.x, Dagster 1.9+, DVC 3.x), GPU training (PyTorch 2.6+)
+**Last reviewed**: 2026-12-26
+**Applies to**: Python (MLflow 3.x, Dagster, DVC 3.x), GPU training (PyTorch)
 **When to read**: ML training pipelines, experiment tracking, feature stores, data versioning, ML or feature-pipeline work
 **Canonical owner**: `dev-data` — pipeline orchestration, data versioning, feature engineering
 **Non-goals**: Model serving (→ `dev-backend/references/core/ml-serving.md`), LLM integration (→ `dev-backend/references/core/llm-integration.md`), model evaluation (→ `dev-testing/references/ml-evaluation.md`)
@@ -51,12 +51,12 @@ with mlflow.start_run(run_name="baseline-transformer"):
 
         if epoch % 10 == 0:
             # Checkpoint every 10 epochs
-            mlflow.pytorch.log_model(model, f"checkpoint-{epoch}")
+            mlflow.pytorch.log_model(model, name=f"checkpoint-{epoch}", step=epoch)
 
     # Log final model to registry
     mlflow.pytorch.log_model(
         model,
-        "model",
+        name="model",  # MLflow 2: artifact_path="model"
         registered_model_name="recommender",
     )
     mlflow.log_artifact("configs/train.yaml")
@@ -76,7 +76,7 @@ IF   pipeline orchestration already in Dagster         → use Dagster+ tracking
 
 | Platform | Online Serving | Offline Training | 2026 Status |
 |----------|---------------|-----------------|-------------|
-| **Feast 0.40+** | Redis, DynamoDB, PostgreSQL | BigQuery, Snowflake, file | ✅ Default — open source, flexible |
+| **Feast** | Redis, DynamoDB, PostgreSQL | BigQuery, Snowflake, file | ✅ Default — open source, flexible |
 | **Tecton** | Managed low-latency | Managed | ✅ Enterprise, expensive |
 | **Custom** | Redis/PostgreSQL | SQL warehouse | ⚠️ Only if <10 features |
 
@@ -142,7 +142,7 @@ def trained_model(processed_data):
         model = train(processed_data)
         metrics = evaluate(model, test_split(processed_data))
         mlflow.log_metrics(metrics)
-        mlflow.pytorch.log_model(model, "model",
+        mlflow.pytorch.log_model(model, name="model",
             registered_model_name="my-model")
     return model
 
@@ -172,7 +172,7 @@ defs = Definitions(
 | Tool | Best For | 2026 Status |
 |------|----------|-------------|
 | **DVC 3.x** | File-based datasets (images, CSVs, Parquet) | ✅ Default — git-like workflow |
-| **Delta Lake 3.x** | Tabular data, time travel, ACID transactions | ✅ Best for data lake/warehouse |
+| **Delta Lake** | Tabular data, time travel, ACID transactions | ✅ Best for data lake/warehouse |
 | **LakeFS** | Git-like branching for data lakes | ✅ Advanced — multi-branch experimentation |
 
 ### DVC Workflow
@@ -189,7 +189,7 @@ dvc repro  # Runs only changed stages (content-addressable)
 
 # Switch to a different data version
 git checkout data-v2.0
-dvc checkout  # Pulls the matching data version from remote
+dvc pull      # Downloads that version; dvc checkout only restores from the local cache
 ```
 
 ### Version Linking Checklist

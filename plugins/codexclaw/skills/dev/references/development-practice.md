@@ -31,7 +31,7 @@ Give every file, function, and class a single, clear responsibility.
 
 | Metric | Threshold | Action |
 | ------ | --------- | ------ |
-| File length | >400 lines | Split into focused modules (canonical owner: `dev-architecture` §1) |
+| File length | >400 lines | Split into focused modules (canonical owner: `dev-architecture` `references/01-module-boundaries.md`) |
 | Function length | >50 lines | Extract helper functions |
 | Class methods | >20 methods | Split by responsibility |
 | Nesting depth | >4 levels | Flatten with early returns or extraction |
@@ -69,7 +69,7 @@ accessibility.
 **Rule:** Before creating a new function, helper, type, component, constant, route, fixture, or module, search the codebase for an existing owner or equivalent implementation. No new abstraction may be introduced without search evidence. This section does not apply on the dev SKILL.md §0.1 fast path (C0/C1 — no new abstractions are being created).
 
 **Structure map first (DEFAULT — DEV-MAP-FIRST-01):** for C2+ work in unfamiliar territory,
-run `cxc map <dir>` (repo-map skill, tree-sitter + PageRank overview) before deep `rg`
+run `cxc map <dir>` (repo-map skill, files with the symbols they define) before deep `rg`
 dives; then use `rg`/ast-grep to confirm the narrowed targets. Guidance, not hook-enforced.
 
 **Read before editing (DEV-READ-FIRST-01).** Beyond new-abstraction creation, any C2+ edit to

@@ -19,18 +19,19 @@ Run the helper's `install` subcommand to provision on demand:
 python3 scripts/ast_grep_helper.py install
 ```
 
-It delegates to the platform install path and is idempotent — re-running when
-`sg` is already present is a no-op. If provisioning fails, the helper prints a
-clear hint (network, permissions, or unsupported platform) instead of crashing.
+If a binary already resolves, it prints the path and exits 0. Otherwise it uses npm to
+fetch the pinned platform package, without running package scripts, and copies the binary
+to `~/.codexclaw/runtime/ast-grep/<os>-<arch>/`. Nothing is installed globally. Without npm,
+network access or a supported platform it prints the manual commands and exits 3.
 
 ## Manual install options
 
 - npm: `npm install -g @ast-grep/cli`
 - Homebrew: `brew install ast-grep`
-- Cargo: `cargo install ast-grep`
+- Cargo: `cargo install ast-grep --locked`
+- pip: `pip install ast-grep-cli`
 
-On Windows: download the binary from the ast-grep releases page or use
-`winget install ast-grep`.
+On Windows, npm, pip or a binary from the ast-grep releases page all work.
 
 After installing, confirm with:
 

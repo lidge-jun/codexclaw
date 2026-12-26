@@ -1,54 +1,20 @@
-#!/bin/bash
-set -e
+#!/usr/bin/env bash
+# Build a Vite project into one self-contained bundle.html. Run it from the project root.
+set -euo pipefail
 
-echo "📦 Bundling React app to single HTML artifact..."
-
-# Check if we're in a project directory
-if [ ! -f "package.json" ]; then
-  echo "❌ Error: No package.json found. Run this script from your project root."
+if [ ! -f package.json ] || [ ! -f index.html ] || [ ! -d node_modules/vite ]; then
+  echo "Run this from the root of an installed Vite project (package.json, index.html, node_modules/vite)."
   exit 1
 fi
 
-# Check if index.html exists
-if [ ! -f "index.html" ]; then
-  echo "❌ Error: No index.html found in project root."
-  echo "   This script requires an index.html entry point."
-  exit 1
-fi
+[ -d node_modules/vite-plugin-singlefile ] || pnpm add -D vite-plugin-singlefile@^2
 
-# Install bundling dependencies
-echo "📦 Installing bundling dependencies..."
-pnpm add -D parcel @parcel/config-default parcel-resolver-tspaths html-inline
-
-# Create Parcel config with tspaths resolver
-if [ ! -f ".parcelrc" ]; then
-  echo "🔧 Creating Parcel configuration with path alias support..."
-  cat > .parcelrc << 'EOF'
-{
-  "extends": "@parcel/config-default",
-  "resolvers": ["parcel-resolver-tspaths", "..."]
-}
-EOF
-fi
-
-# Clean previous build
-echo "🧹 Cleaning previous build..."
-rm -rf dist bundle.html
-
-# Build with Parcel
-echo "🔨 Building with Parcel..."
-pnpm exec parcel build index.html --dist-dir dist --no-source-maps
-
-# Inline everything into single HTML
-echo "🎯 Inlining all assets into single HTML file..."
-pnpm exec html-inline dist/index.html > bundle.html
-
-# Get file size
-FILE_SIZE=$(du -h bundle.html | cut -f1)
-
-echo ""
-echo "✅ Bundle complete!"
-echo "📄 Output: bundle.html ($FILE_SIZE)"
-echo ""
-echo "You can now use this single HTML file as an artifact in Claude conversations."
-echo "To test locally: open bundle.html in your browser"
+OUT="$PWD/node_modules/.bundle-artifact"
+trap 'rm -rf "$OUT"' EXIT
+OUT="$OUT" node --input-type=module - <<'NODE'
+import { build } from "vite";
+import { viteSingleFile } from "vite-plugin-singlefile";
+await build({ plugins: [viteSingleFile()], build: { outDir: process.env.OUT, emptyOutDir: true } });
+NODE
+mv "$OUT/index.html" bundle.html
+echo "Wrote bundle.html ($(wc -c < bundle.html | tr -d ' ') bytes). Files in public/ are not inlined."

@@ -1,7 +1,7 @@
 # ML Model Evaluation
 
-**Last reviewed**: 2026-06-16
-**Applies to**: Python (DeepEval 2.x, RAGAS 0.2+, MLflow 3.x), LLM and classical ML evaluation
+**Last reviewed**: 2026-12-26
+**Applies to**: Python (DeepEval 4.x, RAGAS 0.4.x, MLflow 3.x), LLM and classical ML evaluation
 **When to read**: Model evaluation strategy, LLM quality gates, CI eval integration, or ML/LLM change surfaces
 **Canonical owner**: `dev-testing` — evaluation methodology, CI integration, quality gates
 **Non-goals**: Model training (→ `dev-data/references/ml-pipeline.md`), model serving (→ `dev-backend/references/core/ml-serving.md`), prompt design (→ `dev-backend/references/core/llm-integration.md`)
@@ -43,6 +43,7 @@ from deepeval.metrics import (
 )
 from deepeval.test_case import LLMTestCase
 
+# Pin one judge model and calibrate it against human labels before gating on it.
 test_case = LLMTestCase(
     input="What is the refund policy?",
     actual_output=model_response,
@@ -51,9 +52,9 @@ test_case = LLMTestCase(
 )
 
 metrics = [
-    AnswerRelevancyMetric(threshold=0.7, model="gpt-4o"),
-    FaithfulnessMetric(threshold=0.8, model="gpt-4o"),
-    ContextualRelevancyMetric(threshold=0.6, model="gpt-4o"),
+    AnswerRelevancyMetric(threshold=0.7, model=JUDGE_MODEL),
+    FaithfulnessMetric(threshold=0.8, model=JUDGE_MODEL),
+    ContextualRelevancyMetric(threshold=0.6, model=JUDGE_MODEL),
 ]
 
 results = evaluate(test_cases=[test_case], metrics=metrics)
@@ -69,21 +70,24 @@ results = evaluate(test_cases=[test_case], metrics=metrics)
 | **Context recall** | Are all needed facts retrieved? | ≥0.7 |
 
 ```python
-from ragas import evaluate as ragas_evaluate
-from ragas.metrics import faithfulness, answer_relevancy, context_precision
+# RAGAS 0.4. Its evaluate() function is deprecated, so score with the metric objects.
+from openai import AsyncOpenAI
+from ragas.embeddings.base import embedding_factory
+from ragas.llms import llm_factory
+from ragas.metrics.collections import AnswerRelevancy, ContextPrecision, Faithfulness
 
-dataset = {  # HuggingFace Dataset format
-    "question": questions,
-    "answer": model_answers,
-    "contexts": retrieved_contexts,
-    "ground_truth": expected_answers,
-}
+client = AsyncOpenAI()
+llm = llm_factory(JUDGE_MODEL, client=client)
+embeddings = embedding_factory("openai", model=EMBEDDING_MODEL, client=client)
 
-results = ragas_evaluate(
-    dataset=dataset,
-    metrics=[faithfulness, answer_relevancy, context_precision],
-)
-# results → DataFrame with per-sample scores
+async def score(question, answer, contexts, expected):
+    faithful = await Faithfulness(llm=llm).ascore(
+        user_input=question, response=answer, retrieved_contexts=contexts)
+    relevant = await AnswerRelevancy(llm=llm, embeddings=embeddings).ascore(
+        user_input=question, response=answer)
+    precise = await ContextPrecision(llm=llm).ascore(
+        user_input=question, reference=expected, retrieved_contexts=contexts)
+    return faithful.value, relevant.value, precise.value
 ```
 
 ### Evaluation Dataset Management
@@ -134,7 +138,7 @@ jobs:
   eval:
     runs-on: ubuntu-latest  # or self-hosted GPU runner
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Run evaluation suite
         run: |
@@ -152,10 +156,10 @@ jobs:
 
       - name: Upload eval report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: eval-report
-          path: eval-results/
+          path: eval-results.*
 ```
 
 ### Regression Detection Pattern

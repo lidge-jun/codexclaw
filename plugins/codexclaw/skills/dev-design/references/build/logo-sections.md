@@ -1,7 +1,7 @@
 # Logo Sections — Integration Grids, Marquees & Brand Walls
 
 Patterns for displaying partner/integration logos. These sections are trust signals, not navigation.
-For design judgment (when/why to use each pattern), see `dev-design/references/direction/logo-trust-sections.md`.
+Show logos only when the brief supplies real customers or partners.
 
 ---
 
@@ -11,7 +11,7 @@ For design judgment (when/why to use each pattern), see `dev-design/references/d
 |-----------|---------|--------|
 | ≤6 logos, need labels/links | Static grid | Clean, scannable, clickable |
 | ≤6 logos, case study links | Static grid, clickable | Hover justified — links add value |
-| 8+ logos, social proof | CSS marquee | Avoids orphan cells, feels dynamic |
+| 8+ logos, social proof | Wrapped rows, or a marquee when the direction uses motion | No row ends with one logo |
 | Many logos, save vertical space | Multi-row marquee | Opposing directions add depth |
 | Portfolio/client list | Static grid with uniform treatment | Professional, organized |
 
@@ -37,7 +37,7 @@ Logo/integration sections are **trust signals**, not interactive navigation.
 
 ## CSS-Only Marquee
 
-The dominant production pattern. Duplicate the content for seamless looping.
+Duplicate the content for seamless looping.
 
 ```html
 <div class="marquee" aria-label="Trusted by leading companies">

@@ -1,13 +1,13 @@
 # API Documentation Generation
 
-## 1. OpenAPI 3.1 Generation
+## 1. OpenAPI Generation
 
 Two approaches — pick one per project and enforce consistently:
 
 | Approach | When to Use | Tools |
 |----------|-------------|-------|
-| **Code-first** | API already exists, types are the source of truth | `@nestjs/swagger` 8.x, `drf-spectacular` 0.28+, `FastAPI` (built-in), `tsoa` 6.x |
-| **Spec-first** | API contract must be agreed before implementation | `openapi-generator-cli` 7.x, Stoplight Studio, Redocly CLI |
+| **Code-first** | API already exists, types are the source of truth | `@nestjs/swagger` (match the NestJS major), `drf-spectacular`, `FastAPI` (built-in), `tsoa` |
+| **Spec-first** | API contract must be agreed before implementation | `openapi-generator-cli`, Redocly CLI |
 
 ```typescript
 // Code-first example: NestJS + @nestjs/swagger
@@ -35,7 +35,7 @@ class UserViewSet(viewsets.ModelViewSet):
     serializer_class = UserSerializer
 ```
 
-**Version pinning**: OpenAPI spec version MUST be `3.1.0`. Pin generator CLI versions in `package.json` or CI config — never use `@latest`.
+**Version pinning**: Use one OpenAPI version that your generator, linter and client tools all support. `3.1.x` is the safe choice. 3.2 exists, but check every tool first. Pin generator CLI versions in `package.json` or CI config — never use `@latest`.
 
 ## 2. Developer Portal Structure
 
@@ -56,8 +56,8 @@ docs/api/
 
 | Portal Tool | License | Best For |
 |-------------|---------|----------|
-| **Scalar** 1.x | MIT | Modern UI, try-it-out, OpenAPI 3.1 native |
-| **Redoc** 2.x | MIT | Clean reference docs, wide adoption |
+| **Scalar** | MIT | Modern UI, try-it-out, OpenAPI 3.1 native |
+| **Redoc** | MIT | Clean reference docs, wide adoption |
 | **Stoplight Elements** | Apache-2.0 | Embedded component, design-system friendly |
 
 MUST include: authentication guide, error code table, rate limit documentation, pagination pattern.
@@ -76,24 +76,24 @@ The generated spec path below represents a temporary file (e.g.,
     # Generate fresh spec from code
     bun run generate:openapi -- --output "$TMPDIR/fresh-spec.yaml"
 
-    # Compare against committed spec
-    npx oasdiff diff docs/api/openapi.yaml "$TMPDIR/fresh-spec.yaml" \
-      --fail-on ERR \
-      --format text
+    # Drift: the committed spec must equal the generated one
+    # Needs: npm install --save-dev @oasdiff/oasdiff
+    npx oasdiff diff docs/api/openapi.yaml "$TMPDIR/fresh-spec.yaml" --fail-on-diff
 
-    # Check for breaking changes
-    npx oasdiff breaking docs/api/openapi.yaml "$TMPDIR/fresh-spec.yaml" \
-      --fail-on ERR
+    # Breaking changes: compare with the base branch (fetch it first)
+    git show origin/main:docs/api/openapi.yaml > "$TMPDIR/base-spec.yaml"
+    npx oasdiff breaking "$TMPDIR/base-spec.yaml" "$TMPDIR/fresh-spec.yaml" --fail-on ERR
 ```
 
 | Tool | Purpose | Version |
 |------|---------|---------|
-| `oasdiff` 1.x | Diff + breaking change detection | Pin in CI |
-| `spectral` 6.x | OpenAPI linting rules | Pin in CI |
-| `vacuum` 0.14+ | Fast OpenAPI linting (Go, faster than spectral) | Pin in CI |
+| `@oasdiff/oasdiff` | Diff + breaking change detection | Pin in CI |
+| `@stoplight/spectral-cli` | OpenAPI linting rules | Pin in CI |
+| `@quobix/vacuum` | Fast OpenAPI linting (Go, faster than spectral) | Pin in CI |
 
 ```bash
 # Spectral linting in CI
+# npm install --save-dev @stoplight/spectral-cli   (the npm package named spectral is unrelated)
 npx spectral lint docs/api/openapi.yaml --ruleset .spectral.yaml --fail-severity warn
 ```
 
@@ -105,10 +105,10 @@ Generate typed clients from the OpenAPI spec — never hand-write API clients:
 
 | Language | Generator | Output |
 |----------|-----------|--------|
-| TypeScript | `openapi-typescript` 7.x + `openapi-fetch` 0.13+ | Zero-runtime types + fetch client |
-| TypeScript (React Query) | `orval` 7.x | React Query hooks + Zod validation |
-| Python | `openapi-python-client` 0.22+ | Pydantic models + httpx client |
-| Go | `oapi-codegen` 2.x | Typed structs + chi/echo handlers |
+| TypeScript | `openapi-typescript` + `openapi-fetch` | Zero-runtime types + fetch client |
+| TypeScript (React Query) | `orval` | React Query hooks + Zod validation |
+| Python | `openapi-python-client` | Pydantic models + httpx client |
+| Go | `oapi-codegen` | Typed structs + chi/echo handlers |
 
 ```bash
 # openapi-typescript: generate types from spec
@@ -132,7 +132,7 @@ SDK generation runs in CI after spec validation passes. Commit generated files �
 
 ## Pre-flight
 
-- [ ] OpenAPI spec is version `3.1.0` and validates with spectral/vacuum
+- [ ] OpenAPI spec uses a version every tool supports and validates with spectral/vacuum
 - [ ] CI pipeline includes spec drift detection (oasdiff or equivalent)
 - [ ] Breaking change policy is documented and enforced in CI
 - [ ] SDK generation is automated from spec, not hand-written
@@ -142,6 +142,6 @@ SDK generation runs in CI after spec validation passes. Commit generated files �
 ## 6. Cross-References
 
 - **API design patterns**: `dev-backend/references/core/api-design.md`
-- **API lifecycle & deprecation**: `dev-backend/references/core/api-lifecycle.md` (Wave 1)
+- **API lifecycle & deprecation**: `dev-backend/references/core/api-lifecycle.md`
 - **Health checks**: `dev-backend/references/core/health-checks.md`
-- **CI/CD pipeline integration**: `dev-devops` (Wave 2)
+- **CI/CD pipeline integration**: `dev-devops`

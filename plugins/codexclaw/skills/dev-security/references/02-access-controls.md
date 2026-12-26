@@ -47,4 +47,4 @@ Security failures happen when a route checks only the first.
 - Keep internal flags, role names, and hidden fields out of response serializers.
 
 See `../references/owasp-top10.md` A01 for code pairs.
-See `../../dev-backend/SKILL.md` §4 for middleware execution order.
+`dev-backend` owns middleware execution order.

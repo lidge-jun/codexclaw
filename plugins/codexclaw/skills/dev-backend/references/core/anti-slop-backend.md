@@ -1,7 +1,6 @@
-# Anti-Slop Backend — Banned Patterns
+# Common Backend Faults
 
-Specific patterns that mark backend code as amateur or "AI-generated." Avoid all of these.
-Analogous to frontend anti-slop — but for server-side code quality.
+Use this list to review or repair backend code. An established repository convention wins over a style rule here.
 
 ---
 
@@ -118,7 +117,7 @@ Public endpoints without rate limiting → DDoS target.
 ### No Tests
 Every feature MUST have tests. Minimum: unit tests for service layer.
 
-Testing distribution depends on project type. Web/API apps: see dev-testing §1.2 (Testing Trophy favors integration). Libraries: Testing Pyramid (Unit 70% → Integration 20% → E2E 10%).
+Testing distribution depends on project type. Web/API apps: see `dev-testing` `references/test-strategy.md` §1.2 (Testing Trophy favors integration). Libraries: Testing Pyramid (Unit 70% → Integration 20% → E2E 10%).
 
 ### `console.log` Debugging in Production
 Use structured logging (JSON) with levels:
@@ -133,8 +132,8 @@ Every migration MUST have a reverse migration. Never modify applied migrations.
 ### Importing Nonexistent Packages
 Verify EVERY import exists in `package.json`/`requirements.txt` before adding.
 
-### `require()` in 2026
-ES Modules (`import`/`export`) only. No CommonJS `require()`.
+### `require()` in New Code
+Use ES Modules (`import`/`export`) in new projects. Follow the module system of an existing CommonJS repository.
 
 ---
 

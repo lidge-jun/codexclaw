@@ -22,4 +22,8 @@ Local modifications:
 - Extended the `find_src_files` directory skip set with compiled-output dirs
   (`dist`, `build`, `target`, `out`, `coverage`) so maps rank sources, not
   build artifacts.
+- Fixed two empty-input returns in `get_ranked_tags` that raised instead of returning
+  a report.
+- Sorted the file list so that equal ranks give the same map in every run, and replaced a
+  bare `except` around PageRank with a warning on stderr.
 - Set argparse `prog="cxc map"` so help text names the real entry point.

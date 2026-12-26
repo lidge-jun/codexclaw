@@ -1,9 +1,9 @@
 # Repository Bootstrap — Ruleset-First Setup for Agent-Facing Repositories
 
-Last reviewed: 2026-09-09
+Last reviewed: 2026-09-09 (section 1 on 2026-12-26)
 Applies to: GitHub repositories (REST rulesets API; the docs example uses `X-GitHub-Api-Version: 2026-03-10`)
 When to read: A new repository, or an existing one about to receive agent pull requests; any request naming branch protection, rulesets, auto-delete, auto-merge, required checks, or pull request limits
-Canonical owner: dev-devops §2.9 (`DEVOPS-REPO-BOOTSTRAP-01`)
+Rule list: branch-hygiene-rules.md
 
 ---
 
@@ -20,7 +20,7 @@ delta. Apply only when the user named the repository and the settings to change.
 |---|---|---|---|
 | `main` | Release line and default branch | promotion PRs from `dev` (or `preview`) only | Scheduled workflows run **only** from the default branch (`branch-lifecycle.md` §3); a cleanup job landed on `dev` does nothing until promoted |
 | `preview` | Release candidate | promotion PRs from `dev` | Optional; same protection as `main` |
-| `dev` | Integration | every feature/fix PR | Enforce with a PR-target workflow: any PR whose base is not `dev` and is not the promotion path gets a title prefix, a draft conversion and a comment (opencodex/codexclaw `enforce-pr-target.yml`). A manual PR chain (`DEV-STACK-*`) needs an exemption for same-repository open-PR heads, or the upper layers are flagged |
+| `dev` | Integration | every feature/fix PR | Enforce with a `pull_request` workflow that reads the live PR and fails with the `gh pr edit <number> --base dev` command when the base is neither `dev` nor the promotion path. It does not edit the PR. The workflow file comes from the PR itself, so it informs contributors; the ruleset (§2) protects the branch. Stacked PRs (`DEV-STACK-*`) need an exemption for bases that are heads of open PRs in the same repository |
 
 ## §2 Ruleset-first (`DEVOPS-RULESET-FIRST-01`, DEFAULT)
 
@@ -28,13 +28,8 @@ Use repository rulesets, not classic branch protection. GitHub offers a "Convert
 ruleset" button for legacy rules (changelog 2026-08-11) and ships ruleset-only rules:
 required reviewer (GA 2026-02-17), restrict review dismissal (2026-07-07), user bypass
 actors and in-scope branch renaming (2026-05-07), push-rule path exceptions
-(2026-08-25). Keeping a classic rule beside rulesets leaves two sources of truth. The
-opposite failure is one classic rule and no rulesets at all — cli-jaw on 2026-09-09 —
-where deleting that rule leaves `main` unprotected; GitHub offers Convert to ruleset on it.
-
-Rule IDs in this file (`DEVOPS-RULESET-FIRST-01`, `DEVOPS-MERGE-SETTINGS-01`,
-`DEVOPS-PR-LIMITS-01`) are reference-local sub-rules under `DEVOPS-REPO-BOOTSTRAP-01`,
-which is the row registered in `dev-devops` §2.9.
+(2026-08-25). Keeping a classic rule beside rulesets leaves two sources of truth. Convert a classic
+rule before deleting it, so the branch is never unprotected.
 
 One ruleset per integration line. Shape verified against the REST reference (read
 2026-09-09):
@@ -68,8 +63,7 @@ One ruleset per integration line. Shape verified against the REST reference (rea
 Role `actor_id` values are not documented as constants here — read them back from an
 existing ruleset (`gh api "repos/$OWNER/$REPO/rulesets/$RULESET_ID"`) before reusing an example. `bypass_mode:
 "pull_request"` limits the bypass to PR merges; `"always"` also bypasses direct
-pushes and deletions — do not grant `always` to deploy keys on a release line (opencodex
-`main`/`preview` did on 2026-09-09; `dev` did not).
+pushes and deletions — do not grant `always` to deploy keys on a release line.
 
 A tag ruleset for releases:
 
@@ -125,15 +119,15 @@ gh api --method PATCH "repos/$OWNER/$REPO" \
 | Field | Why |
 |---|---|
 | `delete_branch_on_merge` | Deletes the head of a **merged** PR. A PR closed without merging keeps its branch (`branch-lifecycle.md` §1); pair with the scheduled cleanup job |
-| `allow_auto_merge` | Lets a reviewed PR land when checks pass. Only safe with required status checks in the ruleset; auto-merge + one approval + no required check is a fast path around CI (opencodex state on 2026-09-09) |
-| `allow_update_branch` | Shows "Update branch" so a PR does not merge green against a stale base; all four lidge-jun repositories had it off on 2026-09-09 (settings audit) |
+| `allow_auto_merge` | Lets a reviewed PR land when checks pass. Only safe with required status checks in the ruleset; auto-merge + one approval + no required check is a fast path around CI |
+| `allow_update_branch` | Shows "Update branch" so a PR does not merge green against a stale base |
 | `allow_rebase_merge=false` | Under squash-by-default, rebase merges only add a third ancestry shape for cleanup tools to misread |
 | squash title/message | Keeps PR number and body in the single squash commit, which is the provenance local GC later joins on |
 
 ## §4 Closed-PR cleanup job
 
 Copy `.github/workflows/cleanup-closed-pr-branches.yml`, `.github/scripts/closed-pr-branch-cleanup.cjs`
-and its test from lidge-jun/opencodex (merged as `bae100aa7`, reused-name fix `59d9bc95f`).
+and its test from https://github.com/lidge-jun/codexclaw.
 Set two values for the new repository: `DISPOSABLE_BRANCH_PREFIXES` (the namespaces
 agents create under — see `agent-pr-intake.md` §1 for each agent's prefix) and
 `GRACE_DAYS`. Keep the trigger schedule-only. Remember it runs from the default branch.
@@ -211,4 +205,3 @@ Fill this before proposing anything:
 - Pull request limits: https://github.blog/open-source/maintainers/how-pull-request-limits-are-cutting-down-the-noise/
 - Copilot cloud agent signs commits: https://github.blog/changelog/2026-04-03-copilot-cloud-agent-signs-its-commits
 - Bait-label report: https://x.com/sebastienlorber/status/2095806439646224590 ; provenance template: https://x.com/mhashemi/status/2097345740968435952
-- Live repository audit and planner: `devlog/_plan/260909_agent_swarm_repo_hygiene/001_research_ledger.md` 2.x

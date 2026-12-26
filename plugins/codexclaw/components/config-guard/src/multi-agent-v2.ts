@@ -18,10 +18,21 @@ export interface MultiAgentV2Deps {
   configPath?: string;
 }
 
-// Source: codex-rs models-manager/models.json, checked 2026-07-10.
-// These point-in-time catalog pins must be refreshed when that catalog changes.
+// Source: `codex debug models --bundled` with an empty CODEX_HOME, codex-cli 0.180.0, checked 2026-12-26.
+// Only listed models that pin a version. gui/src/api.ts carries the same lists. Refresh both together.
 export const MULTI_AGENT_V2_CATALOG_PINNED = {
-  v2: ["gpt-5.6-sol", "gpt-5.6-terra"],
+  v2: [
+    "gpt-6.3-astra",
+    "gpt-6.2-sol",
+    "gpt-6.2-astra",
+    "gpt-6.1-terra",
+    "gpt-6.1-sol",
+    "gpt-6-astra",
+    "gpt-6-sol",
+    "gpt-6-luna",
+    "gpt-5.6-sol",
+    "gpt-5.6-terra",
+  ],
   v1: ["gpt-5.6-luna"],
 } as const;
 

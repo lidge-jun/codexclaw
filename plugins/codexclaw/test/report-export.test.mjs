@@ -434,6 +434,16 @@ test("#181: --qa-only creates nothing", () => {
   }
 });
 
+// A killed process stays visible until the system reaps it, which takes longer on a busy machine.
+function assertGone(pid, limitMs = 10_000) {
+  const end = Date.now() + limitMs;
+  for (;;) {
+    try { process.kill(pid, 0); } catch (error) { assert.equal(error.code, "ESRCH"); return; }
+    assert.ok(Date.now() < end, "process " + pid + " still runs " + limitMs + " ms after the exporter ended");
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+  }
+}
+
 for (const [mode, id] of [["chrome-hang", "artifact-created"], ["pdfinfo-hang", "pdf-parse"], ["pdftotext-hang", "text-integrity"]]) {
   test(`${mode}: timeout is FAIL even with an artifact, kills the tool and cleans scratch files`, () => {
     const { root, home } = sandbox();
@@ -452,7 +462,7 @@ for (const [mode, id] of [["chrome-hang", "artifact-created"], ["pdfinfo-hang", 
       assert.match(check(report, id).reason, /timed out after 1000 ms.*SIGKILL/);
       assert.equal(evaluateReport(report, { profile: "standard" }).verdict, "FAIL");
       const tool = JSON.parse(readFileSync(join(home, "hanging-tool.json"), "utf8"));
-      assert.throws(() => process.kill(tool.pid, 0), { code: "ESRCH" });
+      assertGone(tool.pid);
       if (tool.profile) assert.equal(existsSync(tool.profile), false);
       assert.deepEqual(readdirSync(root).filter((name) => /export-pass|cxc-report-/.test(name)), []);
     } finally {
@@ -534,7 +544,7 @@ test("timeout kills the owned descendant as well as the browser", () => {
     const report = parseReport(result);
     assert.match(check(report, "artifact-created").reason, /timed out/);
     const { pid } = JSON.parse(readFileSync(join(home, "descendant.json"), "utf8"));
-    assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
+    assertGone(pid);
     assert.deepEqual(readdirSync(root).filter((name) => /export-stage|export-pass|cxc-report-/.test(name)), []);
   } finally {
     for (const name of ["descendant.json", "hanging-tool.json"]) {

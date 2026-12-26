@@ -26,7 +26,8 @@ a closing action, so no session rests there. `cxc orchestrate status` prints the
 
 ## 3. Your first prompt
 
-Just describe a coding task. `cxc-dev` is implicit, so Codex can select it without a mention. It asks the agent
+Describe a coding task and name `$cxc-dev` to be sure that the skill loads. Since Codex 0.176 the model sees only skill
+names by default, without descriptions, so it may not pick a skill on its own. `cxc-dev` asks the agent
 to classify the work (C0-C5), search before writing, and run a fresh check before it reports completion.
 
 To drive the PABCD loop explicitly, ask for it in chat ("plan this with PABCD") or name

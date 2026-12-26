@@ -6,7 +6,7 @@
  *   1. Existence + `help` smoke (headed "payload dispatcher").
  *   2. Command-set parity with the repo-root bin (M2 anti-drift guard): every
  *      COMMAND_TABLE verb must be a `case "<verb>":` in bin/codexclaw.mjs
- *      (root may carry repo-checkout extras: gui, map, help).
+ *      (root may carry extras: gui, map, help).
  *   3. CR-B sandbox sim: copy the payload to a tmpdir, strip PATH of any repo
  *      cxc, and prove the fresh-install lifecycle end-to-end — status, hook
  *      SessionStart bootstrap, IDLE->P, and an attested P->A through the real
@@ -15,7 +15,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -51,10 +51,30 @@ test("parity: every payload COMMAND_TABLE verb is handled by the root bin", asyn
   for (const verb of verbs) {
     assert.ok(rootVerbs.has(verb), `root bin must handle payload verb '${verb}'`);
   }
-  // Root-only extras are allowed (repo-checkout surfaces) — just document them.
+  // Extras without a component: gui is checkout-only, map runs a skill script in both.
   for (const extra of ["gui", "map", "help"]) {
     assert.ok(rootVerbs.has(extra), `root bin should still carry '${extra}'`);
   }
+});
+
+test("map runs the shipped script from a copied payload", { skip: process.platform === "win32" && "needs a POSIX stand-in interpreter" }, (t) => {
+  const sandbox = mkdtempSync(join(tmpdir(), "cxc-payload-map-"));
+  t.after(() => rmSync(sandbox, { recursive: true, force: true }));
+  const payload = join(sandbox, "payload");
+  for (const part of ["bin", "components/cxc-ops/dist", "skills/repo-map"]) {
+    cpSync(join(payloadRoot, part), join(payload, part), { recursive: true });
+  }
+  // Stands in for Python and prints its arguments, so no packages are needed.
+  const python = join(sandbox, "python");
+  writeFileSync(python, '#!/bin/sh\nprintf "%s\\n" "$@"\nexit 7\n', { mode: 0o755 });
+  const res = spawnSync(process.execPath, [join(payload, "bin", "cxc.mjs"), "map", "src", "--budget", "100"], {
+    encoding: "utf8", cwd: sandbox, env: { ...process.env, CODEXCLAW_PYTHON: python },
+  });
+  assert.equal(res.status, 7, res.stdout + res.stderr);
+  const [flag, script, ...rest] = res.stdout.trim().split("\n");
+  assert.equal(flag, "-B");
+  assert.equal(realpathSync(script), realpathSync(join(payload, "skills", "repo-map", "scripts", "repomap.py")));
+  assert.deepEqual(rest, ["src", "--budget", "100"]);
 });
 
 test("CR-B sandbox: payload-only install runs the full orchestrate lifecycle without cxc on PATH", () => {

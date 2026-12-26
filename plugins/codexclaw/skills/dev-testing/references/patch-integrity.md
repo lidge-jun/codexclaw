@@ -1,7 +1,5 @@
 ## Patch Integrity Gate (TEST-PATCH-INTEGRITY-01, DEFAULT)
 
-Source: sol research (SWE-bench containerized evaluation, addyosmani/agent-skills).
-
 An agent that obtains green by weakening tests has not fixed the bug. Before
 claiming implementation complete:
 

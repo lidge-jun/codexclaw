@@ -109,10 +109,11 @@ codexclaw translation:
 
 - The main session is the only dispatcher. A spawned subagent should not fan out
   another orchestration layer; it does its scoped task and returns.
-- Role -> built-in agent type: `explorer`/`reviewer` -> `explorer` (read-only),
+- Role -> built-in agent type: `explorer`/`reviewer` -> `explorer` (read-only by instruction),
   `executor` -> `worker` (scoped write). The plugin payload does not auto-register custom roles, so the
   main agent puts the role prompt into the message (the B-opt2 pattern). Architect uses its own
-  registered `architect` type with read-only sandbox settings. Explicit registration
+  registered `architect` type. A role file cannot set a sandbox: every child inherits the parent's, and
+  read-only is an instruction. Explicit registration
   and fresh-session schema verification are prerequisites; never alias it to explorer
   or reviewer when unavailable. Registration is not a dispatch side effect.
 - **DISPATCH-AGENT-TYPE-01 (DEFAULT).** Read-only audit, research, and review dispatches
@@ -142,7 +143,7 @@ codexclaw translation:
 - **LEAF-TOPOLOGY-01 (guidance since 2026-12-25).** Subagents are star-topology leaves:
   they never spawn their own subagents unless the packet grants it. The packet and the
   role TOMLs say so. Only the host's own limits block a child spawn. The main agent also
-  passes the saved `model` and `reasoning_effort` on a non-full-history fork. An omitted
+  passes the saved `model` and `reasoning_effort`. An omitted
   field inherits. Design history:
   `devlog/_plan/260709_multi_agent_v2_switch/060_leaf_agent_hardening.md`.
 - **DISPATCH-ACTOR-01 (reuse).** Follow-up rounds in the same role and work context
@@ -159,9 +160,9 @@ codexclaw translation:
   that has already shaped the fix through synthesis rounds — gets a FRESH reviewer or a
   direct independent file:line audit, so anchoring never grades its own influence.
 - **Lifecycle wait + concurrency.** V1 `wait_agent` returns final status plus content;
-  V2 `wait_agent` is a no-content mailbox. The concurrency controls are V1
-  `agents.max_threads` (default 6) and V2 `max_concurrent_threads_per_session`
-  (default 4, including the root).
+  V2 `wait_agent` is a no-content mailbox. The concurrency control is
+  `agents.max_concurrent_threads_per_session`, which counts children only (default 6 on V1, 3 on V2).
+  `features.multi_agent_v2.max_concurrent_threads_per_session` overrides it on V2 and includes the root.
 - **DISPATCH-RETIRE-01 (fresh-spawn fallback).** This is the exception to the reuse
   default above: an agent id that failed is retired, not nursed — where failure
   means an actual terminal error, nonsense output, or stagnation evidenced per
@@ -190,7 +191,7 @@ codexclaw translation:
   (agent-followed). Nothing measures delegation quality. Adopted 260711 from the
   fork-debate verdicts plus Tier-2 arXiv evidence (claim-ledger:
   `devlog/_plan/260711_dispatch_economy_docs_site/005_research_claim_ledger.md`).
-  For authorized source/log investigation, [dev's Discovery delegation](../plugins/codexclaw/skills/dev/SKILL.md#discovery-delegation)
+  For authorized source/log investigation, [dev's subagent rules](../plugins/codexclaw/skills/dev/SKILL.md#subagents)
   owns the early ownership decision, concrete local exceptions and reconsideration
   after scope growth or truncation. Parallelism alone does not reduce returned context;
   this guidance adds no runtime enforcement or mandatory spawn count.
@@ -255,12 +256,11 @@ skill to the work, not by hoping the model loads it.**
   not a sentence in the task text.
 
 ### Honesty note (updated by WP2)
-`cxc-dev` is the only skill with an always-on implicit BODY; all `dev-*` siblings are
-`allow_implicit_invocation: false`. So routing for the implicit-visibility surface
-collapses to "dev only" unless the agent deliberately reads further. (The 2026-07-05
-implicit expansion added six non-dev metadata rows — search/interview/pabcd/recall/
-skill-hub/loop — which improves discovery but does not change this dev-* routing
-collapse.) Nothing repairs a mention, inlines a skill body or adds a missing skill since
+`cxc-dev` is the only skill with an always-on implicit BODY; all `dev-*` siblings except
+`dev-design` are `allow_implicit_invocation: false`. So routing for the implicit-visibility surface
+collapses to "dev only" unless the agent deliberately reads further. (The other
+six implicit skills — search/interview/pabcd/recall/loop/dev-design — improve discovery by
+name, and only dev-design is a dev-* router. Since Codex 0.176 their descriptions are omitted by default.) Nothing repairs a mention, inlines a skill body or adds a missing skill since
 2026-12-25. Dispatchers are responsible for naming every required skill (DISPATCH-TASK-01,
 DISPATCH-PACKET-01). The former spawn hook and builder are described in
 `10_subagent_skill_routing.md`, which is a dated record.

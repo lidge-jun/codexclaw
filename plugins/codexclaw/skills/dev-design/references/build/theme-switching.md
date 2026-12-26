@@ -79,4 +79,4 @@ Three states: Light → Dark → System → Light.
 ## Cross-references
 
 - Dark token derivation: `dev-design/references/direction/color-system.md`
-- One theme per page: `consistency-locks.md`
+- One theme per page. A section does not flip between light and dark

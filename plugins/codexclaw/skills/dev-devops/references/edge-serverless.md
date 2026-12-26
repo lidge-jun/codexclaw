@@ -1,7 +1,7 @@
 # Edge & Serverless — Edge Computing Patterns
 
-Last reviewed: 2026-06-16
-Applies to: Cloudflare Workers, Vercel Edge Functions, AWS Lambda@Edge
+Last reviewed: 2026-12-26
+Applies to: Cloudflare Workers, Vercel, AWS Lambda@Edge and CloudFront Functions
 When to read: Edge/serverless deployment tasks
 Canonical owner: dev-devops
 
@@ -115,11 +115,11 @@ export default {
 | Semantic cache lookup | RAG with vector DB |
 | Request priority scoring | Complex chain-of-thought |
 
-### Pattern: Semantic Cache at Edge
+### Pattern: Exact-Match Response Cache at Edge
 
 ```
 Request → Edge →
-  1. Hash prompt → check KV cache
+  1. Hash model + prompt + user or tenant scope → check KV cache
   2. Cache HIT → return cached response (sub-5ms)
   3. Cache MISS → forward to origin LLM → cache response → return
 ```
@@ -133,25 +133,28 @@ Request → Edge →
 | Feature | Detail |
 |---------|--------|
 | Runtime | V8 isolates (not Node.js) |
-| Limits | 10ms CPU (free), 30s (paid); 128MB memory |
+| Limits | CPU per request: 10 ms free; paid 30 s by default, up to 5 min. Memory: 128 MB |
 | Storage | KV (global), R2 (objects), D1 (SQLite), Durable Objects (state) |
 | Deploy | `wrangler deploy` |
 
-### Vercel Edge Functions
+### Vercel
+
+Use the Node.js runtime for new work. `runtime = "edge"` is deprecated from Next.js 16.3.
+Next.js 16 renamed Middleware to Proxy (`proxy.ts`). Proxy runs on Node.js and throws if
+you set `runtime`. The limits below are for existing Edge functions.
 
 | Feature | Detail |
 |---------|--------|
 | Runtime | Edge Runtime (Web APIs subset) |
-| Framework | Next.js `export const runtime = "edge"` |
-| Limits | 30s execution, 4MB response |
-| Use case | Middleware, API routes, ISR |
+| Duration | Start the response within 25 s; stream for up to 300 s |
+| Code size (gzip) | 1 MB Hobby, 2 MB Pro, 4 MB Enterprise |
 
 ### AWS Lambda@Edge / CloudFront Functions
 
 | Type | Limit | Use Case |
 |------|-------|----------|
-| CloudFront Functions | 1ms, 10KB | Header manipulation, redirects |
-| Lambda@Edge | 30s (origin), 5s (viewer) | Auth, dynamic routing |
+| CloudFront Functions | Under 1 ms, 10 KB code, 2 MB memory | Header manipulation, redirects |
+| Lambda@Edge | 30 s; viewer events 128 MB memory, origin events up to 10 GB | Auth, dynamic routing |
 
 ---
 
@@ -162,5 +165,5 @@ Request → Edge →
 | Database calls from edge | High latency, connection pool exhaustion | Cache at edge, query at origin |
 | Heavy computation at edge | CPU timeout (10ms limit on CF free) | Offload to origin or queue |
 | Stateful sessions at edge | Inconsistent state across PoPs | Stateless JWT or edge KV |
-| No fallback for edge failures | Users see 500 from edge crash | Fail-open to origin |
+| No fallback for edge failures | Users see 500 from edge crash | Fall back to origin for cache and routing errors. Auth and rate-limit checks stay fail-closed |
 | Hardcoded edge config | Can't update without redeploy | Edge KV / feature flags |

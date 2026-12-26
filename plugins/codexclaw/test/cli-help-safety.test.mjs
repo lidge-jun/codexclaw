@@ -120,7 +120,7 @@ const CASES = [
   ["bg cancel", ["missing"]],
   ["bg drain", [...S, "--adopt"], { mutates: true }],
   ["gui", [], { rootOnly: true }],
-  ["map", ["."], { rootOnly: true, unknown: false }],
+  ["map", ["."], { unknown: false }],
 ];
 
 let base;
@@ -278,14 +278,12 @@ for (const [label, entry] of [["codexclaw.mjs", ROOT_BIN], ["cxc.mjs", PAYLOAD_B
   });
 }
 
-test("the payload answers help for the two checkout-only commands", async () => {
+test("the payload answers help for the checkout-only command", async () => {
   const root = copy();
   const start = tree(root);
-  for (const verb of ["gui", "map"]) {
-    const r = await run(PAYLOAD_BIN, [verb, "--help"], root, {});
-    assert.equal(r.code, 0);
-    assert.match(r.out, /repo checkout only/);
-  }
+  const r = await run(PAYLOAD_BIN, ["gui", "--help"], root, {});
+  assert.equal(r.code, 0);
+  assert.match(r.out, /repo checkout only/);
   assert.deepEqual(tree(root), start);
 });
 

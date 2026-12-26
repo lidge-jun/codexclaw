@@ -259,10 +259,10 @@ class RepoMap:
         mentioned_fnames: Optional[Set[str]] = None,
         mentioned_idents: Optional[Set[str]] = None
     ) -> Tuple[List[Tuple[float, Tag]], FileReport]:
-        """Get ranked tags using PageRank algorithm with file report."""
+        """Get ranked tags with file report."""
         # Return empty list and empty report if no files
         if not chat_fnames and not other_fnames:
-            return [], FileReport([], {}, 0, 0, 0)
+            return [], FileReport({}, 0, 0, 0)
             
         # Initialize file report early
         included: List[str] = []
@@ -296,7 +296,8 @@ class RepoMap:
         personalization = {}
         chat_rel_fnames = set(self.get_rel_fname(f) for f in chat_fnames)
         
-        all_fnames = list(set(chat_fnames + other_fnames))
+        # Sorted, so files with an equal rank keep the same order in every run
+        all_fnames = sorted(set(chat_fnames + other_fnames))
         
         for fname in all_fnames:
             rel_fname = self.get_rel_fname(fname)
@@ -341,7 +342,7 @@ class RepoMap:
                         G.add_edge(ref_fname, def_fname, name=name)
         
         if not G.nodes():
-            return [], file_report
+            return [], FileReport(excluded, total_definitions, total_references, len(all_fnames))
         
         # Run PageRank
         try:
@@ -349,8 +350,8 @@ class RepoMap:
                 ranks = nx.pagerank(G, personalization=personalization, alpha=0.85)
             else:
                 ranks = {node: 1.0 for node in G.nodes()}
-        except:
-            # Fallback to uniform ranking
+        except Exception as error:
+            self.output_handlers['warning'](f"files rank equally, reference ranking is unavailable: {error}")
             ranks = {node: 1.0 for node in G.nodes()}
         
         # Update excluded dictionary with status information

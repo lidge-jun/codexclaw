@@ -2,7 +2,7 @@
 
 Read this when the task is to understand how a system works — a closed-source
 app, an AI tool, an undocumented API, a protocol, an unfamiliar codebase —
-and no defect is being fixed. Defects use the phases 0-4 method in
+and no defect is being fixed. Defects use the procedure in
 `../SKILL.md`; this reference is the same discipline aimed at comprehension.
 
 Distilled from three reverse-engineering courses (mytechnotalent

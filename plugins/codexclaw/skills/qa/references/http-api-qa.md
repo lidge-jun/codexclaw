@@ -43,13 +43,13 @@ repo's envelope; never restate its rules here.
 
 ## Artifacts + teardown
 
-Per SKILL.md §3: `invocation.txt` (exact curl lines), `capture.txt`
+Per [the evidence contract](evidence-contract.md): `invocation.txt` (exact curl lines), `capture.txt`
 (response(s) verbatim), `verdict.json`. Server you started for the pass ->
-teardown line with `lsof -i :<port>` empty proof (SKILL.md §6). Redact
+teardown line with `lsof -i :<port>` empty proof. Redact
 tokens/cookies in artifacts: keep length + first 4 chars only.
 
 ## Adversarial mapping
 
-Axes 3-6 ARE SKILL.md §4 classes 1-4 specialized for the wire; class 5
+Axes 3-6 are the bad-input cases of SKILL.md step 3 on the wire. The narrow-width case
 (viewport/CJK) is N/A for headless APIs — record the N/A reason once per
 matrix, not per scenario.

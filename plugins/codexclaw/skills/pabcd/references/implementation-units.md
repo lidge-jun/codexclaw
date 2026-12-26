@@ -42,9 +42,9 @@ Devlog plan artifacts use decade-range numbering to separate concerns:
 | 030-039 | Phase 3 | ... |
 
 Rules:
-- 000-range durable research is mandatory for C4, and for C3 when cross-turn,
-  contract, architecture, or repository-convention needs require it. It is optional
-  for C0-C2 and low-persistence C3. C2+ still follows UNIT-RESIDENCE-01;
+- The [research gate](research-gate.md) decides whether a plan needs a research record. A compact plan may keep it
+  inside `000_plan.md`. C4, and C3 that spans sessions, contracts or architecture, keep it in a separate 000-range
+  file. C2+ still follows UNIT-RESIDENCE-01;
   C0/C1 follows cxc-dev §0.1 without a forced new unit.
 - Default: sequential within decade (`000`, `001`, `002`...).
 - Overflow (>10 docs in a range): use sub-index (`000_0_name.md`, `000_1_name.md`).
@@ -59,5 +59,5 @@ Before adding an in-scope unit mid-loop, follow [plan amendments](plan-output.md
 and the [goalplan schema](../../loop/references/durable-goalplan.md)
 (LOOP-UNIT-CHAIN-01). Do not extend the agreed objective.
 For divergence and collapse, read [divergence tiers](../../loop/references/divergence-tiers.md).
-Faithful execution and PLAN-TRACK-01 remain in
+Cycle order and progress tracking (PLAN-TRACK-01) are in
 [Work-phase loop](../SKILL.md#work-phase-loop-multi-pass-tasks).

@@ -1,5 +1,0 @@
-interface:
-  display_name: "cxc-skill-hub"
-  short_description: "Deprecated alias for cxc-dev."
-policy:
-  allow_implicit_invocation: false

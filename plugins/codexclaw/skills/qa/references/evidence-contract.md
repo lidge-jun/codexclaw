@@ -37,11 +37,20 @@ Rules:
   checks that file for you: the main agent opens it and reruns the decisive check.
 - Read-only lanes return their evidence in the report, because they cannot write a file there.
 
-After every scenario is done, emit the aggregate receipt. Replace `<evidence-root>` with
+Get `sourceSnapshotAt` from `sourceIdentity` in `cxc session current --json`. If that command
+refuses, as it does for a subagent, build it: `kind` `resolved`, `commitSha` from
+`git rev-parse HEAD`, `dirty` true when `git status --porcelain` prints anything, and for a dirty
+tree this `treeHash`, which only matches others made the same way:
+
+```bash
+{ git diff HEAD --binary; git ls-files -o --exclude-standard -z | xargs -0 shasum -a 256; } | shasum -a 256
+```
+
+After every scenario is done, emit the aggregate receipt. `<SKILL_DIR>` is the `qa` skill folder. Replace `<evidence-root>` with
 the resolved durable directory plus `/evidence`:
 
 ```
-node plugins/codexclaw/skills/qa/scripts/validate-evidence.mjs \
+node "<SKILL_DIR>/scripts/validate-evidence.mjs" \
   "<evidence-root>/<sessionId>/qa/" --emit-receipt
 ```
 

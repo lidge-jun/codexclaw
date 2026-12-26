@@ -39,7 +39,7 @@ python ../scripts/with_server.py \
 - Run **contract tests and API tests first** for broken-data bugs.
 - Use Playwright for **rendered truth**, not as a replacement for service tests.
 - Prefer one smoke flow per critical path over many brittle micro-flows.
-- If a failure looks like data-shape drift, go back to **§2 Backend & API Testing** or **§3 Contract Testing**.
+- If a failure looks like data-shape drift, go back to API and contract tests (`api-test-patterns.md`).
 ### 4.7 Exploratory browser QA (TEST-CU-QA-01)
 
 Browser QA loads `dev-design` for rendered implementation context.

@@ -1,69 +1,52 @@
 ---
 name: cxc-interview
-description: "Use for requirements interviews. Triggers: interview, ambiguity, contradiction scan, ask me questions, I phase, 인터뷰."
+description: "Use for requirements interviews. Skip when the code or one short question settles it. Triggers: interview, ambiguity, contradiction scan, ask me questions, I phase, 인터뷰."
 metadata:
-  short-description: "Persistent I-phase clarification with contradiction tracking."
+  short-description: "Find what is unclear, ask with a recommended answer, record the replies."
 ---
 
-# cxc-interview
+# Requirements interview
 
-Use this skill for Interview work within the user's scope. Loading it or receiving
-a natural-language I hint does not enter the phase. Actual entry uses an explicit
-user request or authorized `cxc orchestrate I`. No-FSM requests remain advisory without a transition.
+Turn an unclear request into confirmed requirements and listed assumptions before planning.
 
-## Contract
+- Use it when different readings of the request lead to different work.
+- If the repository can answer, read it instead of asking. If one short question settles it, ask it and continue.
+- Reading this skill enters no phase. Run `cxc orchestrate I` only when the user asked for an interview or agreed to one. Do not interview while a host goal is active: use [Async questions](../dev/references/async-questions.md).
 
-- Interview questions prefer synchronous `request_user_input`, subject to the host's
-  rules, because the next question often depends on the answer. Use
-  `request_user_input_async` when the synchronous tool is not exposed.
-- Record every round with `cxc scan record --asked <id>=<question> --answer <id>=<reply>`
-  ([ledger grounding](references/ledger-grounding.md)). An asynchronous question is recorded
-  with `--asked` alone after the host accepts it, and with `--answer` when the reply arrives.
-  General mid-work questions follow [Async user questions](../dev/references/async-questions.md).
-- The main session owns questions, user answers, tracker updates, and devlog
-  records.
-- Subagents may search for contradictions and propose question candidates, but
-  they do not ask the user directly.
-- Ask across four dimensions: Goal, Constraint, Success criteria, Ontology.
-- Re-scan contradictions after every user answer.
-- Do not advance to Plan while a high contradiction or pending question remains.
-- Record medium/low unresolved items as OPEN ASSUMPTIONS before leaving Interview,
-  with the provenance fields of INTERVIEW-ASSUME-01.
-- When Interview reveals work that will span 2+ PABCD cycles, flag the unit as
-  multi-cycle so that the first work-phase enters as a docs-only roadmap cycle
-  (LOOP-DOCS-FIRST-01, `cxc-loop`). Interview settles unit residence
-  (UNIT-RESIDENCE-01) but does not write decade docs — that is the roadmap
-  cycle's job.
+## Procedure
 
-## Question quality (INTERVIEW-Q-01)
+1. Read the code, documents and earlier decisions about the request.
+2. List what you know and what is open in four dimensions: `goal`, `constraint`, `success` (how you will know it works) and `ontology` (what the terms mean).
+3. Pick the weakest dimension. Before you ask, show in two or three lines what is known, what is unclear, and what the answer will change.
+4. Ask with `request_user_input`, at most three questions per call. Use `request_user_input_async` if the first is not available.
+   - Give each question a recommended answer with its reason.
+   - Ask about a limit, a conflict or an assumption. Do not ask for a feature list.
+   - Never batch two questions when one answer changes the other (INTERVIEW-INDEPENDENT-01).
+   - Prefer "the code does X, is that intended?" over an open question.
+5. Record the real reply, never an invented one:
 
-- Target the weakest dimension first and name why it is the current bottleneck.
-- Ask focused questions that expose an ASSUMPTION or boundary — not a feature-list roundup.
-  Bundle several only when they are INDEPENDENT: never batch two questions where one
-  answer changes the other (INTERVIEW-INDEPENDENT-01). Independence governs, not a count.
-  Note the transport limit: `request_user_input` accepts at most three questions per call,
-  so a larger independent batch has to be split across calls.
-- High-impact `proposed` assumptions (INTERVIEW-ASSUME-01) are candidates for the
-  next relevant question round. Low-impact ones may stay `proposed`; closeout lists them.
-- Prefer repo-grounded confirmation ("the code does X — is that intended?") over re-asking what
-  the codebase already answers.
-- Treat every answer as a claim to pressure-test: vague or hedged answers do not raise a
-  dimension's readiness; they keep or deepen the gap.
+   ```sh
+   cxc scan record --asked fmt="Which export format?" --answer fmt="CSV" --derive --map fmt=goal
+   ```
 
-## Show the state before asking (INTERVIEW-RENDER-01)
+   `--map` takes one of the four dimensions. Without it the answer does not count. For an async question run `--asked` with `--derive --map` when it is sent, and `--answer` with the same flags when the reply arrives.
+6. Look for contradictions after every answer, and once more before you finish. A vague reply leaves the gap open. Ask about serious contradictions. Write smaller ones down as assumptions.
+7. Repeat until each dimension has an answered question and no serious contradiction or question is open.
 
-Emit a short status block immediately before `request_user_input`: what is now known, which
-dimension is weakest and why it is the current bottleneck, and what the answer will change.
-Nothing at runtime forces this, so it is the main session's job.
-Without it a well-grounded question still reads as context-blind, because the user cannot see
-the reasoning that produced it.
+## Finish
 
-## Conditional References
+Show two lists: confirmed requirements with the reply behind each, then assumptions with what changes if they are wrong ([format](references/assumption-provenance.md), INTERVIEW-ASSUME-01). Then let the user choose: go to the plan, keep interviewing, or save the assumptions and pause.
 
-| Condition | Reference |
-| --- | --- |
-| Inferring, deferring or confirming assumptions; handing off to Plan | [Assumption provenance](references/assumption-provenance.md) (INTERVIEW-ASSUME-01) |
-| Before another question round or recording readiness evidence | [Ledger grounding](references/ledger-grounding.md) (INTERVIEW-GROUND-01) |
-| Vague domain, catalog discovery, configurator or option-set design | [Catalog and configurator](references/catalog-configurator.md) |
-| Rescan, loop classification, proceed/pause decision or I → P transition | [Readiness and closeout](references/readiness-closeout.md) |
-| Recording rounds, questions during a goal or authorized Mind dispatch | [Runtime status](references/runtime-status.md); before Mind dispatch read [Mind dispatch](references/mind-dispatch.md) completely |
+To go on, run `cxc orchestrate P`. It refuses while a dimension has no recorded answer. This permits planning only, not building. If the work needs two or more cycles, say so, because [cxc-loop](../loop/SKILL.md) starts those with a roadmap.
+
+The main session asks the user, records the replies and decides. A subagent may search for contradictions and propose questions, and never asks the user.
+
+## Read when it applies
+
+| When | Read |
+|---|---|
+| A recorded answer does not count, or `scan record` needs other flags | [Ledger](references/ledger-grounding.md) (INTERVIEW-GROUND-01) |
+| `cxc orchestrate P` refuses, or the user wants to skip the check | [Readiness](references/readiness-closeout.md) |
+| The user cannot name options, or wants a set of choices | [Catalog](references/catalog-configurator.md) |
+| Subagents will look for contradictions | [Mind dispatch](references/mind-dispatch.md) |
+| State files or phase flags look wrong | [Runtime status](references/runtime-status.md) |

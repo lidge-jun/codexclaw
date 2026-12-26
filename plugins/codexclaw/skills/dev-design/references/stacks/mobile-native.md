@@ -1,282 +1,123 @@
-# Mobile Native Development
+# Native mobile
 
-**Last reviewed**: 2026-07-02
-**Applies to**: Expo SDK 57 / React Native 0.86 / React 19.2.3, Flutter 3.44+, Kotlin Multiplatform 2.2+, Swift 6, Jetpack Compose M3 1.4+
-**When to read**: Native mobile app development, cross-platform framework selection, change-surface: native mobile
-**Canonical owner**: build mode — framework selection and component patterns
-**Non-goals**: Mobile web responsive (→ `responsive-viewport.md`, `mobile-ux.md`), push/offline/auth API (→ `dev-backend/references/core/mobile-api.md`), native UX conventions (→ `dev-design/references/direction/mobile-native-ux.md`)
+Read for React Native, Flutter, Kotlin or Swift apps. Platform behavior, gestures, deep links and store assets
+are in [mobile native UX](../direction/mobile-native-ux.md). Push, offline sync and mobile APIs are in
+`dev-backend/references/core/mobile-api.md`. Mobile web is in [responsive viewport](../build/responsive-viewport.md).
 
----
+## 1. Detect
 
-## §1 Domain Routing
+| Project | Run |
+|---|---|
+| Expo or React Native | `npm ls expo react-native react --depth=0`, `npx expo-doctor`, `npx expo install --check` |
+| Flutter | `flutter --version`, `flutter pub outdated`, `pubspec.yaml` |
+| Kotlin | `gradle/libs.versions.toml`, `./gradlew --version` |
+| Swift | `swift --version`, `SWIFT_VERSION` and the deployment target in the project |
 
-| Need | Go To |
-|------|-------|
-| Framework selection + component patterns | This file |
-| iOS HIG vs Material 3, gestures, deep linking | `dev-design/references/direction/mobile-native-ux.md` |
-| Push notifications, offline sync, mobile BFF | `dev-backend/references/core/mobile-api.md` |
-| Mobile web responsive layout | `dev-design/references/build/responsive-viewport.md` |
-| Mobile web UX (thumb zone, sticky CTA) | `dev-design/references/build/mobile-ux.md` |
-| App store screenshots, icon specs | `dev-design/references/direction/mobile-native-ux.md` §5 |
-| macOS desktop app acceptance (Tauri, AppKit, menu-bar) | `dev-devops/references/native-desktop-acceptance.md` |
+Keep the project's framework and versions. The versions below were current on 2026-12-26. Check again before
+starting a new app.
 
----
+## 2. Choose, for a new app only
 
-## §2 Framework Selection 2026
+| Situation | Choice |
+|---|---|
+| Team knows React or TypeScript | Expo |
+| One custom-drawn interface on every platform | Flutter |
+| Kotlin team, shared logic with native screens | Kotlin Multiplatform |
+| Kotlin team, shared screens too | Compose Multiplatform. Its iOS support is stable since 1.8 |
+| One platform, or deep use of new system features | Swift with SwiftUI, or Kotlin with Jetpack Compose |
 
-| Criterion | React Native + Expo | Flutter | Kotlin Multiplatform | Swift (iOS) / Kotlin (Android) |
-|-----------|-------------------|---------|---------------------|-------------------------------|
-| **Language** | TypeScript | Dart | Kotlin (shared) + Swift/Kotlin (UI) | Swift / Kotlin |
-| **Rendering** | Native views via Fabric | Skia/Impeller (own canvas) | Native views per platform | Native views |
-| **Code sharing** | ~90% (JS logic + RN components) | ~95% (single widget tree) | ~70% (logic only, UI per platform) | 0% (per platform) |
-| **AI agent friendliness** | High — TS ecosystem, npm, large training corpus | Medium — Dart has smaller corpus, widget DSL learning curve | Medium — Kotlin corpus good, KMP-specific patterns sparse | Medium — per-platform, no sharing |
-| **Hot reload** | Yes (Metro + Hermes) | Yes (Dart VM) | Partial (compose preview) | Xcode previews (limited) |
-| **2026 state** | New Architecture default, Hermes, Expo SDK 57 / RN 0.86 | 3.44 SPM default, Impeller stable | KotlinConf'26 restructure, Compose Multiplatform 1.8 | Swift 6 strict concurrency, SwiftUI 6 |
-| **Best for** | JS/TS teams, rapid iteration, Expo managed workflow | Pixel-perfect custom UI, animation-heavy apps | Existing Kotlin backend teams sharing logic | Single-platform apps needing full native API access |
+Write down the reason. The team's language usually decides.
 
-**Default recommendation**: React Native + Expo for most cross-platform projects. Switch to Flutter for heavy custom UI/animation, KMP for Kotlin-first backend teams sharing domain logic, native-only when platform API depth demands it.
+## 3. Expo and React Native
 
----
+An Expo SDK fixes its React Native and React versions. Install native packages with `npx expo install <package>`.
 
-## §3 React Native + Expo (Default Path)
+| Expo SDK | React Native | React |
+|---|---|---|
+| 57 | 0.86 | 19.2 |
+| 58 (stable) | 0.88 | 19.3 |
+| 59 (beta) | 0.89 | 19.3 |
 
-### Expo SDK 57 baseline (2026-07)
+- React Native 0.82 and Expo SDK 55 run only the New Architecture. `newArchEnabled: false` has no effect. A
+  library without support for it must be replaced before upgrading from SDK 54.
+- Hermes is the default engine. The built-in JavaScriptCore was removed in 0.81.
+- Use `fetch` from `expo/fetch` for streaming responses.
+- Expo Router maps files in `app/` or `src/app/` to screens. `_layout.tsx` defines a stack or tabs, and a
+  `(group)` folder is not part of the URL.
+- With Expo prebuild, `ios/` and `android/` are generated. Change native settings through the app config or a
+  config plugin. Edit those folders only when the project commits them.
+- Use `FlatList` or `FlashList` for long lists. Run gesture animation on the UI thread with Reanimated.
+- Keep tokens in `expo-secure-store`. `EXPO_PUBLIC_` variables are visible in the app.
 
-| Feature | Status | Notes |
-|---------|--------|-------|
-| New Architecture | Default on | Fabric renderer + TurboModules; opt-out deprecated |
-| Hermes | Default engine | Use Expo defaults unless a native constraint proves otherwise |
-| `expo/fetch` | Stable | WinterCG-compatible fetch, replaces `whatwg-fetch` polyfill |
-| Expo Router | Stable | File-based routing, typed routes, API routes |
-| EAS Build | Production | Cloud builds for iOS/Android, no local Xcode/Gradle needed |
-| EAS Submit | Production | Automated App Store Connect + Google Play upload |
-| Expo Modules API | Stable | Swift/Kotlin native module authoring without ejecting |
-
-Version grounding: Expo's SDK 57 release notes list React Native 0.86 and React
-19.2.3 as the default pair. Verify live Expo docs before shipping a new mobile
-baseline because Expo/RN pairings move together.
-
-### TurboModule spec pattern
-
-```typescript
-// specs/NativeDeviceInfo.ts
-import type { TurboModule } from "react-native";
-import { TurboModuleRegistry } from "react-native";
-
-export interface Spec extends TurboModule {
-  getDeviceId(): string;
-  getBatteryLevel(): Promise<number>;
-  getLocale(): string;
-}
-
-export default TurboModuleRegistry.getEnforcing<Spec>("DeviceInfo");
+```sh
+npx eas-cli@latest build --platform all --profile production
+npx eas-cli@latest submit --platform ios --profile production   # uploads to the store: only when asked
 ```
 
-### Project structure (Expo Router)
+## 4. Flutter
 
-```
-app/
-  (tabs)/
-    index.tsx          # Home tab
-    settings.tsx       # Settings tab
-    _layout.tsx        # Tab navigator layout
-  (auth)/
-    login.tsx
-    register.tsx
-    _layout.tsx        # Auth stack layout
-  _layout.tsx          # Root layout (providers, fonts)
-modules/               # Expo Modules (native Swift/Kotlin)
-  device-info/
-    src/DeviceInfoModule.swift
-    src/DeviceInfoModule.kt
-    expo-module.config.json
-```
+Flutter 3.50 with Dart 3.14 is current.
 
-### EAS Build + Submit workflow
-
-```json
-// eas.json
-{
-  "cli": { "version": ">= 14.0.0" },
-  "build": {
-    "development": {
-      "developmentClient": true,
-      "distribution": "internal",
-      "ios": { "simulator": true }
-    },
-    "preview": {
-      "distribution": "internal",
-      "channel": "preview"
-    },
-    "production": {
-      "channel": "production",
-      "autoIncrement": true
-    }
-  },
-  "submit": {
-    "production": {
-      "ios": { "appleId": "team@example.com", "ascAppId": "1234567890" },
-      "android": { "serviceAccountKeyPath": "./pc-api-key.json", "track": "internal" }
-    }
-  }
-}
-```
-
-```bash
-# Build + submit pipeline
-eas build --platform all --profile production
-eas submit --platform ios --profile production
-eas submit --platform android --profile production
-```
-
----
-
-## §4 Flutter (Custom UI Path)
-
-### Flutter 3.44 baseline (2026-06)
-
-| Feature | Status | Notes |
-|---------|--------|-------|
-| Impeller | Default (iOS + Android) | GPU-accelerated, no shader jank |
-| SPM integration | Default for iOS | Replaces CocoaPods; `flutter pub add` handles native deps |
-| Material 3 | Default theme | `ThemeData(useMaterial3: true)` is now the only path |
-| Riverpod 3.x | Community standard | Compile-safe DI, code generation with `riverpod_generator` |
-| Dart 3.7 | Stable | Sealed classes, pattern matching, class modifiers |
-
-### State management decision
-
-| Size | Approach | Package |
-|------|----------|---------|
-| Prototype / small | `ValueNotifier` + `ListenableBuilder` | Built-in |
-| Medium app | Riverpod 3.x | `flutter_riverpod` + `riverpod_generator` |
-| Large / team | Riverpod 3.x + `freezed` for immutable models | `riverpod` + `freezed` |
-
-### Riverpod provider pattern
+- From 3.44, iOS and macOS plugins use Swift Package Manager by default. The CocoaPods registry has been
+  read-only since 2 December 2026. If the project switched it off, run
+  `flutter config --enable-swift-package-manager` and check `pubspec.yaml` for the same setting.
+- From 3.50, new projects import `package:material_ui` or `package:cupertino_ui`, and the bundled
+  `package:flutter/material.dart` is deprecated. Migrate with
+  `dart fix --apply --code=migrate_design_widgets`.
+- Material 3 is the default. `useMaterial3: false` is a temporary way out.
+- Keep state local with `setState` or `ValueNotifier`. For shared state, use what the project has. Riverpod 3 is
+  a common choice.
 
 ```dart
-// providers/user_provider.dart
 @riverpod
 class UserNotifier extends _$UserNotifier {
   @override
-  Future<User> build() => ref.read(userRepositoryProvider).getCurrentUser();
+  Future<User> build() => ref.watch(userRepositoryProvider).getCurrentUser();
 
-  Future<void> updateName(String name) async {
+  Future<void> rename(String name) async {
     state = const AsyncLoading();
-    state = await AsyncValue.guard(
-      () => ref.read(userRepositoryProvider).updateName(name),
-    );
+    state = await AsyncValue.guard(() => ref.read(userRepositoryProvider).rename(name));
   }
 }
 ```
 
----
+## 5. Kotlin and Compose
 
-## §5 Kotlin Multiplatform
+- Shared code is in `shared/src/commonMain`. Platform code is in `androidMain` and `iosMain`. Ktor needs an engine
+  in each.
+- From Kotlin 2.0, the Compose compiler is a Gradle plugin with the same version as Kotlin.
+- Set AndroidX Compose versions through the BOM. Do not pin each artifact.
+- Collect flows with `collectAsStateWithLifecycle()`. Move blocking work to `Dispatchers.IO`.
+- Use `ListDetailPaneScaffold` or window size classes for tablets and foldables.
 
-### KotlinConf'26 structure
+## 6. Swift and SwiftUI
 
-| Layer | Shared (KMP) | Platform-specific |
-|-------|-------------|-------------------|
-| Domain models | `shared/src/commonMain/` | — |
-| Use cases / business logic | `shared/src/commonMain/` | — |
-| Networking (Ktor 3.x) | `shared/src/commonMain/` | Engine: `iosMain/` (Darwin), `androidMain/` (OkHttp) |
-| UI | — | `androidApp/` (Compose), `iosApp/` (SwiftUI) |
-| Compose Multiplatform 1.8 | Optional: shared UI for Android + Desktop | iOS support in beta |
-
-### Shared module pattern
-
-```kotlin
-// shared/src/commonMain/kotlin/com/example/UserRepository.kt
-class UserRepository(private val api: UserApi, private val db: UserDb) {
-    suspend fun getUser(id: String): User {
-        return db.getUser(id) ?: api.fetchUser(id).also { db.save(it) }
-    }
-}
-
-// shared/src/commonMain/kotlin/com/example/UserApi.kt
-class UserApi(private val client: HttpClient) {
-    suspend fun fetchUser(id: String): User =
-        client.get("users/$id").body()
-}
-```
-
----
-
-## §6 Swift / Kotlin Native
-
-### Swift 6 (iOS native)
-
-| Feature | Impact |
-|---------|--------|
-| Strict concurrency | `Sendable` enforcement by default; data races are compile errors |
-| `@Observable` macro | Replaces `ObservableObject`; simpler SwiftUI state |
-| Structured concurrency | `async let`, `TaskGroup`, `AsyncStream` as primary patterns |
-| SwiftUI 6 | `@Bindable`, improved navigation (`NavigationStack`), `containerRelativeFrame` |
-
-### Jetpack Compose M3 1.4+ (Android native)
-
-| Feature | Impact |
-|---------|--------|
-| Material 3 Expressive | New components: `FloatingToolbar`, `LoadingIndicator`, shape morphing |
-| Adaptive layouts | `ListDetailPaneScaffold` for tablet/foldable |
-| Compose compiler 2.1 | K2 compiler, faster builds, strong skipping default |
-| Lifecycle 2.9 | `collectAsStateWithLifecycle` for flow-safe collection |
-
-### SwiftUI view pattern
+- In Swift 6 language mode, data races are compile errors. A newer compiler can still build in Swift 5 mode,
+  so check `SWIFT_VERSION`.
+- Use `@Observable` from iOS 17. Use `ObservableObject` for older targets. Guard newer APIs with
+  `if #available`.
 
 ```swift
-@Observable
-final class UserViewModel {
-    var user: User?
-    var isLoading = false
+@MainActor @Observable
+final class UserModel {
+    enum Phase { case loading, loaded(User), failed(String) }
+    private(set) var phase = Phase.loading
 
-    func load() async {
-        isLoading = true
-        defer { isLoading = false }
-        user = try? await UserService.shared.fetchUser()
-    }
-}
-
-struct UserView: View {
-    @State private var viewModel = UserViewModel()
-
-    var body: some View {
-        Group {
-            if viewModel.isLoading {
-                ProgressView()
-            } else if let user = viewModel.user {
-                Text(user.name)
-            }
-        }
-        .task { await viewModel.load() }
+    func load(using service: UserService) async {
+        phase = .loading
+        do { phase = .loaded(try await service.currentUser()) }
+        catch is CancellationError { }
+        catch { phase = .failed(error.localizedDescription) }
     }
 }
 ```
 
----
+Start it from the view with `.task { await model.load(using: service) }`, which cancels when the view goes away.
 
-## §7 Anti-Patterns & Pre-flight
+## 7. Verify
 
-### Anti-patterns
-
-| Banned | Symptom | Fix |
-|--------|---------|-----|
-| `react-native link` in Expo managed | Build fails, native deps break | Use Expo Modules API or config plugins |
-| JSC engine in production (RN 0.86+) | Slower cold start, no Intl support | Hermes is default; never opt out |
-| New Architecture opt-out (`newArchEnabled: false`) | Missing Fabric perf, TurboModule access blocked | Remove opt-out; New Arch is default since 0.76 |
-| CocoaPods in Flutter 3.44+ | Dep resolution conflicts with SPM | Migrate to SPM (`flutter pub deps --style=spm`) |
-| `setState` everywhere in Flutter | Widget rebuilds cascade, jank on complex screens | Riverpod or `ValueNotifier` for state outside widgets |
-| `ObservableObject` in Swift 6 | Verbose, requires `@Published` on every field | Migrate to `@Observable` macro |
-| Blocking main thread for network (Kotlin) | ANR on Android, UI freeze | `suspend fun` + `Dispatchers.IO` for all I/O |
-
-### Pre-flight checklist
-
-- [ ] Framework selected using §2 decision table with documented rationale
-- [ ] RN: Hermes V1 enabled, New Architecture active (`newArchEnabled` absent or `true`)
-- [ ] RN: Expo SDK 57 / React Native 0.86 / React 19.2.3 with `expo/fetch`, no `whatwg-fetch` polyfill
-- [ ] Flutter: Impeller enabled (default), SPM for iOS deps (no CocoaPods)
-- [ ] KMP: Shared module compiles for all target platforms (`./gradlew :shared:allTests`)
-- [ ] Native: Swift 6 strict concurrency mode enabled; Compose compiler 2.1+
-- [ ] Deep linking configured (→ `mobile-native-ux.md` §3)
-- [ ] Push notification token management (→ `dev-backend/references/core/mobile-api.md` §2)
-- [ ] App store assets prepared (→ `mobile-native-ux.md` §5)
+- Build and test: `npx tsc --noEmit` and the test script; `flutter analyze && flutter test`;
+  `./gradlew check`; `xcodebuild test -scheme <name> -destination <device>`.
+- Run on an iOS simulator and an Android emulator. Try the largest text size, dark mode, a screen reader,
+  rotation, offline and a cold start from a deep link.
+- Name each platform you did not run.

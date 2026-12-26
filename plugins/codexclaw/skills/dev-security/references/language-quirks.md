@@ -10,7 +10,7 @@ Use this file when the code looks normal but still feels risky.
 const payload = { ...req.body };
 Object.assign(userSettings, payload);
 ```
-Validate strictly and copy only approved keys.
+An own `__proto__` key from parsed JSON replaces the prototype of `userSettings`. A recursive merge can change `Object.prototype` for the whole process. Validate strictly and copy only approved keys.
 
 ### 2. `eval` and `Function` execute attacker-controlled code
 ```ts
@@ -179,7 +179,7 @@ Always `defer cancel()` immediately.
 ```go
 path := filepath.Join(uploadDir, r.FormValue("name"))
 ```
-Clean, validate, and confirm the final path stays within the intended root.
+Use `os.Root` (Go 1.24+). On older versions, clean the path and confirm that it stays within the root, including through symlinks.
 
 ### 5. Unbounded JSON decoding accepts oversized input
 ```go
@@ -187,4 +187,4 @@ decoder := json.NewDecoder(r.Body)
 ```
 Wrap the body with `http.MaxBytesReader` before decoding.
 
-Use this file together with `references/owasp-top10.md` A05 when the issue involves input, output, or execution sinks.
+Use this file together with `owasp-top10.md` A05 when the issue involves input, output, or execution sinks.

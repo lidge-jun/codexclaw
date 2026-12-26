@@ -132,7 +132,6 @@ pass loses the reader's map.
 
 ## Sources
 
-Patterns adopted from opened sources with dates and licenses:
-`devlog/_plan/260908_narrative_documents/001_sources.md` (Minto Pyramid/SCQA and
+Patterns adopted from opened sources (Minto Pyramid/SCQA and
 MECE, Korean 두괄식 guidance, Amazon narrative memos, Google design docs, MADR,
 Diátaxis, Anthropic doc-coauthoring, executive-summary skills). No text is vendored.

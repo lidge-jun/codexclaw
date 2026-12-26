@@ -52,6 +52,8 @@ function relTime(iso: string): string {
   return `${Math.round(secs / 86400)}d ago`;
 }
 
+const nameList = new Intl.ListFormat("en", { type: "conjunction" });
+
 function fmtMs(value: number | null): string {
   if (value === null) return "n/a";
   if (value < 1000) return `${value} ms`;
@@ -285,7 +287,7 @@ function DashboardControls({
             <div className="surface-copy">
               <span className="surface-name">Fallback {version.toUpperCase()}</span>
               <span className="surface-desc">
-                {surface.catalogPinned.v2.join(" and ")} stay on V2; {surface.catalogPinned.v1.join(" and ")} stays on V1 through the model catalog. Takes effect for {surface.effectiveFrom}.
+                {nameList.format(surface.catalogPinned.v2)} stay on V2; {nameList.format(surface.catalogPinned.v1)} stays on V1 through the model catalog. Takes effect for {surface.effectiveFrom}.
               </span>
             </div>
             <div className="surface-toggle" aria-label="Fallback multi-agent version">

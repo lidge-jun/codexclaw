@@ -1,6 +1,6 @@
 # Caching — Redis Patterns, CDN, Connection Pooling
 
-**Last reviewed**: 2026-07-02
+**Last reviewed**: 2026-12-26
 
 Performance optimization through strategic caching at every layer.
 
@@ -46,7 +46,7 @@ Starting points only; tune from workload, freshness needs, and incident evidence
 | Pattern | Mechanism | Use When |
 |---------|-----------|----------|
 | **Cache-Aside** (Lazy) | App checks cache → DB on miss → populate | General-purpose default |
-| **Write-Through** | Write to cache + DB simultaneously | Strong consistency needed |
+| **Write-Through** | Write to DB, then cache | Reads should see recent writes |
 | **Write-Behind** | Write to cache, async batch to DB | High write throughput |
 | **Read-Through** | Cache auto-fills on miss (transparent) | Simplified app code |
 
@@ -59,7 +59,7 @@ async function getUser(id: string): Promise<User> {
   const user = await db.users.findById(id)
   if (!user) throw new NotFoundError("User not found")
 
-  await redis.set(`user:${id}`, JSON.stringify(user), "EX", 3600) // 1h TTL
+  await redis.set(`user:${id}`, JSON.stringify(user), "EX", 900) // 15 min TTL
   return user
 }
 ```
@@ -68,10 +68,12 @@ async function getUser(id: string): Promise<User> {
 ```typescript
 async function updateUser(id: string, data: Partial<User>): Promise<User> {
   const user = await db.users.update(id, data)
-  await redis.set(`user:${id}`, JSON.stringify(user), "EX", 3600)
+  await redis.set(`user:${id}`, JSON.stringify(user), "EX", 900)
   return user
 }
 ```
+
+The two writes are not atomic. If the cache write fails or two updates cross, the entry is stale until its TTL ends.
 
 ---
 
@@ -135,7 +137,7 @@ Request → L1 (in-memory, per-request: DataLoader)
 | HTML pages (SSR) | `public, max-age=0, s-maxage=60` | 1 min at CDN, always revalidate at browser |
 
 **Rules:**
-- Use `Vary` header for content negotiation (e.g., `Vary: Accept-Encoding, Authorization`)
+- Use `Vary` for content negotiation (e.g., `Vary: Accept-Encoding`). Avoid `Vary: Authorization` at a CDN. It creates one entry per credential, and `private, no-store` is the safe choice for those responses
 - Fingerprint static assets (hash in filename) for cache busting
 - Never cache responses containing user-specific data at CDN layer
 

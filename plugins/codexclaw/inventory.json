@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "plugin": {
     "name": "codexclaw",
-    "manifestVersion": "0.3.0+codex.20261224220000",
-    "packageVersion": "0.3.0"
+    "manifestVersion": "0.4.0+codex.20261226070000",
+    "packageVersion": "0.4.0"
   },
   "skills": [
     {
@@ -43,14 +43,6 @@
       "name": "cxc-dev-devops"
     },
     {
-      "folder": "dev-diagram-viewer",
-      "name": "cxc-dev-diagram-viewer"
-    },
-    {
-      "folder": "dev-frontend",
-      "name": "cxc-dev-frontend"
-    },
-    {
       "folder": "dev-scaffolding",
       "name": "cxc-dev-scaffolding"
     },
@@ -63,16 +55,8 @@
       "name": "cxc-dev-testing"
     },
     {
-      "folder": "dev-uiux-design",
-      "name": "cxc-dev-uiux-design"
-    },
-    {
       "folder": "dev-visualizer",
       "name": "cxc-dev-visualizer"
-    },
-    {
-      "folder": "goalplan",
-      "name": "cxc-goalplan"
     },
     {
       "folder": "interview",
@@ -89,10 +73,6 @@
     {
       "folder": "lunasearch",
       "name": "cxc-lunasearch"
-    },
-    {
-      "folder": "orchestrate",
-      "name": "cxc-orchestrate"
     },
     {
       "folder": "pabcd",
@@ -119,17 +99,17 @@
       "name": "cxc-search"
     },
     {
-      "folder": "skill-hub",
-      "name": "cxc-skill-hub"
-    },
-    {
       "folder": "worktree-guardian",
       "name": "cxc-worktree-guardian"
     }
   ],
   "scripts": [
+    "skills/dev-design/scripts/browser.mjs",
+    "skills/dev-design/scripts/check.mjs",
     "skills/dev-design/scripts/copy-lint.mjs",
+    "skills/dev-design/scripts/figures.mjs",
     "skills/dev-design/scripts/lint-core.mjs",
+    "skills/dev-design/scripts/page-model.mjs",
     "skills/dev-design/scripts/seo-lint.mjs",
     "skills/dev-design/scripts/ui-lint.mjs",
     "skills/dev-devops/scripts/verify-lipo-command.mjs",
@@ -148,55 +128,55 @@
     {
       "folder": "bg-wake",
       "packageName": "@codexclaw/bg-wake",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "hasTests": true
     },
     {
       "folder": "config-guard",
       "packageName": "@codexclaw/config-guard",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "hasTests": true
     },
     {
       "folder": "cxc-ops",
       "packageName": "@codexclaw/cxc-ops",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "hasTests": true
     },
     {
       "folder": "messenger-bridge",
       "packageName": "@codexclaw/messenger-bridge",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "hasTests": true
     },
     {
       "folder": "pabcd-state",
       "packageName": "@codexclaw/pabcd-state",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "hasTests": true
     },
     {
       "folder": "provider-bridge",
       "packageName": "@codexclaw/provider-bridge",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "hasTests": true
     },
     {
       "folder": "recall",
       "packageName": "@codexclaw/recall",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "hasTests": true
     },
     {
       "folder": "skill-search",
       "packageName": "@codexclaw/skill-search",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "hasTests": true
     },
     {
       "folder": "subagent-config",
       "packageName": "@codexclaw/subagent-config",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "hasTests": true
     }
   ]

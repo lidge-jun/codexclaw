@@ -21,7 +21,7 @@ Keep it light:
   the docs-only first work-phase (LOOP-DOCS-FIRST-01, `cxc-loop`), not scaffolded
   empty.
 - Treat source-of-truth placement as part of scaffolding completion: the final audit must say which durable convention was reused or that none existed.
-- Boundary/public-export decisions still route to `dev-architecture` §1 (`ARCH-DECISION-01`, `ARCH-MAP-01`); scaffolding owns file placement and skeleton consistency.
+- Boundary/public-export decisions still route to `dev-architecture` `references/01-module-boundaries.md` (`ARCH-DECISION-01`, `ARCH-MAP-01`); scaffolding owns file placement and skeleton consistency.
 
 ## 2.1 Lightweight Source of Truth (implementation-unit devlog)
 

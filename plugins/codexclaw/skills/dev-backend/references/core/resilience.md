@@ -1,6 +1,6 @@
 # Outbound Call Resilience (BE-RESILIENCE-01, DEFAULT)
 
-Source: sol research (simota/agent-skills Gateway, Jeffallan/claude-skills).
+Source: simota/agent-skills Gateway, Jeffallan/claude-skills.
 
 ## Deadline Propagation
 
