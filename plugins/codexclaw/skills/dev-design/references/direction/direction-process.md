@@ -7,9 +7,9 @@ of your own, nor for other agents.
 ## 1. State the problem three ways
 
 Write down in one sentence each the first layout that comes to mind and the usual screen of the
-trade. The ordinary layout is your own default too. Every version leaves both, in at least the scene
-and the relation of words and picture. What visitors need stays, in a form that belongs to the
-scene.
+trade. At least two of the three versions leave both, in the scene and in the relation of words and
+picture. One may be familiar if it is the strongest. This distance is a way to find ideas and no
+test at the end. What visitors need stays, in a form that belongs to the scene.
 
 Then say what the visitor needs in three different ways, without changing a fact. Write one sentence
 on the visitor's situation, from the brief or the survey: what happened just before they came, what
@@ -63,28 +63,28 @@ line height to about 1.3.
 Render all three at 1440 x 900 and 390 x 844, side by side.
 
 1. **Against each other.** Ignore color, type and picture content. A pair is the same when it shares
-   the main picture or the idea, or when regions, main event and verb all match. Then put the
-   sentence of one on the screen of the other. If both still work, neither shows its idea.
-2. **Against the ordinary.** Compare each with the two sentences of step 1. A version with that
-   scene or that relation of words and picture has not left it.
-3. **On the phone.** The relation of words and picture must hold at 390 px.
+   the main picture or the idea, or when regions, main event and verb all match. Build one of them
+   again from its problem statement. Color does not repair it.
+2. **On the phone.** The relation of words and picture must hold at 390 px.
 
-Build a version that fails again from its problem statement. Color does not repair it.
-
-Then look at each as the visitor of step 1. What is seen first, second and third? If several
-compete, choose one and change what surrounds it. Does anything push you away or make you look for
-the way in? If not, a large or loud screen is fine. A repair keeps the idea and its strength: change
+Look at each as the visitor of step 1. What is seen first, second and third? If several compete,
+choose one and change what surrounds it. Does anything push you away or make you look for the way
+in? If not, a large or loud screen is fine. A repair keeps the idea and its strength: change
 surroundings, distance, proportion or order first. Making everything smaller or paler is no repair.
 
 For a material, a light or a texture, read only the section "Material" of
 `references/build/asset-requirements.md`. A failed check there asks for more work on the same idea.
 
-Show all three and let the person choose. If nobody is there, choose the one that attracts most and
-tells a stranger at once what is offered and what to do. Keep the other two beside the result and
-say so. Do not blend versions.
+Attraction comes first in the choice, as with a picture seen for the first time. That a version is
+familiar, a cliche or weak in its verb is never enough to reject it when it attracts more. More
+controls, labels or information are no advantage unless the brief needs them there. Defects that can
+be repaired count little, since the choice is refined anyway. Do not blend versions.
 
-Choose unseen only when no other tool, agent or thread has a browser and nobody is there, and say
-so.
+Whenever a person is there, show all three and let the person choose. If nobody is there, do not
+choose alone. A separate agent on the strongest model available ranks the captures in this order,
+without knowing which one you prefer. Keep all three files and show them in the report.
+
+Choose by yourself or unseen only when nothing else is possible, and say so.
 
 ## 5. Continue down the page
 
@@ -103,7 +103,7 @@ type, the origin of the pictures and the survey notes.
 The critic gets the brief, the sentence on the visitor and the captures, without your reasoning or
 which version is newer. Ask the questions of step 4 in the main file in their order. Then ask what
 happens between the words and the picture, without telling what you meant. If the critic cannot say,
-it did not happen. Ask too whether anything pushes that visitor away, and what matters most to
+make it stronger. Ask too whether anything pushes that visitor away, and what matters most to
 change.
 
 Make each change. A rejected one appears in the report with its reason. Without a second agent, ask

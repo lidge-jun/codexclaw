@@ -24,11 +24,13 @@ a dated observation and does. A finding of "none" is a valid result.
 
 Observed 2026-12-26. Check again by 2027-06-30, then delete what no longer applies.
 
-These combinations are what models produce by habit. A survey of the trade shows something else, what
-is common in that trade. Visitors pass over both. **An entry is the combination. One part alone means
-nothing**, and a WARN on it can be closed as harmless. When a whole combination appears, ask what it
-does here. With a reason in the direction, keep it and note the reason. If nobody can name one, go
-back to [finding a direction](../direction/direction-process.md) (FE-SLOP-CONSENSUS-01).
+These combinations are what models produce by habit. A survey of the trade shows something else,
+what is common in that trade. Visitors pass over both. **An entry is the combination. One part alone
+means nothing**, and a WARN on it can be closed as harmless. When a whole combination appears, ask
+what it does here. With a reason in the direction, keep it and note the reason. If nobody can name
+one, keep what attracts and work the parts that came by habit over with the source of the
+[direction](../direction/direction-process.md) (FE-SLOP-CONSENSUS-01). The list never decides
+between versions.
 
 Banning a look starts the next one, as the second row shows. So read this list together with the
 record of your recent work: what your last pages share belongs here too (FE-REFLEX-TEST-01).

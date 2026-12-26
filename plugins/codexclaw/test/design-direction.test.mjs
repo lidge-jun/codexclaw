@@ -21,10 +21,12 @@ const PAGE_EXISTS = "\n## When the page exists";
 const links = (from, body) => [...body.matchAll(/\]\((?!https?:)([^)#]+\.md)/g)].map((m) => relative(design, join(design, dirname(from), m[1])));
 
 test("a persuading page and a working screen read little before the first build", () => {
-  // Limits are the sizes of these sets before 2026-12-26, in characters. They may only go down.
+  // Limits in characters. They may only go down. 9283 is the size of the working-screen set before
+  // 2026-12-26. The persuading set was 12733 and rose once, to 13050, by decision of the owner's lead:
+  // the old set had no survey of the trade, which now counts with about 1100, and nothing about scrolling.
   // A new page also reads the survey file, so it counts in both sets.
   const persuade = chars(["SKILL.md", SURVEY, DIRECTION]), operate = chars(["SKILL.md", SURVEY, APP]);
-  assert.ok(persuade <= 12733, "persuade " + persuade);
+  assert.ok(persuade <= 13050, "persuade " + persuade);
   assert.ok(operate <= 9283, "operate " + operate);
 });
 
@@ -73,8 +75,11 @@ test("a direction is chosen from three finished first screens, and the critic is
   assert.match(step(3), /about 14 syllables counted without spaces.*no particle or ending alone/);
   assert.match(section(3), /word-break: keep-all/);
   assert.match(step(4), /let the person choose/);
+  assert.match(step(4), /Attraction comes first.*familiar, a cliche or weak in its verb is never enough to reject it when it attracts more/);
+  assert.match(step(4), /More controls, labels or information are no advantage unless the brief needs them there/);
+  assert.doesNotMatch(step(4), /against the ordinary/i);
   assert.match(step(4), /1440 x 900 and 390 x 844, side by side/);
-  assert.match(step(4), /Choose unseen only when no other tool, agent or thread has a browser and nobody is there, and say so/);
+  assert.match(step(4), /Choose by yourself or unseen only when nothing else is possible, and say so/);
   assert.match(step(7), /what happens between the words and the picture, without telling what you meant/);
   assert.match(step(7), /questions of step 4 in the main file in their order/);
   const look = section(4).replace(/\s+/g, " ");
@@ -152,7 +157,7 @@ test("the survey gives facts and needs, searches for no look and is no source of
   assert.match(survey, /open addresses and search pages in the browser.*report that the survey was not done/);
   assert.match(process, /The survey is no source, since examples pull ideas toward them/);
   assert.match(process, /recent pages outside the trade for technique, never for a look/);
-  assert.match(process, /Every version leaves both, in at least the scene and the relation of words and picture\. What visitors need stays/);
+  assert.match(process, /At least two of the three versions leave both, in the scene and in the relation of words and picture\. One may be familiar if it is the strongest\. This distance is a way to find ideas and no test at the end/);
   assert.match(section(2).replace(/\s+/g, " "), /Never take the identity or figures of a company that only has a similar name/);
 });
 
@@ -161,7 +166,7 @@ test("three versions are three ideas, kept as files until a person has chosen", 
   assert.match(process, /never share their main picture, unless the brief prescribes it\. Three croppings or layouts of one idea count as one/);
   assert.match(process, /A pair is the same when it shares the main picture or the idea, or when regions, main event and verb all match/);
   assert.match(process, /each in its own file/);
-  assert.match(process, /Show all three and let the person choose\. If nobody is there.*Keep the other two beside the result and say so/);
+  assert.match(process, /Whenever a person is there, show all three and let the person choose\. If nobody is there, do not choose alone\. A separate agent.*without knowing which one you prefer.*Keep all three files and show them in the report/);
   assert.match(process, /In the report and in `DESIGN\.md` or the plan: source, main event, verb and file of each version/);
   assert.match(process, /every small label, caption and panel around the scene whether the visitor would miss it/);
   assert.doesNotMatch(process, /same regions are fine/);
