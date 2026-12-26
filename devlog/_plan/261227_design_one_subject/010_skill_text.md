@@ -85,3 +85,5 @@ Acceptance: criteria c-1, c-2 and c-4.
 - "What comes first, the usual screen" stays a legal third film only through "at least two of the three", and "familiar is
   no reason to reject" moved into the choice when no person answers.
 - The trial of the first screen is the last commit on the skill, so that one revert is enough.
+- Slip in the process: the step from audit to build was recorded late. Most of the text was written while the loop still
+  showed the audit phase. The audit itself had passed without blockers before the first edit.
