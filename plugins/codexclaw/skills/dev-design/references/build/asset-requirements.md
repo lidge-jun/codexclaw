@@ -67,7 +67,7 @@ usable asset.
 |----------|--------|-------------|
 | 1 | Project existing assets | `images/`, `public/`, `assets/` in the repo |
 | 2 | `ima2` CLI (canonical) or `$imagegen` skill fallback | Hero images, product shots, custom illustrations, textures, and motion assets. Probe `ima2 status`; if unavailable, attempt `ima2 serve` and re-check before falling back. Use `ima2 gen`, `ima2 edit`, or `ima2 video` with a detailed prompt per § Agent Image Prompt Protocol. Fall back to `$imagegen` only when ima2 is truly unavailable |
-| 3 | Stock photo API | `source.unsplash.com/800x600/?coffee`, Pexels. Always include `alt` text and credit |
+| 3 | Licensed photo | Without a key: `https://api.openverse.org/v1/images/?q=<words>` (returns license and attribution) or the Wikimedia Commons API, both checked 2026-12-26. With the project's key: the Unsplash or Pexels API. Always include `alt` text |
 | 4 | CSS device frame + screenshot | App mockup heroes (Toss/카카오 style). Pure CSS phone/laptop frame wrapping a real screenshot or UI |
 
 ### Korean Service Patterns
@@ -119,7 +119,8 @@ requirements.
 
 - Use the repo's existing asset system first.
 - If no asset exists and the surface needs one, follow the sourcing workflow above.
-- For external or generated assets, record provenance/licensing in the dev note, PR description, or project asset manifest when one exists.
+- Keep the source and license of every photo that was not supplied, and credit it where the license asks for it.
+- Record them, and the origin of generated assets, in the project asset manifest, the dev note or the PR description.
 - For captured third-party reference material, use `reference-capture.md` and keep the required manifest next to the capture. Captured assets never move into shipped project assets.
 - Make the first viewport identify the product/place/object when relevant.
 - Do not obscure text or primary actions with visuals.

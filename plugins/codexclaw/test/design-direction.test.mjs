@@ -114,6 +114,12 @@ test("strength is judged as the visitor, with no look for an audience and no siz
   for (const p of ["SKILL.md", DIRECTION]) assert.doesNotMatch(text(join(design, p)).replace(/\s+/g, " "), ceiling, p);
 });
 
+test("a photo that was not supplied keeps its source and license", () => {
+  const asset = text(join(design, "references/build/asset-requirements.md"));
+  assert.match(asset, /Keep the source and license of every photo that was not supplied, and credit it where the license asks for it/);
+  for (const f of docs(design)) assert.doesNotMatch(text(f), /source\.unsplash\.com/, "shut down in 2024: " + f);
+});
+
 test("no rule can be passed by doing less", () => {
   const all = router.replace(/\s+/g, " ");
   assert.match(all, /never a reason to choose the easier thing\. A reason comes from the brief, the idea or the person, never from effort, time or a missing tool/);
