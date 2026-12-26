@@ -40,10 +40,20 @@ clean), 0 otherwise with the sentence that silence proves nothing. It suggests n
 
 ## What went out to make room
 
-13988 characters were in use, 13987 are now. Gone: sentences that another file of the reading set also says (only still pictures, different from
-the surveyed sites, letters alone, fresh eyes on each page), "a thin third version is worse than a missing one", "letters may be drawn or
-altered", "a silent fallback is unfinished", the habits that `check.mjs` reports by itself (one accented word, 01 / 03, frames), one or two groups
-of words, and one strong contrast. The scroll guide, the type sheet and the finishing step are unchanged.
+13988 characters were in use, 13984 are now, and 9277 for a working screen. Gone: sentences that another file of the reading set also says (only
+still pictures, different from the surveyed sites, letters alone, fresh eyes on each page, what the opening holds), "a thin third version is worse
+than a missing one", "letters may be drawn or altered", "a silent fallback is unfinished", "the idea chooses the medium" (it excused a shared
+medium), the habits that `check.mjs` reports by itself (one accented word, 01 / 03, frames), one or two groups of words, and one strong
+contrast. The scroll guide and the type sheet are unchanged. The finishing step only says more exactly who the fresh reader is.
+
+## A reader who tried to get around the text
+
+Explorer 01a2b49c-e661-7322-a1f0-4dae1e11a136 found twelve gaps, FAIL. Closed: an opening arranged anew was never compared again, a hit of the
+script was no WARN and could be waved through, "not the same in all three" had two readings, "bare" could mean grey boxes or a finished
+page, a builder could brief its own reader, an agent without subagents had no order to follow, an empty right side was no "picture", the last
+look did not repeat the comparison, and "finish each page" had been cut by mistake. Not taken: "no design system can ask for the column". An
+existing design system is the client's own rule and stands above this skill. Kept against the advice: the builder may make its
+placement bolder, because the owner asked for it.
 
 ## Tests
 
