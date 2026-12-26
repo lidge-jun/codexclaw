@@ -6,6 +6,16 @@ All notable changes to codexclaw are documented here. The format follows
 
 ## [Unreleased]
 
+### Skills
+
+- **`dev-design` plans a page around one subject.** The subject of the opening goes on from scene to scene and really changes, made with any tool from 3D to code. Pages of only still pictures and pictures that are only enlarged are avoided, and "one picture per section" is gone from the asset reference. The survey of the trade gives facts, and each version feels very different from the surveyed sites.
+- **`dev-design` chooses the typeface with the idea.** A new reference, `typeface.md`, tells how to compare real candidates, where to look, how to subset and embed, and how to prove that no fallback is shown. It recommends no family. The ranking of Korean web fonts was removed.
+- **`dev-design` tries rules for the first screen.** They did best in one small test, and their effect is not proven.
+
+### Fixed
+
+- **Blend modes for cut-outs** in `dev-design` were reversed: `screen` fits a dark page and `multiply` a light one.
+
 ## [0.4.0] - 2026-12-26
 
 ### Upgrade notes

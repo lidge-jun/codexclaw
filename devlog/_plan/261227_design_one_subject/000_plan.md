@@ -10,7 +10,7 @@ and a first screen with one thing and few words. The next blind experiment is pr
   a recipe, composition cards, a branch by model name, starting the experiment
 - Done when: `node plugins/codexclaw/scripts/test.mjs plugins/codexclaw/test/design-direction.test.mjs` exits 0 with
   tests that pin the decisions and fail on the text of d0dfee1f, the reading set has at most 13988 characters, `npm test`
-  and `npm run gate` exit 0, and 12 experiment folders on three hosts hold the committed skill by file hash
+  and `npm run gate` exit 0, and the exported skill for the full comparison equals the commit by file hash
 - Stop when: the experiment is ready and nothing was started
 - Ask the user if: a decision contradicts another decision, or to push
 - Research: skipped. `git revert` undoes the change, no dependency or changing outside fact is involved, and the change
@@ -39,9 +39,9 @@ and a first screen with one thing and few words. The next blind experiment is pr
 | wp1 | this file and the phase documents | the roadmap |
 | wp2 | [010](010_skill_text.md), [reader](011_reader.md) | the text, the tests, the answers to a reader who did not write it |
 | wp3 | [020](020_documents.md) | READMEs, structure, docs-site, changelog, full test and gate |
-| wp4 | [030](030_experiment.md) | 12 folders built from the commit and verified on every host |
+| wp4 | [030](030_experiment.md) | the skill exported from the commit for the full comparison, by the owner's change |
 
-Each phase needs the one before it: documents describe the final text, and the folders are built from the final commit.
+Each phase needs the one before it: documents describe the final text, and the export is made from the final commit.
 
 | Guard path | How the check triggers it | What proves it ran |
 |---|---|---|
@@ -49,7 +49,6 @@ Each phase needs the one before it: documents describe the final text, and the f
 | Working-screen set over 9283 characters | `SKILL.md`, survey and `app-screens.md` in the same test | it failed on the parent's draft with 9609 |
 | New assertions that would pass anyway | run the new test against the skill at d0dfee1f in a scratch copy | the named tests fail there |
 | Look words or effect names in the plan step | regular expressions of the test | positive examples inside the tests |
-| `setup.py` with an existing key | run it before the old round is moved away | it stops with "exists" |
-| Work in an experiment folder | list `out/` on every host before replacing | the lists are empty |
+| A file missing or added in the export | compare both ways with the blobs of the commit | the two lists are equal |
 
 Design documents to update: `structure/INDEX.md`, `docs-site/src/content/docs/guides/skills.md`, three READMEs, `CHANGELOG.md`.

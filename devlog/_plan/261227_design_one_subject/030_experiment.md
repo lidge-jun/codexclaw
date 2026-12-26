@@ -1,20 +1,15 @@
-# Phase 4: prepare the next experiment
+# Phase 4: hand the finished skill to the full comparison
 
-Three requests with four ways each, 12 folders, two proposals per folder, one model. The folders were built from an
-older draft. Which folder uses which way stays in `private/key.json` and is written nowhere else.
+The owner changed the experiment on 2026-12-27. The full comparison runs again with three models, three requests and
+eight pages per request. It replaces the three-scene experiment. The 12 folders in `opus-2612` stay as they are, with their
+older draft, and must not be started. An earlier look found them empty here and on all three hosts.
 
-1. List `out/`, `choice.json` and files newer than `TASK.md` in the 12 folders here and on the three hosts, and search the
-   threads for each old id. Stop if one holds work or has a thread.
-2. Run `setup.py` once with the old key in place. It has to stop with "exists".
-3. Remove the old round, only inside `opus-2612`: `work/<id>` here and on the host, for ids that match
-   `^[0-9a-f]{6}$` and nothing else. The old key and launch file go last.
-4. Empty `guide-new` and fill it from the commit with `git archive`. The `dev` guide lies in `matrix-2612`, which is out of
-   scope. It equals the committed `dev` skill now. If that changes, the copy goes into a new folder inside `opus-2612`.
-5. Run `python3 setup.py known_hosts_render` inside `opus-2612`. It draws new ids and an order that nobody has seen. It
-   writes the key only at the end, so after a failure list `work/`, remove those ids here and on the hosts, and run it again.
-6. On every host compare the SHA-256 of each file of the `new` guide with the commit, the other guides with their source,
-   and `TASK.md` with the message in `launch.json`. Print totals only, because a result per folder gives the key away.
-7. Check `launch.json`: 12 entries, three hosts, all fields, the same model, 12 ports that nothing listens on.
-8. Check that no thread was started for one of the ids.
+1. Take the final commit of the skill, never the working tree.
+2. `git archive` of `plugins/codexclaw/skills/dev-design` into `~/.cache/codexclaw/bench/full-2612/guide-ours`, of
+   `plugins/codexclaw/skills/dev` into `~/.cache/codexclaw/bench/full-2612/dev-ours`.
+3. Write the full hash to `~/.cache/codexclaw/bench/full-2612/skill-sha.txt`.
+4. For each file compare `git hash-object` with the blob in `git ls-tree -r <commit>`, both ways, so that a missing and an
+   additional file are found.
+5. Touch nothing else there. The parent prepares requests, hosts and launch, and starts it.
 
-Acceptance: criterion c-5. Starting is left to the parent after the owner agrees.
+Acceptance: criterion c-6. Criterion c-5 described the old experiment and is closed as replaced by the owner.
