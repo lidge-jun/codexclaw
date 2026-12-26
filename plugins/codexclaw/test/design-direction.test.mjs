@@ -60,11 +60,14 @@ test("shipped skills do not name the owner's reference site or the comparison br
 test("a direction is chosen from three finished first screens, and the critic is asked for a preference first", () => {
   const process = text(join(design, DIRECTION));
   const step = (n) => process.split(/^## /m).find((s) => s.startsWith(n + ".")).replace(/\s+/g, " ");
-  assert.match(step(2), /Each starts from a different source\. The same idea in another palette is the same version/);
+  assert.match(step(1), /first layout that comes to mind\. It stays allowed and may win/);
+  assert.match(step(2), /comes from the subject and from outside the web/);
+  assert.match(step(2), /keep the three farthest apart/);
   assert.match(step(3), /real words, pictures and colors/);
   assert.match(step(3), /calculators, tables and tool demos go below, unless the brief asks/);
   assert.match(step(3), /At most one version may begin from one\. Open it with `base\.css` after the three plans are written/);
-  assert.match(step(4), /1\. Ignore color and words\. If two have the same regions and the same main event, replace one/);
+  assert.match(step(4), /1\. Test each pair for sameness, at both widths/);
+  assert.match(step(4), /The choice belongs to the person when one is there to make it/);
   assert.match(step(4), /combination of idea, content and composition, never by a single region/);
   assert.match(step(4), /1440 x 900 and 390 x 844 and look at them side by side/);
   assert.match(step(4), /Without a browser, say that you chose without seeing them/);
@@ -124,6 +127,7 @@ test("a working screen shows one urgent item first and levels by more than color
   const urgent = text(join(design, APP)).split(/^## /m).find((s) => s.startsWith("What is urgent")).replace(/\s+/g, " ");
   assert.match(urgent, /\*\*One item comes first\*\*/);
   assert.match(urgent, /State never depends on color alone/);
+  assert.match(urgent, /as craft and not as a limit: 1\. Does the largest text say what needs attention\? 2\. .*4\. Does one type size/);
 });
 
 test("copy starts from facts and the first screen holds the offer", () => {

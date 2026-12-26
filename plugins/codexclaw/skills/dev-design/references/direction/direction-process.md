@@ -2,39 +2,36 @@
 
 For a new or redesigned persuading page. A finished design from the user replaces steps 1 to 4.
 
-Composition, color, type, image, material, density, alignment axis and rhythm are open. A look written
-down as the rule becomes the next worn-out look, so this file names none. It gives a way to diverge
-and a way to choose.
+A look written down as the rule becomes the next worn-out look, so this file names none. It gives a
+way to diverge, which is a proposal and not a proven method, and a way to choose.
 
-## 1. Collect sources
+## 1. State the problem three ways
 
-Write down what the subject offers, from the brief, the repository or a source you opened:
+Write down the first layout that comes to mind. It stays allowed and may win. Then say what the
+visitor needs in three different ways, without changing a fact.
 
-- an object people hold, wear or see
-- an action or a process
-- a place
-- a text: a sentence, a name, a voice
-- real data
+If the project has a record of earlier work, read it. A separate project or campaign takes another
+source. Another screen of the same product carries its direction on.
 
-Turn the best ones into sentences that are true of this product and hard to say about another. Read
-the records of earlier work in the project and do not start from the same source with the same
-composition again.
+## 2. Give each version its own source
 
-## 2. Plan three versions
+Versions have to part before you build, because another theme mostly changes the surface. The source
+comes from the subject and from outside the web: an object, an action or process, a place, a text or
+real data. Take a relation from it, such as what covers what or what comes first, never its
+decoration. List more ideas than you need and keep the three farthest apart.
 
-Each starts from a different source. The same idea in another palette is the same version. Write for
-each the source, the main event of the first view, the regions and their sizes, the axis, the color
-scheme with the reason for it, the type and the material.
-
-The main event is what the eye meets first: an object, a picture, a sentence, a figure, a drawing. A
-large headline joined to a large picture is one strong way among many.
+Write for each a sentence that is true of this product and hard to say about another, the main event,
+the regions and their sizes, the axis, the color scheme with its reason, type and material. The main
+event is what the eye meets first: an object, a picture, a sentence, a figure. A large headline joined
+to a large picture is one strong way among many.
 
 ## 3. Build the three first screens
 
-Finished, with real words, pictures and colors. Each holds the name, the offer and one action.
-Headline and main event say one thing together. Prices with conditions, calculators, tables and tool
-demos go below, unless the brief asks for them there or the tool itself is the offer. A one-line tool
-that the brief needs there may touch the lower edge of the scene.
+Finished, with real words, pictures and colors, the same facts and the same effort. Build each without
+looking at the others, with separate agents if you have them. Each holds the name, the offer and one
+action. Headline and main event say one thing together. Prices with conditions, calculators, tables
+and tool demos go below, unless the brief asks for them there or the tool itself is the offer. A
+one-line tool that the brief needs may touch the lower edge of the scene.
 
 - Headline: one idea, what the visitor gets or can do. In Korean, about 14 characters, written in
   Korean from the facts.
@@ -49,15 +46,17 @@ At most one version may begin from one. Open it with `base.css` after the three 
 
 Render all three at 1440 x 900 and 390 x 844 and look at them side by side.
 
-1. Ignore color and words. If two have the same regions and the same main event, replace one.
-2. Choose the one that attracts you most among those where a stranger sees at once what is offered
-   and what to do.
+1. Test each pair for sameness, at both widths. Swap their ideas: does each still make its claim?
+   Ignore color, type and picture content: are the regions, the main event and the spread of strength
+   the same? Then build one again from its problem statement. Color does not repair it.
+2. Choose the one that attracts most among those where a stranger sees at once what is offered and
+   what to do.
 3. If another product could use its words and main event after changing the name, return to step 1.
 
 Judge the familiar by the combination of idea, content and composition, never by a single region.
-Keep a familiar element that is strong. Do not blend versions. Show the user the choice and the
-reason, and continue unless they asked to decide. Without a browser, say that you chose without
-seeing them.
+Keep a familiar element that is strong. Do not blend versions. The choice belongs to the person when
+one is there to make it. Otherwise choose, say so with the reason and continue. Without a browser,
+say that you chose without seeing them.
 
 ## 5. Continue down the page
 
@@ -66,12 +65,12 @@ proof are complete and easy to compare once the reader gets there.
 
 ## 6. Keep a short record
 
-In `DESIGN.md` or the plan, for this work and the next: source, main event, composition, color, type,
-why it was chosen, where the pictures come from, and what must not break.
+In `DESIGN.md` or the plan: source, main event, composition, color, type, why it was chosen, where
+the pictures come from, and what must not break.
 
 ## 7. Get it criticized
 
 The critic gets the brief and the captures, without your reasoning or which version is newer. Ask the
-questions of step 4 in the main file in their order, then which three changes matter most. Make each
-change or reject it with a reason tied to the brief. Without a second agent, answer in writing
-yourself and report "not independently reviewed".
+questions of step 4 in the main file in their order, then which three changes matter most. Trust it for
+overlap, clipping, contrast and phone faults more than for taste. Make each change or reject it with a
+reason. Without a second agent, answer yourself and report "not independently reviewed".
