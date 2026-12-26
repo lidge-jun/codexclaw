@@ -16,8 +16,6 @@ wins over every number here. Reuse its patterns.
 
 ## What is urgent
 
-At 1440 x 900 and at 390 px one glance says what needs attention.
-
 - **One item comes first**, the one that gets worst by waiting. It stands at the head of the work,
   larger than a row, and says what is wrong, what it affects, how long it has waited and the one
   action. If nothing is urgent, one plain line says so.
@@ -30,7 +28,7 @@ At 1440 x 900 and at 390 px one glance says what needs attention.
 
 Ask of the finished screen, as craft and not as a limit:
 
-1. Does the largest text say what needs attention?
+1. Does the largest text say what needs attention, at 390 px too?
 2. Is one item lifted, with its reason and its action?
 3. Is filled color kept for the most severe state?
 4. Does one type size hold most of the text?
@@ -41,7 +39,6 @@ Ask of the finished screen, as craft and not as a limit:
 |---|---|
 | Body and table text | 13-14 px, labels 12 px, tabular figures |
 | Rows | 32-40 px, one line. 48 px and more only for two lines |
-| Cell padding | 6-10 px vertical, 12-16 px horizontal |
 | Panels | 12-16 px padding and gutters, 4-8 px radius. Prefer one surface split by hairlines |
 | Titles | Page 18-20 px, section 13-14 px, both at weight 600 |
 | Key figures | 20-24 px in one row. What needs attention may be larger |

@@ -160,7 +160,7 @@ test("a working screen shows one urgent item first and levels by more than color
   const urgent = text(join(design, APP)).split(/^## /m).find((s) => s.startsWith("What is urgent")).replace(/\s+/g, " ");
   assert.match(urgent, /\*\*One item comes first\*\*/);
   assert.match(urgent, /State never depends on color alone/);
-  assert.match(urgent, /as craft and not as a limit: 1\. Does the largest text say what needs attention\? 2\. .*4\. Does one type size/);
+  assert.match(urgent, /as craft and not as a limit: 1\. Does the largest text say what needs attention, at 390 px too\? 2\. .*4\. Does one type size/);
 });
 
 test("copy starts from facts and the first screen holds the offer", () => {
