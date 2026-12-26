@@ -1,12 +1,11 @@
 # App screens
 
-Dashboards, admin, CRM, consoles, settings, lists, details, forms. The product's own design system
-wins over every number here. Reuse its patterns.
+The product's own design system wins over every number here. Reuse its patterns.
 
 ## Structure
 
 - Start from the job in working order: what the person looks for, decides, does. The main object of
-  that job (table, queue, canvas, map) gets the first viewport, in the layout such tools share.
+  that job gets the first viewport, in the layout such tools share.
 - Navigation: a sidebar for dense desktop work, tabs for a few sections, a bottom bar on phones, a
   stepper only for a real sequence (UX-IA-01).
 - One primary action per screen. Before adding an option, step or field, try a good default, then
@@ -57,8 +56,7 @@ Targets grow to 44 px.
 
 - Loading: a skeleton in the final shape. A pending button takes no second submit.
 - Empty: no results differs from nothing yet.
-- Error: beside the field in a form, with the input kept.
-- No permission: hidden or explained.
+- Error: beside the field, with the input kept.
 - Confirm a destructive action, or better, offer undo.
 - A detail view has its own URL. Filters and sort survive reload and back.
 

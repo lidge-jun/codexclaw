@@ -69,6 +69,7 @@ test("a direction is chosen from three finished first screens, and the critic is
   assert.match(step(5), /rebuild each section that could belong to any site/);
   assert.match(step(6), /which version was chosen and by whom, the reason in the person's own words, and what was rejected/);
   assert.match(step(3), /real words, pictures and colors/);
+  assert.match(step(3), /where the words go before you make or cut a picture.*pictures of one page one treatment/);
   assert.match(step(3), /calculators, tables and tool demos go below, unless the brief asks/);
   assert.match(step(3), /about 14 syllables counted without spaces.*word-break: keep-all.*no particle or ending alone/);
   assert.match(step(4), /The person chooses when one is there/);
@@ -79,6 +80,11 @@ test("a direction is chosen from three finished first screens, and the critic is
   const look = section(4).replace(/\s+/g, " ");
   assert.match(look, /1\. Beside the version before it, or the first screen you did not choose: which one would you choose, and what attracts you\? 2\. What is this/);
   assert.match(look, /no proof of taste/);
+});
+
+test("the company's own words come first and the result is compared with the brief", () => {
+  assert.match(section(2).replace(/\s+/g, " "), /read its own public material first, prefer its own words and keep the source of each sentence/);
+  assert.match(section(5).replace(/\s+/g, " "), /Compare the brief with the result item by item\. The report names the direction, every part left out/);
 });
 
 test("the survey of the trade searches for no look and is no source of the three versions", () => {

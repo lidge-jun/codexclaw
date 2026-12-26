@@ -43,6 +43,10 @@ Finished, with real words, pictures and colors, the same facts and the same effo
 without looking at the others, with separate agents if you have them. Run one heavy rendering job at
 a time.
 
+Decide where the words go before you make or cut a picture, and leave that area free in it. Give all
+pictures of one page one treatment, such as one light, one ink or one material. A licensed photograph
+names its source.
+
 Each holds the name, the offer and one action. Prices with conditions, calculators, tables and tool
 demos go below, unless the brief asks for them there or the tool itself is the offer. A one-line
 tool that the brief needs may touch the lower edge of the scene.
