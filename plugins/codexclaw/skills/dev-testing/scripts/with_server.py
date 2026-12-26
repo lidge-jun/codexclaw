@@ -46,15 +46,32 @@ def stop(process, force):
         pass
 
 
+def only_zombies(pgid):
+    """Linux: True if every process left in the group has exited and only waits to be reaped."""
+    for entry in os.listdir('/proc'):
+        if not entry.isdigit():
+            continue
+        try:
+            with open(f'/proc/{entry}/stat') as stat:
+                # The name in parentheses can hold spaces, so read what follows it.
+                state, _parent, group = stat.read().rpartition(')')[2].split()[:3]
+        except (OSError, ValueError):
+            continue
+        if int(group) == pgid and state not in ('Z', 'X'):
+            return False
+    return True
+
+
 def group_alive(process):
     """True while any process of the server's group still runs."""
     if os.name == 'nt':
         return process.poll() is None
     try:
         os.killpg(process.pid, 0)
-        return True
     except (ProcessLookupError, PermissionError):
         return False
+    # In a container whose first process reaps nothing, a killed server stays as a zombie.
+    return not (sys.platform.startswith('linux') and only_zombies(process.pid))
 
 
 def shut_down(process, grace=5):

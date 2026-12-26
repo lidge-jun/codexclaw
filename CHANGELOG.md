@@ -36,7 +36,7 @@ The commands `cxc orchestrate` and `cxc goalplan` still work.
 ### Commands and models
 
 - **`cxc map` works from an installed plugin.** It needed a repository checkout before. The same folder now gives the same map in every run. The claim that it ranks files with PageRank is removed, because the shipped packages never ran it.
-- **Current models.** The dashboard, the V1/V2 status and the fallback list of the Discord bot name the models in the Codex 0.180.0 catalog. You can still type any other model.
+- **Current models.** The V1/V2 status in the dashboard and the CLI, and the fallback list of the Discord bot, name the models in the Codex 0.180.0 catalog. To use another model, type `/model <id>` in Discord or run `cxc subagents set <role> --mode model --model <id>`.
 
 ### Dashboard and documentation site
 

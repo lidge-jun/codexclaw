@@ -37,3 +37,16 @@ while True: time.sleep(1)
     assert.equal(await listens(port), false);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("a server that nobody reaps after its end counts as stopped", { skip: skip || (process.platform === "linux" ? false : "needs Linux") }, async () => {
+  const port = await freePort();
+  // Like a container whose first process never reaps: orphans land on this process and stay as zombies.
+  const parent = `import ctypes, subprocess, sys
+assert ctypes.CDLL(None).prctl(36, 1, 0, 0, 0) == 0
+sys.exit(subprocess.run([sys.executable, *sys.argv[1:]]).returncode)`;
+  const server = `python3 -c 'import signal, socket, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); s = socket.create_server(("localhost", ${port})); time.sleep(60)' & sleep 60`;
+  const res = spawnSync("python3", ["-c", parent, script, "--server", server, "--port", String(port), "--", "true"], { encoding: "utf8", timeout: 60_000 });
+  assert.equal(res.status, 0, res.stderr);
+  assert.match(res.stdout, /Server 1 stopped/);
+  assert.equal(await listens(port), false);
+});
