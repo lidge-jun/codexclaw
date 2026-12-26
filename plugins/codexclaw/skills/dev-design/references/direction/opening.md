@@ -4,8 +4,7 @@ A reason from the brief or the idea overrules each line.
 
 **One thing carries it.** Name what is seen first: an object, a place, a drawing or the words themselves. It
 takes more area than all the rest together, or its scale is out of the ordinary. The rest is one or two
-groups, with more space around a group than inside it. The words have a place in the composition, such as on a
-calm part, cut by the subject, on its edge or alone. One strong contrast decides, and a second one weakens it.
+groups, with more space around a group than inside it. The words have a place in the composition, on a calm part, cut by the subject, on its edge or alone. One strong contrast decides, and a second one weakens it.
 
 **It says little.** The name, a headline of two to six words, one sentence, one action, a few links. Everything
 else waits.
@@ -17,7 +16,6 @@ else waits.
 - one headline word in italics or another color, 01 / 03, invented codes, frames that only hold things
   together
 
-Removing one does not help. Move the subject and the words.
+Move the subject and the words.
 
-**Look at it small.** Shrink the desktop capture to 360 px. Is there one shape you would know again, and
-without it more than that column? If not, rebuild.
+**Look at it small.** Shrink the desktop capture to 360 px. Is there one shape you would know again, letters included, and more than that column? If not, rebuild.

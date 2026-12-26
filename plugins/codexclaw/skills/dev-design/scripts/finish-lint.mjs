@@ -4,6 +4,8 @@
 //   FE-ASSET-SKETCH-01  no picture, canvas, video or model, only a few simple SVG shapes (WARN)
 // Judged only when the H1 is at least 56 px at 1440 px. What cannot be known from the source gives a note and no finding.
 
+import { existsSync } from "node:fs";
+import { dirname, resolve as resolvePath } from "node:path";
 import { cssRules, linkedCss, parseHtml, styleTree, textOf, tokensOf, walk } from "./page-model.mjs";
 import { inlineStyleRules, lineAt, parseCss } from "./lint-core.mjs";
 
@@ -11,7 +13,7 @@ export const DISPLAY = 56, SKETCH_SHAPES = 60, SKETCH_DATA = 3000;
 const SYSTEM = new Set(("serif sans-serif monospace cursive fantasy math emoji system-ui ui-serif ui-sans-serif ui-monospace ui-rounded -apple-system blinkmacsystemfont " +
   "arial helvetica georgia times verdana tahoma menlo monaco consolas courier impact palatino optima futura avenir didot baskerville garamond cambria calibri candara constantia").split(" ")
   .concat(["segoe ui", "helvetica neue", "arial black", "arial narrow", "times new roman", "trebuchet ms", "courier new", "sf pro", "sf pro display", "sf pro text", "sf mono", "new york",
-    "avenir next", "gill sans", "palatino linotype", "book antiqua", "hoefler text", "apple sd gothic neo", "malgun gothic", "맑은 고딕", "nanum gothic", "applemyungjo", "batang", "gulim", "dotum",
+    "avenir next", "iowan old style", "charter", "seravek", "superclarendon", "rockwell", "american typewriter", "copperplate", "bodoni 72", "marker felt", "chalkboard", "sitka", "bahnschrift", "franklin gothic medium", "century gothic", "gabriola", "ink free", "segoe print", "segoe script", "roboto", "gill sans", "palatino linotype", "book antiqua", "hoefler text", "apple sd gothic neo", "malgun gothic", "맑은 고딕", "nanum gothic", "applemyungjo", "batang", "gulim", "dotum",
     "pingfang sc", "hiragino sans", "microsoft yahei", "yu gothic", "apple color emoji", "segoe ui emoji", "segoe ui symbol", "noto color emoji"]));
 const REASON = /(?:\/\*|<!--)\s*system-font:\s*[^\s*>-][^*>]{7,}/i;
 const LOADS_FONTS = /new\s+FontFace\b|document\.fonts\.add|\.cssRules|insertRule|adoptedStyleSheets|\.style\.font\b|setProperty\(\s*["'`](--)?font|\.fontFamily\s*=|createElement\(\s*["'`](link|style|script)|<style|<link|@font-face|\bimport\s*(\(|["'{*\w])/;
@@ -20,6 +22,9 @@ const RASTER = /data:(image\/(?!svg)|video\/|model\/)|url\(\s*["']?[^"')]+\.(jpe
 const SHAPE = /^(path|circle|rect|line|ellipse|polygon|polyline|use)$/;
 const up = (n, test) => { for (; n && n.tag !== "#root"; n = n.parent) if (test(n)) return n; return null; };
 const names = (list) => (list || "").split(/,(?![^(]*\))/).map((f) => f.replace(/["']/g, "").trim().toLowerCase()).filter(Boolean);
+
+/** A font file beside a local page that is not there. Addresses with a scheme or a leading slash cannot be checked. */
+const lost = (page, url) => !/^([a-z]+:|\/|#)/i.test(url) && !/^https?:/i.test(page) && existsSync(page) && !existsSync(resolvePath(dirname(page), url.split(/[?#]/)[0]));
 
 /** {findings, notes} for one complete page. file: its path or URL, used to find local stylesheets. */
 export function lintFinish(file, html) {
@@ -32,7 +37,10 @@ export function lintFinish(file, html) {
   const css = [...sheets.map((s) => s.text), ...styles.map((s) => s.text)].join("\n");
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter((m) => !/type\s*=\s*["']?(application\/|importmap|text\/template)/i.test(m[1]));
   const code = scripts.map((m) => m[2]).join("\n"), unreadScript = scripts.some((m) => /\bsrc\s*=/i.test(m[1]));
-  const unreadSheet = links > sheets.length || /@import\b/i.test(css.replace(/\/\*[\s\S]*?\*\//g, ""));
+  // A link to a font service is a stylesheet whose content is known: it brings these families, from another server
+  const service = [...html.matchAll(/<link\b[^>]*href\s*=\s*["'](https?:\/\/(?:fonts\.googleapis\.com|fonts\.bunny\.net)\/css[^"']*)/gi)].filter((m) => /stylesheet/i.test(m[0]));
+  const remote = new Set(service.flatMap((m) => [...m[1].matchAll(/family=([^&:]+)/g)].flatMap((f) => f[1].split("|"))).map((f) => decodeURIComponent(f.replace(/\+/g, " ")).split(":")[0].replace(/-/g, m => /bunny/.test(service[0][1]) ? " " : m).toLowerCase()));
+  const unreadSheet = links - service.length > sheets.length || /@import\b/i.test(css.replace(/\/\*[\s\S]*?\*\//g, ""));
 
   const rules = [...cssRules(sheets), ...styles.flatMap((s) => parseCss(s.text, s.at, html)), ...inlineStyleRules(html)], tokens = tokensOf(rules);
   const root = styleTree(parseHtml(html), rules, tokens), all = [...walk(root)];
@@ -40,10 +48,10 @@ export function lintFinish(file, html) {
   if (!h1) return none;
   // The headline as it is seen: the largest element with text of its own
   const spoken = [h1, ...walk(h1)].filter((n) => n.kids.some((k) => k.text)).sort((a, b) => (b.st.size || 0) - (a.st.size || 0))[0];
-  if (!spoken || !(spoken.st.size >= DISPLAY) || up(spoken, (n) => n.st.hidden || n.st.clipped)) return none;
+  if (!spoken || !(spoken.st.size >= DISPLAY) || up(spoken, (n) => n.st.hidden || n.st.clipped)) { notes.push("typeface and thin page: the headline is under " + DISPLAY + " px or hidden, so they are not judged"); return none; }
 
   // --- typeface
-  const faces = [...css.matchAll(/@font-face\s*\{([^}]*)\}/gi)].map((m) => ({ name: names((m[1].match(/font-family\s*:\s*([^;]+)/i) || [])[1])[0], embedded: /src\s*:[^}]*url\(/i.test(m[1]) })).filter((f) => f.name);
+  const faces = [...css.matchAll(/@font-face\s*\{([^}]*)\}/gi)].map((m) => ({ name: names((m[1].match(/font-family\s*:\s*([^;]+)/i) || [])[1])[0], url: (m[1].match(/src\s*:[^}]*?url\(\s*["']?([^"')]+)/i) || [])[1] })).filter((f) => f.name && f.url && !lost(file, f.url)).map((f) => ({ ...f, embedded: true }));
   const given = new Set(faces.map((f) => f.name));
   // Rules with functional selectors are not in the tree. One that could hit the headline or something around it leaves the font open
   const functional = rules.filter((r) => /:(is|where|not|has)\(/.test(r.selector) && ("font" in r.decls || "font-family" in r.decls));
@@ -54,11 +62,12 @@ export function lintFinish(file, html) {
     let missing = null, seen = null;
     for (const f of spoken.st.stack ? names(spoken.st.stack) : ["serif"]) {
       if (given.has(f)) { seen = "given"; break; }
+      if (remote.has(f)) { seen = "remote"; missing = f; break; }
       if (SYSTEM.has(f)) { seen = "system"; break; }
       missing ??= f;
     }
     const reason = REASON.test(html) || REASON.test(css);
-    if (seen !== "given" && missing && reason) notes.push('typeface of the headline: "' + missing + '" is not loaded by the page, and a reason for a system face is given; see whether visitors have it');
+    if (seen === "remote") add("WARN", "FE-TYPEFACE-01", h1.line, 'the headline face "' + missing + '" comes from another server; embed the file with the page');
     else if (seen !== "given" && missing) add("FAIL", "FE-TYPEFACE-01", h1.line, 'the headline names "' + missing + '", which this page never loads, so visitors see a fallback; embed it');
     else if (seen !== "given" && !reason) add("WARN", "FE-TYPEFACE-01", h1.line, "the headline runs in a system font; choose a typeface for it, or give the reason in a comment, /* system-font: <reason> */");
     const setsFont = rules.flatMap((r) => [r.decls.font, r.decls["font-family"]]).filter(Boolean).map((v) => resolve(v, tokens)).join(" , ").toLowerCase();

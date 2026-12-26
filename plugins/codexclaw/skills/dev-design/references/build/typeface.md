@@ -20,13 +20,13 @@ A brand face in use stays and needs no comparison, unless the person asks for a 
    Without `--seed` every run draws others, so run it again until several fit step 1.
 3. Make a **close sheet** with the best of them, faces from another place as local files, and those that came to mind
    first: `--draw 0` and their ids or files. Each row says whether the face was drawn, named or local.
-4. Open the sheets in the host's browser and look, at 1440 and 390 px. Then set the last two or three on the real ground
+4. Open the sheets in the host's browser and look, at 1440 px. For the phone make the close sheet again with the size used there. Then set the last two or three on the real ground
    beside the subject. Capture the close sheet for the report.
 5. Keep the one whose letters in this headline you would know again. Check the words you really have: some faces are
    good in one word and weak in the next. If it is one that came to mind first, say what it does better here than the
    others on the sheet. "Clean", "modern" and "easy to read" fit all of them and are no reason.
 
-Do the same for the reading face, with a real paragraph and `--size 18 --weight 400`.
+Do the same for the reading face, with a real paragraph and `--size 18 --weight 400`. Here the reason names letters, figures and weights in that paragraph.
 
 **How it is set counts as much as which one it is.** Decide size, weight, width, spacing and line height together, and
 the place of the words on the subject. Load the weight, width and optical size you use, and set

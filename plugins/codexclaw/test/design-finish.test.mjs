@@ -43,8 +43,27 @@ test("finish-lint: a headline face that the page never loads is a FAIL", () => {
   assert.deepEqual(got(page(":root { --head: 'Kettle Display', serif; } h1 { font: 700 6rem/1 var(--head); }", "<canvas></canvas>")), ["FAIL " + FACE]);
 });
 
+test("finish-lint: a face from a font service is named, and it hides no thin page", () => {
+  const link = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kettle+Display:wght@700&family=Spare&display=swap">';
+  const r = lint(page('h1 { font-family: "Kettle Display", serif; }', KETTLE, { head: link }));
+  assert.deepEqual(r.findings.map((f) => f.level + " " + f.id), ["WARN " + FACE, "WARN " + THIN]);
+  assert.match(r.findings[0].message, /comes from another server; embed the file/);
+});
+
+test("finish-lint: a declared face that cannot load counts as missing", () => {
+  assert.deepEqual(got(page('@font-face { font-family: "Kettle Display"; src: local("Kettle Display"); } h1 { font-family: "Kettle Display", serif; }', "<canvas></canvas>")), ["FAIL " + FACE]);
+  const dir = mkdtempSync(join(tmpdir(), "cxc-face-")), file = join(dir, "index.html");
+  const html = page('@font-face { font-family: "Kettle Display"; src: url("kettle.woff2") format("woff2"); } h1 { font-family: "Kettle Display", serif; }', "<canvas></canvas>");
+  try {
+    writeFileSync(file, html); assert.deepEqual(lintFinish(file, html).findings.map((f) => f.id), [FACE]);
+    writeFileSync(join(dir, "kettle.woff2"), "x"); assert.deepEqual(lintFinish(file, html).findings, []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test("finish-lint: a system headline passes with a reason, and an empty reason does not count", () => {
   assert.deepEqual(got(page("/* system-font: the page shows the reader's own machine */ " + SYSTEM, "<canvas></canvas>")), []);
+  assert.deepEqual(got(page('/* system-font: Apple readers know it from their books */ h1 { font-family: "Iowan Old Style", Georgia; }', "<canvas></canvas>")), []);
+  assert.deepEqual(got(page('/* system-font: calm and clean */ h1 { font-family: "Kettle Display", sans-serif; }', "<canvas></canvas>")), ["FAIL " + FACE], "a reason does not load a font");
   assert.deepEqual(got(page("/* system-font: */ " + SYSTEM, "<canvas></canvas>")), ["WARN " + FACE]);
 });
 
@@ -64,6 +83,7 @@ test("finish-lint: letters alone, icons, logos, charts and labelled diagrams are
 
 test("finish-lint: small headlines, tools and fragments are not judged", () => {
   assert.deepEqual(got(page(SYSTEM + " h1 { font-size: 2rem; }", KETTLE)), []);
+  assert.match(lint(page(SYSTEM + " h1 { font-size: 2rem; }", KETTLE)).notes.join(), /under 56 px or hidden, so they are not judged/);
   assert.deepEqual(got("<style>h1 { font-size: 9rem }</style><h1>Kettle</h1>"), []);
 });
 
@@ -81,7 +101,6 @@ test("finish-lint: what the source cannot tell is a note and no finding", () => 
     ].map((code) => page('h1 { font-family: "Kettle Display", serif; }', "<canvas></canvas><script>" + code + "</script>")),
     page('h1 { font-family: "Kettle Display", serif; }', '<canvas></canvas><script type="module">import "./main.js";</script>'),
     page('h1 { font-family: "Kettle Display", serif; }', "<canvas></canvas>", { head: '<link rel="preload stylesheet" as="style" href="/faces.css">' }),
-    page('/* system-font: a face that the readers of this page have on their machine */ h1 { font-family: "Iowan Old Style", Georgia; }', "<canvas></canvas>"),
     page(SYSTEM + " main :is(.title, .lead) { font-family: 'Kettle Display'; }", "<canvas></canvas>"),
   ];
   for (const html of open) { const r = lint(html); assert.deepEqual(r.findings, [], html); assert.match(r.notes.join(), /typeface of the headline/); }

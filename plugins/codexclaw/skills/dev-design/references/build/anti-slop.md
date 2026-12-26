@@ -1,7 +1,28 @@
 # Defects and worn-out devices (FE-AI-TELL-01, DEFAULT)
 
 Read once, against the finished captures. The first part is the floor and does not age. The second is
-a dated observation and does. A finding of "none" is a valid result.
+a dated observation and does. For the second part "none" is a valid result.
+
+## Unfinished (FE-FINISH-01, DEFAULT)
+
+Work through the captures of the whole scroll, not only the opening. A visitor calls a page careless for what they see,
+and one careless place is enough. Write each finding as place, what one sees, repair. Look for:
+
+- **The thing itself**: an edge that is rough, stepped or cut off, a surface without material, a shadow that belongs to no
+  light, a joint that does not meet, a side that was never made, a part that floats, lettering on it that is false.
+- **Its place**: a cut-out that does not belong to its ground, a visible edge of the picture, light or sharpness that jumps
+  from one state to the next, one rich part beside one empty part.
+- **Between two scenes**: an empty window, two scenes half visible, words over words, the subject jumping, vanishing or
+  doubled, a fade in place of the change that the shot list promised.
+- **Later scenes**: less care than in the opening, the same layout again with other words, an old state left standing.
+- **The end**: the subject has no last state, the page just stops, the action stands alone in an empty area.
+- **Words and spacing**: a line that hangs, text against an edge, sizes that nearly match, gaps without a reason, controls
+  in the look of the browser beside a designed page.
+- **At 390 px**: the subject cut at random or shrunk to a stamp, words on top of it, a scene that only existed on the desktop.
+
+Repair what is there before you add anything. If a thing cannot be brought to the level of the rest, make it in another way.
+If that fails too, the report names it as unfinished. An empty list on the first round usually means that nobody looked at
+double size.
 
 ## Defects, whatever the direction
 
@@ -15,7 +36,7 @@ a dated observation and does. A finding of "none" is a valid result.
 - **Placeholders in a finished page**: empty image sources, placeholder services, dead `#` links.
 - **Clipped menus and tooltips** inside an `overflow: hidden` parent (FE-CLIP-OVERFLOW-01).
 - **Unreadable type**: under 12 px, body line height under 1.3, letters tighter than -0.03em in body
-  text or -0.045em in display type (FE-TYPO-FLOOR-01).
+  text or -0.045em in display type, unless display letters are meant to touch and stay readable (FE-TYPO-FLOOR-01).
 - **Easy to forget**: a 404 page, legal links, a way back, a favicon, `<title>` and description, a skip
   link, meaningful `alt` text, form errors that keep the input, hover and pressed states that do not
   move the layout.

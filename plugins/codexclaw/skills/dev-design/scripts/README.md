@@ -63,6 +63,20 @@ Single parts, with the same exit codes except that 3 wins over 1: `ui-lint.mjs <
 Source checks cannot see markup that a script creates or styles from a remote stylesheet. The render
 can. No script judges visual quality, keyboard order, screen readers or real devices.
 
+## Scroll sheet
+
+```sh
+node scripts/scroll-sheet.mjs <page.html> [--at 12] [--width 1440] [--height 900] [--columns 4] [--subject ".name"] [--serve 0]
+```
+
+Writes one page beside yours that shows the whole scroll at once, in frames of the real window size. Open it in the host's
+browser over http. `--serve 0` starts a server for that folder on this machine and prints the address. Run it again with
+`--width 390 --height 844`. Below each frame stand the scroll position and where the subject is: place, size, angle, and held,
+travels, scrolls or out of sight. Mark the subject with `data-subject` or name it with `--subject`. In a canvas the page may
+write the box of what it draws to `data-box="x y w h"`, else the whole canvas is measured and the note says so. The sheet
+judges nothing. Frames can behave differently from a window in scenes that need a gesture, so also scroll the page itself.
+Delete the sheet before you hand over.
+
 ## Type sheet
 
 ```sh

@@ -13,7 +13,7 @@ customer, quote or logo.
 
 Rules here say how well something is done and are never a reason to choose the easier thing or to
 leave something out. A reason comes from the brief, the idea or the person, never from effort, time
-or a missing tool. When a means fails, try another, then show the best version and the gap.
+or a missing tool. When a means fails, try another, then show the best version as unfinished.
 
 ## 1. Settle the scope
 
@@ -46,8 +46,7 @@ identity or figures of a company that only has a similar name.
 
 For New and Redesign, do the [trade survey](references/direction/trade-survey.md).
 
-A made picture may show how the offer works. It never passes as a real customer, result or product
-screen.
+A made picture never passes as a real customer, result or product screen.
 
 ## 3. Build the whole page
 
@@ -67,24 +66,26 @@ Use the project's [stack](references/stack-index.md), components and tokens.
 - **Direction, always open**: composition, color, type, image, material, density, alignment axis,
   rhythm.
 
-## 4. Look, then fix
+## 4. Look, then finish
 
-Render at 1440 and 390 px in the browser your host provides and open every image yourself. Start no
+Render at 1440 and 390 px in the browser your host provides. An unseen page is unfinished. Start no
 other browser unless the user agrees. Exercise the main action and the menu.
 
-1. Beside the version before it, or the opening you did not choose: which one would you choose, and
-   what attracts you?
-2. What is this, and what can I do?
-3. Could another product use the words and the main event unchanged? Then make those specific.
-4. Scroll through it. Does one thing go on and really change, or do pictures only get larger, shift
-   or fade? Then make the change itself, with any tool.
-5. What is broken, clipped, unreadable or untrue?
+1. What is this, and what can I do? Could another product use the words and the main event unchanged?
+   Then make those specific.
+2. Does one thing go on and really change, or do pictures only get larger, shift or fade? Then make
+   the change itself, with any tool.
+3. What is broken, clipped, unreadable or untrue?
 
-For Redesign and New, let an agent that did not build it answer first. It finds defects and says
-what it sees, and its preference does not decide. Fix and render again, until no defect of the
-floor, no failed main event and no missing change is left. After four rounds show the person what
-remains and do not call it finished. Then read the
-[defects and worn-out devices](references/build/anti-slop.md) once.
+**Then finish it.** Put captures of the whole scroll on one sheet with `scripts/scroll-sheet.mjs`.
+Cover the opening: would every other scene stand as a finished screen, and can you tell them apart
+at thumbnail size? Open each scene, each moment between two and the end at double size. Write down
+what looks [unfinished](references/build/anti-slop.md), repair it and make the sheet again. Less,
+worked out, beats more, half done. The report shows the list and the last sheet.
+
+For Redesign and New, an agent that did not build it does the same, without your reasoning. It finds
+defects, and its preference does not decide. Go on until no defect of the floor and nothing
+unfinished is left. After four rounds show the person what remains and do not call it finished.
 
 ## 5. Check
 
@@ -102,4 +103,4 @@ the gaps and the checks not run.
 |---|---|
 | A second screen, a whole product, `DESIGN.md` | [Carry the direction on](references/direction/carry-direction.md) |
 | Korean interface or copy | [Korean UI](references/build/korea-2026.md) |
-| Words, accessibility, search engines, forms, motion, audits and the rest | [Topic index](references/index.md) |
+| Words, accessibility, search, forms, motion and the rest | [Topic index](references/index.md) |

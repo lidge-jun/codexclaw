@@ -31,7 +31,7 @@ made as 3D, film or drawing in code. Abstract backgrounds, blobs, and generic ic
 
 The idea decides whether a screen has a material, a light or a texture. That choice is direction and
 stays open. This section is craft and starts after the choice: how well it is made, in code, rendered,
-photographed or generated. Run one heavy rendering job at a time. Give all pictures of one page one
+photographed or generated. Run one heavy rendering job at a time. The others wait and do not skip it. Give all pictures of one page one
 treatment, such as one light, one ink or one material. Look at normal size and at double size:
 
 - **One light**: direction, color, softness and contact shadows agree. No glow that such a light would
@@ -68,7 +68,7 @@ and name the weak point. Never replace it silently with something simpler.
 
 A few plain shapes in CSS or SVG in place of a real object, place or person are a sketch and no finished version.
 Take another way to make it from the list above. The check warns about a page without picture, canvas, video or 3D
-whose drawing has only a few shapes. It cannot see whether the drawing is itself the idea. If it is, say so in the report.
+whose drawing has only a few shapes. It cannot see whether the drawing is itself the idea. If it is, the report names what it shows at double size that a few shapes do not.
 
 ## Asset Sourcing Workflow
 
@@ -231,7 +231,7 @@ prompts or provider/model mixes.
 #### Independent CLI Parallel Recipe
 
 ```bash
-# Launch 3 different prompts concurrently
+# Three prompts at once. Pictures of several states are drafts for a model, a film or a drawing: swapping them is no change
 ima2 gen "<the subject in its first state, one light, one lens>" --quality high -o ./out/first.png &
 ima2 gen "<the same subject in the state of the next shot>" --quality high -o ./out/next.png &
 ima2 gen "<the same subject seen from another side>" --quality high -o ./out/side.png &

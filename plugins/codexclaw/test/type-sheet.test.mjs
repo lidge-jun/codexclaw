@@ -54,7 +54,7 @@ test("type-sheet: one seed gives one draw, and one cut of a family", () => {
 test("type-sheet: every row says where the face came from and what it lacks, and the text is escaped", () => {
   const face = (origin, missing = []) => ({ name: "Kettle", weight: 400, license: "OFL-1.1", origin, missing, files: [{ data: Buffer.from("x"), format: "woff2" }] });
   const html = sheet([face("drawn"), face("named", ["é"]), face("local file")], { text: 'Tea <b>& "é"', seed: 9 });
-  for (const s of ["OFL-1.1 &middot; drawn", "OFL-1.1 &middot; named &middot; <strong>lacks é</strong>", "&middot; local file", "seed 9", "font-synthesis: none"]) assert.ok(html.includes(s), s);
+  for (const s of ["OFL-1.1 &middot; drawn", "OFL-1.1 &middot; named &middot; <strong>lacks é</strong>", "&middot; local file", "1 of them drawn from all categories, seed 9", "font-synthesis: none"]) assert.ok(html.includes(s), s);
   assert.ok(html.includes("Tea &#60;b&#62;&#38; &#34;é&#34;") && !html.includes("<b>&"));
   assert.doesNotMatch(html, /best|recommend|winner/i);
 });
@@ -69,6 +69,9 @@ test("type-sheet: local files work without network, and a wrong option writes no
     assert.equal(run("--text", "Tea", "--draw", "25").status, 3);
     assert.equal(run("--text", "Tea", "--draw", "0", "--categorie", "serif", font).status, 3);
     assert.throws(() => readFileSync(out));
+    const broken = join(dir, "Broken.woff2"); writeFileSync(broken, "<html>not found</html>");
+    const mixed = run("--text", "Tea", "--draw", "0", font, broken);
+    assert.equal(mixed.status, 0); assert.match(mixed.stdout, /left out \| Broken\.woff2: no font file that this script can read/);
     const ok = run("--text", "Tea é", "--draw", "0", font);
     assert.equal(ok.status, 0, ok.stderr);
     assert.match(ok.stdout, /local file \| Kettle\.ttf \| 700 \| license not known, check it \| LACKS é/);

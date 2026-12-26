@@ -79,12 +79,12 @@ export function draw(list, n, seed) {
 }
 
 /** The page. faces: {name, weight, license, origin, missing, files: [{data, format}]} */
-export function sheet(faces, { text, size = 120, ground = "#fff", ink = "#111", seed }) {
+export function sheet(faces, { text, size = 120, ground = "#fff", ink = "#111", seed, category }) {
   const css = faces.flatMap((f, i) => f.files.map((x) => '@font-face { font-family: "f' + i + '"; font-weight: ' + f.weight + "; src: url(data:font/" + x.format + ";base64," + x.data.toString("base64") + "); " + (x.range ? "unicode-range: " + x.range + "; " : "") + "}")).join("\n");
   const rows = faces.map((f, i) => '<section><p class="about"><b>' + esc(f.name) + "</b> " + f.weight + " &middot; " + esc(f.license) + " &middot; " + f.origin + (f.missing.length ? ' &middot; <strong>lacks ' + esc(f.missing.join(" ")) + "</strong>" : "") + '</p><p class="line" style="font: ' + f.weight + " " + size + "px/1.1 f" + i + '">' + esc(text).replace(/\n|\\n/g, "<br>") + "</p></section>").join("\n");
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Type sheet</title><style>\n' + css +
     "\nbody { margin: 0; padding: 24px; background: " + ground.replace(/[<>;{}]/g, "") + "; color: " + ink.replace(/[<>;{}]/g, "") + "; } section { border-top: 1px solid; padding: 8px 0 32px; } .about { font: 14px/1.4 monospace; } .line { margin: 0; word-break: keep-all; font-synthesis: none; }\n</style></head><body>\n" +
-    "<p class=\"about\">" + faces.length + " faces, seed " + seed + ". Missing characters appear in a fallback face.</p>\n" + rows + "\n</body></html>\n";
+    "<p class=\"about\">" + faces.length + " faces, " + faces.filter((f) => f.origin === "drawn").length + " of them drawn from " + (category || "all categories") + ", seed " + seed + ". Missing characters appear in a fallback face.</p>\n" + rows + "\n</body></html>\n";
 }
 
 async function get(url) {
@@ -108,7 +108,11 @@ async function main(argv) {
   if (opt.draw + named.length > MAX) return stop("at most " + MAX + " faces on one sheet");
   const need = [...new Set(opt.text.replace(/\\n|\s/g, ""))], subsets = subsetsFor(opt.text), local = named.filter((n) => /\.(woff2|ttf|otf)$/i.test(n)), ids = named.filter((n) => !local.includes(n));
   const faces = [], failed = [];
-  const add = (face) => { const sets = face.files.map((f) => glyphsOf(f.data)); face.missing = sets.includes(null) ? [] : need.filter((c) => !sets.some((s) => s.has(c.codePointAt(0)))); faces.push(face); };
+  const add = (face) => {
+    const sets = face.files.map((f) => { try { return glyphsOf(f.data); } catch { return null; } });
+    if (sets.includes(null)) return void failed.push(face.name + ": no font file that this script can read (woff2, ttf, otf)");
+    face.missing = need.filter((c) => !sets.some((s) => s.has(c.codePointAt(0)))); faces.push(face); return face;
+  };
   for (const file of local) {
     try { const data = readFileSync(file); add({ name: basename(file), weight: opt.weight, license: "license not known, check it", origin: "local file", files: [{ data, format: file.split(".").pop().toLowerCase() }] }); } catch (e) { failed.push(file + ": " + e.message); }
   }
@@ -129,7 +133,7 @@ async function main(argv) {
     const tryAll = async (some) => { const r = await Promise.allSettled(some.map(load)); return r.map((x, i) => { if (x.status === "rejected") failed.push(some[i][0].id + ": " + x.reason.message); return x.value; }).filter(Boolean); };
     for (const face of await tryAll(chosen)) add(face);
     let drawn = 0;
-    while (pool.length && drawn < opt.draw) for (const face of await tryAll(pool.splice(0, opt.draw - drawn))) { add(face); if (faces.at(-1).missing.length) { failed.push(face.name + ": lacks " + faces.pop().missing.join(" ")); } else drawn++; }
+    while (pool.length && drawn < opt.draw) for (const face of await tryAll(pool.splice(0, opt.draw - drawn))) { if (!add(face)) continue; if (face.missing.length) { faces.pop(); failed.push(face.name + ": lacks " + face.missing.join(" ")); } else drawn++; }
   }
   if (!faces.length) return stop("no face to show" + (failed.length ? ":\n" + failed.join("\n") : ""));
   writeFileSync(opt.out, sheet(faces, opt));
