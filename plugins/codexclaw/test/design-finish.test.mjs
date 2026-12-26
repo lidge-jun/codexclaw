@@ -51,6 +51,7 @@ test("finish-lint: a face from a font service is named, and it hides no thin pag
 });
 
 test("finish-lint: a declared face that cannot load counts as missing", () => {
+  assert.deepEqual(got(page("/* " + face("Kettle Display") + ' */ h1 { font-family: "Kettle Display", serif; }', "<canvas></canvas>")), ["FAIL " + FACE], "a rule in a comment loads nothing");
   assert.deepEqual(got(page('@font-face { font-family: "Kettle Display"; src: local("Kettle Display"); } h1 { font-family: "Kettle Display", serif; }', "<canvas></canvas>")), ["FAIL " + FACE]);
   const dir = mkdtempSync(join(tmpdir(), "cxc-face-")), file = join(dir, "index.html");
   const html = page('@font-face { font-family: "Kettle Display"; src: url("kettle.woff2") format("woff2"); } h1 { font-family: "Kettle Display", serif; }', "<canvas></canvas>");

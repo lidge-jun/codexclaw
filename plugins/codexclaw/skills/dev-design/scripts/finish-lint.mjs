@@ -30,7 +30,7 @@ const lost = (from, url) => {
   return !existsSync(resolvePath(dirname(from), path));
 };
 /** The faces that one sheet or style element really brings: at least one address in src that is not missing. */
-const facesOf = (from, text) => [...text.matchAll(/@font-face\s*\{([^}]*)\}/gi)].map((m) => ({ name: names((m[1].match(/font-family\s*:\s*([^;]+)/i) || [])[1])[0], urls: [...m[1].matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^"')\s]*))/gi)].map((u) => u[1] ?? u[2] ?? u[3]) }))
+const facesOf = (from, text) => [...text.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/@font-face\s*\{([^}]*)\}/gi)].map((m) => ({ name: names((m[1].match(/font-family\s*:\s*([^;]+)/i) || [])[1])[0], urls: [...m[1].matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^"')\s]*))/gi)].map((u) => u[1] ?? u[2] ?? u[3]) }))
   .filter((f) => f.name && f.urls.some((u) => !lost(from, u)));
 
 /** {findings, notes} for one complete page. file: its path or URL, used to find local stylesheets. */
