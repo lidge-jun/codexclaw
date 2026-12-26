@@ -54,7 +54,7 @@ Sources: [web-features](https://github.com/web-platform-dx/web-features),
 ## Techniques by need
 
 In alphabetical order. The list is neither complete nor ranked, and techniques combine. CSS moves what is
-there and shows no new side of it, and a picture that is only enlarged replaces no change that has to be made.
+there and shows no new side of it, and a picture that is only enlarged or swapped for the next replaces no change that has to be made.
 Add the technique you used to the shot list as a last column.
 
 | The shot list says | A browser can do it with |
@@ -62,7 +62,7 @@ Add the technique you used to the shot list as a last column.
 | Information is added to one picture | Picture and notes in one grid cell. Each note gets its own range or observer. Without the effect the notes follow as a list |
 | Light or color passes on | A color registered with `@property` on the parent, changed over a `view()` range. Check text contrast at both ends and between |
 | Nothing moves | Normal flow. The cut is made by the change of ground, scale or distance between two sections, and by what the eye meets first |
-| One place, new content | A `position: sticky` frame in a taller parent. An observer sets which content shows. In the document all of it stands in order |
+| One place, new words or data | A `position: sticky` frame in a taller parent. An observer sets what shows. In the document all stands in order |
 | The next scene covers this one | `position: sticky` on this scene, an opaque ground on the next. A scene taller than the window gets a negative `top` |
 | The object stays while its state changes | `position: sticky` on the object, its state in a `data-` attribute for steps or in keyframes on a named timeline for a flow |
 | The thing travels on | `translate` or `offset-path` over a timeline of the common parent. Without the effect it stands at its last place |
@@ -165,8 +165,8 @@ Crawlers and browser agents read the same base state, so these rules also serve 
 
 ## Verify
 
-1. `node <skill>/scripts/ui-lint.mjs --render <page.html>` has no FE-SCROLL FAIL. Give a reason for each WARN you
-   keep.
+1. If the user agrees to a second browser, `node <skill>/scripts/ui-lint.mjs --render <page.html>` has no FE-SCROLL
+   FAIL, and each WARN you keep has a reason. Otherwise step 3 in the host's browser shows the same.
 2. Scroll by wheel, touch emulation and keyboard, forward, backward, fast, and with a jump to the end and back.
    Load a hash link. Press Back.
 3. Repeat with reduced motion, with JavaScript off, at 390 px wide and at 600 px high.

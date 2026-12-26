@@ -47,8 +47,7 @@ treatment, such as one light, one ink or one material. Look at normal size and a
 A picture and its ground belong to one light and one place. Two ways are complete, and the idea chooses
 between them:
 
-- **The whole scene is finished** to the same detail. Ground, light and tone take the object in, best from
-  one picture or one rendering.
+- **The whole scene is finished** to the same detail. Ground, light and tone take the object in, best from one scene in which the subject can still change.
 - **The object stands on a plain ground** that does not pretend to be a place, and holds at double size. A
   ground in strong contrast shows every flaw of a made object.
 
@@ -73,8 +72,8 @@ brand-safe SVGs. The concept-mockup pass in direction mode is a process
 step outside this sourcing order; when its trigger fires, it runs before code
 even though its outputs are not shippable UI pixels.
 
-For build assets, try each source in order. Stop at the first that produces a
-usable asset.
+For a still picture, try each source in order. Stop at the first that produces a
+usable asset. A subject that changes is modeled, filmed or drawn first.
 
 | Priority | Source | When to Use |
 |----------|--------|-------------|
@@ -174,7 +173,7 @@ Avoid: <explicit negative constraints>
 
 | Bad (vague) | Good (specific) |
 |---|---|
-| "a nice hero image" | "wide landscape product shot of a matte black thermos on a wet granite countertop, soft morning window light from the left, shallow depth of field, warm neutral tones, negative space on the right for headline overlay" |
+| "a nice hero image" | "wide landscape product shot of a matte black thermos on a wet granite countertop, soft morning window light from the left, shallow depth of field, warm neutral tones, open space where the composition puts the words" |
 | "modern background" | "sheet of handmade paper filling the frame, low light from the left, visible fibers and one torn edge with its own shadow, no objects, no text" |
 | "Korean food photo" | "overhead flat-lay of budae-jjigae in a black stone pot, surrounded by small banchan dishes on a dark wood table, steam visible, warm tungsten lighting, editorial food photography style" |
 | "logo on white" | "centered geometric mark: two interlocking triangles forming a hexagonal negative space, flat #1a1a2e on #ffffff, no gradients, strong silhouette at 32px, generous padding" |
@@ -227,9 +226,9 @@ prompts or provider/model mixes.
 
 ```bash
 # Launch 3 different prompts concurrently
-ima2 gen "editorial hero with serif headline" --quality high -o ./out/editorial.png &
-ima2 gen "product-led hero with device mockup" --quality high -o ./out/product.png &
-ima2 gen "abstract gradient hero with floating shapes" --quality high -o ./out/abstract.png &
+ima2 gen "<the subject in its first state, one light, one lens>" --quality high -o ./out/first.png &
+ima2 gen "<the same subject in the state of the next shot>" --quality high -o ./out/next.png &
+ima2 gen "<the same subject seen from another side>" --quality high -o ./out/side.png &
 
 # Monitor active jobs
 ima2 ps --json
@@ -387,8 +386,8 @@ ima2 gen "Flat illustration of a coffee cup with steam, centered. \
 
 | Method | When to Use | How |
 |--------|-------------|-----|
-| **CSS `mix-blend-mode`** | Black bg → light page | `mix-blend-mode: screen` makes black transparent, keeps light content |
-| **CSS `mix-blend-mode`** | White bg → dark page | `mix-blend-mode: multiply` makes white transparent, keeps dark content |
+| **CSS `mix-blend-mode`** | Black bg → dark page | `mix-blend-mode: screen` makes black transparent, keeps light content |
+| **CSS `mix-blend-mode`** | White bg → light page | `mix-blend-mode: multiply` makes white transparent, keeps dark content |
 | **ima2 Canvas Mode** | Interactive cleanup | Open in Canvas Mode → background cleanup → export with alpha or matte |
 | **Programmatic removal** | Build pipeline | `sharp` / ImageMagick / rembg for batch processing |
 | **ima2 edit** | Targeted fix | `ima2 edit asset.png --prompt "remove the background completely, keep only the [subject]"` |
@@ -396,12 +395,12 @@ ima2 gen "Flat illustration of a coffee cup with steam, centered. \
 **CSS blend-mode recipe (zero post-processing):**
 
 ```css
-/* Black background asset on a light page */
+/* Black background asset on a dark page */
 .chrome-asset {
   mix-blend-mode: screen;  /* black → transparent, light content preserved */
 }
 
-/* White background asset on a dark page */
+/* White background asset on a light page */
 .product-asset {
   mix-blend-mode: multiply;  /* white → transparent, dark content preserved */
 }
@@ -428,32 +427,6 @@ solid-background strategy above.
 - Repeat invariants every iteration to prevent drift.
 - If the model consistently fails on a detail, try rephrasing or breaking the
   request into a base generation + edit pass.
-
-### Frontend Asset Quick Recipes
-
-**Hero image (landing page):**
-```bash
-ima2 gen "Use case: product-mockup. Asset type: landing page hero. A premium wireless headphone floating at a slight angle against a soft warm-gray studio backdrop. Matte black finish with brushed aluminum accents. Soft three-point studio lighting, key light from upper-left. Shallow depth of field. Wide composition with generous negative space on the right for headline overlay. No text, no logos, no watermark." \
-  --quality high --size 1536x1024 -o hero.png
-```
-
-**OG / social share image:**
-```bash
-ima2 gen "Use case: ads-marketing. Asset type: social share card. Clean product flat-lay of a notebook, pen, and ceramic mug on a white marble desk. Overhead shot. Soft diffused daylight. Space in the upper third for title overlay. Warm neutral palette. No text, no logos, no watermark." \
-  --quality high --size 1200x640 -o og-image.png
-```
-
-**App screenshot mockup background:**
-```bash
-ima2 gen "Use case: stylized-concept. Asset type: hero background for device mockup. Soft abstract gradient from #f0f4f8 to #dbeafe with subtle geometric shapes at 5% opacity. Clean, modern, minimal. No objects, no patterns, no text." \
-  --quality medium --size 1920x1088 -o mockup-bg.png
-```
-
-**Avatar / profile placeholder:**
-```bash
-ima2 gen "Use case: stylized-concept. Asset type: user avatar. Friendly stylized portrait of a young professional, neutral expression, looking slightly left. Flat illustration style with subtle shadows. Solid #e5e7eb background. Circular crop safe. No text." \
-  --quality medium --size 512x512 -o avatar.png
-```
 
 ---
 

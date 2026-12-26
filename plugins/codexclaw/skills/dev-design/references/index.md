@@ -11,6 +11,8 @@ These files check and repair a page that exists. Open one only for the topic in 
 | Dropdowns, selects, menus, date pickers | [dropdown-layer](build/dropdown-layer.md) |
 | AI chat: streaming, interruption, uncertainty | [conversational-ai](direction/conversational-ai.md) |
 | Agents that act: plan, approval, undo, activity | [agent-action-ux](direction/agent-action-ux.md) |
+| The words of the page | [copy](copy/copy-process.md) |
+| Choosing, embedding and proving a typeface | [typeface](build/typeface.md) |
 | Hierarchy: size, weight, space, position | [visual-hierarchy](direction/visual-hierarchy.md) |
 | Section layouts, bento, split, logo wall, pricing | [layout-discipline](build/layout-discipline.md) |
 | Breakpoints, containers, images, safe area | [responsive-viewport](build/responsive-viewport.md), [mobile-ux](build/mobile-ux.md) |

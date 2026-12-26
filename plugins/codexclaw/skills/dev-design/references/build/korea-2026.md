@@ -40,8 +40,8 @@ For government, public-service, finance, healthcare, education administration, o
 
 ## Korean Typography
 
-- Use CJK-safe stacks first: Pretendard, SUIT, Noto Sans KR, Apple SD Gothic Neo, system sans fallback.
-- Latin display fonts are optional accents, not the default for Hangul.
+- For interface and reading text use CJK-safe stacks first: Pretendard, SUIT, Noto Sans KR, Apple SD Gothic Neo, system sans fallback.
+- Hangul leads. Latin letters and figures fit the Hangul face.
 - Avoid negative letter-spacing on Korean body and UI text. Large Korean display type is the exception (see Tracking below).
 - Body line-height should usually sit around 1.55-1.75.
 - Large Hangul needs care for line height, breaks and tracking (below). Inside tools, type follows the task.
@@ -83,8 +83,8 @@ Craft at every size (DEFAULT):
   on a 60px/700 Hangul headline in a blind A/B (2026-11-21), and Kakao corp ships
   -3px at 70px (about -0.043em). Do not go past `-0.045em`; check that 받침 and
   adjacent syllables do not touch at the rendered size.
-- **Fonts**: choose with the real headline set in them. Pretendard, Wanted Sans and Spoqa Han Sans Neo
-  are free and complete starting points.
+- **Fonts**: choose the headline face by [typeface](typeface.md), with the real headline set in it. Pretendard,
+  Wanted Sans and Spoqa Han Sans Neo are free and complete for interface and reading text.
 
 Sources: live pages toss.im, about.daangn.com, kakaocorp.com, woowahan.com,
 navercorp.com, musinsa.com; Typotheque CJK typesetting; Morisawa Hangeul guide;
@@ -98,25 +98,14 @@ moved to myeongjo the way Anthropic moved to serif. Use myeongjo where
 the voice of the page asks for it. In July 2026 it was seen mostly on editorial, literary,
 cultural and heritage pages, which is a count and no limit.
 
-Webfont ranking (DEFAULT):
-- **MaruBuri** (Naver, 명조/부리, ExtraLight-Bold): the best warm Korean
-  display serif for screens; use 400-600 for headlines, never for tiny UI text.
-- **Noto Serif KR**: widest coverage and weight range, but heavy CJK payload —
-  subset aggressively or use the variable build.
-- **Nanum Myeongjo**: familiar and literary, but reads dated for premium tech.
-- **Chosun Myeongjo family**: strong newspaper-authority signal; choose it for
-  press/heritage tone, not soft AI warmth.
+Choose the face by [typeface](typeface.md). Myeongjo headlines hold at 400-600 and never set tiny interface text.
+Full CJK files are heavy, so subset them.
 
-Pairing grammar mirrors the Latin three-role system: **myeongjo display +
-Pretendard/SUIT/system sans UI** (+ mono accent for technical surfaces).
-Keep myeongjo out of dashboards, dense tools, and body-size UI text; Hangul
+A myeongjo headline goes with a sans for interface text. Keep myeongjo out of dashboards, dense tools, and body-size UI text; Hangul
 serif strokes degrade at small sizes on low-DPI screens.
 
-Adjacent sans-display lane: light Hangul display headlines use
-Pretendard/SUIT/Wanted Sans at 300-400 **at display sizes only**
-(>= ~40px). Hairline Hangul below display scale is a
-legibility failure. This does not change the MaruBuri serif display band:
-MaruBuri keeps its own 400-600 range for editorial myeongjo headlines.
+Light Hangul headlines use 300-400 **at display sizes only** (>= ~40px). Hairline Hangul below display
+scale is a legibility failure.
 
 Sources: hangeul.naver.com MaruBuri (명조/부리 category, 5 weights);
 notofonts/noto-cjk Serif KR; live checks 2026-07-09 found no myeongjo-led

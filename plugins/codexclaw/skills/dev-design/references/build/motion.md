@@ -24,9 +24,9 @@ an animation before acting.
 
 | Bucket | Surfaces | Scroll-driven motion |
 |---|---|---|
-| TOOL | dashboard, admin, finance, public service, developer tool, sign-in, payment | None. Feedback and state changes only |
+| TOOL | dashboard, admin, finance, public-service form, developer tool, sign-in, payment step | None. Feedback and state changes only |
 | APP | signed-in consumer, education and community screens | None. Feedback and state changes only |
-| LANDING | landing, campaign, editorial, portfolio, marketing page of any product | As the shot list says, from none to several |
+| LANDING | landing, campaign, editorial, portfolio, marketing page of any product | As the shot list says |
 | EXPERIENCE | interactive story, microsite | Continuous, if each scene advances the story and the content is reachable without precise scrolling |
 
 Games and interactive art set their own limits. A sticky-header shadow, scroll shadows and form progress are state and are allowed everywhere.
@@ -200,7 +200,8 @@ gsap.matchMedia().add('(min-height: 601px) and (prefers-reduced-motion: no-prefe
   numbers in scroll interaction and a visible link past the scene.
 - Stack scenes with CSS only inside the same media query, so all of them stay readable elsewhere.
 - Call `ScrollTrigger.refresh()` after images and fonts load.
-- For a zoom, scale a small element or an SVG. A large scaled bitmap can exhaust memory on phones.
+- A zoom ends on detail that was not there before, so it needs a new state and no larger bitmap. A large scaled
+  bitmap can also exhaust memory on phones.
 - In React, call this inside `useGSAP(() => { ... }, { scope })` from `@gsap/react`, which cleans up on unmount.
 
 ### Frame Sequence Format Guide
@@ -217,7 +218,7 @@ for f in frames/*.png; do cwebp -quiet -q 80 "$f" -o "${f%.png}.webp" && rm "$f"
 This avoids `-c:v libwebp`, which some ffmpeg builds lack, including Homebrew's.
 
 ```js
-const travel = section.offsetHeight - innerHeight;
+const travel = Math.max(1, section.offsetHeight - innerHeight);  // the section is taller than the window
 const progress = Math.min(1, Math.max(0, -section.getBoundingClientRect().top / travel));
 const image = frames[Math.round(progress * (frames.length - 1))];
 if (image?.complete && image.naturalWidth) {
@@ -235,7 +236,9 @@ if (image?.complete && image.naturalWidth) {
 Live 3D suits a subject that the visitor turns, or light that has to answer. Rendered frames suit heavy material
 and light. Both take the same `progress` as above, for a frame or for the camera and the parts.
 
-- Model it, for example in Blender, export compressed glTF, and check it at the size and distance of each shot.
+- Model it in Blender or in code, export compressed glTF, and draw it with the project's 3D library or three.js. Check
+  it at the size and distance of each shot.
+- The canvas is `position: sticky` in a section taller than the window, which gives the travel for `progress`.
 - The poster is a still of the same scene. It stays under reduced motion, without WebGL and until the first
   frame is drawn.
 - Draw only when `progress` or the visitor's input changes and the scene is near the viewport. Cap the pixel
@@ -277,6 +280,7 @@ Serve the HEVC file to Safari and the WebM file to other browsers. Check for an 
 2. Reverse it halfway: leave the hover, press Esc, click twice. Nothing jumps or gets stuck.
 3. Emulate reduced motion and reload. All content is visible and nothing travels.
 4. Turn JavaScript off and reload. All content is still readable.
-5. Run `node <skill>/scripts/ui-lint.mjs --render <page.html>` and clear FE-SCROLL-BASE-01.
+5. If the user agrees to a second browser, run `node <skill>/scripts/ui-lint.mjs --render <page.html>` and clear
+   FE-SCROLL-BASE-01. Otherwise steps 3 and 4 in the host's browser show it.
 6. Record a performance trace at 4x CPU slowdown on a phone-size viewport. No long task comes from the
    animation. Report browsers you did not open as not run.
