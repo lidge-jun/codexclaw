@@ -38,8 +38,9 @@ record is on the page, and every motion on the page is in the record. Fix the si
 
 ## 2. Build rules
 
-- Pick the first tool that does the job: CSS transition, CSS keyframes, View Transitions, the project's
-  own library, a new library.
+- For interface motion pick the first tool that does the job: CSS transition, CSS keyframes, View
+  Transitions, the project's own library, a new library. A shot of a persuading page takes the tool that
+  makes its change best.
 - Use transitions for anything the user can reverse midway, such as hover, menus and drawers. They
   continue from the current position. Keyframes restart.
 - Animate `transform` and `opacity`. Use `clip-path` or a small `filter` only after profiling. Do not
@@ -228,6 +229,18 @@ if (image?.complete && image.naturalWidth) {
 - Run it from one passive scroll listener that requests one animation frame, and again when a frame has loaded.
 - Start loading the frames with an IntersectionObserver, one window before the section arrives.
 - Under reduced motion load nothing and bind nothing. The poster stays.
+
+### Live 3D
+
+Live 3D suits a subject that the visitor turns, or light that has to answer. Rendered frames suit heavy material
+and light. Both take the same `progress` as above, for a frame or for the camera and the parts.
+
+- Model it, for example in Blender, export compressed glTF, and check it at the size and distance of each shot.
+- The poster is a still of the same scene. It stays under reduced motion, without WebGL and until the first
+  frame is drawn.
+- Draw only when `progress` or the visitor's input changes and the scene is near the viewport. Cap the pixel
+  ratio at 2.
+- Words, labels and controls stay HTML.
 
 ## 5. Video
 

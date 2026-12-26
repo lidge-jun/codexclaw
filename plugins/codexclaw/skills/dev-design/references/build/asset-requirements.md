@@ -1,13 +1,14 @@
 # Asset Requirements
 
-Visual surfaces need real visual evidence. Abstract backgrounds, blobs, and generic icons are not enough when users need to understand a product, place, object, workflow, game, or state.
+Visual surfaces need real visual evidence. A picture is one means. A subject that has to turn, open or change is
+made as 3D, film or drawing in code. Abstract backgrounds, blobs, and generic icons are not enough when users need to understand a product, place, object, workflow, game, or state.
 
 ## Asset Decision Table
 
 | Surface | Required Asset Type |
 | --- | --- |
-| Product / object / venue / person page | real or generated bitmap showing the subject |
-| Marketing / landing page | concrete product, scene, screenshot, or generated hero image |
+| Product / object / venue / person page | the subject itself: a photo, a film, a model or a drawing |
+| Marketing / landing page | the subject that goes through the page, in the medium its idea chooses |
 | Dashboard / tool | real state preview, chart, table, workflow screenshot, or diagram |
 | AI tool | process state, provenance, result preview, permission boundary, or diagram |
 | Education / kids / community | illustration, character, or guided visual allowed |
@@ -78,20 +79,9 @@ usable asset.
 | Priority | Source | When to Use |
 |----------|--------|-------------|
 | 1 | Project existing assets | `images/`, `public/`, `assets/` in the repo |
-| 2 | `ima2` CLI (canonical) or `$imagegen` skill fallback | Hero images, product shots, custom illustrations, textures, and motion assets. Probe `ima2 status`; if unavailable, attempt `ima2 serve` and re-check before falling back. Use `ima2 gen`, `ima2 edit`, or `ima2 video` with a detailed prompt per § Agent Image Prompt Protocol. Fall back to `$imagegen` only when ima2 is truly unavailable |
+| 2 | `ima2` CLI (canonical) or `$imagegen` skill fallback | Pictures, product shots, custom illustrations, textures, and motion assets. Probe `ima2 status`; if unavailable, attempt `ima2 serve` and re-check before falling back. Use `ima2 gen`, `ima2 edit`, or `ima2 video` with a detailed prompt per § Agent Image Prompt Protocol. Fall back to `$imagegen` only when ima2 is truly unavailable |
 | 3 | Licensed photo | Without a key: `https://api.openverse.org/v1/images/?q=<words>` (returns license and attribution) or the Wikimedia Commons API, both checked 2026-12-26. With the project's key: the Unsplash or Pexels API. Always include `alt` text |
 | 4 | CSS device frame + screenshot | App mockup heroes (Toss/카카오 style). Pure CSS phone/laptop frame wrapping a real screenshot or UI |
-
-### Korean Service Patterns
-
-Korean product pages almost always use concrete visual evidence in the first viewport:
-
-| Pattern | Example | Implementation |
-|---------|---------|---------------|
-| Device mockup hero | Toss, 카카오뱅크, 당근 | CSS device frame (`border-radius: 40px`, `box-shadow`) + app screenshot inside |
-| Real product photo | 배민, 무신사, 마켓컬리 | Full-bleed or contained product image, not a gradient placeholder |
-| App screenshot carousel | 토스, 네이버 | Horizontal scroll of actual app screens |
-| Data visualization hero | 토스증권, 뱅크샐러드 | Real chart as primary visual |
 
 When one image source fails, try the next one in the table above, then ask the person. A stock icon row or a gradient does not fill the gap.
 
@@ -472,23 +462,14 @@ ima2 gen "Use case: stylized-concept. Asset type: user avatar. Friendly stylized
 Source: taste-skill imagegen-frontend-web (62k stars), adapted for codexclaw ima2 workflow.
 
 Multi-image sets for landing/marketing pages must maintain visual-world continuity
-across all frames. A viewer flipping through every per-section frame must still
+across all frames. A viewer flipping through all of them must still
 recognize one brand — anything that breaks brand recall is over-variation.
 
-### Frame-count defaults
+### How many pictures
 
-| Request type | Sections | Frames |
-|-------------|----------|--------|
-| Hero only | 1 | 1 |
-| Landing page | 6 | 6 |
-| Full website | 8 | 8 |
-| Marketing site | 8 | 8 |
-| Product page | 6 | 6 |
-| Portfolio | 6 | 6 |
-
-Generate one separate horizontal image (16:9 or 21:9) per section. Each image
-is one section, generated as its own ima2 call. Use `--ref` to the first frame
-as style anchor for subsequent frames.
+As few as the shots need. Show the same subject in a new state before you add another picture, and add one only for
+what the present one cannot show. Never one picture per section by default. When several are needed, use `--ref` to
+the first one as style anchor.
 
 ### Continuity contract (enforce across all frames)
 

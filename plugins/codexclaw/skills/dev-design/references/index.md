@@ -34,7 +34,7 @@ These files check and repair a page that exists. Open one only for the topic in 
 | Native mobile apps | [mobile-native-ux](direction/mobile-native-ux.md), [stack](stacks/mobile-native.md) |
 | Search and AI answers | [seo-baseline](build/seo-baseline.md) |
 | The trade: what visitors expect, the usual screen | [trade-survey](direction/trade-survey.md) |
-| Three openings with their stories. The method is an untested proposal | [direction-process](direction/direction-process.md) |
+| Three films, each with its opening. The method is revised and untested | [direction-process](direction/direction-process.md) |
 | Accessibility | [a11y-patterns](build/a11y-patterns.md), [wcag22-aa](build/wcag22-aa.md) |
 | Performance | [performance-budget](build/performance-budget.md) |
 | API data, sign-in, security in the UI | [backend-contracts](build/backend-contracts.md) |

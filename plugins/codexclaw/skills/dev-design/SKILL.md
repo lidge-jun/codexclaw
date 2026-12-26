@@ -11,12 +11,11 @@ metadata:
 The brief wins, then the existing design system, then this skill. Never invent a fact, number,
 customer, quote or logo.
 
-Rules here say how well something is done and are never a reason to choose the easier thing. A
-reason comes from the brief, the idea or the person, never from effort, time or a missing tool. When
-a means fails, try another, then show the person the best version and what is missing.
+Rules here say how well something is done and are never a reason to choose the easier thing or to
+leave something out. A reason comes from the brief, the idea or the person, never from effort, time
+or a missing tool. When a means fails, try another, then show the best version and the gap.
 
-**Before you design, read this file and what steps 1 and 2 name.** The others wait until a step
-names them or a page exists.
+**Before you design, read this file and what steps 1 and 2 name**, and nothing more.
 
 ## 1. Settle the scope
 
@@ -35,9 +34,8 @@ Then name the surface:
   with an interactive object): the visitor wants it and acts. Read
   [finding a direction](references/direction/direction-process.md).
 - **Operate** (app, dashboard, admin): people return to do repeated work, and the next task is
-  faster. The pattern of use is familiar and the screen is designed. Read
-  [app screens](references/build/app-screens.md) and its four questions.
-- **Read** (docs, article, public service): the answer is found at once and reading is a pleasure.
+  faster. Read [app screens](references/build/app-screens.md).
+- **Read** (docs, article, public service): the answer is found at once and reads well.
 
 ## 2. Collect real material
 
@@ -49,42 +47,42 @@ company that only has a similar name.
 
 For New and Redesign, do the [trade survey](references/direction/trade-survey.md).
 
-A made picture is never a customer, a result or a real product screen, in its caption either.
+A made picture is never a customer, a result or a real product screen.
 
 ## 3. Build the whole page
 
-Build it with real content before polishing any part. Use the project's stack, components and
-tokens.
+Build it with real content before you polish. Use the project's stack, components and tokens.
 
 - **Floor, always holds**: WCAG 2.2 AA (keyboard, visible focus, 4.5:1 text contrast). True content.
-  Use on a phone. Reduced motion, and content visible without JavaScript effects. Working states:
-  loading, empty with the next action, error with a way out, success, disabled. The headline before
-  the action, on screen and in the document.
-- **Craft, holds unless the direction gives a reason**: hierarchy by size, space and weight. Plain
-  contrast of scale, grouping, alignment, legible type. One main event in the first view and an
-  action found at once. 44 px touch targets. No label or box that repeats what the layout shows.
-  Korean text in a tested Hangul font with `word-break: keep-all`. When the idea calls for a
-  material, work it out completely. Every part shares one light, one scale of detail and one tone,
-  the words included.
+  Use on a phone. Reduced motion. Content visible without JavaScript. Working states: loading, empty
+  with the next action, error with a way out, success, disabled. The headline before the action, on
+  screen and in the document.
+- **Craft, holds unless the direction gives a reason**: hierarchy by size, space and weight, plain
+  grouping and alignment, legible type. One main event in the first view and an action found at
+  once. No text over other text. 44 px touch targets. No label or box that repeats what the layout
+  shows. Korean text in a tested Hangul font with `word-break: keep-all`. A material or made object
+  is worked out completely or taken in by its surroundings: one light, one scale of detail and one
+  tone, the words included.
 - **Direction, always open**: composition, color, type, image, material, density, alignment axis,
   rhythm.
 
 ## 4. Look, then fix
 
 Render at 1440 and 390 px in the browser your host provides and open every image yourself. Start no
-other browser on the user's machine unless they agree. Exercise the main action and the menu.
+other browser unless the user agrees. Exercise the main action and the menu.
 
-1. Beside the version before it, or the opening you did not choose: which one would you choose,
-   and what attracts you?
+1. Beside the version before it, or the opening you did not choose: which one would you choose, and
+   what attracts you?
 2. What is this, and what can I do?
 3. Could another product use the words and the main event unchanged? Then make those specific.
-4. What is broken, clipped, unreadable or untrue?
+4. Scroll through it. Does one thing go on and really change, or do pictures only get larger, shift
+   or fade? Then make the change itself, with any tool.
+5. What is broken, clipped, unreadable or untrue?
 
 For Redesign and New, let an agent that did not build it answer first. It finds defects and says
-what it sees, and its preference does not decide. Fix the most important problems and render again,
-until no defect of the floor and no failed main event is left. After four rounds show the person
-what remains and do not call it finished. Then read the
-[defects and worn-out devices](references/build/anti-slop.md) once.
+what it sees, and its preference does not decide. Fix and render again, until no defect of the floor
+and no failed main event is left. After four rounds show the person what remains and do not call it
+finished. Then read the [defects and worn-out devices](references/build/anti-slop.md) once.
 
 ## 5. Check
 
@@ -103,5 +101,5 @@ the gaps and every check that did not run.
 | A second screen, a whole product, `DESIGN.md` | [Carry the direction on](references/direction/carry-direction.md) |
 | The rest of the words | [Copy](references/copy/copy-process.md) |
 | Korean interface or copy | [Korean UI](references/build/korea-2026.md) |
-| Accessibility, search engines, forms, motion, assets, audits and the rest | [Topic index](references/index.md) |
+| Accessibility, search engines, forms, motion, audits and the rest | [Topic index](references/index.md) |
 | A framework or a native app | [Stack index](references/stack-index.md) |

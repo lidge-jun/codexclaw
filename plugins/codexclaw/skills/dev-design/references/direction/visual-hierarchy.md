@@ -84,7 +84,7 @@ Tight (label-to-input, icon-to-text):   0.25rem - 0.5rem
 
 | Section Type | Density | Purpose |
 |-------------|---------|---------|
-| Opening | Headline, one supporting line, one action, one picture | The offer |
+| Opening | Headline, one supporting line, one action, one main event | The offer |
 | Social proof | Medium (logos + quote) | Build trust without overwhelming |
 | Features | Dense (grid/cards) | Information delivery |
 | Pricing | Complete, easy to compare | Decision |
