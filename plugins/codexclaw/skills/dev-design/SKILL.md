@@ -25,7 +25,9 @@ If "make it better" could mean refine or redesign, refine and say so.
 
 Then name the surface, because it decides what good means:
 
-- **Persuade** (landing, brand, campaign): one idea remembered, one action taken.
+- **Persuade** (landing, brand, campaign): one idea remembered, one action taken. The first view says
+  what it is and offers the action before any demo, list or table. Set the headline far above body
+  size, because a page of small, even text reads like documentation.
 - **Operate** (app, dashboard, admin, tool): the next task is faster. Open on the working screen,
   with no hero. Read [app screens](references/build/app-screens.md).
 - **Read** (docs, article, public service): the answer is found and understood.

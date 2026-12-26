@@ -32,6 +32,12 @@ Measured on Cloudflare, Vercel, GitHub, OpenAI and Anthropic consoles in Novembe
 
 On touch screens targets grow to 44 px and secondary columns move into the detail view.
 
+## On a phone
+
+The work list fills the first screen. Filters, maps and totals take one row or open on request.
+Selecting an item opens its detail as a full screen with a way back. A side panel that has no room
+must not vanish. Labels on a shared axis or strip need a version for 390 px, where they collide first.
+
 ## Boards made of modules (FE-BENTO-APP-01, DEFAULT)
 
 Two or three fixed cell sizes on one grid. Content sets the height, columns end together, no module
@@ -64,4 +70,5 @@ More: [onboarding and other states](../direction/ux-states.md), [forms](../direc
 
 ## Check
 
-Exercise the main flow with real or seeded data, one failing submit, the keyboard, and 390 px.
+Exercise the main flow with real or seeded data, one failing submit and the keyboard. At 390 px select
+one item, read its detail, act on it and go back.
