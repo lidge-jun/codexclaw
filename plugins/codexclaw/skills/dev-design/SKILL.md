@@ -3,101 +3,104 @@ name: cxc-dev-design
 description: "Use for UI design and frontend work: direction, UX states, copy, code, audits. Triggers: make it look good, redesign, landing, CSS, responsive, React, Tailwind, onboarding, empty state, logo, anti-slop, 디자인, 깔끔하게, 모던하게, 프론트엔드, UI 작업, 반응형, 카피."
 metadata:
   last-verified: "2026-12-26"
-  short-description: "One design skill: direction, copy, build and audit for anti-slop, accessible UI."
+  short-description: "Direction, copy, build and audit for accessible UI."
 ---
 
-# Design and build interfaces
+# Design interfaces
 
 The brief wins, then the existing design system, then this skill. Never invent a fact, number,
-customer, quote or logo. Not for documents and diagrams (`dev-visualizer`) or server code
-(`dev-backend`).
+customer, quote or logo.
+
+Rules here are never a reason to choose the easier thing or to leave something out. A reason comes from the brief, the idea or the person, never from effort, time
+or a missing tool. When a means fails, try another, then show the best version as unfinished.
 
 ## 1. Settle the scope
 
 | Request | Keep | Do |
 |---|---|---|
 | Fix | Everything except the defect | Change it, render the state, stop |
-| Refine | Structure, copy, brand, component library | Name the three weakest points on a capture, fix those |
-| Redesign | Facts, URLs, brand assets, working features | Direction, build, look |
-| New | The brief | Direction, build, look |
+| Refine | Everything outside the three points | Name the three weakest points on a capture, idea and composition included, fix those, then steps 4 and 5 |
+| Redesign | Facts, URLs, brand assets, working features | Steps 2 to 5 |
+| New | The brief | Steps 2 to 5 |
 
-If "make it better" could mean refine or redesign, refine and say so.
+If "make it better" could mean either, ask the person. If nobody is there, refine and say so.
 
-Then name the surface, because it decides what good means:
+Then name the surface:
 
-- **Persuade** (landing, brand, campaign): one idea remembered, one action taken. The first view says
-  what it is and offers the action before any demo, list or table. Set the headline far above body
-  size, because a page of small, even text reads like documentation.
-- **Operate** (app, dashboard, admin, tool): the next task is faster. Open on the working screen,
-  with no hero. Read [app screens](references/build/app-screens.md).
-- **Read** (docs, article, public service): the answer is found and understood.
+- **Persuade** (landing, brand, campaign and every other public page that offers something, also one
+  with an interactive object): the visitor wants it and acts. Read
+  [finding a direction](references/direction/direction-process.md) and
+  [the first screen](references/direction/opening.md).
+- **Operate** (app, dashboard, admin): people return to do repeated work, and the next task is
+  faster. Read [app screens](references/build/app-screens.md).
+- **Read** (docs, article, public information): the answer is found at once and reads well.
 
 ## 2. Collect real material
 
-List the facts, product screens, photos, logos, fonts and tokens you actually have. Look in the
-repository first. Ask once for what is missing and would change the page. If nobody answers, design
-without it. Mark a gap in the report. Do not disguise it on the page.
+List the facts, screens, photos, logos, fonts and tokens you have, from the repository first. Ask
+once for what is missing and would change the page. Without an answer, go on with a working name,
+leave unknown facts out and report both. If the brief means an existing company or product, read its
+own public material first, prefer its own words and keep the source of each sentence. Never take the
+identity or figures of a company that only has a similar name.
 
-## 3. Choose a direction
+For New and Redesign, do the [trade survey](references/direction/trade-survey.md).
 
-For Redesign and New. Read [finding a direction](references/direction/direction-process.md) and, for
-visible words, [copy](references/copy/copy-process.md). Before any code you have:
+A made picture never passes as a real customer, result or product screen.
 
-- one scene or fact that is true of this product and not of its competitors
-- a structure that comes from it and differs from the layout you would build by habit
-- **one memorable element**, which gets the boldness. Everything around it stays quiet
-- a job for type and one meaning for color
+## 3. Build the whole page
 
-An adjective such as "clean" or "모던하게" is not a direction. Do not turn it into a preset look.
+For Persuade, first carry out the direction file. Then build with real content before you polish.
+Use the project's [stack](references/stack-index.md), components and tokens.
 
-## 4. Build
+- **Floor, always holds**: WCAG 2.2 AA (keyboard, visible focus, 4.5:1 text contrast). True content.
+  Use on a phone. Reduced motion. Content visible without JavaScript. Working states: loading, empty
+  with the next action, error with a way out, success, disabled. The headline before the action, on
+  screen and in the document.
+- **Craft, holds unless the direction gives a reason**: hierarchy by size, space and weight, plain
+  grouping and alignment, legible type. One main event, seen first, and an action found at once. No
+  text over other text. 44 px touch targets. No label or box that repeats what the layout shows.
+  Korean text in a tested Hangul font with `word-break: keep-all`. A material or made object is
+  worked out completely or taken in by its surroundings: one light, one scale of detail and one
+  tone, the words included.
+- **Direction, always open**: composition, color, type, image, material, density, alignment axis,
+  rhythm.
 
-- Build the whole page with real content before polishing any part. Use the project's stack,
-  components and tokens. Detect installed versions before using version-specific APIs.
-- Hierarchy comes from size, space and one weight step. Remove a label, subtitle or box that
-  explains what the layout already shows. Accessible names stay.
-- Sections are bands with an inner width. Cards are for repeated items. Never nest cards.
-- Controls are neutral unless the direction gives color a meaning there. Hue belongs to data,
-  state, focus and links.
-- Show the real thing: a product state, a photograph, a chart of real data. A gradient, an icon
-  tile or a fake window does not replace it.
-- Every state exists: loading, empty with the next action, error with a way out, success, disabled.
-- Semantic HTML, keyboard operation, visible focus, 4.5:1 text contrast, 44 px touch targets,
-  reduced motion. Content is visible without JavaScript effects.
-- Korean text: `word-break: keep-all`, a Hangul font you tested, no negative tracking in body text.
+## 4. Look, then finish
 
-## 5. Look, then fix
+Render at 1440 and 390 px in the browser your host provides. An unseen page is unfinished. Start no
+other browser unless the user agrees. Exercise the main action and the menu.
 
-Render at 1440 and 390 px wide in the browser your host provides and open every image yourself. Start
-no other browser on the user's machine unless they agree. Exercise the main action and the menu.
-
-1. First view: what is this, and what can I do? Is the memorable element there?
-2. Could another product use this page after changing its name and colors? Then the structure is
-   wrong. Return to step 3 before polishing.
+1. What is this, and what can I do? Could another product use the words and the main event unchanged?
+   Then make those specific.
+2. Does one thing go on and really change, or do pictures only get larger, shift or fade? Then make
+   the change itself, with any tool.
 3. What is broken, clipped, unreadable or untrue?
 
-Fix the three most important problems and render again. For Redesign and New, let an agent that did
-not build it answer first, from the brief and the captures only. Do two rounds, at most four. Then
-compare the page with [signs of generated design](references/build/anti-slop.md) once.
+**Then finish it.** Put captures of the whole scroll on one sheet with `scripts/scroll-sheet.mjs`.
+Cover the opening: would every other scene stand as a finished screen, and can you tell them apart
+at thumbnail size? Open each scene, each moment between two and the end at double size. Write down
+what looks [unfinished](references/build/anti-slop.md), repair it and make the sheet again. Less,
+worked out, beats more, half done. The report shows the list and the last sheet.
 
-## 6. Check
+For Redesign and New, an agent that neither built nor coordinated it does the same, without your reasoning. It finds
+defects, and its preference does not decide. Go on until no defect of the floor and nothing
+unfinished is left. After four rounds show the person what remains and do not call it finished.
+
+## 5. Check
 
 ```sh
 node <this skill>/scripts/check.mjs <page.html | url> --facts <brief.md>
 ```
 
-It starts no browser. `--render` adds an installed Chrome, for CI or a host without a browser.
-Fix every FAIL. Fix a WARN or give its reason. A check that did not run is reported as not run,
-never as passed. The report names the direction, the open gaps and what was not checked.
+Add `--app` for a working screen. Fix every FAIL and WARN. Only such an agent or the person
+may clear a WARN, at double size where it is visual. Otherwise rebuild it by other means or report it.
+Compare the brief with the result item by item. The report names the direction, every part left out,
+the gaps and the checks not run.
 
-## Read when it applies
+## When the page exists
 
 | Condition | Reference |
 |---|---|
-| Korean interface or copy | [Korean UI](references/build/korea-2026.md), [microcopy](references/build/ux-writing-ko.md) |
-| Motion or scroll effects | [Motion](references/build/motion.md), [scroll](references/build/scroll-interaction.md) |
-| Images, logos, icons, generated assets | [Assets](references/build/asset-requirements.md) |
-| Public page | [Search and AI visibility](references/build/seo-baseline.md) |
-| Framework or native app | [Stack index](references/stack-index.md) |
-| Audit of an existing UI | [Audit loop](references/build/visual-audit-loop.md) |
-| Anything else: forms, nav, color, type, onboarding, AI chat, accessibility | [Topic index](references/index.md) |
+| A second screen, a whole product, `DESIGN.md` | [Carry the direction on](references/direction/carry-direction.md) |
+| Korean interface or copy | [Korean UI](references/build/korea-2026.md) |
+| Everything else | [Topic index](references/index.md) |

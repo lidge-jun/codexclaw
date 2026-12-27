@@ -75,12 +75,12 @@ HIG pages live at `https://developer.apple.com/design/human-interface-guidelines
 
 Apple's control guidance, set against FE-COLOR-RESTRAINT-01 in the build mode's
 [color system](../build/color-system.md). Where the two differ, the house rule governs
-authored web chrome by owner directive; record the difference instead of citing Apple as
+working screens by owner directive; record the difference instead of citing Apple as
 support. Details: devlog 261121 006 §4.
 
 | Topic | Apple (HIG page) | House rule |
 |---|---|---|
-| Prominent buttons | One or two per view may take the accent as their fill (buttons). | Primary is theme-relative ink. Exactly one brand-colored primary only when the brief or the design record gives it one meaning; color on the fill, label white or ink. |
+| Prominent buttons | One or two per view may take the accent as their fill (buttons). | Working screens: primary is theme-relative ink, or one brand-colored primary when the brief or the design record gives it one meaning. Persuading pages: the color that stands out most against its area. |
 | Toolbars | Reduce backgrounds and tinted controls; symbols inside a group need no border of their own (toolbars). Apple still tints one prominent Done/Submit. | Related actions share one neutral container with borderless monochrome glyphs; a standalone icon button may have a neutral fill, no outline ring. The prominent toolbar action stays ink. |
 | Destructive actions | Destructive style only for an outcome people did not deliberately choose; Cancel whenever an alert offers a destructive action (alerts). | Danger hue only for unexpected loss; the label names the consequence; a safe exit always. |
 | Native and user-chosen color | iOS switches are green by default; macOS sidebar icons follow the user's system accent; charts use several series colors with non-color redundancy (toggles, sidebars, charts). | Native, system and user-chosen colors and data encodings sit outside the chrome color budget. |

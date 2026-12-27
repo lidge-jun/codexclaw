@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml"><img src="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tests-3%2C006-brightgreen" alt="3,006 tests">
+  <img src="https://img.shields.io/badge/tests-3%2C065-brightgreen" alt="3,065 tests">
   <img src="https://img.shields.io/badge/skills-24-blue" alt="24 skills">
   <img src="https://img.shields.io/badge/hooks-0-blue" alt="0 hooks">
   <a href="https://lidge-jun.github.io/codexclaw/"><img src="https://img.shields.io/badge/docs-codexclaw-black" alt="Documentation"></a>
@@ -43,7 +43,7 @@ IDLE ── P ── A ── B ── C ── D ── IDLE
 
 다음 턴은 Codex의 네이티브 목표가 시작한다. `cxc loop status`는 현재 단계, 아직 충족하지 못한 기준, 다음 명령을 보여 주며 컨텍스트가 압축된 뒤에도 쓸 수 있다. `cxc loop finish`는 모든 작업 단계가 끝나고 모든 기준에 증거가 있을 때만 `LOOP DONE`을 출력한다. 에이전트가 이 명령을 실행하지 않고 목표를 끝내더라도 막는 장치는 없다.
 
-**디자인 과정** — 새 페이지를 만들거나 레이아웃이 정해지지 않았을 때 `dev-design`은 그 제품에만 있는 장면이나 사실 하나에서 출발한다. 세 가지 레이아웃을 흔한 레이아웃과 비교하고, 실제 사례 하나를 살펴본다. 그다음 페이지를 만들지 않은 에이전트에게 두 번에서 네 번까지 비평을 받는다. 린트는 마지막에 돌린다. 작은 수정에는 이 과정을 거치지 않는다.
+**디자인 과정** — 새 페이지를 만들 때 `dev-design`은 먼저 같은 업종의 사이트에서 사실만 조사하고, 그 사이트들과는 전혀 다른 느낌으로 간다. 페이지 전체를 영화처럼 구성하고 스크롤이 그 영화를 재생한다. 한 가지 대상이 장면마다 이어지면서 실제로 변하고, 장면마다 화면 구성을 새로 짠다. 서체는 실제 제목을 여러 서체로 써 본 그림 한 장을 보고 고른다. 만들기 전에 시안 세 개의 제목, 문장, 버튼 자리를 서로 확연히 다르게 정해 둔다. 다듬기 전의 첫 화면 세 개를 나란히 놓고 비교한 다음, 각각 첫 장면과 다음 장면까지 완성해 모두 남겨 두고, 선택은 사람이 한다. 마감은 따로 정해 둔 단계다. 스크롤 전체를 한 장에 모아 놓고, 덜 된 곳을 목록으로 적어 고치고, 페이지를 만들지 않은 에이전트가 한 번 더 본다. 린트는 마지막에 돌리고, 린트가 낸 경고는 페이지를 만든 쪽이 스스로 넘길 수 없다. 작은 수정에는 이 과정을 거치지 않는다.
 
 **백그라운드 작업** — `cxc bg run -- <command>`로 작업을 시작하고 `cxc bg drain`으로 현재 세션의 끝난 결과를 받는다. 작업이 끝나도 에이전트를 깨우지 않는다. 같은 폴더에 있는 다른 세션의 결과는 개수만 알려 주며 `--adopt`를 붙여야 가져온다.
 

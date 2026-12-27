@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml"><img src="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tests-3%2C006-brightgreen" alt="3,006 tests">
+  <img src="https://img.shields.io/badge/tests-3%2C065-brightgreen" alt="3,065 tests">
   <img src="https://img.shields.io/badge/skills-24-blue" alt="24 skills">
   <img src="https://img.shields.io/badge/hooks-0-blue" alt="0 hooks">
   <a href="https://lidge-jun.github.io/codexclaw/"><img src="https://img.shields.io/badge/docs-codexclaw-black" alt="Documentation"></a>
@@ -43,7 +43,7 @@ IDLE ── P ── A ── B ── C ── D ── IDLE
 
 Codex's native goal starts the next turn. `cxc loop status` prints the current phase, the unmet criteria and the next command, also after compaction. `cxc loop finish` prints `LOOP DONE` only when every work phase is done and every criterion has evidence. Nothing blocks an agent that ends the goal without running it.
 
-**Design process** — for a new page or an open layout, `dev-design` starts from one scene or fact that only this product has. It compares three layouts with the usual one, studies one real reference, and has an agent that did not build the page criticize it for two to four rounds. Lint runs last. Small fixes skip this.
+**Design process** — for a new page, `dev-design` first surveys the trade for facts and then goes to a very different feeling. It plans the whole page the way a film is composed, with scrolling to play it: one subject goes on from scene to scene and really changes, and every scene is composed anew. The typeface is chosen from one picture that shows the real headline in several real faces. Before anyone builds, the plan fixes for each of three versions where title, sentence and action stand, in three clearly different ways. The bare openings are compared side by side before any polish. Then each version is finished as an opening with its next scene. All of them are kept, and a person chooses. Finishing is a step of its own: the whole scroll on one sheet, a written list of what looks unfinished, repairs, and a second look by an agent that did not build the page. Lint runs last, and whoever made the page cannot clear its warnings. Small fixes skip this.
 
 **Background jobs** — `cxc bg run -- <command>` starts a job and `cxc bg drain` collects the finished results of the current session. A finished job wakes nobody. Results of other sessions in the same folder are only counted, and `--adopt` takes them.
 

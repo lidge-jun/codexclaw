@@ -14,7 +14,7 @@ import { spawnSync } from "node:child_process";
 const here = dirname(fileURLToPath(import.meta.url));
 const scripts = join(here, "..", "skills", "dev-design", "scripts");
 const fx = join(scripts, "fixtures");
-const { lintStatic, lintRender } = await import(pathToFileURL(join(scripts, "ui-lint.mjs")).href);
+const { lintStatic, lintRender, probeFindings } = await import(pathToFileURL(join(scripts, "ui-lint.mjs")).href);
 const { lintCopy } = await import(pathToFileURL(join(scripts, "copy-lint.mjs")).href);
 
 // Starting a browser on a person's machine is opt-in. CI sets this.
@@ -59,11 +59,30 @@ for (const name of readdirSync(join(fx, "good"))) {
 
 test("design-lint: a colored primary passes with a reason from the design record", () => {
   const page = (note) => "<style>" + note + " .btn { background: #2B59C3; color: #fff; }</style><button class=\"btn\">Send</button>";
-  const color = (note) => lintStatic("page.html", page(note)).filter((f) => f.id === "FE-COLOR-RESTRAINT-01");
+  const color = (note) => lintStatic("page.html", page(note), [], { app: true }).filter((f) => f.id === "FE-COLOR-RESTRAINT-01");
   assert.deepEqual(color("/* brand-primary: design record, blue means a confirmed step */"), []);
   const [bare] = color("");
   assert.equal(bare.level, "FAIL");
   assert.match(bare.message, /design record/);
+});
+
+test("design-lint: neutral controls are asked of working screens only", () => {
+  const page = (body = "") => "<style>:root { --sea: #0e5a6b; --rust: #b5482a; --sand: #ead9b8; } .btn { background: var(--rust); color: #fff; }</style>" + body + '<h1>Two nights on the island</h1><a class="btn" href="/book">Book the boat</a>';
+  const color = (html, options) => lintStatic("page.html", html, [], options).filter((f) => /^FE-(COLOR-RESTRAINT|NEUTRAL-RAMP)-01$/.test(f.id)).map((f) => f.level);
+  assert.deepEqual(color(page()), []);
+  assert.deepEqual(color(page("<table><tr><td>Two nights</td></tr></table>")), [], "a price table does not make a page a tool");
+  assert.deepEqual(color(page(), { app: true }), ["FAIL", "WARN"]);
+  assert.deepEqual(color(page('<div role="grid"></div>')), ["FAIL", "WARN"]);
+  const seen = [{ kind: "btnhue", msg: "chromatic fill on a.btn" }, { kind: "side", msg: "left edge" }, { kind: "side", msg: "left edge" }];
+  assert.deepEqual(probeFindings(seen, 390, "p.html", false).map((f) => f.level + " " + f.id), ["WARN FE-SIDE-ACCENT-01"], "the render agrees with the source check");
+  assert.deepEqual(probeFindings(seen, 390, "p.html", true).map((f) => f.level), ["FAIL", "WARN"]);
+});
+
+test("design-lint: a worn-out device is a WARN, so a direction with a reason can keep it", () => {
+  for (const name of ["left-accent-card.html", "gradient-text.html", "generated-landing.html"]) {
+    const file = join(fx, "bad", name), device = lintStatic(name, readFileSync(file, "utf8")).filter((f) => f.level !== "INFO");
+    assert.ok(device.length && device.every((f) => f.level === "WARN"), name + JSON.stringify(device));
+  }
 });
 
 test("design-lint: owner-register devices are not flagged", () => {
@@ -74,7 +93,7 @@ test("design-lint: owner-register devices are not flagged", () => {
 test("design-lint: dev-visualizer assets pass (no FAIL)", () => {
   const dir = join(here, "..", "skills", "dev-visualizer", "assets");
   for (const n of readdirSync(dir).filter((n) => n.endsWith(".html"))) {
-    const fails = run(n, join(dir, n)).filter((f) => f.level === "FAIL");
+    const fails = [...run(n, join(dir, n)), ...lintStatic(n, readFileSync(join(dir, n), "utf8"), [], { app: true })].filter((f) => f.level === "FAIL" || f.id === "FE-SIDE-ACCENT-01");
     assert.deepEqual(fails, [], `${n}: ${JSON.stringify(fails)}`);
   }
 });
@@ -90,7 +109,8 @@ test("design-lint: every reported id is defined in dev-design references", () =>
 
 test("design-lint CLI exit codes: 1 on FAIL, 0 on clean, 3 on missing input", () => {
   const ui = join(scripts, "ui-lint.mjs");
-  assert.equal(spawnSync(process.execPath, [ui, join(fx, "bad", "left-accent-card.html")]).status, 1);
+  assert.equal(spawnSync(process.execPath, [ui, join(fx, "bad", "colored-buttons.html")]).status, 1);
+  assert.equal(spawnSync(process.execPath, [ui, join(fx, "bad", "left-accent-card.html")]).status, 2);
   assert.equal(spawnSync(process.execPath, [ui, join(fx, "good", "neutral-buttons.html")]).status, 0);
   assert.equal(spawnSync(process.execPath, [ui, join(fx, "nope.html")]).status, 3);
   const cp = join(scripts, "copy-lint.mjs");
@@ -218,11 +238,11 @@ test("design-lint: scroll checks distinguish guarded from unguarded timelines", 
 
 test("design-lint: FE-NEUTRAL-RAMP-01 flags warm neutrals only in work tools", () => {
   const css = `<style>:root{--bg:#f5f5f4;--line:#e4e4e0;--line-2:#d6d6d1}</style>`;
-  const tool = lintStatic("t.html", css + "<table><tr><td>1</td></tr></table>");
-  assert.ok(tool.some((f) => f.id === "FE-NEUTRAL-RAMP-01"), "warm grays in a table page warn");
+  const tool = lintStatic("t.html", css + "<table><tr><td>1</td></tr></table>", [], { app: true });
+  assert.ok(tool.some((f) => f.id === "FE-NEUTRAL-RAMP-01"), "warm grays in a tool warn");
   const page = lintStatic("p.html", css + "<main><p>editorial</p></main>");
   assert.ok(!page.some((f) => f.id === "FE-NEUTRAL-RAMP-01"), "editorial page is not flagged");
-  const cool = lintStatic("c.html", `<style>:root{--bg:#f3f3f3;--line:#e5e5e5;--line-2:#d0d7de}</style><table></table>`);
+  const cool = lintStatic("c.html", `<style>:root{--bg:#f3f3f3;--line:#e5e5e5;--line-2:#d0d7de}</style><table></table>`, [], { app: true });
   assert.ok(!cool.some((f) => f.id === "FE-NEUTRAL-RAMP-01"), "achromatic and cool grays pass");
 });
 
@@ -302,6 +322,7 @@ test("check.mjs: one report, facts, and what did not run", () => {
   assert.match(bad.stdout, /WARN copy-invented-figure .*not checked against a fact list/);
   assert.match(bad.stdout, /NOT_RUN seo-lint: add --public/);
   assert.match(bad.stdout, /NOT_RUN proof figures/);
+  assert.match(bad.stdout, /NOT_RUN color rules of working screens: add --app/);
   assert.match(bad.stdout, /NOT_RUN render: .*add --render/, "no browser starts unless asked");
   assert.doesNotMatch(bad.stdout, /RAN render/);
   assert.equal(bad.status, 2, bad.stdout);

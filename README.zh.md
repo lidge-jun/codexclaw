@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml"><img src="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tests-3%2C006-brightgreen" alt="3,006 tests">
+  <img src="https://img.shields.io/badge/tests-3%2C065-brightgreen" alt="3,065 tests">
   <img src="https://img.shields.io/badge/skills-24-blue" alt="24 skills">
   <img src="https://img.shields.io/badge/hooks-0-blue" alt="0 hooks">
   <a href="https://lidge-jun.github.io/codexclaw/"><img src="https://img.shields.io/badge/docs-codexclaw-black" alt="Documentation"></a>
@@ -43,7 +43,7 @@ IDLE ── P ── A ── B ── C ── D ── IDLE
 
 下一个回合由 Codex 的原生目标启动。`cxc loop status` 显示当前阶段、未满足的标准和下一条命令，上下文压缩后同样可用。只有所有工作阶段都已完成且每项标准都有证据时，`cxc loop finish` 才会输出 `LOOP DONE`。如果代理不运行该命令就结束目标，没有任何机制会阻止它。
 
-**设计流程** — 对于新页面或尚未确定的布局，`dev-design` 从该产品独有的一个场景或事实出发，将三种布局与常见布局比较，研究一个真实案例，再由没有参与制作的代理进行两到四轮评审。最后才运行 lint。小修复不走这个流程。
+**设计流程** — 制作新页面时，`dev-design` 先调查同行网站，只取事实，然后走向完全不同的感觉。整个页面像电影一样构思，由滚动来播放：同一个主体贯穿各个场景并真正发生变化，每个场景都重新构图。字体要看着一张图来挑选，图上用多款真实字体排出实际标题。动手之前，先在计划里为三个版本分别定好标题、句子和按钮的位置，三者明显不同。打磨之前，把三个开场的雏形并排比较。之后每个版本都完成开场和紧接的下一幕，全部保留，由人来选择。收尾是单独的一步：把整个滚动过程放在一张图上，写下看起来未完成的地方并修好，再由没有参与制作的代理检查一遍。最后才运行 lint，它的警告不能由制作页面的一方自行放行。小修复不走这个流程。
 
 **后台任务** — `cxc bg run -- <command>` 启动任务，`cxc bg drain` 领取当前会话已完成的结果。任务完成时不会唤醒代理。同一文件夹中其他会话的结果只显示数量，加上 `--adopt` 才会取走。
 

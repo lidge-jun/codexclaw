@@ -1,59 +1,82 @@
-# Signs of generated design (FE-AI-TELL-01, DEFAULT)
+# Defects and worn-out devices (FE-AI-TELL-01, DEFAULT)
 
-Read once, against the finished captures. This is a list of defects, not a style. The brief can ask
-for any single one. Three or more that nobody asked for, in structure (what sits where, repeated
-section shapes, nested cards), mean the direction failed: go back to
-[finding a direction](../direction/direction-process.md) (FE-SLOP-CONSENSUS-01). Fix the rest
-directly. A finding of "none" is a valid result.
+Open it with the captures of the whole scroll. Work through "Unfinished" in every round. Read the other two parts once: the defects are the
+floor and do not age, the worn-out devices are a dated observation and do. For those two "none" is a valid result.
 
-## Always wrong
+## Unfinished (FE-FINISH-01, DEFAULT)
+
+Work through the captures of the whole scroll, not only the opening. A visitor calls a page careless for what they see,
+and one careless place is enough. Write each finding as place, what one sees, repair. Look for:
+
+- **The thing itself**: an edge that is rough, stepped or cut off, a surface without material, a shadow that belongs to no
+  light, a joint that does not meet, a side that was never made, a part that floats, lettering on it that is false, too few pixels
+  for double size.
+- **Its place**: a cut-out that does not belong to its ground, a visible edge of the picture, light or sharpness that jumps
+  from one state to the next, one rich part beside one empty part,
+  several ways of drawing or rendering side by side without a reason.
+- **Between two scenes**: an empty window, two scenes half visible, words over words or cut by an edge or a header, a layer that
+  shines through the next scene, the subject jumping, vanishing or
+  doubled, a fade in place of the change that the shot list promised, something
+  taken away that leaves no gap.
+- **Later scenes**: less care than in the opening, the same layout again with other words, an old state left standing.
+- **The end**: the subject has no last state, the page just stops, the action stands alone in an empty area or
+  does nothing when it is used.
+- **Words and spacing**: a line that hangs, text against an edge, sizes that nearly match, gaps without a reason, controls
+  in the look of the browser beside a designed page.
+- **At 390 px**: the subject cut at random or shrunk to a stamp, words on top of it, a scene that only existed on the desktop.
+
+Repair what is there before you add anything. If a thing cannot be brought to the level of the rest, make it in another way.
+If that fails too, the report names it as unfinished. An empty list on the first round usually means that nobody looked at
+double size.
+
+## Defects, whatever the direction
 
 - **Invented content**: customers, quotes, ratings, round proof figures ("10,000+", "99.9%"),
-  default names (Acme, John Doe), the same avatar or date reused as if real
-  (FE-CONTENT-REALISM-01, lint ids in [copy tells](../copy/copy-tells.md)).
-- **Emoji as interface icons** in buttons, headings, cards or lists. Text the user typed is exempt.
-- **A strip on one side of a box** for emphasis, selection or category, in any implementation:
-  border, inset shadow, pseudo-element or child (FE-SIDE-ACCENT-01). Use a neutral surface step or a
-  full 1 px outline plus a glyph, label or weight. Dividers, table lines, the underline of a
-  selected tab, focus rings and a labeled data gutter are not accents.
-- **Gradient-filled text** (FE-GRADIENT-TEXT-01).
+  default names (Acme, John Doe), the same avatar or date reused as if real, fake charts and product
+  screens built from empty boxes (FE-CONTENT-REALISM-01, lint ids in
+  [copy tells](../copy/copy-tells.md)).
+- **State shown by color alone**, or a "LIVE" dot for a state that never changes.
 - **Text about the page itself**: how the layout works, which widths it supports, what a section
   will show (FE-METACOPY-01).
 - **Placeholders in a finished page**: empty image sources, placeholder services, dead `#` links.
 - **Clipped menus and tooltips** inside an `overflow: hidden` parent (FE-CLIP-OVERFLOW-01).
 - **Unreadable type**: under 12 px, body line height under 1.3, letters tighter than -0.03em in body
-  text or -0.045em in display type (FE-TYPO-FLOOR-01).
+  text or -0.045em in display type, unless display letters are meant to touch and stay readable (FE-TYPO-FLOOR-01).
+- **Easy to forget**: a 404 page, legal links, a way back, a favicon, `<title>` and description, a skip
+  link, meaningful `alt` text, form errors that keep the input, hover and pressed states that do not
+  move the layout.
 
-## Signs, strongest first
+## Worn-out devices
 
-| Sign | Do instead |
-|---|---|
-| Spaced all-caps label above headings (FE-EYEBROW-01) | Delete it. Keep a label only when it says something the heading does not, in sentence case |
-| Pill or badge above the headline | Delete it, or put real news in the text |
-| One headline word in another color, gradient, italic or serif (FE-HEADLINE-ACCENT-01) | Let size, weight and the line break carry it |
-| Three equal cards of icon, heading and one sentence (FE-ICON-TILE-01) | Show the features in the product, or as text with different weights |
-| Section numbers such as 01, 02, 03 without a real order (FE-SECTION-NUMBER-01) | Delete them |
-| Colored glow, orb, blurred blob or grid texture behind content | The real product, a photograph or a flat surface |
-| Purple, blue or many-colored gradient behind the headline (FE-HERO-GRADIENT-01), gradient cards and buttons (FE-GRADIENT-02) | One flat surface step, or one gradient that shows light, depth or data |
-| Cards inside cards, sections drawn as floating cards | Bands with an inner width, hairlines, one container level |
-| Border and wide soft shadow on the same box (FE-BORDER-SHADOW-01) | One of the two |
-| Large number, small label, three times, in the hero (FE-HERO-METRIC-01) | A sourced number in a sentence, where it answers a question |
-| Decorative status dots, pulsing "LIVE", sparkle for AI | A dot only for a state that changes, with text. Name the action |
-| Fake charts, fake window frames, product screens built from empty boxes | A real state, real data or no picture |
-| Monospace as a technical costume | Mono for code, commands and aligned figures |
-| The same easing, 150 ms hover, radius and shadow everywhere, zoom on every image | Decide each by role, or remove it |
-| Logo strip, three testimonials, four-column footer because pages have them | Only what the material supports |
-| Everything in one hue, or a grey page with one default accent (FE-ONENOTE-01) | Let photographs, data or material bring the other colors |
+Observed 2026-12-26. Check again by 2027-06-30, then delete what no longer applies.
 
-## The second default
+These combinations are what models produce by habit. A survey of the trade shows something else,
+what is common in that trade. Visitors pass over both. **An entry is the combination. One part alone
+means nothing**. Whether a WARN on it is harmless is for a reader who neither built nor coordinated the
+page. When a whole combination appears, that reader asks what it does here. With a reason in the
+direction that convinces the reader, it stays, and the report notes the reason. If nobody can name
+one, keep what attracts and work the parts that came by habit over with the source of the
+[direction](../direction/direction-process.md) (FE-SLOP-CONSENSUS-01). The list never decides
+between versions.
 
-Models told to avoid purple converge again: cream paper with a high-contrast serif and terracotta,
-near-black with one acid accent and mono, newspaper rules on a product that is not a publication,
-emerald instead of purple, plain black and white. Each is fine when the subject asks for it. If
-someone could guess the look from the category, or from its obvious opposite, it was not a decision
-(FE-REFLEX-TEST-01).
+Banning a look starts the next one, as the second row shows. So read this list together with the
+record of your recent work: what your last pages share belongs here too (FE-REFLEX-TEST-01).
 
-## Easy to forget
+| Combination | Date | Source |
+|---|---|---|
+| Cream or warm off-white ground, serif headline with one word in italics, small spaced capitals above it, numbered sections | December 2026 | A [test of 36 quick pages](https://regards.design/blog/why-ai-websites-look-the-same), 32 of them on cream. None of [254 real homepages](https://lookjar.com/blog/website-looks-ai-generated) had cream, serif and italics together |
+| Field of color or grey, very heavy grotesk headline from the same two typefaces, tilted card, row of large numbers | December 2026 | The same test, 24 pages made after the first row was banned |
+| One stock icon set, glass surfaces, rounded cards with blurred shadows, small capitals above titles, one colored word in the headline | October 2026 | A count of 65 generated sites, quoted in the second article |
+| Centered headline with a pill above and two buttons, glow or purple gradient behind, three equal cards of icon, heading and sentence | Until 2026 | Earlier editions of this list, not counted |
+| White and grey page, one default accent, every section a card grid of the same height, logo strip, three testimonials (FE-ONENOTE-01) | Until 2026 | Earlier editions of this list, not counted |
 
-A 404 page, legal links, a way back, a favicon, `<title>` and description, a skip link, meaningful
-`alt` text, form errors that keep the input, hover and pressed states that do not move the layout.
+Both articles come from sellers of design references who tested their own work.
+
+The scripts name these parts: FE-EYEBROW-01 (label above a heading), FE-HEADLINE-ACCENT-01 and
+FE-GRADIENT-TEXT-01 (one word set apart, gradient text), FE-ICON-TILE-01 (equal cards),
+FE-SECTION-NUMBER-01, FE-HERO-GRADIENT-01 and FE-GRADIENT-02 (gradients), FE-SIDE-ACCENT-01 (a strip on
+one side of a box). Seen by eye only: FE-BORDER-SHADOW-01 (border plus wide shadow), FE-HERO-METRIC-01
+(three large numbers).
+
+A familiar layout is not on this list. Judge the combination of idea, content and composition. For an opening, the column is
+ruled out by [the first screen](../direction/opening.md).

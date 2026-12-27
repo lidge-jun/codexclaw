@@ -13,6 +13,10 @@ FE-VISUAL-AUDIT-01 (STRICT): every reported violation has an id, before evidence
 recorded reason none can exist), a verifier and a written pass rule before its fix starts. A
 violation closes only on an after capture and a passing verifier taken after the last edit.
 
+On a persuading page ask first which version a visitor would choose, the page or the one before it,
+and what attracts them. The ledger below finds faults, and a page without faults can still be weak. An
+agent's ranking is an opinion, so it never closes a row.
+
 ## 1. Before captures
 
 - Start the product with the repository's own command, as in visual verification's local

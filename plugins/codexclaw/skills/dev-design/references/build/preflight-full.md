@@ -4,13 +4,16 @@ Companion to the `dev-design/SKILL.md` pre-flight row. The router keeps the mini
 this file is the full launch/audit list. Production surfaces only (`dev` §0.2).
 
 ## Design & composition
-- [ ] Design record present, or the existing system followed
+- [ ] Design record present, or the existing system followed. For a persuading page it names three ideas, what each starts from and why one version was chosen
 - [ ] Product surface, locale, density, asset need, soft 3D gate, motion intensity classified
-- [ ] Anti-slop defects checked on the captures ([anti-slop](anti-slop.md))
-- [ ] Oversized hero text avoided unless a true hero surface
+- [ ] Defects fixed, worn-out devices have a reason ([anti-slop](anti-slop.md))
+- [ ] Persuading page: the opening holds the offer and one action, and the next scene keeps its promise
+- [ ] One subject goes on and really changes from scene to scene, and no picture is only enlarged
+- [ ] Headline face embedded, licensed and seen in the capture, no fallback ([typeface](typeface.md))
+- [ ] Working screen: the most urgent item is found at a glance
 - [ ] Required assets are real, semantic, rendered — not generic decoration
-- [ ] Soft 3D/miniature/character assets pass domain and semantic gates
-- [ ] Color/shape/theme consistent across all sections
+- [ ] Soft 3D/miniature/character assets explain something and are finished
+- [ ] Color scheme and rhythm of sections have a reason. Type and controls stay consistent
 
 ## Responsive & mobile
 - [ ] Mobile layout collapse guaranteed with per-section-type rules (layout-discipline.md § Responsive Transforms)
@@ -49,7 +52,7 @@ this file is the full launch/audit list. Production surfaces only (`dev` §0.2).
 
 ## Performance & verification
 - [ ] Core Web Vitals field gate: LCP <= 2.5s, INP <= 200ms, CLS <= 0.1 - performance-budget.md
-- [ ] Lighthouse Performance score is advisory smoke only; CWV field metrics are the gate; no JS bundle > 150KB compressed
+- [ ] Lighthouse Performance score is advisory smoke only; CWV field metrics are the gate; no JS bundle > 150KB compressed, a 3D library for a shot counts as motion media
 - [ ] Hero image preloaded, below-fold images lazy-loaded; LANDING/EXPERIENCE motion media exempt from byte caps only when FE-MEDIA-BUDGET-01 poster-first/loading mechanics hold
 - [ ] Desktop/mobile/narrow screenshots checked for overlap, clipping, asset rendering
 - [ ] No captured third-party asset (reference-capture.md) in the shipped build; capture manifest present for any reference captures
