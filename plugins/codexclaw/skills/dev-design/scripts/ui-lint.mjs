@@ -614,7 +614,7 @@ async function renderPage(browser, t, url, result, app) {
         if (broken.length) partial.push(`render ${t}: seen without ${broken.length} stylesheet(s) that did not load, e.g. ${broken[0]}`);
       }
       const { out, buttons } = await page.evaluate(pageProbe, vw);
-      findings.push(...probeFindings(out, vw, t, app || TOOL_MARK.test(await page.content())));
+      findings.push(...probeFindings(out, vw, t, app || TOOL_MARK.test(await page.evaluate("document.documentElement?.outerHTML ?? ''"))));
       if (vw === 1280) for (const i of buttons) {
         const sel = `[data-uilint-btn="${i}"]`;
         try {

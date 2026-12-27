@@ -58,6 +58,10 @@ test("finish-lint: a declared face that cannot load counts as missing", () => {
   try {
     writeFileSync(file, html); assert.deepEqual(lintFinish(file, html).findings.map((f) => f.id), [FACE]);
     writeFileSync(join(dir, "kettle.woff2"), "x"); assert.deepEqual(lintFinish(file, html).findings, []);
+    // A picture that a linked stylesheet brings is a picture
+    const linked = page(OWN, KETTLE, { head: '<link rel="stylesheet" href="site.css">' });
+    writeFileSync(join(dir, "site.css"), "main { color: #111; }"); assert.deepEqual(lintFinish(file, linked).findings.map((f) => f.id), [THIN]);
+    writeFileSync(join(dir, "site.css"), 'main { background: url("kettle.avif"); }'); assert.deepEqual(lintFinish(file, linked).findings, []);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

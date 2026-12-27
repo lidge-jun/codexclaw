@@ -85,7 +85,7 @@ export function lintFinish(file, html) {
 
   // --- thin page
   if (unreadScript || unreadSheet) { notes.push("thin page: a file that was not read may bring the picture"); return none; }
-  const picture = all.some((n) => /^(canvas|video|picture|iframe|object|embed|model-viewer)$/.test(n.tag) || (n.tag === "img" && !/^data:image\/svg/i.test(n.attrs.src || ""))) || RASTER.test(noIcons) || DRAWS.test(code);
+  const picture = all.some((n) => /^(canvas|video|picture|iframe|object|embed|model-viewer)$/.test(n.tag) || (n.tag === "img" && !/^data:image\/svg/i.test(n.attrs.src || ""))) || RASTER.test(noIcons) || sheets.some((s) => RASTER.test(s.text)) || DRAWS.test(code);
   if (picture) return none;
   const d = sketch(all);
   if (d.shapes && d.shapes <= SKETCH_SHAPES && d.data <= SKETCH_DATA)

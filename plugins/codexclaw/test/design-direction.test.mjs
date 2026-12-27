@@ -18,7 +18,7 @@ const section = (n) => router.split(/^## /m).find((s) => s.startsWith(n + "."));
 const DIRECTION = "references/direction/direction-process.md", APP = "references/build/app-screens.md", SURVEY = "references/direction/trade-survey.md", OPENING = "references/direction/opening.md";
 const PAGE_EXISTS = "\n## When the page exists";
 /** Markdown files a text links to, relative to the skill. */
-const links = (from, body) => [...body.matchAll(/\]\((?!https?:)([^)#]+\.md)/g)].map((m) => relative(design, join(design, dirname(from), m[1])));
+const links = (from, body) => [...body.matchAll(/\]\((?!https?:)([^)#]+\.md)/g)].map((m) => relative(design, join(design, dirname(from), m[1])).replaceAll("\\", "/"));
 
 test("a persuading page and a working screen read little before the first build", () => {
   // Limits in characters. They may only go down. 9283 is the size of the working-screen set before
