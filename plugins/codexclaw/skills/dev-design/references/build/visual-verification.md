@@ -23,10 +23,10 @@ For substantial UI changes:
 - loading, empty, error, disabled, success, and permission-denied states where applicable
 - keyboard tab order and focus-visible states
 - reduced-motion behavior
-- scroll-motion count vs FE-MOTION-BUCKET-01: landing bucket shows at most
-  about 4 distinct scroll-driven moments, all named in the design record; tool surfaces (dashboard/admin/finance/
+- scroll-motion against FE-MOTION-BUCKET-01: on a landing page every scroll-driven moment is named in the
+  design record; tool surfaces (dashboard/admin/finance/
   gov) show ZERO scroll-driven motion
-- EXPERIENCE bucket: verify every scene advances narrative/state, the reduced-motion fallback is complete, and core information is reachable without precision scrolling; the LANDING ~4 ceiling does not apply
+- EXPERIENCE bucket: verify every scene advances narrative/state, the reduced-motion fallback is complete, and core information is reachable without precision scrolling
 - autoplay video: poster present, pauses offscreen (IO-gated), respects
   `prefers-reduced-motion` and `navigator.connection?.saveData`
 - asset rendering and framing
@@ -35,7 +35,7 @@ For substantial UI changes:
 
 ## What To Look For
 
-- headings too large for the surface
+- headings that push the task out of view
 - buttons with clipped Korean text
 - card-heavy layout with weak hierarchy
 - assets obscuring labels or CTA
@@ -142,7 +142,7 @@ Fail delivery until these are resolved:
 - unreadable focus state
 - keyboard trap
 - untested dense Korean labels
-- soft 3D/character assets that do not pass the domain gate
+- soft 3D/character assets that explain nothing or are not finished
 
 ## Screenshot Report
 
@@ -162,4 +162,5 @@ autoplay mechanics (poster/pause/reduced): checked / issue / n-a
 keyboard/focus: checked / issue
 ```
 
-If a browser/server/tool is unavailable, say exactly what failed and what remains unverified.
+If a browser, server or tool is unavailable, try another host tool, an agent or thread that has one, or the
+person's own look first. Then say exactly what failed, what you tried and what remains unverified.

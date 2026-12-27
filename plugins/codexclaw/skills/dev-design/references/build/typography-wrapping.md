@@ -188,15 +188,16 @@ This is the single most common Korean typography failure in AI-generated pages.
 
 ## Responsive Heading Breaks
 
-Do NOT use manual `<br>` tags for line breaks. They break on different viewports.
+Break only a large headline by hand, separately for wide and narrow screens. Everywhere else a `<br>` breaks on
+other viewports.
 
 ```css
-/* If you must use <br> for a specific breakpoint: */
+/* A headline that breaks by hand on wide screens only: */
 h1 br { display: none; }
 @media (min-width: 768px) { h1 br { display: block; } }
 ```
 
-**Preferred approach:** Let `text-wrap: balance` + `max-width` handle it naturally.
+**All other headings:** Let `text-wrap: balance` + `max-width` handle it naturally.
 
 ---
 
@@ -224,8 +225,8 @@ canonical breakpoints. Containers resize continuously (drag-resize,
 split-screen, foldables, mobile URL-bar dvh changes, container-query
 crossings); a heading that breaks well at 390/768/1024/1440 can still orphan
 at 700px. Control break OPPORTUNITIES (`keep-all`, `max-width` in `ch`,
-`text-wrap: balance`) instead of width-specific hacks (`<br>`, media-query
-text swaps).
+`text-wrap: balance`) instead of width-specific hacks (`<br>` outside the large
+headline, media-query text swaps).
 
 Korean facts (verified 2026-07-07, Tier-2: MDN, CSSWG Text 4, KLREQ, Chrome
 DevRel, Naver SmartStudio):

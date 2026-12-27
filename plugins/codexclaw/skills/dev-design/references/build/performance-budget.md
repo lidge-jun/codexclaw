@@ -31,8 +31,8 @@ In CI, fail when a route's JavaScript grows by more than 10 KB without a stated 
 ## Motion Media Budget Exemption (FE-MEDIA-BUDGET-01) (DEFAULT)
 
 On LANDING and EXPERIENCE pages ([motion](motion.md) FE-MOTION-BUCKET-01), loop video, scroll-scrubbed
-sequences and large hero imagery have no byte limit, if the media has a reason in the design and all of this
-holds:
+sequences, live 3D with its library and large hero imagery have no byte limit, if the media has a reason in the
+design and all of this holds:
 
 - The poster paints first and stays within the image budget. Width and height are reserved.
 - Media outside the first view loads near the viewport. The headline and main action never wait for media.

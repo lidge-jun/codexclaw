@@ -1,74 +1,54 @@
 # App screens
 
-Dashboards, admin, CRM, consoles, settings, lists, details, forms. The product's own design system
-wins over every number here. Reuse its table, form and data-fetching patterns.
-
 ## Structure
 
 - Start from the job in working order: what the person looks for, decides, does. The main object of
-  that job (table, queue, canvas, map) gets the first viewport. At 1440 x 900 the screen answers
-  "what needs me now?".
-- Navigation: a sidebar with a command menu for dense desktop work, tabs for a few sections, a
-  bottom bar on phones, a stepper only for a real sequence (UX-IA-01).
+  that job gets the first viewport, in the layout such tools share.
 - One primary action per screen. Before adding an option, step or field, try a good default, then
-  removing it, then letting the system decide, then hiding it behind "more" (UX-LAZY-01). Never hide
-  destructive actions, consent, payment or accessibility controls behind a default. Expert tools
-  save motions, so do not turn their controls into a wizard.
-- Every module earns its place. Cut one that repeats the sidebar, shows only zeros or reports health
-  nobody can act on.
+  removing it, then hiding it behind "more" (UX-LAZY-01). Never hide destructive actions, consent,
+  payment or accessibility controls.
+- Cut a module that repeats another, shows only zeros or reports what nobody can act on.
+
+## What is urgent
+
+- **One item comes first**, the one that gets worst by waiting. It stands at the head of the work,
+  larger than a row, and says what is wrong, what it affects, how long it has waited and the one
+  action. If nothing is urgent, one plain line says so.
+- **Three levels at most**, each with its own word and strength: a filled label for act now, an
+  outlined one for soon, plain text for later. State never depends on color alone.
+- Lower the normal state before raising the exception. Normal gets no badge.
+- Sort by level, then by waiting time, with a count per level. Mark the label, not the row.
+- An item someone took says who and since when, and leaves the first place.
+- Old or missing data is grey, with the time of the last reading.
+
+Ask of the finished screen, as craft and not as a limit:
+
+1. Does the largest text say what needs attention, at 390 px too?
+2. Is one item lifted, with its reason and its action?
+3. Is filled color kept for the most severe state?
+4. Does one type size hold most of the text?
 
 ## Density (FE-DENSITY-01, DEFAULT)
-
-Measured on Cloudflare, Vercel, GitHub, OpenAI and Anthropic consoles in November 2026.
 
 | Property | Value |
 |---|---|
 | Body and table text | 13-14 px, labels 12 px, tabular figures |
 | Rows | 32-40 px, one line. 48 px and more only for two lines |
-| Cell padding | 6-10 px vertical, 12-16 px horizontal |
 | Panels | 12-16 px padding and gutters, 4-8 px radius. Prefer one surface split by hairlines |
-| Page title | 18-20 px at weight 600, section titles 13-14 px at 600 |
-| Key figures | 20-24 px in one row split by hairlines, not separate cards |
+| Key figures | 20-24 px in one row. What needs attention may be larger |
 
-On touch screens targets grow to 44 px and secondary columns move into the detail view.
+Colors are achromatic or cool grays with neutral controls and one meaning per color. Red is act now.
 
 ## On a phone
 
-The work list fills the first screen. Filters, maps and totals take one row or open on request.
-Selecting an item opens its detail as a full screen with a way back. A side panel that has no room
-must not vanish. Labels on a shared axis or strip need a version for 390 px, where they collide first.
-
-## Boards made of modules (FE-BENTO-APP-01, DEFAULT)
-
-Two or three fixed cell sizes on one grid. Content sets the height, columns end together, no module
-stretches to fill a gap. One container level.
-
-## Color
-
-Achromatic or cool grays. Red means one thing: act now. Stale or unknown is grey with words. State
-never depends on color alone.
+The urgent item and the work list fill the first screen. Filters, maps and totals take one row or
+open on request. An item opens as a full screen with a way back and holds what side panels showed.
+Targets grow to 44 px.
 
 ## States (UX-STATE-01)
 
-| State | List or view | Form or action |
-|---|---|---|
-| Loading | Skeleton in the final shape. A spinner for a short unknown wait. No fake progress | Pending button, no double submit |
-| Empty | Why it is empty and the next action. No results differs from nothing yet | |
-| Error | What failed, retry, a way out | Beside the field, plus a summary. Input stays |
-| No permission | Hidden or explained, as the product does elsewhere | Disabled with the reason |
-| Success | Data in stable order | Confirmation, then the refreshed view |
-
-- Client validation helps the user. The server decides.
-- Confirm a destructive action, or better, offer undo. Optimistic updates only where the project
-  already uses them.
+- Loading: a skeleton in the final shape. A pending button takes no second submit.
+- Empty: no results differs from nothing yet.
+- Error: beside the field, with the input kept.
+- Confirm a destructive action, or better, offer undo.
 - A detail view has its own URL. Filters and sort survive reload and back.
-- Every input has a label, the form works by keyboard, errors are announced.
-
-More: [onboarding and other states](../direction/ux-states.md), [forms](../direction/form-patterns.md),
-[menus and pickers](dropdown-layer.md), [responsive navigation](../direction/responsive-nav.md),
-[agents that act for the user](../direction/agent-action-ux.md).
-
-## Check
-
-Exercise the main flow with real or seeded data, one failing submit and the keyboard. At 390 px select
-one item, read its detail, act on it and go back.

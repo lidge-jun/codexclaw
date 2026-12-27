@@ -7,7 +7,7 @@ Use this when the UI is Korean-first, Korea-facing, or likely to be judged again
 Korean product UI often values:
 
 - dense but scannable information
-- fast task completion over empty hero space
+- fast task completion over empty space
 - mobile-first navigation and sticky actions
 - trust-first presentation in finance, public services, healthcare, education, and B2B
 - concrete visual assets over abstract gradient atmosphere
@@ -15,45 +15,46 @@ Korean product UI often values:
 
 Do not treat "Korean design" as automatically cute, pastel, or mascot-heavy.
 
-## Domain Profiles
+## What visitors need, by domain
 
-| Domain | Direction | Avoid |
+The idea decides how each of these looks. This table names only what the visitor needs.
+
+| Domain | Needs | Common failure |
 | --- | --- | --- |
-| Fintech/payment | calm, precise, explainable, reversible | childish mascots, vague trust claims, generic 3D icons |
-| Public/gov | KRDS/KWCAG-minded, plain, predictable | decorative motion, cute assets, low contrast |
-| B2B/SaaS/ops | dense, restrained, repeatable workflows | landing-page hero composition, card-heavy dashboards |
-| Commerce/community | familiar, local, warm, concrete | generic global SaaS copy, fake reviews |
-| Education/kids | guided, encouraging, visual, forgiving | confusing decoration, inaccessible contrast |
-| AI tools | provenance, process, undo, permission clarity | magical gradients, no error/retry/cancel states |
+| Fintech/payment | exact amounts, an explanation, a way to undo | vague trust claims |
+| Public/gov | KRDS and KWCAG patterns, plain words, predictable steps | low contrast, an unclear next step |
+| B2B/SaaS/ops | workflows that repeat well, data as dense as the work | a sales page where the work should start |
+| Commerce/community | real products, real people, local words | translated global copy, fake reviews |
+| Education/kids | guidance, feedback, forgiving errors | low contrast, symbols nobody explains |
+| AI tools | provenance, process, undo, permission clarity | no error, retry or cancel state |
 
 ## Public Service / Regulated Korean UI
 
 For government, public-service, finance, healthcare, education administration, or other regulated Korean surfaces:
 
-- Use KRDS-minded structure when applicable: predictable navigation, consistent tokens, clear service patterns, and plain Korean labels.
-- Apply KWCAG/WCAG accessibility thinking from the start: labels, keyboard operation, focus order, contrast, alternatives, error recovery, and status messaging.
-- Favor trust, reversibility, and task completion over decorative personality.
-- Avoid cute characters, playful metaphors, soft 3D mascots, and heavy motion unless they explain a task and pass stakeholder/a11y review.
+- Use KRDS structure when it applies: predictable navigation, consistent tokens, clear service patterns, and plain Korean labels.
+- Apply KWCAG/WCAG accessibility from the start: labels, keyboard operation, focus order, contrast, alternatives, error recovery, and status messaging.
+- Plain words, reversible steps and finishing the task hold on every screen, because a mistake costs money or rights.
+- A character, a metaphor, a 3D object or motion explains a step of the task and passes the accessibility review.
 - Treat 44×44px hit areas as a conservative mobile baseline; smaller targets must still meet WCAG 2.5.8 (24×24 CSS px or equivalent spacing, see [WCAG 2.2 AA](wcag22-aa.md)).
 
 ## Korean Typography
 
-- Use CJK-safe stacks first: Pretendard, SUIT, Noto Sans KR, Apple SD Gothic Neo, system sans fallback.
-- Latin display fonts are optional accents, not the default for Hangul.
+- For interface and reading text use CJK-safe stacks first: Pretendard, SUIT, Noto Sans KR, Apple SD Gothic Neo, system sans fallback.
+- Hangul leads. Latin letters and figures fit the Hangul face.
 - Avoid negative letter-spacing on Korean body and UI text. Large Korean display type is the exception (see Tracking below).
 - Body line-height should usually sit around 1.55-1.75.
-- Large Korean headings need optical restraint; avoid hero-scale type inside tools.
+- Large Hangul needs care for line height, breaks and tracking (below). Inside tools, type follows the task.
 - Test labels with long Hangul strings before delivery.
 
 ### Korean Hero / Large Display Type (verified 2026-07-08)
 
-Big bold Hangul is NOT the same as big bold Latin. Each Korean syllable is a
-dense, near-square block with little ascender/descender rhythm, so at the same
-px and weight it reads as a heavier graphic mass (Typotheque CJK typesetting;
-Morisawa Hangeul guide). Scaling Hangul to Latin-poster size and weight is a
-slop signal on landing/campaign surfaces too, not only inside tools — a
-`clamp(..., 10rem)` / `line-height: 0.9` / weight `800-900` Korean hero is the
-tell.
+The direction decides scale and weight. This section says how to set large Hangul well.
+
+Each Korean syllable is a dense, near-square block with little ascender/descender rhythm, so at the
+same px and weight it reads as a heavier graphic mass than Latin (Typotheque CJK typesetting;
+Morisawa Hangeul guide). That weight is a means. The larger and heavier the headline, the more line
+height, breaks, tracking and short lines matter.
 
 Measured on live premium Korean services (2026-07-08, Playwright computed style):
 
@@ -66,13 +67,13 @@ Measured on live premium Korean services (2026-07-08, Playwright computed style)
 | Woowa | Korean 40px / 700 | its 900 is on ENGLISH display only |
 | Naver / Musinsa | 32px/600, 20px/600 | content- and image-led |
 
-Rules (DEFAULT):
-- **Weight**: `700` is the premium ceiling for long Korean hero copy; `600` for a
-  quieter tone. Reserve `800/900` for SHORT brand phrases (e.g. "토스페이스"),
-  English display, or deliberate poster impact — `900` on long Hangul reads blunt
-  before it reads refined.
-- **Size**: keep desktop Korean heroes ~`56-72px`; avoid 100px+ walls of Hangul.
-  Mobile ~`26-40px`. Do not let a `vw`-relative clamp push Hangul past this.
+Starting values for a calm brand page (July 2026, from the pages above): weight `600-700`, desktop
+`56-72px`, mobile `26-40px`. A direction that carries the screen with a large, heavy headline leaves
+them.
+
+Craft at every size (DEFAULT):
+- **Short lines**: the larger the type, the fewer syllables on a line. Check that a size in `vw` still
+  breaks well at 390 and 1440 px.
 - **Line-height**: `1.25-1.4` for multi-line Hangul. Do not copy Latin display
   `line-height: 0.9-1.0`; dense Hangul needs air between lines.
 - **Breaks**: `word-break: keep-all` + manual `<br>` at 어절/meaning boundaries;
@@ -82,12 +83,8 @@ Rules (DEFAULT):
   on a 60px/700 Hangul headline in a blind A/B (2026-11-21), and Kakao corp ships
   -3px at 70px (about -0.043em). Do not go past `-0.045em`; check that 받침 and
   adjacent syllables do not touch at the rendered size.
-- **Structure over scale**: short Korean headline + supporting copy + whitespace +
-  imagery, or an English display accent, beats a giant Hangul wall. This is how
-  Toss/Woowa/Naver read premium.
-- **Fonts**: Pretendard (safe premium default), Wanted Sans (brand-forward),
-  Spoqa Han Sans Neo (practical); reserve custom faces (Toss Product Sans style)
-  for brand budgets.
+- **Fonts**: choose the headline face by [typeface](typeface.md), with the real headline set in it. Pretendard,
+  Wanted Sans and Spoqa Han Sans Neo are free and complete for interface and reading text.
 
 Sources: live pages toss.im, about.daangn.com, kakaocorp.com, woowahan.com,
 navercorp.com, musinsa.com; Typotheque CJK typesetting; Morisawa Hangeul guide;
@@ -97,29 +94,18 @@ W3C Korean Layout Requirements (KLREQ); Pretendard / Wanted Sans / Spoqa docs.
 
 The Latin serif renaissance has a Korean lane, but it is **editorial myeongjo
 display**, not a verified KR-AI-brand wave — do not claim Korean AI services
-moved to myeongjo the way Anthropic moved to serif. Use myeongjo as a
-domain-gated display direction for editorial, literary, cultural, publication,
-and trust/heritage surfaces.
+moved to myeongjo the way Anthropic moved to serif. Use myeongjo where
+the voice of the page asks for it. In July 2026 it was seen mostly on editorial, literary,
+cultural and heritage pages, which is a count and no limit.
 
-Webfont ranking (DEFAULT):
-- **MaruBuri** (Naver, 명조/부리, ExtraLight-Bold): the best warm Korean
-  display serif for screens; use 400-600 for headlines, never for tiny UI text.
-- **Noto Serif KR**: widest coverage and weight range, but heavy CJK payload —
-  subset aggressively or use the variable build.
-- **Nanum Myeongjo**: familiar and literary, but reads dated for premium tech.
-- **Chosun Myeongjo family**: strong newspaper-authority signal; choose it for
-  press/heritage tone, not soft AI warmth.
+Choose the face by [typeface](typeface.md). Myeongjo headlines hold at 400-600 and never set tiny interface text.
+Full CJK files are heavy, so subset them.
 
-Pairing grammar mirrors the Latin three-role system: **myeongjo display +
-Pretendard/SUIT/system sans UI** (+ mono accent for technical surfaces).
-Keep myeongjo out of dashboards, dense tools, and body-size UI text; Hangul
+A myeongjo headline goes with a sans for interface text. Keep myeongjo out of dashboards, dense tools, and body-size UI text; Hangul
 serif strokes degrade at small sizes on low-DPI screens.
 
-Adjacent sans-display lane: light centered Hangul display heroes use
-Pretendard/SUIT/Wanted Sans at 300-400 **at display sizes only**
-(>= ~40px). Hairline Hangul below display scale is a
-legibility failure. This does not change the MaruBuri serif display band:
-MaruBuri keeps its own 400-600 range for editorial myeongjo headlines.
+Light Hangul headlines use 300-400 **at display sizes only** (>= ~40px). Hairline Hangul below display
+scale is a legibility failure.
 
 Sources: hangeul.naver.com MaruBuri (명조/부리 category, 5 weights);
 notofonts/noto-cjk Serif KR; live checks 2026-07-09 found no myeongjo-led
@@ -128,8 +114,9 @@ Korean AI product home (Brunch-class editorial products observed on sans).
 ### Korean leaders, measured 2026-11-21 (devlog 261121 007, 009, 010c)
 
 - **Heroes**: Toss and KakaoBank open with full-bleed brand film or photography and often
-  no CTA (17 of 30 Korean sites had no hero CTA); of Korean pages with a hero, 10 of 17 are
-  centered, and the rest carry a counterweight (FE-HERO-ALIGN-01). Portals (Naver, Kurly,
+  no CTA (17 of 30 Korean sites had no hero CTA). That is a count of brands people already know. A
+  page that introduces an offer shows its action. The axis is open and comes from the composition
+  (FE-HERO-ALIGN-01). Portals (Naver, Kurly,
   Musinsa, Yanolja) are dense photo grids with quick-menu icon docks, not heroes.
 - **Type**: Pretendard on 14 of 30; otherwise a house face (Toss Product Sans, Karrot Sans,
   KakaoBig). Median hero weight 600.

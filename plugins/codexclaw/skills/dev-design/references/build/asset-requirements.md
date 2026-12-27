@@ -1,17 +1,18 @@
 # Asset Requirements
 
-Visual surfaces need real visual evidence. Abstract backgrounds, blobs, and generic icons are not enough when users need to understand a product, place, object, workflow, game, or state.
+Visual surfaces need real visual evidence. A picture is one means. A subject that has to turn, open or change is
+made as 3D, film or drawing in code. Abstract backgrounds, blobs, and generic icons are not enough when users need to understand a product, place, object, workflow, game, or state.
 
 ## Asset Decision Table
 
 | Surface | Required Asset Type |
 | --- | --- |
-| Product / object / venue / person page | real or generated bitmap showing the subject |
-| Marketing / landing page | concrete product, scene, screenshot, or generated hero image |
+| Product / object / venue / person page | the subject itself: a photo, a film, a model or a drawing |
+| Marketing / landing page | the subject that goes through the page, in the medium its idea chooses |
 | Dashboard / tool | real state preview, chart, table, workflow screenshot, or diagram |
 | AI tool | process state, provenance, result preview, permission boundary, or diagram |
 | Education / kids / community | illustration, character, or guided visual allowed |
-| Fintech / gov / B2B | restrained screenshot, data view, trust visual, or high-polish semantic 3D |
+| Fintech / gov / B2B | what explains the service: a real screen, true data, an object or a scene. The idea decides |
 | Game | game assets mandatory |
 | Documentation | screenshots or diagrams when they clarify a task |
 
@@ -26,6 +27,50 @@ Visual surfaces need real visual evidence. Abstract backgrounds, blobs, and gene
 - public 3D icon pack used without brand adaptation
 - integration/partner logo wall using generic icons instead of brand SVGs (see `brand-asset-sourcing.md`)
 
+## Material (FE-MATERIAL-01, DEFAULT)
+
+The idea decides whether a screen has a material, a light or a texture. That choice is direction and
+stays open. This section is craft and starts after the choice: how well it is made, in code, rendered,
+photographed or generated. Run one heavy rendering job at a time. The others wait and do not skip it. Give all pictures of one page one
+treatment, such as one light, one ink or one material. Look at normal size and at double size:
+
+- **One light**: direction, color, softness and contact shadows agree. No glow that such a light would
+  not have.
+- **The surface** has the grain and wear of that material at a believable size, and no even noise over
+  everything.
+- **The words belong to it**: they follow its perspective, take its light and grain, and have the edge
+  of the way they were made. They stay real text with enough contrast.
+- **Interface text and button** have a clear place, on an object or on a calm area that is plainly the
+  page.
+- **Detail is even**: nothing rich beside something accidentally empty or blurred, and no shape copied.
+
+A picture and its ground belong to one light and one place. Two ways are complete, and the idea chooses
+between them:
+
+- **The whole scene is finished** to the same detail. Ground, light and tone take the object in, best from one scene in which the subject can still change.
+- **The object stands on a plain ground** that does not pretend to be a place, and holds at double size. A
+  ground in strong contrast shows every flaw of a made object.
+
+A half-blended picture is a defect to repair. So is a glossy render on a loud color that gives it neither
+light nor shadow.
+
+When a check fails, work on it in this order:
+
+1. Refine it.
+2. Change the technique: 3D rendering, a real photograph, a scan, cut-outs, image generation, vector
+   work by hand.
+3. Bring the detail of the other parts up to it.
+
+That it is hard to make is no reason to change the idea. If it still falls short, show it to the person
+and name the weak point. Never replace it silently with something simpler.
+
+### Sketch (FE-ASSET-SKETCH-01, DEFAULT)
+
+A few plain shapes in CSS or SVG in place of a real object, place or person are a sketch and no finished version.
+Take another way to make it from the list above. The check warns about a page without picture, canvas, video or 3D
+whose drawing has only a few shapes. It cannot see whether the drawing is itself the idea. That is not for the builder or the
+coordinator to say: either a reader who did neither is convinced at double size, or it is made again by other means or reported as open.
+
 ## Asset Sourcing Workflow
 
 This source-priority list applies to CONTENT assets used in builds: photos,
@@ -34,29 +79,17 @@ brand-safe SVGs. The concept-mockup pass in direction mode is a process
 step outside this sourcing order; when its trigger fires, it runs before code
 even though its outputs are not shippable UI pixels.
 
-For build assets, try each source in order. Stop at the first that produces a
-usable asset.
+For a still picture, try each source in order. Stop at the first that produces a
+usable asset. A subject that changes is modeled, filmed or drawn first.
 
 | Priority | Source | When to Use |
 |----------|--------|-------------|
 | 1 | Project existing assets | `images/`, `public/`, `assets/` in the repo |
-| 2 | `ima2` CLI (canonical) or `$imagegen` skill fallback | Hero images, product shots, custom illustrations, textures, and motion assets. Probe `ima2 status`; if unavailable, attempt `ima2 serve` and re-check before falling back. Use `ima2 gen`, `ima2 edit`, or `ima2 video` with a detailed prompt per § Agent Image Prompt Protocol. Fall back to `$imagegen` only when ima2 is truly unavailable |
-| 3 | Stock photo API | `source.unsplash.com/800x600/?coffee`, Pexels. Always include `alt` text and credit |
+| 2 | `ima2` CLI (canonical) or `$imagegen` skill fallback | Pictures, product shots, custom illustrations, textures, and motion assets. Probe `ima2 status`; if unavailable, attempt `ima2 serve` and re-check before falling back. Use `ima2 gen`, `ima2 edit`, or `ima2 video` with a detailed prompt per § Agent Image Prompt Protocol. Fall back to `$imagegen` only when ima2 is truly unavailable |
+| 3 | Licensed photo | Without a key: `https://api.openverse.org/v1/images/?q=<words>` (returns license and attribution) or the Wikimedia Commons API, both checked 2026-12-26. With the project's key: the Unsplash or Pexels API. Always include `alt` text |
 | 4 | CSS device frame + screenshot | App mockup heroes (Toss/카카오 style). Pure CSS phone/laptop frame wrapping a real screenshot or UI |
-| 5 | Placeholder service (last resort) | `picsum.photos/800/600`, `placehold.co`. Mark as TODO for replacement |
 
-### Korean Service Patterns
-
-Korean product pages almost always use concrete visual evidence in the first viewport:
-
-| Pattern | Example | Implementation |
-|---------|---------|---------------|
-| Device mockup hero | Toss, 카카오뱅크, 당근 | CSS device frame (`border-radius: 40px`, `box-shadow`) + app screenshot inside |
-| Real product photo | 배민, 무신사, 마켓컬리 | Full-bleed or contained product image, not a gradient placeholder |
-| App screenshot carousel | 토스, 네이버 | Horizontal scroll of actual app screens |
-| Data visualization hero | 토스증권, 뱅크샐러드 | Real (or realistic) chart/graph as primary visual |
-
-Never ship a Korean-facing product page with only SVG icons and text. If no image source is available, state the gap explicitly rather than filling with gradients or decorative shapes.
+When one image source fails, try the next one in the table above, then ask the person. A stock icon row or a gradient does not fill the gap.
 
 ## Mockup Production Pipeline (verified 2026-07-09)
 
@@ -94,7 +127,8 @@ requirements.
 
 - Use the repo's existing asset system first.
 - If no asset exists and the surface needs one, follow the sourcing workflow above.
-- For external or generated assets, record provenance/licensing in the dev note, PR description, or project asset manifest when one exists.
+- Keep the source and license of every photo that was not supplied, and credit it where the license asks for it.
+- Record them, and the origin of generated assets, in the project asset manifest, the dev note or the PR description.
 - For captured third-party reference material, use `reference-capture.md` and keep the required manifest next to the capture. Captured assets never move into shipped project assets.
 - Make the first viewport identify the product/place/object when relevant.
 - Do not obscure text or primary actions with visuals.
@@ -146,8 +180,8 @@ Avoid: <explicit negative constraints>
 
 | Bad (vague) | Good (specific) |
 |---|---|
-| "a nice hero image" | "wide landscape product shot of a matte black thermos on a wet granite countertop, soft morning window light from the left, shallow depth of field, warm neutral tones, negative space on the right for headline overlay" |
-| "modern background" | "soft radial gradient from #f8f9fa center to #e9ecef edges, subtle paper grain texture at 3% opacity, no objects, no patterns" |
+| "a nice hero image" | "wide landscape product shot of a matte black thermos on a wet granite countertop, soft morning window light from the left, shallow depth of field, warm neutral tones, open space where the composition puts the words" |
+| "modern background" | "sheet of handmade paper filling the frame, low light from the left, visible fibers and one torn edge with its own shadow, no objects, no text" |
 | "Korean food photo" | "overhead flat-lay of budae-jjigae in a black stone pot, surrounded by small banchan dishes on a dark wood table, steam visible, warm tungsten lighting, editorial food photography style" |
 | "logo on white" | "centered geometric mark: two interlocking triangles forming a hexagonal negative space, flat #1a1a2e on #ffffff, no gradients, strong silhouette at 32px, generous padding" |
 | "a dashboard screenshot" | "realistic SaaS dashboard UI: top nav with avatar, left sidebar with 6 nav items, main area showing a line chart (3 series, 12 months) and a 4-column data table with 8 rows, light theme, Inter font, compact density" |
@@ -198,10 +232,10 @@ prompts or provider/model mixes.
 #### Independent CLI Parallel Recipe
 
 ```bash
-# Launch 3 different prompts concurrently
-ima2 gen "editorial hero with serif headline" --quality high -o ./out/editorial.png &
-ima2 gen "product-led hero with device mockup" --quality high -o ./out/product.png &
-ima2 gen "abstract gradient hero with floating shapes" --quality high -o ./out/abstract.png &
+# Three prompts at once. Pictures of several states are drafts for a model, a film or a drawing: swapping them is no change
+ima2 gen "<the subject in its first state, one light, one lens>" --quality high -o ./out/first.png &
+ima2 gen "<the same subject in the state of the next shot>" --quality high -o ./out/next.png &
+ima2 gen "<the same subject seen from another side>" --quality high -o ./out/side.png &
 
 # Monitor active jobs
 ima2 ps --json
@@ -359,8 +393,8 @@ ima2 gen "Flat illustration of a coffee cup with steam, centered. \
 
 | Method | When to Use | How |
 |--------|-------------|-----|
-| **CSS `mix-blend-mode`** | Black bg → light page | `mix-blend-mode: screen` makes black transparent, keeps light content |
-| **CSS `mix-blend-mode`** | White bg → dark page | `mix-blend-mode: multiply` makes white transparent, keeps dark content |
+| **CSS `mix-blend-mode`** | Black bg → dark page | `mix-blend-mode: screen` makes black transparent, keeps light content |
+| **CSS `mix-blend-mode`** | White bg → light page | `mix-blend-mode: multiply` makes white transparent, keeps dark content |
 | **ima2 Canvas Mode** | Interactive cleanup | Open in Canvas Mode → background cleanup → export with alpha or matte |
 | **Programmatic removal** | Build pipeline | `sharp` / ImageMagick / rembg for batch processing |
 | **ima2 edit** | Targeted fix | `ima2 edit asset.png --prompt "remove the background completely, keep only the [subject]"` |
@@ -368,12 +402,12 @@ ima2 gen "Flat illustration of a coffee cup with steam, centered. \
 **CSS blend-mode recipe (zero post-processing):**
 
 ```css
-/* Black background asset on a light page */
+/* Black background asset on a dark page */
 .chrome-asset {
   mix-blend-mode: screen;  /* black → transparent, light content preserved */
 }
 
-/* White background asset on a dark page */
+/* White background asset on a light page */
 .product-asset {
   mix-blend-mode: multiply;  /* white → transparent, dark content preserved */
 }
@@ -401,32 +435,6 @@ solid-background strategy above.
 - If the model consistently fails on a detail, try rephrasing or breaking the
   request into a base generation + edit pass.
 
-### Frontend Asset Quick Recipes
-
-**Hero image (landing page):**
-```bash
-ima2 gen "Use case: product-mockup. Asset type: landing page hero. A premium wireless headphone floating at a slight angle against a soft warm-gray studio backdrop. Matte black finish with brushed aluminum accents. Soft three-point studio lighting, key light from upper-left. Shallow depth of field. Wide composition with generous negative space on the right for headline overlay. No text, no logos, no watermark." \
-  --quality high --size 1536x1024 -o hero.png
-```
-
-**OG / social share image:**
-```bash
-ima2 gen "Use case: ads-marketing. Asset type: social share card. Clean product flat-lay of a notebook, pen, and ceramic mug on a white marble desk. Overhead shot. Soft diffused daylight. Space in the upper third for title overlay. Warm neutral palette. No text, no logos, no watermark." \
-  --quality high --size 1200x640 -o og-image.png
-```
-
-**App screenshot mockup background:**
-```bash
-ima2 gen "Use case: stylized-concept. Asset type: hero background for device mockup. Soft abstract gradient from #f0f4f8 to #dbeafe with subtle geometric shapes at 5% opacity. Clean, modern, minimal. No objects, no patterns, no text." \
-  --quality medium --size 1920x1088 -o mockup-bg.png
-```
-
-**Avatar / profile placeholder:**
-```bash
-ima2 gen "Use case: stylized-concept. Asset type: user avatar. Friendly stylized portrait of a young professional, neutral expression, looking slightly left. Flat illustration style with subtle shadows. Solid #e5e7eb background. Circular crop safe. No text." \
-  --quality medium --size 512x512 -o avatar.png
-```
-
 ---
 
 ## Image-Set Continuity (FE-IMAGE-SET-CONTINUITY-01, DEFAULT)
@@ -434,23 +442,14 @@ ima2 gen "Use case: stylized-concept. Asset type: user avatar. Friendly stylized
 Source: taste-skill imagegen-frontend-web (62k stars), adapted for codexclaw ima2 workflow.
 
 Multi-image sets for landing/marketing pages must maintain visual-world continuity
-across all frames. A viewer flipping through every per-section frame must still
+across all frames. A viewer flipping through all of them must still
 recognize one brand — anything that breaks brand recall is over-variation.
 
-### Frame-count defaults
+### How many pictures
 
-| Request type | Sections | Frames |
-|-------------|----------|--------|
-| Hero only | 1 | 1 |
-| Landing page | 6 | 6 |
-| Full website | 8 | 8 |
-| Marketing site | 8 | 8 |
-| Product page | 6 | 6 |
-| Portfolio | 6 | 6 |
-
-Generate one separate horizontal image (16:9 or 21:9) per section. Each image
-is one section, generated as its own ima2 call. Use `--ref` to the first frame
-as style anchor for subsequent frames.
+As few as the shots need. Show the same subject in a new state before you add another picture, and add one only for
+what the present one cannot show. Never one picture per section by default. When several are needed, use `--ref` to
+the first one as style anchor.
 
 ### Continuity contract (enforce across all frames)
 

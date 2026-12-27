@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // ui-lint.mjs — executable checks for the dev-design ban list. Zero dependencies (Node 22+).
 //
-//   node ui-lint.mjs <file|dir|url>... [--render] [--json]
+//   node ui-lint.mjs <file|dir|url>... [--app] [--render] [--json]
 //
+// --app adds the color rules of working screens. A page with role="grid", role="treegrid" or
+// data-density="compact|tool" gets them without it.
 // Static mode reads .html .htm .css .jsx .tsx .vue .svelte text and the HTML a URL serves.
 // --render also opens .html files and URLs in a browser: through playwright-core when it can be
 // imported, otherwise an installed Chrome, Edge or Chromium. What could not be rendered is printed
@@ -22,6 +24,7 @@ const BUTTONISH = /(^|[\s>+~,(])(button|\.btn[\w-]*|\.button[\w-]*|\.cta[\w-]*|\
 const CARDISH = /\.(card|panel|tile|callout|note|alert|notice|box|feature)[\w-]*/i;
 const SIDE_EXEMPT = /(^|[\s>+~,])(hr|td|th|tr|thead|tbody|table|caption)\b|:focus|:focus-visible|:focus-within|\[role=["']?tab["']?\]|\.tab\b|\.tabs?[\w-]*|::?(selection|marker|placeholder|-webkit-scrollbar)|\bcaret\b|\.gutter|\[data-gutter\]|\.divider|\.separator|\.rule\b/i;
 const SEMANTIC_TOKEN = /(success|error|danger|warn|warning|info|ok|critical|positive|negative|chart|series|data|focus|ring|link|status|syntax|code|diff|added|removed|insert|delete|ins|del)/i;
+const TOOL_MARK = /role=["'](grid|treegrid)["']|data-density=["'](compact|tool)["']/i; // a working screen
 const TW_HUES = "red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
 
 export function walkFiles(p, out) {
@@ -70,12 +73,14 @@ function oklch(c) {
 function colorKey(c) { return c ? `${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)}` : ""; }
 
 /** linked: stylesheets the page loads, as {file, text}. They give context and are not linted here.
- *  null: they could not be read, so the checks that depend on style are left to the render. */
-export function lintStatic(file, text, linked = []) {
+ *  null: they could not be read, so the checks that depend on style are left to the render.
+ *  app: a working screen, where controls are neutral. On other pages color may cover areas and actions. */
+export function lintStatic(file, text, linked = [], { app = false } = {}) {
   const findings = [];
   const add = (level, id, line, message) => findings.push({ level, id, file, line, message });
   const ext = extname(file).toLowerCase();
   const isMarkup = ext !== ".css";
+  const isTool = app || TOOL_MARK.test(text);
   // collect css
   let rules = [];
   if (ext === ".css") rules = parseCss(text, 0, text);
@@ -104,21 +109,21 @@ export function lintStatic(file, text, linked = []) {
         const rounded = px(d["border-radius"]) > 0 || /pill|chip|card/.test(sel);
         const boxy = vertical || rounded || isChromatic(me.c) && me.w >= 3 && (d.background || d["background-color"] || d.padding);
         if ((thicker && boxy && (vertical || me.w >= 3)) || colorOnly) {
-          add("FAIL", "FE-SIDE-ACCENT-01", r.line, `one-sided ${colorOnly ? "color-only " : ""}${s} edge (${me.w}px${me.c ? ", " + (isChromatic(me.c) ? "chromatic" : "neutral") : ""}) on \`${sel.slice(0, 60)}\`; use a full perimeter or a neutral surface step`);
+          add("WARN", "FE-SIDE-ACCENT-01", r.line, `one-sided ${colorOnly ? "color-only " : ""}${s} edge (${me.w}px${me.c ? ", " + (isChromatic(me.c) ? "chromatic" : "neutral") : ""}) on \`${sel.slice(0, 60)}\`; use a full perimeter or a neutral surface step`);
           break;
         }
       }
       const sh = d["box-shadow"] || "";
       const insetM = sh.match(/inset\s+(-?\d+(?:\.\d+)?)(?:px)?\s+(-?\d+(?:\.\d+)?)(?:px)?\s+0(?:px)?\b/);
       if (insetM && ((Math.abs(+insetM[1]) >= 2 && +insetM[2] === 0) || (Math.abs(+insetM[2]) >= 3 && +insetM[1] === 0 && px(d["border-radius"]) > 0)))
-        add("FAIL", "FE-SIDE-ACCENT-01", r.line, `one-sided inset box-shadow rail on \`${sel.slice(0, 60)}\``);
+        add("WARN", "FE-SIDE-ACCENT-01", r.line, `one-sided inset box-shadow rail on \`${sel.slice(0, 60)}\``);
       if (/::?(before|after)/.test(sel) && /absolute|fixed/.test(d.position || "")) {
         const w = px(d.width), h = px(d.height);
         const bg = colorIn(d.background || d["background-color"] || "", tokens) || (/gradient/.test(d.background || "") ? { r: 1, g: 0, b: 0, a: 1 } : null);
         const tall = /100%|^0$/.test(d.height || "") || (d.top != null && d.bottom != null);
         const wide = /100%/.test(d.width || "") || (d.left != null && d.right != null);
         if (bg && ((w >= 2 && w <= 8 && tall) || (h >= 2 && h <= 8 && wide && px(d["border-radius"]) === 0 && /card|callout|note|pill|chip|panel|tile/.test(sel))))
-          add("FAIL", "FE-SIDE-ACCENT-01", r.line, `positioned pseudo-element rail on \`${sel.slice(0, 60)}\``);
+          add("WARN", "FE-SIDE-ACCENT-01", r.line, `positioned pseudo-element rail on \`${sel.slice(0, 60)}\``);
       }
     }
     // FE-COLOR-RESTRAINT-01: chromatic fills on buttons
@@ -129,17 +134,17 @@ export function lintStatic(file, text, linked = []) {
       if (isChromatic(c)) {
         const fam = Math.round(hue(c) / 40) % 9;
         if (!buttonHues.has(fam)) buttonHues.set(fam, r);
-        if (!optIn) add("FAIL", "FE-COLOR-RESTRAINT-01", r.line, `chromatic button fill on \`${sel.slice(0, 60)}\`; primary is ink, others neutral (opt in with a /* brand-primary: <reason> */ comment or data-brand-primary when the brief names a brand-colored action or the design record gives the color one meaning)`);
+        if (isTool && !optIn) add("FAIL", "FE-COLOR-RESTRAINT-01", r.line, `chromatic button fill on \`${sel.slice(0, 60)}\`; primary is ink, others neutral (opt in with a /* brand-primary: <reason> */ comment or data-brand-primary when the brief names a brand-colored action or the design record gives the color one meaning)`);
       }
       if (grad) add("WARN", "FE-GRADIENT-02", r.line, `gradient fill on button-like \`${sel.slice(0, 60)}\``);
       const lab = colorIn(d.color || "", tokens);
-      if (isChromatic(lab) && !optIn && !/link/.test(sel)) add("WARN", "FE-COLOR-RESTRAINT-01", r.line, `chromatic label color on button-like \`${sel.slice(0, 60)}\``);
+      if (isTool && isChromatic(lab) && !optIn && !/link/.test(sel)) add("WARN", "FE-COLOR-RESTRAINT-01", r.line, `chromatic label color on button-like \`${sel.slice(0, 60)}\``);
     } else if (CARDISH.test(sel) && /gradient/.test(fill) && !/radial-gradient\([^)]*transparent/.test(fill)) {
       add("WARN", "FE-GRADIENT-02", r.line, `gradient fill on opaque functional surface \`${sel.slice(0, 60)}\``);
     }
     // FE-GRADIENT-TEXT-01
     if (/text/.test(d["background-clip"] || "") || /text/.test(d["-webkit-background-clip"] || ""))
-      add("FAIL", "FE-GRADIENT-TEXT-01", r.line, `gradient text (background-clip: text) on \`${sel.slice(0, 60)}\``);
+      add("WARN", "FE-GRADIENT-TEXT-01", r.line, `gradient text (background-clip: text) on \`${sel.slice(0, 60)}\``);
     // FE-AI-TELL-01 (motion.md: never transition all)
     if (/(^|,|\s)all(\s|$|,)/.test(d.transition || "") || /^all$/.test((d["transition-property"] || "").trim()))
       add("WARN", "FE-AI-TELL-01", r.line, `\`transition: all\` on \`${sel.slice(0, 60)}\`; enumerate properties`);
@@ -147,7 +152,7 @@ export function lintStatic(file, text, linked = []) {
     if ((/radial-gradient/.test(fill) && /blur\(\s*([4-9]\d|\d{3,})px/.test(d.filter || "")) || /\.(orb|blob|bokeh)[\w-]*/i.test(sel) && /blur|radial-gradient/.test(r.body))
       add("WARN", "FE-SLOP-CONSENSUS-01", r.line, `decorative orb/bokeh blob on \`${sel.slice(0, 60)}\``);
   }
-  if (optIn && buttonHues.size > 1) {
+  if (isTool && optIn && buttonHues.size > 1) {
     const second = [...buttonHues.values()][1];
     add("FAIL", "FE-COLOR-RESTRAINT-01", second.line, `${buttonHues.size} hue families on buttons; a brand-primary opt-in allows exactly one`);
   }
@@ -158,10 +163,9 @@ export function lintStatic(file, text, linked = []) {
     const c = colorIn(v, tokens);
     if (isChromatic(c)) { const f = Math.round(hue(c) / 40) % 9; if (!fams.has(f)) fams.set(f, k); }
   }
-  if (fams.size > 1) add("WARN", "FE-COLOR-RESTRAINT-01", 1, `${fams.size} non-semantic accent hue families in tokens (${[...fams.values()].join(", ")}); budget is one`);
+  if (isTool && fams.size > 1) add("WARN", "FE-COLOR-RESTRAINT-01", 1, `${fams.size} non-semantic accent hue families in tokens (${[...fams.values()].join(", ")}); budget is one`);
 
   // FE-NEUTRAL-RAMP-01: warm (stone/greige) neutrals in a work tool
-  const isTool = /<table\b|role=["'](grid|table|treegrid)["']|data-density=["'](compact|tool)["']/i.test(text);
   if (isTool) {
     const warm = [];
     for (const [k, v] of Object.entries(tokens)) {
@@ -181,19 +185,19 @@ export function lintStatic(file, text, linked = []) {
       const isTab = /role=["']tab/.test(before) || cls.some((c) => /^tab/.test(c));
       const side = cls.find((c) => /^border-(l|r|s|e)-(\d+|\[\d+px\])$/.test(c) && parseInt(c.match(/\d+/)[0]) >= 2);
       const sideTop = cls.find((c) => /^border-t-(\d+|\[\d+px\])$/.test(c) && parseInt(c.match(/\d+/)[0]) >= 3) && cls.some((c) => /^rounded/.test(c));
-      if ((side || sideTop) && !isTab && !/^(td|th|tr|hr|table)$/.test(elTag)) add("FAIL", "FE-SIDE-ACCENT-01", line, `one-sided border utility \`${side || "border-t-*"}\` on <${elTag}>`);
+      if ((side || sideTop) && !isTab && !/^(td|th|tr|hr|table)$/.test(elTag)) add("WARN", "FE-SIDE-ACCENT-01", line, `one-sided border utility \`${side || "border-t-*"}\` on <${elTag}>`);
       const btn = elTag === "button" || cls.some((c) => /^(btn|button|cta)/.test(c)) || /role=["']button/.test(before);
       const hueBg = cls.find((c) => new RegExp(`^(hover:)?bg-(${TW_HUES})-\\d{2,3}$`).test(c));
-      if (btn && hueBg && !hueBg.startsWith("hover:") && !optIn) add("FAIL", "FE-COLOR-RESTRAINT-01", line, `chromatic button fill \`${hueBg}\` on <${elTag}>`);
+      if (isTool && btn && hueBg && !hueBg.startsWith("hover:") && !optIn) add("FAIL", "FE-COLOR-RESTRAINT-01", line, `chromatic button fill \`${hueBg}\` on <${elTag}>`);
       if (btn && cls.some((c) => /^bg-gradient-|^bg-linear-/.test(c))) add("WARN", "FE-GRADIENT-02", line, `gradient fill utility on button <${elTag}>`);
-      if (cls.includes("bg-clip-text")) add("FAIL", "FE-GRADIENT-TEXT-01", line, "gradient text utility `bg-clip-text`");
+      if (cls.includes("bg-clip-text")) add("WARN", "FE-GRADIENT-TEXT-01", line, "gradient text utility `bg-clip-text`");
       if (cls.includes("transition-all")) add("WARN", "FE-AI-TELL-01", line, "`transition-all` utility; enumerate properties");
     });
     // emoji as icons inside controls and headings
     const EMO = /\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/u; // ©, ↗ and ✓ are text
     tag(/<(button|a|h[1-6]|li|nav|label)\b[^>]*>([\s\S]{0,200}?)<\/\1>/gi, (m) => {
       const inner = m[2].replace(/<[^>]+>/g, "").trim();
-      if (EMO.test(inner)) add("FAIL", "FE-AI-TELL-01", lineAt(text, m.index), `emoji used as an icon in <${m[1].toLowerCase()}>: "${inner.slice(0, 40)}"`);
+      if (EMO.test(inner)) add("WARN", "FE-AI-TELL-01", lineAt(text, m.index), `emoji used as an icon in <${m[1].toLowerCase()}>: "${inner.slice(0, 40)}"`);
     });
     // nested cards
     const open = [];
@@ -208,7 +212,7 @@ export function lintStatic(file, text, linked = []) {
   if (isMarkup && linked) lintSourceStructure(text, ext, rules, cssRules(linked), add);
   scrollChecks(text, rules, isMarkup, add);
   const tells = new Set(findings.filter((f) => f.level !== "INFO").map((f) => f.id + f.message.slice(0, 18)));
-  if (tells.size >= 3) add("INFO", "FE-SLOP-CONSENSUS-01", 1, `${tells.size} distinct tells in one file; if three or more concern the structure of a section, send it back to critique`);
+  if (tells.size >= 3) add("INFO", "FE-SLOP-CONSENSUS-01", 1, `${tells.size} distinct tells in one file; if three or more have no reason in the direction, send it back to critique`);
   return findings;
 }
 
@@ -582,10 +586,16 @@ function effectiveContrastProbe() {
   };
 }
 
-const ID = { density: ["WARN", "FE-DENSITY-01"], overflow: ["FAIL", "FE-VISUAL-AUDIT-02"], overflowWarn: ["WARN", "FE-VISUAL-AUDIT-02"], small: ["WARN", "FE-TYPO-FLOOR-01"], overlap: ["WARN", "FE-VISUAL-AUDIT-02"], side: ["FAIL", "FE-SIDE-ACCENT-01"], btnhue: ["FAIL", "FE-COLOR-RESTRAINT-01"] };
+const ID = { density: ["WARN", "FE-DENSITY-01"], overflow: ["FAIL", "FE-VISUAL-AUDIT-02"], overflowWarn: ["WARN", "FE-VISUAL-AUDIT-02"], small: ["WARN", "FE-TYPO-FLOOR-01"], overlap: ["WARN", "FE-VISUAL-AUDIT-02"], side: ["WARN", "FE-SIDE-ACCENT-01"], btnhue: ["FAIL", "FE-COLOR-RESTRAINT-01"] };
+/** Findings for what the probe saw at one width. Button colors count on working screens only. */
+export function probeFindings(out, vw, file, app) {
+  const seen = new Set();
+  return out.filter((o) => app || o.kind !== "btnhue").filter((o) => { const k = o.kind + o.msg.slice(0, 40); return !seen.has(k) && seen.add(k); })
+    .map((o) => ({ level: ID[o.kind][0], id: ID[o.kind][1], file, line: 0, message: `@${vw}px ${o.msg}` }));
+}
 const PAGE_LIMIT = 90000; // one page, all four passes
 
-async function renderPage(browser, t, url, result) {
+async function renderPage(browser, t, url, result, app) {
   const { findings, partial } = result;
   const open = async (page) => { const r = await page.goto(url, { waitUntil: "load", timeout: 30000 }); if (r && r.status() >= 400) throw new Error("the server answered " + r.status()); };
   for (const vw of [390, 1280]) {
@@ -604,8 +614,7 @@ async function renderPage(browser, t, url, result) {
         if (broken.length) partial.push(`render ${t}: seen without ${broken.length} stylesheet(s) that did not load, e.g. ${broken[0]}`);
       }
       const { out, buttons } = await page.evaluate(pageProbe, vw);
-      const seen = new Set();
-      for (const o of out) { const k = o.kind + o.msg.slice(0, 40); if (seen.has(k)) continue; seen.add(k); const [lv, id] = ID[o.kind]; findings.push({ level: lv, id, file: t, line: 0, message: `@${vw}px ${o.msg}` }); }
+      findings.push(...probeFindings(out, vw, t, app || TOOL_MARK.test(await page.evaluate("document.documentElement?.outerHTML ?? ''"))));
       if (vw === 1280) for (const i of buttons) {
         const sel = `[data-uilint-btn="${i}"]`;
         try {
@@ -643,7 +652,7 @@ async function renderPage(browser, t, url, result) {
 
 /** Render pages. Returns {findings, partial, trees, name}, or notRun when no browser started.
  *  partial lists what could not be checked; trees maps a target to its rendered element tree. */
-export async function lintRender(targets, { pageLimit = PAGE_LIMIT, roots = [] } = {}) {
+export async function lintRender(targets, { pageLimit = PAGE_LIMIT, roots = [], app = false } = {}) {
   const result = { findings: [], partial: [], trees: new Map() };
   if (!targets.length) return result;
   const { browser, name, error } = await openBrowser();
@@ -662,7 +671,7 @@ export async function lintRender(targets, { pageLimit = PAGE_LIMIT, roots = [] }
           const html = readFileSync(t, "utf8");
           url = needsServer(html) ? (await serve(webRoot(t, html, roots.find((d) => !relative(d, t).startsWith(".."))))).url(t) : pathToFileURL(resolve(t)).href;
         }
-        const work = renderPage(own, t, url, part);
+        const work = renderPage(own, t, url, part, app);
         work.catch(() => {});
         await Promise.race([work, new Promise((_, no) => { timer = setTimeout(() => no(new Error("stopped after " + pageLimit / 1000 + "s")), pageLimit); })]);
       } catch (e) {
@@ -701,23 +710,23 @@ export async function readTargets(targets) {
 }
 
 /** Static findings for everything readTargets returned. */
-export function lintSources({ files, urls }) {
-  return [...files.flatMap((f) => { const s = readFileSync(f, "utf8"); return lintStatic(f, s, /\.html?$/i.test(f) ? linkedCss(f, s) : []); }), ...urls.flatMap(({ url, html }) => lintStatic(url, html, null))];
+export function lintSources({ files, urls }, options) {
+  return [...files.flatMap((f) => { const s = readFileSync(f, "utf8"); return lintStatic(f, s, /\.html?$/i.test(f) ? linkedCss(f, s) : [], options); }), ...urls.flatMap(({ url, html }) => lintStatic(url, html, null, options))];
 }
 
 async function main() {
   const args = process.argv.slice(2);
   const json = args.includes("--json"), render = args.includes("--render");
   const targets = args.filter((a) => !a.startsWith("--"));
-  if (!targets.length) { process.stderr.write("usage: ui-lint.mjs <file|dir|url>... [--render] [--json]\n"); process.exit(3); }
+  if (!targets.length) { process.stderr.write("usage: ui-lint.mjs <file|dir|url>... [--app] [--render] [--json]\n"); process.exit(3); }
   let input;
   try { input = await readTargets(targets); } catch (e) { process.stderr.write(e.message + "\n"); process.exit(3); }
   if (!input.files.length && !input.urls.length) { process.stdout.write("NOT_RUN no page, stylesheet or component found\n"); process.exit(3); }
-  const findings = lintSources(input), missed = [];
+  const app = args.includes("--app"), findings = lintSources(input, { app }), missed = [];
   if (!render && input.urls.length) missed.push("structure checks on a URL: add --render");
   if (render) {
     const roots = targets.filter((t) => existsSync(t) && statSync(t).isDirectory());
-    const r = await lintRender([...input.files.filter((f) => /\.html?$/i.test(f)), ...input.urls.map((u) => u.url)], { roots });
+    const r = await lintRender([...input.files.filter((f) => /\.html?$/i.test(f)), ...input.urls.map((u) => u.url)], { roots, app });
     findings.push(...withoutRepeats(findings, r.findings));
     missed.push(...(r.notRun ? ["render " + r.notRun] : r.partial));
   }
