@@ -6,6 +6,8 @@ All notable changes to codexclaw are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-27
+
 ### Skills
 
 - **`dev-design` plans a page around one subject.** The subject goes on from scene to scene and really changes, made with any tool from 3D to code. Every scene is composed anew and is as finished as the opening. Pages of only still pictures and pictures that are only enlarged are avoided, and "one picture per section" is gone from the asset reference. The survey of the trade gives facts, and each version feels very different from the surveyed sites.
