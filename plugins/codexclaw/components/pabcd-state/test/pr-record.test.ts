@@ -132,3 +132,47 @@ test("SOURCE-DELTA-01 accepts B>C when a merged PR was recorded during this B, a
     rmSync(cwd, { recursive: true, force: true });
   }
 });
+
+test("#316: pr-record run from a checkout that does not hold the session is refused and writes nothing", () => {
+  const home = mkdtempSync(join(tmpdir(), "cxc-316-session-"));
+  const clone = mkdtempSync(join(tmpdir(), "cxc-316-clone-"));
+  try {
+    writeState(home, defaultState("goat-b"));
+    const out = runPrRecord(clone, "goat-b", "400", { view: view(MERGED) });
+    assert.equal(out.code, 1, out.output);
+    assert.match(out.output, /--cwd/);
+    assert.match(out.output, /Nothing was written/);
+    assert.equal(existsSync(prRecordPath(clone, "goat-b")), false);
+    assert.equal(readPrRecord(home, "goat-b"), null);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+    rmSync(clone, { recursive: true, force: true });
+  }
+});
+
+function gitCheckout(origin: string): string {
+  const cwd = mkdtempSync(join(tmpdir(), "cxc-316-ext-"));
+  const git = (...args: string[]) => assert.equal(spawnSync("git", args, { cwd }).status, 0);
+  git("init", "-q");
+  git("remote", "add", "origin", origin);
+  return cwd;
+}
+
+test("#316 review: in external state mode a record from another checkout of the origin still reaches the session's gate", () => {
+  const home = mkdtempSync(join(tmpdir(), "cxc-316-home-"));
+  const a = gitCheckout("https://github.com/acme/app.git");
+  const b = gitCheckout("git@github.com:acme/app.git");
+  const saved = { mode: process.env.CODEXCLAW_STATE_MODE, home: process.env.CODEXCLAW_HOME };
+  process.env.CODEXCLAW_STATE_MODE = "external";
+  process.env.CODEXCLAW_HOME = home;
+  try {
+    writeState(a, defaultState("goat-ext"));
+    const out = runPrRecord(b, "goat-ext", "400", { view: view(MERGED) });
+    assert.equal(out.code, 0, out.output);
+    assert.equal(readPrRecord(a, "goat-ext")?.verdict, "merged");
+  } finally {
+    if (saved.mode === undefined) delete process.env.CODEXCLAW_STATE_MODE; else process.env.CODEXCLAW_STATE_MODE = saved.mode;
+    if (saved.home === undefined) delete process.env.CODEXCLAW_HOME; else process.env.CODEXCLAW_HOME = saved.home;
+    for (const dir of [home, a, b]) rmSync(dir, { recursive: true, force: true });
+  }
+});

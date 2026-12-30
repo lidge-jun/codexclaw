@@ -353,10 +353,10 @@ export function normalizeInterview(tracker                         )            
     const sc = rawDims[d];
     dimensions[d] = isRecord(sc)
       ? {
-          level: level((sc                  ).level),
-          known: strArray((sc                  ).known),
-          unknown: strArray((sc                  ).unknown),
-          confidence: confidence((sc                  ).confidence),
+          level: level(sc.level),
+          known: strArray(sc.known),
+          unknown: strArray(sc.unknown),
+          confidence: confidence(sc.confidence),
         }
       : defaultScore();
   }

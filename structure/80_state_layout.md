@@ -29,9 +29,15 @@ Config inside the checkout is ignored, except the default `~/.codexclaw/config.j
 
 ## Plans directory
 
-Some repositories forbid committing plans. `CODEXCLAW_PLANS_DIR` > config `state.plansDir` (absolute) moves only the devlog, and with it every plan unit, to `<plansDir>/<project id>`, in any mode except `none`; ledgers, goalplans and evidence stay where the mode puts them. A relative value, or a destination (`<plansDir>/<project id>`, its `_plan` or `_fin`) that resolves inside the checkout or is a symlink, is ignored with a warning. `cxc devlog path --explain` names the source, and `cxc plan init` scaffolds there.
+Some repositories forbid committing plans. `CODEXCLAW_PLANS_DIR` > config `state.plansDir` (absolute) moves only the devlog, and with it every plan unit, to `<plansDir>/<project id>`, in any mode except `none`; ledgers, goalplans and evidence stay where the mode puts them. A relative value, or a destination (`<plansDir>/<project id>`, its `_plan` or `_fin`) that resolves inside the checkout or is a symlink, is ignored with a warning. `cxc devlog path --explain` names the source, and `cxc plan init` scaffolds a single compact `000_plan.md` by default (`--phases 0`; pass `--phases 1..9` only for multi-phase roadmaps). Tracked `devlog/` is Markdown-only (`npm run gate` `checkDevlogHygiene` rejects tracked binaries, HTML, JSON, logs, or patches).
 
 SOURCE-DELTA-01 then reads the plan unit too, when the unit bound at P>A is a direct child of the resolved plan root `<devlog>/_plan` and neither `<devlog>` nor `_plan` is a symlink. The unit itself may be a symlink (plans in an excluded scratch folder) whose target is not a filesystem root and contains neither the checkout nor the plan root; any other directory never counts. The entry keeps the attested unit, and a C>B rework re-checks it and requires the same target, else plan evidence is dropped for that B. On entry to B the session records that unit by canonical path and a sha256 digest of its numbered plan docs, the `NNN_*.md` regular files directly inside it that P>A requires (`phaseEntryPlan`). Other files never count, including codexclaw state written under a broad unit such as `.`, and retargeting a symlink to the unit is no change. At B>C a changed digest counts like a changed source, and the ledger row for that edge carries `planDelta: { path, before, after }`. In a repository that commits its plans the same edit already changes the source, so nothing gets weaker there. Plans hidden from git inside the checkout (`local` mode's `.git/info/exclude`, an ignored symlink) count the same way.
+
+The optional session field `reviewBase` holds the first B commit through rework and replanning.
+Reset and close clear it. C>D compares that commit to the session source, including pre-existing
+dirty changes and untracked files. Legacy sessions without a baseline and trees without a commit
+need manual review. An unreadable recorded commit blocks close. A marked recovery already passed
+the check and resumes finalization.
 
 ## Project id
 

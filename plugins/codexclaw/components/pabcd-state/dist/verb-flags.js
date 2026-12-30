@@ -22,7 +22,7 @@ const SPECS                                     = {
     switches: ["--json"], inline: SESSION,
   },
   "divergence candidate list": { values: SHORT_SESSION, switches: ["--json"], inline: SESSION },
-  "plan init": { values: ["--slug", "--date", "--phases", "--cwd"], positionals: 1 },
+  "plan init": { values: ["--slug", "--date", "--phases", "--research", "--cwd"], positionals: 1 },
   "state path": { values: ["--cwd"], switches: ["--json"] },
   "state sync": { values: ["--cwd"], switches: ["--dry-run"] },
   "state migrate": { values: ["--cwd"], switches: ["--apply"] },

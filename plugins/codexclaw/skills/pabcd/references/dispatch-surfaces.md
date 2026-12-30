@@ -2,7 +2,7 @@
 
 Read before choosing how to fan work out. This file owns the choice between
 surfaces. [Delegation](delegation.md) owns what a subagent packet contains once
-the choice is made, and its V1/V2 section owns the tool schemas.
+the choice is made, and [Dispatch recipes](delegation-recipes.md) owns the tool schemas.
 
 ## DISPATCH-SURFACE-01 (STRICT) — name the surface before dispatching
 

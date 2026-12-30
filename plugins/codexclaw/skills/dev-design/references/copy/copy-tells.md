@@ -16,7 +16,7 @@ One tell proves little; clusters and repetition are the signal. Copy the client 
 copy quoted from the brief are exempt: a FAIL on client copy is waived with the brief as the
 reason.
 
-Owner note (A/B 2026-11-21, devlog `010b`): this owner's register uses two-fragment
+Owner note (A/B 2026-11-21): this owner's register uses two-fragment
 headlines, contrast frames and imperative headlines on purpose. Those devices are WARN only
 when they exceed the device budget in [copy-process.md](copy-process.md), never FAIL, and an
 abstract category line such as "AI 에이전트 운영의 새로운 기준" is not a tell for this owner.

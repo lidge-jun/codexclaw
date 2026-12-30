@@ -224,6 +224,6 @@ When a breaking change is intentional, require a migration guide link in the PR 
 |-------|-----------------|-------------------------------|
 | REST conventions, response envelope, pagination | `api-design.md` §RESTful, §Envelope | URL design, HTTP methods, error codes |
 | Contract testing between API versions | `dev-testing` SKILL.md §5 | Test framework selection, CI pipeline |
-| New API version scaffolding | `dev-scaffolding` SKILL.md §11 | File generation, ADR templates |
+| New API version scaffolding | [API docs](../api-docs.md) | Client generation |
 | Canary deployment per version | `dev-devops` (when available) | Blue-green, rolling, traffic splitting |
-| OpenAPI spec authoring rules | `dev-scaffolding/references/api-docs.md` (when available) | Spec file structure, example authoring |
+| OpenAPI spec authoring rules | [API docs](../api-docs.md) | Spec file structure, example authoring |

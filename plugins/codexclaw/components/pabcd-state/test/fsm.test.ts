@@ -1,3 +1,4 @@
+import { clearedIdle, resetCycle } from "../src/orchestrate-apply.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { canEnter, nextPhase, ORDER, isAuditGateOpen, isBuildGateOpen, isDone } from "../src/fsm.ts";
@@ -242,4 +243,99 @@ test("transition P->A is now gated: rejected without attest, accepted with a rea
   const ok = transition(withFlags({}, "P"), "A", { from: "P", to: "A", did: "wrote the diff-level plan" });
   assert.equal(ok.ok, true);
   assert.equal(ok.state?.phase, "A");
+});
+
+test("workClass persists from P->A through A->B and C->D, rejects invalid class, and clears at IDLE", () => {
+  const bad = transition(withFlags({}, "P"), "A", { from: "P", to: "A", did: "wrote plan", workClass: "C-3" });
+  assert.equal(bad.ok, false);
+  assert.match(bad.reason ?? "", /Invalid workClass/);
+
+  const atA = transition(withFlags({}, "P"), "A", { from: "P", to: "A", did: "wrote plan", workClass: "C4" });
+  assert.equal(atA.ok, true, atA.reason);
+  assert.equal(atA.state?.workClass, "C4");
+
+  const lower = transition(atA.state as State, "B", {
+    from: "A", to: "B", did: "audited", workClass: "C2", auditVerdict: "pass", auditOutput: "reviewer checked diff and scope",
+  });
+  assert.equal(lower.ok, false);
+  assert.match(lower.reason ?? "", /cannot downgrade workClass from C4 to C2/);
+
+  const bareAB = transition(atA.state as State, "B", { from: "A", to: "B", did: "audited", auditOutput: "VERDICT: PASS", auditVerdict: "pass" });
+  assert.equal(bareAB.ok, false, "C4 persisted from P->A must reject bare VERDICT: PASS even when workClass omitted");
+  assert.match(bareAB.reason ?? "", /for C4/);
+
+  const atB = transition(atA.state as State, "B", {
+    from: "A", to: "B", did: "audited", auditVerdict: "pass",
+    auditOutput: "reviewer audited threat model and callers; 0 blockers; VERDICT: PASS",
+  });
+  assert.equal(atB.ok, true, atB.reason);
+  assert.equal(atB.state?.workClass, "C4");
+
+  const atC = transition(atB.state as State, "C", { from: "B", to: "C", did: "implemented fix" });
+  assert.equal(atC.ok, true, atC.reason);
+  assert.equal(atC.state?.workClass, "C4");
+
+  const bareCD = transition(atC.state as State, "D", { from: "C", to: "D", did: "checked", checkOutput: "ok", exitCode: 0, auditOutput: "VERDICT: PASS" });
+  assert.equal(bareCD.ok, false, "C4 persisted from P->A must enforce substantive C-Gate auditOutput on C->D");
+
+  const atD = transition(atC.state as State, "D", {
+    from: "C", to: "D", did: "checked", checkOutput: "12 pass", exitCode: 0,
+    auditOutput: "C-Gate reviewer checked security diff and negative tests; VERDICT: PASS",
+  });
+  assert.equal(atD.ok, true, atD.reason);
+  assert.equal(atD.state?.workClass, "C4");
+
+  const closed = transition(atD.state as State, "IDLE");
+  assert.equal(closed.ok, true, closed.reason);
+  assert.equal(closed.state?.workClass, null);
+});
+
+test("C3 from planning or an audit upgrade stays binding through C->D", () => {
+  for (const workClass of ["C3", "C2"]) {
+    const a = transition(withFlags({}, "P"), "A", { from: "P", to: "A", did: "wrote plan", workClass });
+    assert.ok(a.state);
+    const b = transition(a.state, "B", {
+      from: "A", to: "B", did: "audited", workClass: workClass === "C2" ? "C3" : undefined,
+      auditVerdict: "pass", auditOutput: "reviewer checked diff and scope",
+    });
+    assert.ok(b.state);
+    assert.equal(b.state.workClass, "C3");
+    const c = transition(b.state, "C", { from: "B", to: "C", did: "implemented fix" });
+    assert.ok(c.state);
+    assert.equal(c.state.workClass, "C3");
+    const check = { from: "C", to: "D", did: "verified", checkOutput: "12 pass", exitCode: 0 } as const;
+    const lower = transition(c.state, "D", { ...check, workClass: "C2" });
+    assert.equal(lower.ok, false);
+    assert.match(lower.reason ?? "", /cannot downgrade workClass from C3 to C2/);
+    assert.equal(transition(c.state, "D", check).ok, false);
+    const d = transition(c.state, "D", { ...check, auditOutput: "C-Gate reviewer verified diff and tests" });
+    assert.equal(d.state?.workClass, "C3");
+  }
+});
+
+const at = (phase: State["phase"], patch: Partial<State> = {}): State => ({ ...defaultState("t"), phase, ...patch });
+
+test("reset from a mid-cycle phase clears flags and every per-cycle field", () => {
+  const result = resetCycle(at("C", {
+    slug: "plan", flags: { interview: true, auditPassed: true, checkPassed: true }, cycleWorkPhaseId: "wp1", checkEpoch: "c-1", planUnit: "unit",
+  }));
+  assert.deepEqual(result?.state, { ...at("IDLE", { slug: "plan" }), updatedAt: result?.state.updatedAt });
+  assert.deepEqual([result?.ledger.from, result?.ledger.to, result?.ledger.reason], ["C", "IDLE", "reset"]);
+});
+
+test("reset at rest does nothing", () => {
+  assert.equal(resetCycle(at("IDLE")), null);
+});
+
+test("reset from IDLE clears a D-close marker and check epoch instead of becoming a no-op", () => {
+  const result = resetCycle(at("IDLE", {
+    checkEpoch: "c-recovery",
+    dcloseRecovery: { sessionId: "t", checkEpoch: "c-recovery", closedWorkPhaseId: "wp-1", nextWorkPhaseId: "wp-2" },
+  }));
+  assert.equal(result?.state.checkEpoch, null);
+  assert.equal(result?.state.dcloseRecovery, null);
+});
+
+test("a closed cycle keeps the plan binding of the session", () => {
+  assert.equal(clearedIdle(at("C", { slug: "plan", boundSourceRoot: "/w" })).boundSourceRoot, "/w");
 });

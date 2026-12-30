@@ -7,7 +7,7 @@ Each rule area has exactly one canonical owner. Other skills may contain stubs b
 | Circular dependencies | `dev-architecture` | `dev`, `dev-code-reviewer` |
 | Module boundaries / layers | `dev-architecture` | `dev-backend`, `dev-design` |
 | Coupling taxonomy | `dev-architecture` | `dev-code-reviewer` |
-| Barrel / re-export | `dev-architecture` | `dev-scaffolding` |
+| Barrel / re-export | `dev-architecture` | `dev` |
 | Pre-write search | dev references/development-practice.md (§1.5) | `dev-code-reviewer` |
 | Independent peer collaboration | `dev/references/peer-collaboration.md` | `dev`, `search`, `pabcd`, `loop`, structure 20/60 |
 | Native execution selection / tool composition | `dev/references/native-execution.md` | `dev`, `loop`, `pabcd`, peer collaboration, structure 60 |
@@ -28,17 +28,17 @@ Each rule area has exactly one canonical owner. Other skills may contain stubs b
 | Design intent discovery | `dev-design` (direction mode) | `dev-design` build mode |
 | Design judgment | `dev-design` (direction mode) | `dev-design` build mode |
 | Visual document composition / diagram and report rendering and delivery mechanics | `dev-visualizer` | `dev`; format-specific document owners retain PDF/DOCX/Slides mechanics |
-| Reader-facing document structure (READER-DOC-*) | `dev/references/reader-documents.md` | `dev` Family Invariants, `dev-visualizer`, `pabcd` plan-output/phase-check/D, `dev-scaffolding` implementation-log, `kwrite`, `search` deep-research |
+| Reader-facing document structure (READER-DOC-*) | `dev/references/reader-documents.md` | `dev` Family Invariants, `dev-visualizer`, `pabcd` plan-output/phase-check/D, `pabcd` implementation units, `kwrite`, `search` deep-research |
 | Deep research protocol (SEARCH-DEEP-*) | `search/references/deep-research.md` | `search` Tier 3, `dev` browser-routing |
-| Operational gates | `dev-devops` | `dev-backend`, `dev-scaffolding` |
+| Operational gates | `dev-devops` | `dev-backend` |
 | Repository bootstrap (rulesets, merge settings, PR limits) | `dev-devops` `references/repo-bootstrap.md` | `dev-devops` SKILL.md |
 | Agent PR intake and supersede (`DEVOPS-AGENT-*`, `DEVOPS-PR-SUPERSEDE-01`) | `dev-devops` `references/agent-pr-intake.md` | `dev` stacked-prs, `dev-devops` agent-infra-safety, ci-cd-deploy |
 | Local worktree/branch GC (`DEVOPS-LOCAL-GC-*`) | `dev-devops` `references/local-gc.md` | `worktree-guardian` "Remove another worktree", `dev-devops` ci-cd-deploy |
 | Native desktop acceptance matrix (`DESKTOP-*`) | `dev-devops` `references/native-desktop-acceptance.md` | `dev` routing table, `dev-testing`, `qa`, `cross-platform-release.md`, `mobile-native.md`, `dev-debugging` runtimes/swift.md |
 | macOS system approval prompts (`MACOS-APPROVAL-*`) | `dev-devops` `references/macos-system-approvals.md` | `cross-platform-release.md` §2/§3, `qa` Desktop GUI row |
-| Project scaffolding / docs | `dev-scaffolding` | `pabcd` |
-| C0/C1 classification and record exemption | dev §0.0/§0.1 | pabcd, dev-scaffolding |
-| Unit residence and numbered roadmap contents | pabcd references/implementation-units.md, subject to dev §0.1 | loop, dev-scaffolding |
+| Project scaffolding / docs | `dev-architecture` | `pabcd` |
+| C0/C1 classification and record exemption | dev §0.0/§0.1 | pabcd |
+| Unit residence and numbered roadmap contents | pabcd references/implementation-units.md, subject to dev §0.1 | loop |
 | Loop intent, docs-first activation, scoped continuation | loop SKILL.md | pabcd |
 | Goalplan schema and runtime lifecycle | loop references/durable-goalplan.md and references/runtime-lifecycle.md respectively | pabcd |
 | Phase control and phase work | pabcd references/phase-control.md and phase-plan/audit/check.md respectively | loop |

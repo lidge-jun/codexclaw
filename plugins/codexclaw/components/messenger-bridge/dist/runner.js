@@ -120,7 +120,7 @@ export function parseExecEvent(line        )                     {
     return { kind: "thread", threadId: evt.thread_id };
   }
   if (type === "item.completed" || type === "item.started") {
-    const item = evt.item                                       ;
+    const item = evt.item                           ;
     const itemType = item?.type                      ;
     if (itemType === "reasoning" || itemType === "reasoning_summary" || itemType === "thinking") {
       const text = firstString(item, ["text", "summary", "content", "reasoning"]);

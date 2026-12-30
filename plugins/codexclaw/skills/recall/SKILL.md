@@ -2,6 +2,7 @@
 name: cxc-recall
 description: "Use for past-session context recovery. Skip when this conversation or the repository has the answer. Triggers: recall, last time, previous session, chat search, memory search, 그때, 지난번, 저번 세션, 예전에 했던, 기억나?, 리콜, 지난 세션, 이전 작업, 뭐였지, 어떻게 했었지."
 metadata:
+  last-verified: "2026-12-30"
   short-description: "Search past Codex chats and memory before asking the user to repeat."
 ---
 

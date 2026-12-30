@@ -2,6 +2,7 @@
 name: cxc-worktree-guardian
 description: "Use for Codex-app worktrees. Triggers: worktree, rename worktree, detached HEAD, ~/.codex/worktrees, 워크트리, 워크트리 이름, 새 워크트리, 브랜치랑 워크트리."
 metadata:
+  last-verified: "2026-12-30"
   short-description: "Name, keep, move and clean up Codex worktrees without losing work."
 ---
 
@@ -26,7 +27,7 @@ git switch -c <name>      # detached HEAD
 git branch -m <name>      # already on this chat's own unpushed branch
 ```
 
-Do not rename a shared branch such as `main`, or a branch that has an open pull request. Commit the work in progress early. **Done** means `git branch --show-current` prints the name and `pwd -P` has not changed.
+Do not rename a shared branch such as `main`, or a branch that has an open pull request. **Done** means `git branch --show-current` prints the name and `pwd -P` has not changed.
 
 The chat title is separate. Tell the user to rename it in the app, unless your host gives you a tool for it.
 
@@ -34,7 +35,7 @@ The chat title is separate. Tell the user to rename it in the app, unless your h
 
 - Archiving a chat deletes its managed worktree.
 - By default the app keeps the 15 most recent managed worktrees and deletes older ones. Pinned and running chats are protected. The limit and the root folder are under Settings > Worktrees.
-- It saves a snapshot first and offers to restore it when the chat is reopened. Commit anyway.
+- It saves a snapshot first and offers to restore it when the chat is reopened.
 
 A subagent started with `spawn_agent` shares this folder, branch and HEAD. Parallel branch work needs one chat and one worktree per branch. See [dispatch surfaces](../pabcd/references/dispatch-surfaces.md).
 

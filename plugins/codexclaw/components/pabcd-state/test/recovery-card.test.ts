@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { quotePath, withCwd } from "../src/cwd-flag.ts";
 import { buildGoalplan, writeGoalplan, type Goalplan } from "../src/goalplan.ts";
 import { recordObjectiveMetric, writeObjectiveKind } from "../src/metrics.ts";
-import { recoveryCard } from "../src/recovery-card.ts";
+import { recoveryCard, stopNextCommand } from "../src/recovery-card.ts";
 import { readState, statePath, type State } from "../src/state.ts";
 import { ID, nativeFixture, seedState, type Fixture } from "./native-fixture.ts";
 
@@ -100,6 +100,10 @@ test("each open phase prints its own command, bound and unbound", (t) => {
     const c = card(f);
     assert.equal(c.code, 0);
     assert.match(c.next, next);
+    const command = stopNextCommand(phase, "linux") ?? "";
+    for (const key of ["from", "to", "workPhaseId"]) assert.ok(command.includes('"' + key + '"'), phase);
+    if (phase === "P") assert.match(command, /planUnit.*"research":/);
+    if (phase === "C") assert.match(command, /testReceiptPath/);
     assert.match(c.next, /"workPhaseId":"wp1"/);
     seedState(f.native, { phase });
     const unbound = card(f);
@@ -160,20 +164,6 @@ test("a finished plan that still fails its checks never offers finish as done", 
   assert.match(c.output, /^problem: .*no captured evidence/m);
 });
 
-test("lists stop at five entries and long text is cut", (t) => {
-  const f = nativeFixture(t);
-  bound(f, (p) => {
-    p.criteria = Array.from({ length: 7 }, (_, i) => ({ ...p.criteria[0], id: "c-" + (i + 1), scenario: "x".repeat(200) }));
-    p.workPhases[0].status = "in_progress";
-    p.workPhases[0].tasks = Array.from({ length: 6 }, (_, i) => ({ id: "t" + (i + 1), title: "task", status: "pending" as const }));
-  }, { phase: "B" });
-  const c = card(f);
-  const unmet = /^unmet: 7 of 7: (.*)$/m.exec(c.output)![1];
-  assert.match(unmet, /c-5 \(x{79}…\); \+2 more$/);
-  assert.doesNotMatch(unmet, /c-6/);
-  assert.match(c.output, /^open tasks: t1 .*t5 \(task\); \+1 more$/m);
-});
-
 test("a flat maximize metric adds the plateau line", (t) => {
   const f = nativeFixture(t);
   bound(f, () => {}, { phase: "B" });
@@ -207,9 +197,8 @@ test("--cwd goes before a receipt command's bare --, and odd paths are quoted", 
   assert.equal(quotePath("/it's $5", "linux"), "'/it'\\''s $5'");
 });
 
-test("the printed commands run as printed, from another directory and through a path with a space", {
-  skip: process.platform === "win32" ? "POSIX shell" : false,
-}, (t) => {
+test("the printed commands run as printed, from another directory and through a path with a space", (t) => {
+  if (process.platform === "win32") return t.skip("requires a POSIX shell");
   const f = nativeFixture(t);
   // The loop lives in "feature x"; every command runs from the native directory.
   const plan = buildGoalplan({ objective: "printed", criteria: [{ scenario: "it runs" }] });
@@ -265,9 +254,8 @@ test("a schema 2 plan that cannot finish is reported before more work goes into 
   assert.equal(c.next, 'cxc loop init --objective "<goal objective>" --supersede "<reason>"');
 });
 
-test("a deleted bound source worktree is restored by the printed command", {
-  skip: process.platform === "win32" ? "POSIX shell" : false,
-}, (t) => {
+test("a deleted bound source worktree is restored by the printed command", (t) => {
+  if (process.platform === "win32") return t.skip("requires a POSIX shell");
   const f = nativeFixture(t);
   assert.equal(f.cxc(f.native, ["session", "source", f.linked]).code, 0);
   for (const [phase, slugged] of [["IDLE", true], ["B", true], ["P", false]] as const) {

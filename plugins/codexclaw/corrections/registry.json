@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "CORR-001",
+      "rule": "Ban low-value comments (>4 lines, narration, dividers, AAA, dead code, bare suppressions, identifier restatements) while keeping 5-clause constraints.",
+      "enforcer": "lint-discipline:comment",
+      "badFixture": "fixtures/corr-001-bad.ts",
+      "goodFixture": "fixtures/corr-001-good.ts",
+      "fixHint": "Keep <=4 lines explaining an external constraint, public contract, license, or justified suppression; delete narration.",
+      "proseDropped": true,
+      "expectedRules": [
+        "comment-divider",
+        "comment-dead-code",
+        "comment-aaa",
+        "comment-narration",
+        "comment-restatement",
+        "comment-length",
+        "comment-suppression"
+      ]
+    },
+    {
+      "id": "CORR-002",
+      "rule": "Ban 1-line private pass-through forwarding wrappers.",
+      "enforcer": "lint-discipline:passthrough-wrapper",
+      "badFixture": "fixtures/corr-002-bad.ts",
+      "goodFixture": "fixtures/corr-002-good.ts",
+      "fixHint": "Inline the forwarding helper directly at its call sites.",
+      "proseDropped": true,
+      "expectedRules": [
+        "passthrough-wrapper"
+      ]
+    },
+    {
+      "id": "CORR-003",
+      "rule": "Ban single-re-export shim files outside package entrypoints.",
+      "enforcer": "lint-discipline:single-reexport-shim",
+      "badFixture": "fixtures/corr-003-bad.ts",
+      "goodFixture": "fixtures/corr-003-good.ts",
+      "fixHint": "Delete the shim file and import directly from the owning module.",
+      "proseDropped": true,
+      "expectedRules": [
+        "single-reexport-shim"
+      ]
+    },
+    {
+      "id": "CORR-004",
+      "rule": "Ban test slop (duplicate test bodies, internal module mocks, fixed sleeps, unreasoned skip/only, source-grep tests).",
+      "enforcer": "lint-discipline:test-slop",
+      "badFixture": "fixtures/corr-004-bad.test.ts",
+      "goodFixture": "fixtures/corr-004-good.test.ts",
+      "fixHint": "Test observable behavior through the public boundary using deterministic inputs.",
+      "proseDropped": true,
+      "expectedRules": [
+        "test-duplicate",
+        "test-internal-mock",
+        "test-unreasoned-skip",
+        "test-fixed-sleep",
+        "test-wall-clock",
+        "test-source-grep",
+        "test-ui-style"
+      ]
+    },
+    {
+      "id": "CORR-005",
+      "rule": "Ban tracked non-Markdown artifacts (PNG, HTML, JSON, logs, patches) inside devlog/.",
+      "enforcer": "devlog:no-non-md-artifacts",
+      "badFixture": "fixtures/corr-005-bad.json",
+      "goodFixture": "fixtures/corr-005-good.json",
+      "fixHint": "Keep devlog/ Markdown-only; attach screenshots to PRs or keep scratch artifacts outside git.",
+      "proseDropped": true,
+      "expectedRules": [
+        "devlog-hygiene"
+      ]
+    },
+    {
+      "id": "CORR-006",
+      "rule": "Plugin manifest must declare zero lifecycle hooks.",
+      "enforcer": "manifest:no-lifecycle-hooks",
+      "badFixture": "fixtures/corr-006-bad.json",
+      "goodFixture": "fixtures/corr-006-good.json",
+      "fixHint": "Set \"hooks\": {} in .codex-plugin/plugin.json and move checks to E8 command gates.",
+      "proseDropped": true,
+      "expectedRules": [
+        "no-lifecycle-hooks"
+      ]
+    },
+    {
+      "id": "CORR-007",
+      "rule": "Split oversized class methods.",
+      "enforcer": "lint-discipline:size",
+      "badFixture": "fixtures/corr-007-bad.ts",
+      "goodFixture": "fixtures/corr-007-good.ts",
+      "fixHint": "Split oversized class methods.",
+      "proseDropped": true,
+      "expectedRules": [
+        "fn-branches"
+      ]
+    },
+    {
+      "id": "CORR-008",
+      "rule": "Handle caught errors and inject test behavior.",
+      "enforcer": "lint-discipline:production",
+      "badFixture": "fixtures/corr-008-bad.ts",
+      "goodFixture": "fixtures/corr-008-good.ts",
+      "fixHint": "Handle caught errors and inject test behavior.",
+      "proseDropped": true,
+      "expectedRules": [
+        "empty-catch",
+        "prod-test-env"
+      ]
+    }
+  ]
+}

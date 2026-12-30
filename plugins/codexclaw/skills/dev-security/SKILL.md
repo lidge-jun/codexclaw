@@ -1,6 +1,6 @@
 ---
 name: cxc-dev-security
-description: "Use for security and trust boundaries. Triggers: auth, secrets, XSS, CSRF, SQL injection, JWT, OAuth, OWASP, PII, uploads, payments, supply chain, CI integrity, agent security, threat model."
+description: "Threat models and controls for auth, secrets, injection, PII, payments, agent tools and supply chains. 보안, 권한, 인증."
 metadata:
   last-verified: "2026-12-26"
   short-description: "Threat model, controls and proof for security-sensitive changes."
@@ -20,25 +20,11 @@ metadata:
 
 # Secure a change
 
-Use this when a change touches login, permissions, untrusted input, secrets, personal data,
-payments, uploads, dependencies, CI or release integrity, or an agent that calls tools. Skip it when
-no trust boundary changes, such as styling or copy. This skill sets the security policy. Load the
-skill for the surface you edit as well, because it decides where the code goes.
+Pair with the implementation skill when a trust boundary changes.
 
 ## Model the threat before coding
 
-Read the code and configuration in scope. Write down, with `path:line` evidence:
-
-1. **Assets**: accounts, sessions, money, personal data, secrets, uploads, audit logs, build artifacts.
-2. **Entry points**: forms, URLs, headers, cookies, APIs, webhooks, uploads, queues, CLIs, prompts,
-   tool calls, CI jobs.
-3. **Trust boundaries**: browser to API, public API to internal service, app to database, prompt to
-   tool, CI runner to production.
-4. **Attackers**: anonymous, signed-in, another tenant, insider, compromised browser, dependency or
-   CI, hostile text read by a model.
-5. **Assumptions**: identity source, tenant model, data sensitivity, deployment, and whether the code
-   runs in production or only in development. Give the evidence for each.
-6. **Abuse cases**: one row each with the attack, the control that stops it, and the test that proves it.
+Cite `path:line` for assets, entry points, trust boundaries, attackers and assumptions about identity, tenancy, data sensitivity and deployment. Map each abuse case to its control and a test that would expose a missing control.
 
 If the repository cannot settle an assumption that changes severity, ask the user one to three
 questions and wait for the answer. For auth, payments, uploads, logging or personal data, add the
@@ -92,7 +78,7 @@ remaining risks and what was not run. Never claim more than that evidence shows.
 
 ## References
 
-Open a file only when its row applies.
+Open only the matching reference. Skip the table if the procedure suffices.
 
 | When | Read |
 |---|---|

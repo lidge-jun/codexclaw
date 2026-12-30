@@ -13,10 +13,10 @@ trigger words. Mention the skill you want, for example `$cxc-dev` or `$cxc-loop`
 
 ## Implicit vs on-demand
 
-- **Seven skills are implicit.** Codex lists `dev`, `search`, `interview`, `pabcd`, `recall`, `loop`
+- **Five skills are implicit.** Codex lists `dev`, `pabcd`, `recall`, `loop`,
   and `dev-design` to the model, which may pick one by its name. `cxc-dev` classifies coding work
   ([C0-C5](/codexclaw/concepts/work-classes/)).
-- **Everything else is on-demand.** `dev-backend`, `dev-testing`, `qa`, `repo-map`, `ast-grep` and the rest
+- **Everything else is on-demand.** `correct`, `search`, `interview`, `dev-backend`, `dev-testing`, `qa`, `repo-map`, `ast-grep` and the rest
   load when you name them or when `cxc-dev` sends the agent to them.
 
 ## Four names for one skill

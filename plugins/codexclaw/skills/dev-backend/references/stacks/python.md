@@ -1,22 +1,10 @@
 # Python Backend
 
-Stack-specific rules for Python backend projects.
-Extends core rules with FastAPI/Django patterns, Pydantic validation, async patterns.
-
----
+Compare `python -VV` with CI. Run `python -m pytest -x` through the same environment as the service.
 
 ## Framework Selection
 
-| Framework | Best For                      | Async   |
-| --------- | ----------------------------- | ------- |
-| FastAPI   | APIs, performance, modern     | Native  |
-| Django    | Full-featured, admin, ORM     | Limited |
-| Flask     | Lightweight, microservices    | Via ext |
-| Litestar  | High performance, type-native | Native  |
-
-Default: **FastAPI** for APIs, **Django** for full-stack web apps.
-
----
+Keep the installed framework. For new work choose Django for integrated admin and ORM, FastAPI or Litestar for typed ASGI routes, Flask for a small WSGI app. Check every blocking dependency before choosing async handlers.
 
 ## Project Setup (FastAPI)
 

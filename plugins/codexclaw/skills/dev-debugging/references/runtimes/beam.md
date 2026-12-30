@@ -1,9 +1,6 @@
 # BEAM Debugging (Elixir / Erlang)
 
-Covers OTP 26+, Elixir 1.16+, IEx, Observer, :dbg, recon, crash dumps.
-The BEAM VM's supervision trees make crashes look like "nothing happened" —
-the supervisor restarts the child before you notice.
-Lineage: gpt-5.5 Tier-2 research (2026-07-07).
+Compare child PIDs before and after one request. A replacement PID points to a supervisor restart. Check its exit reason.
 
 ## Phase 0 — Environment Detection
 
@@ -74,13 +71,13 @@ iex --dbg pry -S mix                    # enable pry mode
 
 ## Cleanup
 
+Detach and stop only processes started for this run. Restore prior flags and remove only your probes and generated artifacts.
+
 ```bash
 # In IEx:
 # :dbg.stop_clear()
 # :telemetry.detach("debug-handler-id")
 # Remove dbg() / IEx.pry() from source
 rg 'dbg\(|IEx\.pry' --type elixir
-git checkout <file>
 # Archive crash dumps if needed, then remove
-rm -f erl_crash.dump
 ```

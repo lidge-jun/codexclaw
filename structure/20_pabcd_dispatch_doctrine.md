@@ -82,7 +82,11 @@ rejected. codexclaw mirrors this as the one place the agent path is genuinely ga
   provenance. The discipline requires a real reviewer dispatch and judged loop exit;
   the runtime gate cannot enforce that dispatch.
 - C->D additionally requires a pasted `checkOutput` (tsc/test tail) and `exitCode: 0`, and
-  a test receipt when a goalplan is bound.
+  a test receipt when a goalplan is bound. For added test lines supply
+  [review](../plugins/codexclaw/skills/pabcd/references/phase-control.md#test-additions).
+  Check compares gross additions, rejects visual tests and checks declared fix cases and lines.
+  A ratio exception needs a reviewer and reason. The normal close records them with the counts.
+  Review the full PR separately for intent, removed coverage and the accuracy of those claims.
 - A bare agent `cxc orchestrate <phase>` without attest is rejected (409-style).
 - There is no free pass. The chat command ended with the hooks, so the ledger records
   `actor:"agent"`. When the user decides to leave an unready interview, the I->P attest

@@ -139,7 +139,7 @@ never infer an unwatched lane is idle.
 
 Use waves within the session's subagent capacity and state the wave size.
 Before releasing V1 slots, follow
-[consume-once lifecycle](../../pabcd/references/delegation.md#v1-consume-once-lifecycle)
+[consume-once lifecycle](../../pabcd/references/delegation-recipes.md#v1-consume-once-lifecycle)
 (DISPATCH-CONSUME-ONCE-01); V2 has no close operation. No fixture establishes a
 host-wide task concurrency cap; report an unknown cap rather than assume one.
 

@@ -1,3 +1,15 @@
+import {
+  triageContradiction,
+  autoResolveToAssumption,
+  AUTO_RESOLVE_RHYTHM_LIMIT,
+} from "../src/triage.ts";
+import type { Contradiction } from "../src/interview.ts";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { parseScanCliArgs, runScanCli } from "../src/scan-cli.ts";
+import { dimensionsBackedByAnswers } from "../src/interview-ledger.ts";
+import { readState, writeState, defaultState } from "../src/state.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -30,11 +42,6 @@ test("defaultInterview is not ready (all dimensions low)", () => {
 test("isInterviewReady: high or max, no contradictions, recorded assumptions", () => {
   const t = readyTracker();
   assert.equal(isInterviewReady(t), true);
-  // 260825: "high" now satisfies the SHAPE half. It used to be rejected here,
-  // which made readiness unreachable — deriveLevel tops out at "high" and
-  // `--dim <d>=max` is refused, so no shipped writer could produce the level
-  // this test demanded. Provenance moved to evaluateInterviewGate, which asks
-  // the interview ledger where a "high" came from (interview-readiness.test.ts).
   t.dimensions.goal.level = "high";
   assert.equal(isInterviewReady(t), true, "a derived level satisfies the shape check");
   // Anything below "high" still means open gaps, and still blocks.
@@ -215,4 +222,182 @@ test("080.3: malformed ontology entries are dropped, empty => undefined", () => 
 test("080.3: a tracker without ontologySchema normalizes without adding the key", () => {
   const t = defaultInterview();
   assert.equal("ontologySchema" in (normalizeInterview(t) ?? {}), false);
+});
+
+function freshSession(): string {
+  const cwd = mkdtempSync(join(tmpdir(), "codexclaw-ivready-"));
+  writeState(cwd, { ...defaultState("s1"), phase: "I" });
+  return cwd;
+}
+
+/** The documented way in: the main session types the question and the reply. */
+function askAndAnswer(cwd: string, questionId: string, dimension: string, answer: string): void {
+  assert.equal(scan(cwd, ["--asked", questionId + "=what about " + dimension + "?", "--answer", questionId + "=" + answer]).code, 0);
+}
+
+function scan(cwd: string, argv: string[]): { output: string; code: number } {
+  const args = parseScanCliArgs(["record", "--session", "s1", "--cwd", cwd, ...argv], cwd);
+  assert.ok(!("error" in args), `scan args rejected: ${(args as { error?: string }).error}`);
+  return runScanCli(args as never);
+}
+
+function gateOf(cwd: string) {
+  const st = readState(cwd, "s1");
+  return {
+    tracker: st.interview,
+    gate: evaluateInterviewGate(st.interview, { backedDimensions: dimensionsBackedByAnswers(cwd, "s1") }),
+  };
+}
+
+const MAPPED = ["q1=goal", "q2=constraint", "q3=success", "q4=ontology"];
+const PAIRS: Array<[string, string]> = [["q1", "goal"], ["q2", "constraint"], ["q3", "success"], ["q4", "ontology"]];
+
+test("a real interview reaches ready with NO override", () => {
+  const cwd = freshSession();
+  for (const [qid, dim] of PAIRS) askAndAnswer(cwd, qid, dim, `the user's answer about ${dim}`);
+  scan(cwd, ["--derive", ...MAPPED.flatMap((m) => ["--map", m])]);
+
+  const { tracker, gate } = gateOf(cwd);
+  for (const d of DIMENSIONS) assert.equal(tracker.dimensions[d].level, "high", `${d} derives to high`);
+  assert.equal(gate.ready, true, "an answered, mapped, scanned interview is ready");
+  assert.deepEqual(gate.warnings, []);
+});
+
+test("the trivial path does NOT reach ready: four --known flags are not an interview", () => {
+  const cwd = freshSession();
+  // The exact command measured while designing the fix.
+  scan(cwd, ["--known", "goal=x", "--known", "constraint=x", "--known", "success=x", "--known", "ontology=x"]);
+
+  const { tracker, gate } = gateOf(cwd);
+  // The SHAPE is satisfied — this is precisely why shape alone cannot be the gate.
+  assert.equal(isInterviewReady(tracker), true, "all four reach high, so the shape check passes");
+  assert.equal(gate.ready, false, "but no dimension traces to an answered question");
+  assert.match(gate.warnings.join(" "), /without an answered question in the interview ledger/);
+});
+
+test("an unanswered question leaves its dimension at mid and blocks", () => {
+  const cwd = freshSession();
+  for (const [qid, dim] of PAIRS.slice(0, 3)) askAndAnswer(cwd, qid, dim, "answered");
+  // q4 asked, never answered.
+  scan(cwd, ["--asked", "q4=what about ontology?"]);
+  scan(cwd, ["--derive", ...MAPPED.flatMap((m) => ["--map", m])]);
+
+  const { tracker, gate } = gateOf(cwd);
+  assert.equal(tracker.dimensions.ontology.level, "mid", "an open gap pins the dimension at mid");
+  assert.equal(gate.ready, false);
+});
+
+test("--known on top of a derived dimension does not un-derive it", () => {
+  const cwd = freshSession();
+  for (const [qid, dim] of PAIRS) askAndAnswer(cwd, qid, dim, "answered");
+  scan(cwd, ["--derive", ...MAPPED.flatMap((m) => ["--map", m])]);
+  scan(cwd, ["--known", "goal=an extra fact recorded later"]);
+
+  const { gate } = gateOf(cwd);
+  assert.equal(gate.ready, true, "adding a fact is additive, not destructive");
+});
+
+test("--known cannot lend provenance to a dimension that never had a question", () => {
+  const cwd = freshSession();
+  for (const [qid, dim] of PAIRS.slice(0, 3)) askAndAnswer(cwd, qid, dim, "answered");
+  scan(cwd, ["--derive", "--map", "q1=goal", "--map", "q2=constraint", "--map", "q3=success"]);
+  // ontology gets a typed fact only.
+  scan(cwd, ["--known", "ontology=asserted without ever asking"]);
+
+  const { tracker, gate } = gateOf(cwd);
+  assert.equal(tracker.dimensions.ontology.level, "high", "the typed fact still reaches high");
+  assert.equal(gate.ready, false, "but high without an answer is not readiness");
+  assert.match(gate.warnings.join(" "), /ontology reached "high"/);
+});
+
+test("max still satisfies readiness without ledger backing", () => {
+  const cwd = freshSession();
+  scan(cwd, ["--known", "goal=x"]);
+  const st = readState(cwd, "s1");
+  const tracker = { ...st.interview };
+  for (const d of DIMENSIONS) tracker.dimensions[d] = { level: "max", known: ["k"], unknown: [], confidence: 1 };
+  writeState(cwd, { ...st, interview: tracker });
+
+  const { gate } = gateOf(cwd);
+  assert.equal(gate.ready, true, "max is a deliberate assertion, not a derived level");
+});
+
+test("the untouched conditions still block a fully derived interview", () => {
+  const cwd = freshSession();
+  for (const [qid, dim] of PAIRS) askAndAnswer(cwd, qid, dim, "answered");
+  scan(cwd, ["--derive", ...MAPPED.flatMap((m) => ["--map", m])]);
+  assert.equal(gateOf(cwd).gate.ready, true, "baseline for this test");
+
+  const st = readState(cwd, "s1");
+  writeState(cwd, {
+    ...st,
+    interview: { ...st.interview, contradictions: [{ contradictionId: "c1", severity: "high", summary: "conflict" }] },
+  });
+  assert.equal(gateOf(cwd).gate.ready, false, "one contradiction still blocks");
+
+  const st2 = readState(cwd, "s1");
+  writeState(cwd, {
+    ...st2,
+    interview: { ...st2.interview, contradictions: [], assumptions: [{ id: "a1", text: "unrecorded", recorded: false }] },
+  });
+  assert.equal(gateOf(cwd).gate.ready, false, "one unrecorded assumption still blocks");
+});
+
+test("without ledger evidence the gate degrades to shape, and says nothing false", () => {
+  const cwd = freshSession();
+  for (const [qid, dim] of PAIRS) askAndAnswer(cwd, qid, dim, "answered");
+  scan(cwd, ["--derive", ...MAPPED.flatMap((m) => ["--map", m])]);
+
+  // The human free-pass path has no cwd, so it calls the gate without evidence.
+  const shapeOnly = evaluateInterviewGate(readState(cwd, "s1").interview);
+  assert.equal(shapeOnly.ready, true, "shape-only stays the old contract for the human path");
+});
+
+test("L10.2: low/medium -> recorded assumption; high (manual) -> ask_user", () => {
+  assert.equal(triageContradiction("low", "manual", 0).action, "record_assumption");
+  assert.equal(triageContradiction("medium", "manual", 0).action, "record_assumption");
+
+  const d = triageContradiction("high", "manual", 0);
+  assert.equal(d.action, "ask_user");
+  assert.equal(d.assumptionSeverity, undefined);
+});
+
+test("L10.2: goal-backfill high -> high-severity recorded assumption requiring review", () => {
+  const d = triageContradiction("high", "goal-backfill", 0);
+  assert.equal(d.action, "record_assumption");
+  assert.equal(d.assumptionSeverity, "high");
+});
+
+test("L10.2: rhythm guard escalates after N consecutive auto-resolves", () => {
+  // below the limit a low stays auto
+  assert.equal(triageContradiction("low", "manual", AUTO_RESOLVE_RHYTHM_LIMIT - 1).action, "record_assumption");
+  // at the limit, even a low is escalated to the user
+  assert.equal(triageContradiction("low", "manual", AUTO_RESOLVE_RHYTHM_LIMIT).action, "ask_user");
+});
+
+test("L10.2: autoResolveToAssumption moves contradiction -> recorded assumption (with write proof) + bumps counter", () => {
+  const c: Contradiction = { contradictionId: "1-contrarian", severity: "low", summary: "x" };
+  const r = autoResolveToAssumption({
+    contradictions: [c], assumptions: [], target: c,
+    assumptionText: "Assume X holds (low severity)", consecutiveAutoResolves: 0,
+    writtenToOpenAssumptions: true,
+  });
+  assert.equal(r.contradictions.length, 0);
+  assert.equal(r.assumptions.length, 1);
+  assert.equal(r.assumptions[0].recorded, true);
+  assert.equal(r.assumptions[0].id, "1-contrarian");
+  assert.equal(r.assumptions[0].severity, "low"); // severity carried
+  assert.equal(r.consecutiveAutoResolves, 1);
+});
+
+test("L10.2: autoResolveToAssumption WITHOUT write proof -> recorded:false (fail-closed)", () => {
+  const c: Contradiction = { contradictionId: "2-evaluator", severity: "high", summary: "y" };
+  const r = autoResolveToAssumption({
+    contradictions: [c], assumptions: [], target: c,
+    assumptionText: "deferred high gap", consecutiveAutoResolves: 0,
+    writtenToOpenAssumptions: false, requiresUserReview: true,
+  });
+  assert.equal(r.assumptions[0].recorded, false); // no proof -> not recorded -> keeps blocking readiness
+  assert.equal(r.assumptions[0].requiresUserReview, true);
+  assert.equal(r.assumptions[0].severity, "high"); // goal-backfill review metadata retained
 });

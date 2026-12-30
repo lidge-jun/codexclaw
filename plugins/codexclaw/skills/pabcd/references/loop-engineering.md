@@ -43,9 +43,7 @@ FSM still closes via D or `reset`; the D summary states the real terminal state.
 The B/C inner loop is: implement → run verifier → read the failure delta → repair only
 the failing delta → re-verify.
 
-- **DEFAULT (LOOP-REPAIR-01):** 2 consecutive failed repairs of the same failure → stop
-  patching, enter root-cause mode (`dev-debugging`). 3 → escalate: replan (return to P)
-  or Interview return in HITL. "One more attempt" past these thresholds is the doom loop.
+- **DEFAULT (LOOP-REPAIR-01):** 2 consecutive failed repairs sharing an assumption → **attack the premise**: stop patching, state the shared premise explicitly, and run a falsifying probe (`dev-debugging`) before fix #3. 3 → escalate: replan (return to P) or Interview return in HITL. "One more attempt" past these thresholds is the doom loop.
 - **LOOP-DOOM-01 (HEURISTIC):** 3 attestation failures in the same PABCD-phase within
   one work-phase means no-progress. In HITL, return to Interview. In HOTL, do not
   fake Interview while a goal is active; either replan at P from the evidence already

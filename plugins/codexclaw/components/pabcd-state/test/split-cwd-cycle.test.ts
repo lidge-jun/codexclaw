@@ -1,7 +1,8 @@
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { spawnSync, execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -11,17 +12,6 @@ import { runOrchestrateCli, parseOrchestrateCliArgs } from "../src/orchestrate-c
 import { runReceiptCli, receiptPathFor } from "../src/receipt-cli.ts";
 import { defaultState, writeState, readState } from "../src/state.ts";
 
-/**
- * #109 positive path. The criterion (c-8) is not that a bound cycle CLOSES in a split cwd;
- * it is that the receipt it closes on carries a REAL commit sha rather than an unavailable
- * identity. A receipt that merely exists would satisfy a weaker reading and prove nothing
- * about the evidence chain.
- *
- * Layer composition is asserted in step 2: under L4 the same bound `loop init` call in this
- * directory is REFUSED, because the source identity is unavailable. It succeeds here only
- * because the binding in step 1 made that identity resolvable. The two layers compose
- * rather than one undoing the other.
- */
 const id = "019a0000-0000-7000-8000-000000000109";
 
 function splitCwd(t: TestContext) {
@@ -140,11 +130,6 @@ test("#109: a check that rewrites the source still refuses to produce a receipt"
   assert.match(receipt.output, /changed the source while running/);
 });
 
-// Control B. A mutation made AFTER the check ran is a different gate: the receipt is
-// already written and internally consistent, so `receipt test` has nothing to say about
-// it. C->D is what must refuse, via the "source changed after the check ran" path in
-// check-gate. Asserting control A alone would leave this half unproven, and between them
-// they are what shows the split-cwd separation did not cost staleness detection.
 test("#109: a source mutated after the check cannot close C to D", t => {
   const f = splitCwd(t);
   assert.equal(runSessionCli(["source", f.source, "--json"], f.cwd, f.env).code, 0);
@@ -180,4 +165,120 @@ test("#109 c-8: the untouched cycle closes C to D and back to IDLE", t => {
   const toD = edge(f.cwd, "D", { checkOutput: "probe ok", exitCode: 0, testReceiptPath: receiptPathFor(f.cwd, id) });
   assert.equal(toD.code, 0, toD.output);
   assert.equal(readState(f.cwd, id).phase, "IDLE");
+});
+
+test("Check counts committed and untracked test additions across rework before accepting a reviewed exception", t => {
+  const f = splitCwd(t);
+  assert.equal(runSessionCli(["source", f.source, "--json"], f.cwd, f.env).code, 0);
+  assert.equal(boundInit(f).code, 0);
+  driveToC(f);
+  writeFileSync(join(f.source, "build-test.md"), "Documentation only");
+  writeFileSync(join(f.source, "parse.ts"), "export const limit = 1;\n");
+  writeFileSync(join(f.source, "parse.test.ts"), "test('parse', check);\n");
+  for (const args of [["add", "."], ["commit", "-qm", "parser"]]) execFileSync("git", args, { cwd: f.source });
+  assert.equal(enter(f.cwd, "B").code, 0);
+  writeFileSync(join(f.source, "new path.spec.ts"), "test('reject', reject);");
+  assert.equal(edge(f.cwd, "C").code, 0);
+  const close = (review: unknown) => edge(f.cwd, "D", {
+    checkOutput: "ok", exitCode: 0, testReceiptPath: receiptPathFor(f.cwd, id), review,
+  });
+  const proof = () => runReceiptCli({ verb: "test", cwd: f.cwd, session: id, command: [process.execPath, "-v"] } as never);
+  assert.equal(proof().code, 0);
+  const approved = { kind: "fix", cases: 2, reviewer: "Alex", reason: "Reject a truncated frame at the wire boundary" };
+  for (const [review, reason] of [
+    [undefined, /review.kind/], [{ ...approved, kind: "visual" }, /screenshots/],
+    [{ ...approved, cases: 3 }, /1.2 cases/], [{ ...approved, reason: " " }, /2 test.*1 production/],
+  ] as const) {
+    const result = close(review);
+    assert.equal(result.code, 1);
+    assert.match(result.output, reason);
+    assert.equal(readState(f.cwd, id).phase, "C");
+  }
+  writeFileSync(join(f.source, "new path.spec.ts"), "x\n".repeat(100));
+  assert.equal(proof().code, 0);
+  assert.match(close(approved).output, /100 lines/);
+  writeFileSync(join(f.source, "new path.spec.ts"), "x\n".repeat(99));
+  assert.equal(proof().code, 0);
+  const done = close(approved);
+  assert.equal(done.code, 0, done.output);
+  assert.equal(readState(f.cwd, id).phase, "IDLE");
+});
+
+const CLI = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
+const SESSION = "019a0000-0000-7000-8000-000000000133";
+// The standalone-terminal session id. `orchestrate` requires existing session state,
+// and its own error names `cli` as the id to use outside a native Codex session.
+// `loop init` does not require pre-existing state, so SESSION is fine there.
+const TERM = "cli";
+
+function probe(t: TestContext): string {
+  const cwd = mkdtempSync(join(tmpdir(), "cxc-nongit-cycle-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  // Sanity: the fixture must NOT be inside a repository, or the test proves nothing.
+  const inside = spawnSync("git", ["rev-parse", "--is-inside-work-tree"], { cwd, encoding: "utf8" });
+  assert.notEqual(inside.status, 0, "fixture is inside a git repository");
+  return cwd;
+}
+
+function cxc(cwd: string, args: string[]): { status: number | null; stdout: string; stderr: string } {
+  const res = spawnSync(process.execPath, ["--experimental-strip-types", CLI, ...args], {
+    cwd,
+    encoding: "utf8",
+    env: { ...process.env, CODEX_HOME: join(cwd, "codexhome") },
+  });
+  assert.doesNotMatch(res.stderr, /^fatal:/m);
+  assert.doesNotMatch(res.stdout, /^fatal:/m);
+  return { status: res.status, stdout: res.stdout ?? "", stderr: res.stderr ?? "" };
+}
+
+function attest(cwd: string, body: Record<string, unknown>): string[] {
+  const path = join(cwd, "attest.json");
+  writeFileSync(path, JSON.stringify(body));
+  return ["--attest-file", path];
+}
+
+test("a bound cycle in a non-git workspace is refused at loop init and writes nothing", t => {
+  const cwd = probe(t);
+  const res = cxc(cwd, ["loop", "init", "--objective", "bound probe in a non-git tree", "--session", SESSION, "--criterion", "probe closes a cycle"]);
+  assert.equal(res.status, 1);
+  // Actionable, with BOTH exits named.
+  assert.match(res.stdout, /no resolvable git source identity/);
+  assert.match(res.stdout, /cxc session source/);
+  assert.match(res.stdout, /unbound/);
+  assert.match(res.stdout, /CHECK-BINDING-01/);
+  assert.match(res.stdout, /Nothing was written/);
+  // The trap must never be built in the first place.
+  assert.equal(existsSync(join(cwd, ".codexclaw", "goalplans")), false);
+});
+
+// The regression guard. This layer must NOT tighten the unbound contract: an unbound
+// cycle closes D on checkOutput + exitCode alone and never touches the receipt path.
+test("an unbound cycle in the same non-git workspace still closes D to IDLE", t => {
+  const cwd = probe(t);
+  const unit = join("devlog", "_plan", "260911_probe");
+  mkdirSync(join(cwd, unit), { recursive: true });
+  writeFileSync(join(cwd, unit, "000_plan.md"), "# probe plan\n\nobjective and constraints.\n");
+
+  const toP = cxc(cwd, ["orchestrate", "P", "--session", TERM]);
+  assert.equal(toP.status, 0, toP.stdout + toP.stderr);
+  const toA = cxc(cwd, ["orchestrate", "A", "--session", TERM, ...attest(cwd, {
+    from: "P", to: "A", did: "wrote the probe plan", planUnit: unit.replaceAll("\\", "/"), research: { size: "skip", reason: "test fixture, no outside facts" },
+  })]);
+  assert.equal(toA.status, 0, toA.stdout + toA.stderr);
+  const toB = cxc(cwd, ["orchestrate", "B", "--session", TERM, ...attest(cwd, {
+    from: "A", to: "B", did: "folded nothing", auditOutput: "VERDICT: PASS", auditVerdict: "pass",
+  })]);
+  assert.equal(toB.status, 0, toB.stdout + toB.stderr);
+  const toC = cxc(cwd, ["orchestrate", "C", "--session", TERM, ...attest(cwd, {
+    from: "B", to: "C", did: "implemented the probe",
+  })]);
+  assert.equal(toC.status, 0, toC.stdout + toC.stderr);
+  const toD = cxc(cwd, ["orchestrate", "D", "--session", TERM, ...attest(cwd, {
+    from: "C", to: "D", did: "verified the probe", checkOutput: "probe ok", exitCode: 0,
+  })]);
+  assert.equal(toD.status, 0, toD.stdout + toD.stderr);
+  assert.match(toD.stdout, /IDLE|cycle closed/);
+
+  const status = cxc(cwd, ["orchestrate", "status", "--session", TERM]);
+  assert.match(status.stdout, /phase=IDLE/);
 });

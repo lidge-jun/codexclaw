@@ -4,6 +4,7 @@ The skills that ship with the plugin. Each folder has a `SKILL.md`. Mention one 
 
 <!-- skill-catalog:start -->
 - `ast-grep/`
+- `correct/`
 - `dev/`
 - `dev-architecture/`
 - `dev-backend/`
@@ -12,14 +13,12 @@ The skills that ship with the plugin. Each folder has a `SKILL.md`. Mention one 
 - `dev-debugging/`
 - `dev-design/`
 - `dev-devops/`
-- `dev-scaffolding/`
 - `dev-security/`
 - `dev-testing/`
 - `dev-visualizer/`
 - `interview/`
 - `kwrite/`
 - `loop/`
-- `lunasearch/`
 - `pabcd/`
 - `qa/`
 - `recall/`
@@ -34,10 +33,11 @@ The skills that ship with the plugin. Each folder has a `SKILL.md`. Mention one 
 | Need | Skill |
 |---|---|
 | Code, tests, reviews, pull requests | `dev`, which names the `dev-*` skill for each kind of change |
+| Promote repeated mistakes into lints/fixtures | `correct` |
 | Plan and check one substantial change | `pabcd` |
 | Continue until the work is proven done | `loop` |
 | Clarify requirements | `interview` |
-| Web and current facts | `search`, or `lunasearch` for many cheap parallel searches |
+| Web and current facts | `search` (includes parallel discovery) |
 | Earlier sessions | `recall` |
 | Drive a finished UI, CLI or API by hand | `qa` |
 | Diagrams, reports, PDF | `dev-visualizer` |
@@ -50,7 +50,7 @@ The skills that ship with the plugin. Each folder has a `SKILL.md`. Mention one 
 
 Codex 0.176 and later shows the model only names and locations by default. The description matters for people who browse the skill picker, and for the model only with `features.omit_skill_descriptions = false`. Mention a skill by name when it must be used.
 
-`dev`, `dev-design`, `interview`, `loop`, `pabcd`, `recall` and `search` allow implicit use in `agents/openai.yaml`. The others run when they are mentioned or when another skill names them.
+`dev`, `dev-design`, `loop`, `pabcd` and `recall` allow implicit use in `agents/openai.yaml`. The others (including `interview` and `search`) run when they are mentioned or when another skill names them.
 
 ## Writing rules
 

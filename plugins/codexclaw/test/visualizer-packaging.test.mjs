@@ -100,13 +100,13 @@ test("#182: no shipped file points at a private devlog path", () => {
   }
 });
 
-test("#183: the portable reader contract names the same rules as its canonical owner", () => {
+test("#183: the portable reader contract references every canonical rule without duplicating definitions", () => {
   const canonical = readFileSync(CANONICAL, "utf8");
   const portable = readFileSync(join(SKILL, "reference", "reader-documents.md"), "utf8");
-  const rules = (text) => [...text.matchAll(/^##\s+(READER-DOC-\d+)/gm)].map((m) => m[1]);
-  assert.deepEqual(rules(portable), rules(canonical), "the portable copy has drifted from the canonical rule set");
-  // Attribution is the whole reason a restatement is acceptable instead of a symlink.
-  assert.match(portable, /Canonical owner/, "the portable copy must name its canonical owner");
+  const canonicalIds = [...canonical.matchAll(/^##\s+(READER-DOC-\d+)/gm)].map((m) => m[1]);
+  const referencedIds = [...new Set([...portable.matchAll(/\b(READER-DOC-\d+)\b/g)].map((m) => m[1]))];
+  assert.deepEqual(referencedIds, canonicalIds, "the portable pointer table has drifted from the canonical rule set");
+  assert.match(portable, /Canonical owner/, "the portable pointer must name its canonical owner");
 });
 
 test("#182: the provenance summaries carry their dates and stay scoped", () => {

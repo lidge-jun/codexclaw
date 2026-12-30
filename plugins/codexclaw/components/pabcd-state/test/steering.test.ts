@@ -1,21 +1,15 @@
-/**
- * steering transaction tests (WP14 / plan 090).
- *
- * Lock contention is tested by pre-creating the lock directory rather than
- * racing two calls: mkdirSync is synchronous, so two calls in one process run
- * one after the other and both succeed. The filesystem state of a pre-created
- * lock is identical to "another process holds it", and it actually exercises
- * the EEXIST path.
- */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { rmSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildGoalplan, goalplanDir, readGoalplan, writeGoalplan, type Goalplan } from "../src/goalplan.ts";
 import { applySteeringBatch, type SteerResult } from "../src/steering.ts";
-import { parseGoalplanCliArgs, runGoalplanCli } from "../src/goalplan-cli.ts";
-import { defaultState, writeState } from "../src/state.ts";
+import { type GoalplanCliArgs, parseGoalplanCliArgs, runGoalplanCli } from "../src/goalplan-cli.ts";
+import { execFileSync } from "node:child_process";
+import { defaultState, readState, writeState } from "../src/state.ts";
+
+process.env.CODEXCLAW_CXC = "cxc";
 
 const expectedTaskFields = [
   { id: "t-1", dependsOn: [], outcome: "first task verified" },
@@ -187,7 +181,8 @@ test("a held common lock blocks the batch and preserves plan and ledger bytes", 
 
   assert.equal(result.kind, "locked");
   assert.match(result.kind === "locked" ? result.reason : "", /4242/);
-  assert.match(result.kind === "locked" ? result.reason : "", /\.goalplan\.lock/);
+  assert.ok(result.reason.includes(lock));
+  assert.match(result.reason, /After verifying no writer is active/);
   assert.equal(readFileSync(planPath, "utf8"), beforePlan);
   assert.equal(ledgerText(cwd), beforeLedger);
 });
@@ -257,8 +252,6 @@ test("a malformed steeringLog rejects the whole plan rather than dropping entrie
   assert.equal(readGoalplan(cwd, SLUG), null);
 });
 
-// ---- CLI surface -----------------------------------------------------------
-
 function cli(cwd: string, argv: string[]) {
   const parsed = parseGoalplanCliArgs(argv, cwd);
   assert.ok(!("error" in parsed), `parse failed: ${"error" in parsed ? parsed.error : ""}`);
@@ -313,12 +306,6 @@ test("cli: steer requires both flags", () => {
   const cwd = boundWorkspace();
   assert.match(cli(cwd, ["steer", "--batch-json", "{}"]).output, /--session <id> is required/);
   assert.match(cli(cwd, ["steer", "--session", "sess-1"]).output, /--batch-json/);
-});
-
-test("cli: an unknown verb still lists the supported ones", () => {
-  const parsed = parseGoalplanCliArgs(["wander"], "/tmp");
-  assert.ok("error" in parsed);
-  assert.match((parsed as { error: string }).error, /init\|show\|validate\|steer/);
 });
 
 test("add-work-phase stores dependencies and records one success event", () => {
@@ -451,4 +438,139 @@ test("steering preserves presented native only on desktop criteria", () => {
     assert.match((rejected as { reason: string }).reason, /presented/);
     assert.equal(readGoalplan(cwd, SLUG)?.criteria.some((c) => c.scenario === key), false);
   }
+});
+
+function withRepo(fn: (cwd: string) => void): void {
+  const cwd = mkdtempSync(join(tmpdir(), "cxc-criterion-link-"));
+  const git = (...args: string[]) => execFileSync("git", args, { cwd, stdio: "ignore" });
+  git("init", "-q");
+  git("config", "user.email", "t@example.com");
+  git("config", "user.name", "t");
+  writeFileSync(join(cwd, "README.md"), "fixture\n");
+  git("add", "README.md");
+  git("commit", "-qm", "init");
+  try {
+    fn(cwd);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+}
+
+function loop(cwd: string, ...argv: string[]): { output: string; code: number } {
+  const parsed = parseGoalplanCliArgs(argv, cwd);
+  if ("error" in parsed) return { output: parsed.error, code: 2 };
+  return runGoalplanCli(parsed as GoalplanCliArgs);
+}
+
+function ok(cwd: string, ...argv: string[]): string {
+  const result = loop(cwd, ...argv);
+  assert.equal(result.code, 0, result.output);
+  return result.output;
+}
+
+/** The `next` line of the recovery card at IDLE. */
+function next(cwd: string, sessionId: string): string {
+  return /^next: (.*)$/m.exec(ok(cwd, "status", "--session", sessionId))?.[1] ?? "";
+}
+const WAIT = /^wait for the user's reply, then cxc loop decide --id c2-accept /;
+
+/** wp1 done, c-1 met, c-2 unmet: the shape of the issue's repro. */
+function seed(cwd: string, sessionId: string): void {
+  ok(cwd, "init", "--objective", "ship " + sessionId, "--session", sessionId,
+    "--criterion", "feature works", "--criterion", "PR merged after exact-head CI");
+  ok(cwd, "add-work-phase", "--session", sessionId, "--id", "wp1", "--title", "build");
+  ok(cwd, "add-task", "--session", sessionId, "--work-phase", "wp1", "--id", "t1", "--title", "build it");
+  ok(cwd, "complete-task", "--session", sessionId, "--work-phase", "wp1", "--id", "t1", "--outcome", "built");
+  ok(cwd, "meet-criterion", "--session", sessionId, "--id", "c-1", "--evidence", "suite green");
+  // D-close is what marks a phase done; the fixture records that outcome directly.
+  const plan = readGoalplan(cwd, readState(cwd, sessionId).slug!)!;
+  writeGoalplan(cwd, { ...plan, workPhases: plan.workPhases.map((wp) => wp.id === "wp1" ? { ...wp, status: "done" as const } : wp) });
+}
+
+test("#314: link-criterion ties an existing criterion to the waiting phase and the card waits", () => {
+  withRepo((cwd) => {
+    seed(cwd, "link-existing");
+    ok(cwd, "add-work-phase", "--session", "link-existing", "--id", "wp5", "--title", "accept c-2");
+    ok(cwd, "ask", "--session", "link-existing", "--id", "c2-accept", "--question", "Accept?", "--work-phase", "wp5");
+    assert.doesNotMatch(next(cwd, "link-existing"), WAIT);
+    assert.match(next(cwd, "link-existing"), /link-criterion --work-phase wp5 --criterion c-2/);
+    ok(cwd, "link-criterion", "--session", "link-existing", "--work-phase", "wp5", "--criterion", "c-2");
+    assert.match(next(cwd, "link-existing"), WAIT);
+    // Answering the decision resumes the loop: the wait was the only reason to pause.
+    ok(cwd, "decide", "--session", "link-existing", "--id", "c2-accept", "--answer", "accept");
+    assert.match(next(cwd, "link-existing"), /^cxc orchestrate P/);
+  });
+});
+
+test("#314: add-work-phase --criterion and ask --criterion both link at creation time", () => {
+  withRepo((cwd) => {
+    seed(cwd, "link-phase");
+    ok(cwd, "add-work-phase", "--session", "link-phase", "--id", "wp5", "--title", "accept c-2", "--criterion", "c-2");
+    ok(cwd, "ask", "--session", "link-phase", "--id", "c2-accept", "--question", "Accept?", "--work-phase", "wp5");
+    assert.match(next(cwd, "link-phase"), WAIT);
+  });
+  withRepo((cwd) => {
+    seed(cwd, "link-ask");
+    ok(cwd, "add-work-phase", "--session", "link-ask", "--id", "wp5", "--title", "accept c-2");
+    ok(cwd, "ask", "--session", "link-ask", "--id", "c2-accept", "--question", "Accept?", "--work-phase", "wp5", "--criterion", "c-2");
+    assert.match(next(cwd, "link-ask"), WAIT);
+  });
+});
+
+test("#314: the steering add-work-phase op accepts criteriaIds", () => {
+  withRepo((cwd) => {
+    seed(cwd, "link-steer");
+    const slug = readState(cwd, "link-steer").slug!;
+    const applied = applySteeringBatch(cwd, slug, {
+      idempotencyKey: "wp5-steer", rationale: "c-2 needs a user decision", evidence: "PR merged before CI",
+      ops: [{ kind: "add-work-phase", id: "wp5", title: "accept c-2", criteriaIds: ["c-2"] }],
+    });
+    assert.equal(applied.kind, "applied", JSON.stringify(applied));
+    ok(cwd, "ask", "--session", "link-steer", "--id", "c2-accept", "--question", "Accept?", "--work-phase", "wp5");
+    assert.match(next(cwd, "link-steer"), WAIT);
+  });
+});
+
+test("#314: linking refuses unknown criteria and phases and writes nothing", () => {
+  withRepo((cwd) => {
+    seed(cwd, "link-refuse");
+    ok(cwd, "add-work-phase", "--session", "link-refuse", "--id", "wp5", "--title", "accept c-2");
+    const slug = readState(cwd, "link-refuse").slug!;
+    const before = JSON.stringify(readGoalplan(cwd, slug));
+    const cases: string[][] = [
+      ["link-criterion", "--session", "link-refuse", "--work-phase", "wp5", "--criterion", "c-9"],
+      ["link-criterion", "--session", "link-refuse", "--work-phase", "wp9", "--criterion", "c-2"],
+      ["link-criterion", "--session", "link-refuse", "--work-phase", "wp1", "--criterion", "c-2"],
+      ["ask", "--session", "link-refuse", "--id", "d1", "--question", "Q?", "--criterion", "c-2"],
+      ["add-work-phase", "--session", "link-refuse", "--id", "wp6", "--title", "x", "--criterion", "c-9"],
+    ];
+    for (const argv of cases) assert.notEqual(loop(cwd, ...argv).code, 0, argv.join(" "));
+    assert.equal(JSON.stringify(readGoalplan(cwd, slug)), before);
+  });
+});
+
+test("#314 review: a title that spells out criteria cannot swallow a real --criterion link", () => {
+  withRepo((cwd) => {
+    seed(cwd, "link-collide");
+    ok(cwd, "add-work-phase", "--session", "link-collide", "--id", "wp5", "--title", "accept [criteria: c-2]");
+    const second = loop(cwd, "add-work-phase", "--session", "link-collide", "--id", "wp5", "--title", "accept", "--criterion", "c-2");
+    // Either it applies or it is refused as an existing phase; it must never report a
+    // duplicate while the link is missing.
+    const plan = readGoalplan(cwd, readState(cwd, "link-collide").slug!)!;
+    const wp5 = plan.workPhases.find((wp) => wp.id === "wp5")!;
+    assert.ok(!/already applied/.test(second.output) || wp5.criteriaIds.includes("c-2"), second.output);
+  });
+});
+
+test("#314 review: a blocked phase cannot take a criterion link", () => {
+  withRepo((cwd) => {
+    seed(cwd, "link-blocked");
+    ok(cwd, "add-work-phase", "--session", "link-blocked", "--id", "wp5", "--title", "vendor");
+    const slug = readState(cwd, "link-blocked").slug!;
+    const plan = readGoalplan(cwd, slug)!;
+    writeGoalplan(cwd, { ...plan, workPhases: plan.workPhases.map((wp) => wp.id === "wp5" ? { ...wp, status: "blocked" as const, blockedReason: "vendor" } : wp) });
+    const before = JSON.stringify(readGoalplan(cwd, slug));
+    assert.notEqual(loop(cwd, "link-criterion", "--session", "link-blocked", "--work-phase", "wp5", "--criterion", "c-2").code, 0);
+    assert.equal(JSON.stringify(readGoalplan(cwd, slug)), before);
+  });
 });

@@ -38,15 +38,13 @@ cxc orchestrate A --attest-file .codexclaw/attest.json
 
 ### Per-phase artifact obligation (ORCH-ARTIFACT-01)
 
-Advancing a phase is not the same as doing it (see [Faithful execution](../SKILL.md#work-phase-loop-multi-pass-tasks)). Each forward
-edge must carry its real artifact, not just an `--attest` string: P = the actual diff-level plan;
-A = an audit/review verdict that names blockers (`A>B` attest requires a non-empty
-`auditOutput` — the pasted tail of the dispatched reviewer subagent's verdict — plus
-the main agent's `auditVerdict` judgment, AUDIT-LOOP-01); B = the
-implementation delta; C = fresh `tsc`/test/gate output (`C>D` attest requires a non-empty
-`checkOutput` and `exitCode`, which must be `0`); D = a cycle summary with
-evidence and the next-phase decision. A phase whose artifact is absent is not done, regardless
-of adjacency.
+Each [phase](../SKILL.md#work-phase-loop-multi-pass-tasks) needs real work behind its attestation.
+
+- P produces a diff-level plan.
+- A records blockers, the dispatched reviewer's verdict tail in `auditOutput`, and the main agent's `auditVerdict` (AUDIT-LOOP-01).
+- B produces the implementation delta.
+- C records fresh compiler, test or gate output and the exit code. Include the independent C-Gate verdict for C3 and above.
+- D summarizes the cycle, evidence and next decision.
 
 **ATTEST-EVIDENCE-01 (DEFAULT):** write `did` with artifact pointers, not only a
 sentence: plan/devlog paths, changed files, commands with exit codes, and evidence or
@@ -66,35 +64,40 @@ edge — including ungated entry edges — before `did`, `planUnit`, or
 | P->A | `from`, `to`, `did` with plan pointer, `planUnit`, `research` | `research` is a skip reason or a record, see [Research gate](research-gate.md). `planUnit` must be a real `<cxc devlog path>/_plan/YYMMDD_slug/` holding numbered docs (`devlog/_plan/...` in repo/local mode; the absolute path printed by `cxc plan init` in external mode) |
 | A->B | `from`, `to`, `did`, `auditOutput`, `auditVerdict` (`pass`/`near-pass`/`fail`); near-pass adds `auditResidual` | FAIL never advances |
 | B->C | `from`, `to`, `did` with implementation delta | |
-| C->D | `from`, `to`, `did`, `checkOutput`, `exitCode` (required, must be 0) | a goalplan-bound session also needs `testReceiptPath` from `cxc receipt test` |
+| C->D | `from`, `to`, `did`, `checkOutput`, `exitCode` (required, must be 0), substantive C-Gate `auditOutput` for C3 and above, `review` only for added test lines | a goalplan-bound session also needs `testReceiptPath` from `cxc receipt test` |
 
 **Every gated edge additionally requires `workPhaseId` whenever a goalplan is
 bound to the session** (LOOP-UNIT-CHAIN-01). P>A fixes the active work-phase for the cycle, and
 every later edge must name the same one. A question recorded with `loop ask` does not change it.
 D waits until that work-phase's open decisions are answered.
 
-Copy-paste objects. Replace the values; keep every key:
+These C3 examples assume no added test lines. Paste the actual independent verdict at each review. The plan sets the minimum `workClass` at P>A. Later attestations can raise it, and subsequent steps inherit the higher class.
 
 ```json
-{"from":"P","to":"A","did":"wrote the diff-level plan at <path>","planUnit":"<resolved-devlog>/_plan/260825_slug","research":{"size":"standard","record":"001_research.md"},"workPhaseId":"wp1"}
+{"from":"P","to":"A","did":"wrote the diff-level plan at <path>","planUnit":"<resolved-devlog>/_plan/260825_slug","research":{"size":"standard","record":"001_research.md"},"workClass":"C3","workPhaseId":"wp1"}
 {"from":"A","to":"B","did":"folded 2 blockers, rebutted 1","auditOutput":"<pasted reviewer verdict tail>","auditVerdict":"near-pass","auditResidual":"GO-WITH-FIXES; blocker 1 folded, blocker 2 rebutted because ...","workPhaseId":"wp1"}
-{"from":"B","to":"C","did":"implemented <files>; <n> tests added","workPhaseId":"wp1"}
-{"from":"C","to":"D","did":"verified at <sha>","checkOutput":"<pasted tail of the command>","exitCode":0,"testReceiptPath":"<receipt-path-printed-by-cxc-receipt-test>","workPhaseId":"wp1"}
+{"from":"B","to":"C","did":"implemented <files>","workPhaseId":"wp1"}
+{"from":"C","to":"D","did":"verified at <sha>","checkOutput":"<pasted tail of the command>","exitCode":0,"auditOutput":"VERDICT: PASS — independent C-Gate verified diff and tests","testReceiptPath":"<receipt-path-printed-by-cxc-receipt-test>","workPhaseId":"wp1"}
 ```
 
-Omit `workPhaseId` when no goalplan is bound, and `testReceiptPath` when the
-session is unbound. Everything else is mandatory on that edge.
+Omit `workPhaseId` and `testReceiptPath` without a bound goalplan.
 
-These are edge contracts, not substitutes for phase work. Artifact pointers must name
-the evidence produced by the phase being advanced.
+### Test additions
+
+Only when adding test lines, include a top-level `review` in the C>D attestation. For a fix over the ratio, supply the actual reviewer and reason.
+
+```json
+{"review":{"kind":"fix","cases":1,"reviewer":"Alex","reason":"Truncated frames need both client and server probes"}}
+```
+
+Set `kind` to `feature`, `fix` or `visual`. Include `cases` only for a retained fix. Include `reviewer` and `reason` only when test additions exceed production additions. Visual changes cannot add test lines.
+
+The CLI measures additions since the first B entry commit, including uncommitted work. It checks the declared kind, fix limits and ratio exception fields. Verify those claims and the [Family Invariants](../../dev/SKILL.md#family-invariants) against the whole PR, including work outside that range. Without a baseline, review manually.
 
 ### Control surfaces (shipped)
 
-Agents use `cxc orchestrate <verb> --attest <json>` (or `--attest-file <path>`,
-required on Windows) and provide real evidence. Illegal edges are refused.
-`A>B` requires `auditOutput` plus `auditVerdict`; near-pass also requires
-`auditResidual`.
-`C>D` requires `checkOutput` and a passing `exitCode` — omitting it is refused, since a check with no outcome is not a check.
+The CLI rejects illegal transitions and checks the evidence listed above.
+
 **SESSION-IDENTITY-01 (STRICT):** inside Codex omit `--session`. The CLI reads
 `CODEX_THREAD_ID`, verifies it against Codex's read-only thread database on every use, and
 creates missing IDLE state. This also governs `cxc loop`, `scan`, `receipt`, `metric` and

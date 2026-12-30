@@ -1,6 +1,6 @@
 import { ensureCodexclawDir, ensureDurableDir } from "./codexclaw-dir.ts";
 import { DurableStateDisabledError, durableDir, ensurePrivacyExcludes } from "./state-root.ts";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, linkSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, linkSync, rmSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { isAbsolute, join, resolve } from "node:path";
 import { renameWithRetry } from "./atomic-write.ts";
@@ -10,6 +10,8 @@ import { reconstructPlanEntry, type PlanEntry } from "./plan-delta.ts";
 import { splitLines } from "./text-lines.ts";
 
 export type Phase = "IDLE" | "I" | "P" | "A" | "B" | "C" | "D";
+export type WorkClass = "C0" | "C1" | "C2" | "C3" | "C4" | "C5";
+export const WORK_CLASS_RE = /^C[0-5]$/;
 // Work phases run the IPABCD cycle; IDLE is the closed/rest state a cycle returns to.
 export const WORK_PHASES: readonly Phase[] = ["I", "P", "A", "B", "C", "D"];
 export const ALL_PHASES: readonly Phase[] = ["IDLE", ...WORK_PHASES];
@@ -61,6 +63,7 @@ export interface State {
    * other edge has a question to ask of it.
    */
   phaseEntrySource: SourceIdentity | null;
+  reviewBase?: string;
   /**
    * #315: the bound plan unit (absolute path + content digest) captured on entry to
    * B. A changed digest satisfies SOURCE-DELTA-01 like a changed source, so plans
@@ -82,6 +85,8 @@ export interface State {
    * through A, B and C; absent in state written before the field existed.
    */
   cycleWorkPhaseId?: string;
+  /** Work class bound for the active cycle ("C0".."C5"); cleared to null at IDLE. */
+  workClass?: WorkClass | null;
   /**
    * CHECK-BINDING-01 (075): a nonce minted on entry to C. A test receipt records
    * the epoch it was produced under, and C>D requires a match, so a receipt from
@@ -365,6 +370,12 @@ export function matchesDcloseRecovery(
     && marker.closedWorkPhaseId === closePhaseId;
 }
 
+function reconstructWorkClass(phase: Phase, raw: unknown): { workClass: WorkClass | null } | Record<string, never> {
+  if (phase === "IDLE") return raw !== undefined ? { workClass: null } : {};
+  if (typeof raw === "string" && WORK_CLASS_RE.test(raw)) return { workClass: raw as WorkClass };
+  return {};
+}
+
 export function readStateStrict(cwd: string, sessionId: string): { state: State; unreadable: boolean } {
   try {
     const p = statePath(cwd, sessionId);
@@ -401,12 +412,8 @@ export function readStateStrict(cwd: string, sessionId: string): { state: State;
       },
       supersededBy: typeof parsed.supersededBy === "string" ? parsed.supersededBy : null,
       interview: reconstructInterview(parsed.interview),
-      // 050: strict reconstruction. Sessions written before this field existed read
-      // as null, which the B>C gate treats as "no snapshot, nothing to compare" —
-      // an upgrade must not retroactively refuse a cycle already in flight.
-      // Normalized to null outside B: only B has a snapshot to hold, so a value
-      // found on any other phase is stale by definition and reading it back would
-      // keep the invariant true only by accident.
+      ...(parsed.phase !== "IDLE" && typeof parsed.reviewBase === "string" && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(parsed.reviewBase)
+        ? { reviewBase: parsed.reviewBase } : {}),
       phaseEntrySource: parsed.phase === "B" ? reconstructSourceIdentity(parsed.phaseEntrySource) : null,
       // #315: present only while a plan entry is held, so a state that never reached B
       // keeps its exact persisted shape.
@@ -416,6 +423,7 @@ export function readStateStrict(cwd: string, sessionId: string): { state: State;
       ...((parsed.phase === "A" || parsed.phase === "B" || parsed.phase === "C")
         && typeof parsed.cycleWorkPhaseId === "string" && parsed.cycleWorkPhaseId.length > 0
         ? { cycleWorkPhaseId: parsed.cycleWorkPhaseId } : {}),
+      ...reconstructWorkClass(parsed.phase as Phase, parsed.workClass),
       // 060: only A can hold the plan unit, set at P>A and consumed at A>B.
       planUnit: parsed.phase === "A" && typeof parsed.planUnit === "string" && parsed.planUnit.length > 0 ? parsed.planUnit : null,
       // 075: only C can hold a check binding — minted at B>C, consumed at C>D.
@@ -446,7 +454,12 @@ export function writeState(cwd: string, next: State): void {
   try {
     // T2: cap tracker arrays on the write side so oversized in-memory trackers
     // never reach the hot session JSON.
-    const normalized = { ...next, interview: normalizeInterview(next.interview), updatedAt: new Date().toISOString() };
+    const normalized = {
+      ...next,
+      ...(next.phase === "IDLE" && next.workClass !== undefined ? { workClass: null } : {}),
+      interview: normalizeInterview(next.interview),
+      updatedAt: new Date().toISOString(),
+    };
     writeFileSync(tmp, JSON.stringify(normalized, null, 2));
     renameWithRetry(tmp, finalPath);
   } catch (err) {

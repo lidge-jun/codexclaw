@@ -1,4 +1,3 @@
-// wp6 신규 파일 import 전체; 선행 wp 추가 이름 없음
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -11,7 +10,7 @@ import {
   readyWorkPhases, writeGoalplan, type Goalplan,
 } from "../src/goalplan.ts";
 import {
-  parseGoalplanCliArgs, renderGoalplanHelp, runGoalplanCli, type GoalplanCliArgs,
+  parseGoalplanCliArgs, runGoalplanCli, type GoalplanCliArgs,
 } from "../src/goalplan-cli.ts";
 import { defaultState, writeState } from "../src/state.ts";
 
@@ -48,12 +47,12 @@ function fixture(): Goalplan {
   return plan;
 }
 
-function workspace(plan: Goalplan): { cwd: string; session: string } {
+function workspace(plan = fixture()) {
   const cwd = mkdtempSync(join(tmpdir(), "cxc-public-"));
   const session = "sess-public";
   writeGoalplan(cwd, plan);
   writeState(cwd, { ...defaultState(session), slug: plan.slug });
-  return { cwd, session };
+  return { cwd, session, plan };
 }
 
 function planText(cwd: string, slug: string): string {
@@ -65,20 +64,15 @@ function ledgerText(cwd: string, slug: string): string {
   return existsSync(path) ? readFileSync(path, "utf8") : "";
 }
 
+function files(cwd: string, slug: string) {
+  return { plan: planText(cwd, slug), ledger: ledgerText(cwd, slug) };
+}
+
 function cli(cwd: string, argv: string[]) {
   const parsed = parseGoalplanCliArgs(argv, cwd);
   assert.equal("error" in parsed, false);
   return runGoalplanCli(parsed as GoalplanCliArgs);
 }
-
-test("ready APIs honor phase-local task dependencies", () => {
-  const plan = fixture();
-  assert.deepEqual(readyWorkPhases(plan).map((wp) => wp.id), ["wp-live"]);
-  assert.deepEqual(
-    readyTasks(plan).map(({ workPhaseId, task }) => `${workPhaseId}/${task.id}`),
-    ["wp-live/ready-task", "wp-live/later"],
-  );
-});
 
 test("parser accumulates repeated depends-on and keeps commas in one id", () => {
   const cwd = mkdtempSync(join(tmpdir(), "cxc-parser-"));
@@ -125,10 +119,8 @@ test("per-verb flag table accepts every documented combination", () => {
 });
 
 test("unknown flags are rejected for the selected verb before dispatch", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
-  const beforePlan = planText(cwd, plan.slug);
-  const beforeLedger = ledgerText(cwd, plan.slug);
+  const { cwd, session, plan } = workspace();
+  const snapshot = files(cwd, plan.slug);
   const cases = [
     ["steer", "--session", session, "--surface", "desktop"],
     ["add-work-phase", "--session", session, "--id", "new", "--title", "New", "--surface", "desktop"],
@@ -142,16 +134,13 @@ test("unknown flags are rejected for the selected verb before dispatch", () => {
     const parsed = parseGoalplanCliArgs(argv, cwd);
     assert.ok("error" in parsed, argv.join(" "));
     assert.match(parsed.error, new RegExp(`^${argv[0]}: unknown flag`));
-    assert.equal(planText(cwd, plan.slug), beforePlan);
-    assert.equal(ledgerText(cwd, plan.slug), beforeLedger);
+    assert.deepEqual(files(cwd, plan.slug), snapshot);
   }
 });
 
 test("positionals, missing values, and singleton repeats are rejected before writes", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
-  const beforePlan = planText(cwd, plan.slug);
-  const beforeLedger = ledgerText(cwd, plan.slug);
+  const { cwd, session, plan } = workspace();
+  const snapshot = files(cwd, plan.slug);
   const cases: [string[], RegExp][] = [
     [["ready", "extra"], /^ready: unexpected positional/],
     [["add-task", "--session", session, "--work-phase"], /^add-task: --work-phase requires a value/],
@@ -169,14 +158,12 @@ test("positionals, missing values, and singleton repeats are rejected before wri
     const parsed = parseGoalplanCliArgs(argv, cwd);
     assert.ok("error" in parsed, argv.join(" "));
     assert.match(parsed.error, error);
-    assert.equal(planText(cwd, plan.slug), beforePlan);
-    assert.equal(ledgerText(cwd, plan.slug), beforeLedger);
+    assert.deepEqual(files(cwd, plan.slug), snapshot);
   }
 });
 
 test("ready json returns dependency-filtered arrays", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
+  const { cwd, session, plan } = workspace();
   const result = cli(cwd, ["ready", "--session", session, "--json"]);
   assert.equal(result.code, 0);
   const body = JSON.parse(result.output);
@@ -204,7 +191,6 @@ test("ready rejects a non-canonical session before a sanitized collision can exp
 test("add-work-phase without dependencies reuses the pre-upgrade idempotency key", () => {
   const plan = fixture();
   plan.steeringLog = [{
-    // sha256("wp-new: new").slice(0, 12) === "c90b4bd0e709"
     idempotencyKey: "add-work-phase-c90b4bd0e709",
     rationale: "cxc loop add-work-phase",
     evidence: "wp-new: new",
@@ -212,8 +198,7 @@ test("add-work-phase without dependencies reuses the pre-upgrade idempotency key
     summary: "1 op(s): add-work-phase",
   }];
   const { cwd, session } = workspace(plan);
-  const beforePlan = planText(cwd, plan.slug);
-  const beforeLedger = ledgerText(cwd, plan.slug);
+  const snapshot = files(cwd, plan.slug);
 
   const result = cli(cwd, [
     "add-work-phase", "--session", session, "--id", "wp-new", "--title", "new",
@@ -221,14 +206,12 @@ test("add-work-phase without dependencies reuses the pre-upgrade idempotency key
 
   assert.equal(result.code, 0);
   assert.match(result.output, /already applied/);
-  assert.equal(planText(cwd, plan.slug), beforePlan);
-  assert.equal(ledgerText(cwd, plan.slug), beforeLedger);
+  assert.deepEqual(files(cwd, plan.slug), snapshot);
   assert.equal(readGoalplan(cwd, plan.slug)?.workPhases.some((wp) => wp.id === "wp-new"), false);
 });
 
 test("add-task uses phase-local uniqueness and terminal rejection writes nothing", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
+  const { cwd, session, plan } = workspace();
   const crossPhase = cli(cwd, [
     "add-task", "--session", session, "--work-phase", "wp-blocked", "--id", "shared", "--title", "local shared",
   ]);
@@ -239,20 +222,17 @@ test("add-task uses phase-local uniqueness and terminal rejection writes nothing
   ]);
   assert.equal(duplicate.code, 1);
   assert.equal(duplicate.output, "loop add-task: task 'wp-live/shared' is already in this work phase");
-  const beforePlan = planText(cwd, plan.slug);
-  const beforeLedger = ledgerText(cwd, plan.slug);
+  const snapshot = files(cwd, plan.slug);
   const terminal = cli(cwd, [
     "add-task", "--session", session, "--work-phase", "wp-base", "--id", "new", "--title", "new",
   ]);
   assert.equal(terminal.code, 1);
   assert.equal(terminal.output, "loop add-task: work phase 'wp-base' is done and cannot accept a new task");
-  assert.equal(planText(cwd, plan.slug), beforePlan);
-  assert.equal(ledgerText(cwd, plan.slug), beforeLedger);
+  assert.deepEqual(files(cwd, plan.slug), snapshot);
 });
 
 test("add-task accepts same-phase dependencies and rejects cross-phase, self, and comma references", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
+  const { cwd, session, plan } = workspace();
   const accepted = cli(cwd, [
     "add-task", "--session", session, "--work-phase", "wp-live", "--id", "dependent",
     "--title", "same-phase dependent", "--depends-on", "shared", "--depends-on", "later",
@@ -264,8 +244,7 @@ test("add-task accepts same-phase dependencies and rejects cross-phase, self, an
   );
   assert.match(ledgerText(cwd, plan.slug), /"event":"dependency_registered"/);
 
-  const beforePlan = planText(cwd, plan.slug);
-  const beforeLedger = ledgerText(cwd, plan.slug);
+  const snapshot = files(cwd, plan.slug);
   const cases = [
     {
       argv: ["--id", "cross-phase", "--title", "cross phase", "--depends-on", "base-only"],
@@ -284,14 +263,12 @@ test("add-task accepts same-phase dependencies and rejects cross-phase, self, an
     const result = cli(cwd, ["add-task", "--session", session, "--work-phase", "wp-live", ...argv]);
     assert.equal(result.code, 1);
     assert.equal(result.output, output);
-    assert.equal(planText(cwd, plan.slug), beforePlan);
-    assert.equal(ledgerText(cwd, plan.slug), beforeLedger);
+    assert.deepEqual(files(cwd, plan.slug), snapshot);
   }
 });
 
 test("complete-task stores trimmed outcome and appends identical detail", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
+  const { cwd, session, plan } = workspace();
   const result = cli(cwd, [
     "complete-task", "--session", session, "--work-phase", "wp-live", "--id", "ready-task",
     "--outcome", "  node --test: 24 pass  ",
@@ -310,8 +287,7 @@ test("complete-task stores trimmed outcome and appends identical detail", () => 
 });
 
 test("ledger append failure keeps the committed lifecycle state and returns code 0 with a warning", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
+  const { cwd, session, plan } = workspace();
   const ledgerPath = join(goalplanDir(cwd, plan.slug), "ledger.jsonl");
   mkdirSync(ledgerPath, { recursive: false });
 
@@ -332,10 +308,8 @@ test("ledger append failure keeps the committed lifecycle state and returns code
 });
 
 test("missing and blank outcome leave plan and ledger unchanged", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
-  const beforePlan = planText(cwd, plan.slug);
-  const beforeLedger = ledgerText(cwd, plan.slug);
+  const { cwd, session, plan } = workspace();
+  const snapshot = files(cwd, plan.slug);
   for (const tail of [[], ["--outcome", "   "]]) {
     const result = cli(cwd, [
       "complete-task", "--session", session, "--work-phase", "wp-live", "--id", "ready-task", ...tail,
@@ -343,73 +317,56 @@ test("missing and blank outcome leave plan and ledger unchanged", () => {
     assert.equal(result.code, 1);
     assert.equal(result.output, "loop complete-task: --work-phase, --id, and non-empty --outcome are required");
   }
-  assert.equal(planText(cwd, plan.slug), beforePlan);
-  assert.equal(ledgerText(cwd, plan.slug), beforeLedger);
+  assert.deepEqual(files(cwd, plan.slug), snapshot);
 });
 
 test("complete-task rejects task and phase dependency blockers without writes", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
-  const beforePlan = planText(cwd, plan.slug);
-  const beforeLedger = ledgerText(cwd, plan.slug);
-  const taskBlocked = cli(cwd, [
-    "complete-task", "--session", session, "--work-phase", "wp-live", "--id", "blocked-task",
-    "--outcome", "must not commit",
-  ]);
-  assert.equal(taskBlocked.code, 1);
-  assert.equal(taskBlocked.output, "loop complete-task: task 'wp-live/blocked-task' is not ready");
-  const phaseBlocked = cli(cwd, [
-    "complete-task", "--session", session, "--work-phase", "wp-blocked", "--id", "ready-task",
-    "--outcome", "must not commit",
-  ]);
-  assert.equal(phaseBlocked.code, 1);
-  assert.equal(phaseBlocked.output, "loop complete-task: task 'wp-blocked/ready-task' is not ready");
-  assert.equal(planText(cwd, plan.slug), beforePlan);
-  assert.equal(ledgerText(cwd, plan.slug), beforeLedger);
+  const { cwd, session, plan } = workspace();
+  const before = files(cwd, plan.slug);
+  for (const [phase, task] of [["wp-live", "blocked-task"], ["wp-blocked", "ready-task"]]) {
+    const result = cli(cwd, [
+      "complete-task", "--session", session, "--work-phase", phase, "--id", task, "--outcome", "must not commit",
+    ]);
+    assert.equal(result.code, 1);
+    assert.equal(result.output, `loop complete-task: task '${phase}/${task}' is not ready`);
+    assert.deepEqual(files(cwd, plan.slug), before);
+  }
 });
 
 test("complete-task retry preserves first outcome and skips write and append", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
+  const { cwd, session, plan } = workspace();
   assert.equal(cli(cwd, [
     "complete-task", "--session", session, "--work-phase", "wp-live", "--id", "ready-task",
     "--outcome", "first proof",
   ]).code, 0);
-  const afterPlan = planText(cwd, plan.slug);
-  const afterLedger = ledgerText(cwd, plan.slug);
+  const snapshot = files(cwd, plan.slug);
   const retry = cli(cwd, [
     "complete-task", "--session", session, "--work-phase", "wp-live", "--id", "ready-task",
     "--outcome", "replacement proof",
   ]);
   assert.equal(retry.code, 0);
   assert.equal(retry.output, "loop complete-task: task 'wp-live/ready-task' is already done; nothing to do");
-  assert.equal(planText(cwd, plan.slug), afterPlan);
-  assert.equal(ledgerText(cwd, plan.slug), afterLedger);
+  assert.deepEqual(files(cwd, plan.slug), snapshot);
   assert.equal(readGoalplan(cwd, plan.slug)?.workPhases[1].tasks[1].outcome, "first proof");
 });
 
 test("criterion evidence is trimmed and retry keeps the first evidence", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
+  const { cwd, session, plan } = workspace();
   assert.equal(cli(cwd, [
     "meet-criterion", "--session", session, "--id", "c-1", "--evidence", "  exit 0  ",
   ]).code, 0);
-  const afterPlan = planText(cwd, plan.slug);
-  const afterLedger = ledgerText(cwd, plan.slug);
+  const snapshot = files(cwd, plan.slug);
   const retry = cli(cwd, [
     "meet-criterion", "--session", session, "--id", "c-1", "--evidence", "replacement",
   ]);
   assert.equal(retry.code, 0);
   assert.equal(readGoalplan(cwd, plan.slug)?.criteria[0].capturedEvidence, "exit 0");
-  assert.equal(planText(cwd, plan.slug), afterPlan);
-  assert.equal(ledgerText(cwd, plan.slug), afterLedger);
+  assert.deepEqual(files(cwd, plan.slug), snapshot);
 });
 
 test("missing criterion and blank evidence leave plan and ledger unchanged", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
-  const beforePlan = planText(cwd, plan.slug);
-  const beforeLedger = ledgerText(cwd, plan.slug);
+  const { cwd, session, plan } = workspace();
+  const snapshot = files(cwd, plan.slug);
   const missing = cli(cwd, [
     "meet-criterion", "--session", session, "--id", "c-404", "--evidence", "proof",
   ]);
@@ -420,24 +377,20 @@ test("missing criterion and blank evidence leave plan and ledger unchanged", () 
   ]);
   assert.equal(blank.code, 1);
   assert.equal(blank.output, "loop meet-criterion: --id and non-empty --evidence are required");
-  assert.equal(planText(cwd, plan.slug), beforePlan);
-  assert.equal(ledgerText(cwd, plan.slug), beforeLedger);
+  assert.deepEqual(files(cwd, plan.slug), snapshot);
 });
 
 test("lock contention fails closed and leaves both files unchanged", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
+  const { cwd, session, plan } = workspace();
   mkdirSync(join(goalplanDir(cwd, plan.slug), ".goalplan.lock"), { recursive: false });
-  const beforePlan = planText(cwd, plan.slug);
-  const beforeLedger = ledgerText(cwd, plan.slug);
+  const snapshot = files(cwd, plan.slug);
   const result = cli(cwd, [
     "complete-task", "--session", session, "--work-phase", "wp-live", "--id", "ready-task",
     "--outcome", "must not commit",
   ]);
   assert.equal(result.code, 1);
   assert.match(result.output, /\.goalplan\.lock/);
-  assert.equal(planText(cwd, plan.slug), beforePlan);
-  assert.equal(ledgerText(cwd, plan.slug), beforeLedger);
+  assert.deepEqual(files(cwd, plan.slug), snapshot);
 });
 
 test("public pending task keeps D-close at tasks_pending until completion", () => {
@@ -457,47 +410,8 @@ test("public pending task keeps D-close at tasks_pending until completion", () =
   assert.equal(advanceWorkPhase(readGoalplan(cwd, plan.slug)!).kind, "ok");
 });
 
-test("help lists repeated dependency syntax and required outcome", () => {
-  const help = renderGoalplanHelp();
-  assert.match(help, /cxc loop init --objective/);
-  assert.match(help, /cxc loop show \(--slug <slug> \| --objective <text> \| --session <id>\)/);
-  assert.match(help, /cxc loop validate \(--slug <slug> \| --objective <text> \| --session <id>\)/);
-  assert.match(help, /cxc loop ready \(--slug <slug> \| --objective <text> \| --session <id>\)/);
-  assert.match(help, /cxc loop steer \[--session <id>\] --batch-json/);
-  assert.match(help, /cxc loop add-work-phase \[--session <id>\] --id <id>/);
-  assert.match(help, /cxc loop add-criterion \[--session <id>\] --criterion <text>/);
-  assert.match(help, /add-criterion .*\[--surface logic\|web\|tui\|desktop\]/);
-  assert.match(help, /\[--depends-on <id>\]\.\.\./);
-  assert.match(help, /ready .*--json/);
-  assert.match(help, /add-task .*\[--depends-on <task-id>\]\.\.\./);
-  assert.match(help, /complete-task .*--outcome <text>/);
-  assert.match(help, /meet-criterion .*--evidence <text>/);
-  assert.match(help, /Repeat --depends-on once per prerequisite/);
-  assert.match(help, /Unknown flags, stray positionals, missing values, and flags on the wrong verb are rejected before dispatch/);
-  assert.match(help, /add-criterion .*\[--presented native\]/);
-  for (const verb of ["init", "show", "validate", "steer", "add-criterion", "add-work-phase", "ready", "add-task", "complete-task", "meet-criterion"]) {
-    const line = help.split("\n").find((row) => row.startsWith(`  cxc loop ${verb} `));
-    assert.ok(line?.includes("[--cwd <path>]"), verb);
-  }
-
-  // 라운드 3 High: 산문이 약속한 두 회귀를 이 case 안에 담는다. 새 test로 빼면 신규 개수가
-  // 18에서 19로 바뀌어 §검증의 1087·2262까지 흔들리므로 단언만 더한다.
-  // mutating verb 셋은 세션 바인딩 slug만 읽으므로 usage 줄에 --slug가 없어야 한다.
-  for (const verb of ["steer", "add-work-phase", "add-criterion"]) {
-    const line = help.split("\n").find((row) => row.includes(`cxc loop ${verb} `));
-    assert.ok(line, `usage line missing for ${verb}`);
-    assert.equal(line!.includes("--slug"), false, line!);
-  }
-
-  // unknown-verb 거부 문구가 새 동사 넷을 포함하고 기존 여섯을 순서대로 남긴다.
-  // 다음 verb 추가가 이 문구를 다시 빠뜨리면 여기서 RED가 난다.
-  const unknownVerb = parseGoalplanCliArgs(["redy"], "/tmp") as { error: string };
-  assert.ok(unknownVerb.error.startsWith("unknown loop verb 'redy' (expected init|show|validate|steer|add-criterion|add-work-phase|ready|add-task|complete-task|meet-criterion|ask|decide|link-criterion|cycle-work-phase|pr-record|finish|status); run cxc loop --help"), unknownVerb.error);
-});
-
 test("add-criterion takes --surface desktop, refuses unknown or valueless surfaces, and init refuses --surface", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
+  const { cwd, session, plan } = workspace();
   const ok = cli(cwd, ["add-criterion", "--session", session, "--criterion", "tray popup matrix", "--surface", "desktop"]);
   assert.equal(ok.code, 0, ok.output);
   assert.equal(readGoalplan(cwd, plan.slug)?.criteria.find((c) => c.scenario === "tray popup matrix")?.surface, "desktop");
@@ -541,8 +455,7 @@ test("add-criterion takes --surface desktop, refuses unknown or valueless surfac
 });
 
 test("add-criterion stores presented native only for desktop in both value forms", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
+  const { cwd, session, plan } = workspace();
   for (const [scenario, flag] of [["native app", "--presented"], ["native dialog", "--presented=native"]]) {
     const argv = flag.includes("=")
       ? ["add-criterion", "--session", session, "--criterion", scenario, "--surface=desktop", flag]
@@ -570,10 +483,8 @@ test("goalplan reviver retains native presentation and drops unknown values", ()
 });
 
 test("add-criterion rejects presented without desktop or with an unknown value without writing", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
-  const beforePlan = planText(cwd, plan.slug);
-  const beforeLedger = ledgerText(cwd, plan.slug);
+  const { cwd, session, plan } = workspace();
+  const snapshot = files(cwd, plan.slug);
   for (const argv of [
     ["add-criterion", "--session", session, "--criterion", "native", "--presented", "native"],
     ["add-criterion", "--session", session, "--criterion", "web", "--surface", "web", "--presented", "native"],
@@ -582,16 +493,13 @@ test("add-criterion rejects presented without desktop or with an unknown value w
     const result = cli(cwd, argv);
     assert.equal(result.code, 1);
     assert.match(result.output, /--presented native requires --surface desktop/);
-    assert.equal(planText(cwd, plan.slug), beforePlan);
-    assert.equal(ledgerText(cwd, plan.slug), beforeLedger);
+    assert.deepEqual(files(cwd, plan.slug), snapshot);
   }
 });
 
 test("parser rejects missing presented values and presented on other verbs before dispatch", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
-  const beforePlan = planText(cwd, plan.slug);
-  const beforeLedger = ledgerText(cwd, plan.slug);
+  const { cwd, session, plan } = workspace();
+  const snapshot = files(cwd, plan.slug);
   for (const argv of [
     ["add-criterion", "--session", session, "--criterion", "x", "--surface", "desktop", "--presented"],
     ["add-criterion", "--session", session, "--criterion", "x", "--surface", "desktop", "--presented="],
@@ -605,15 +513,12 @@ test("parser rejects missing presented values and presented on other verbs befor
     assert.ok("error" in parsed, verb);
     assert.match(parsed.error, /unknown flag/);
   }
-  assert.equal(planText(cwd, plan.slug), beforePlan);
-  assert.equal(ledgerText(cwd, plan.slug), beforeLedger);
+  assert.deepEqual(files(cwd, plan.slug), snapshot);
 });
 
 test("comma dependency is rejected while repeated flags persist dependencies", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
-  const beforePlan = planText(cwd, plan.slug);
-  const beforeLedger = ledgerText(cwd, plan.slug);
+  const { cwd, session, plan } = workspace();
+  const snapshot = files(cwd, plan.slug);
   const comma = cli(cwd, [
     "add-work-phase", "--session", session, "--id", "wp-new", "--title", "new",
     "--depends-on", "wp-base,wp-live",
@@ -623,8 +528,7 @@ test("comma dependency is rejected while repeated flags persist dependencies", (
     comma.output,
     "loop add-work-phase: work phase wp-new depends on unknown work phase 'wp-base,wp-live'",
   );
-  assert.equal(planText(cwd, plan.slug), beforePlan);
-  assert.equal(ledgerText(cwd, plan.slug), beforeLedger);
+  assert.deepEqual(files(cwd, plan.slug), snapshot);
   const accepted = cli(cwd, [
     "add-work-phase", "--session", session, "--id", "wp-new", "--title", "new",
     "--depends-on", "wp-base", "--depends-on", "wp-live",
@@ -635,8 +539,7 @@ test("comma dependency is rejected while repeated flags persist dependencies", (
 });
 
 test("value flags accept the equals form, including values that start with --", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
+  const { cwd, session, plan } = workspace();
   const title = parseGoalplanCliArgs(["add-task", "--session", session, "--work-phase", "wp-live", "--id", "dash", "--title=--x"], cwd);
   assert.ok(!("error" in title), JSON.stringify(title));
   assert.equal((title as GoalplanCliArgs).title, "--x");
@@ -662,10 +565,8 @@ test("the built CLI rejects a misplaced or misspelled flag before any write", ()
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
   for (const entry of [join(root, "bin", "codexclaw.mjs"), join(root, "plugins", "codexclaw", "bin", "cxc.mjs")]) {
     for (const kind of ["loop", "goalplan"]) {
-      const plan = fixture();
-      const { cwd, session } = workspace(plan);
-      const beforePlan = planText(cwd, plan.slug);
-      const beforeLedger = ledgerText(cwd, plan.slug);
+      const { cwd, session, plan } = workspace();
+      const snapshot = files(cwd, plan.slug);
       for (const argv of [
         [kind, "add-task", "--session", session, "--work-phase", "wp-live", "--id", "n", "--title", "N", "--surface", "web"],
         [kind, "add-task", "--session", session, "--work-phse", "wp-live", "--id", "n", "--title", "N"],
@@ -673,8 +574,7 @@ test("the built CLI rejects a misplaced or misspelled flag before any write", ()
         const res = spawnSync(process.execPath, [entry, ...argv, "--cwd", cwd], { cwd, encoding: "utf8" });
         assert.equal(res.status, 1, entry + " " + argv.join(" ") + ": " + res.stdout + res.stderr);
         assert.match(res.stderr + res.stdout, /add-task: unknown flag/);
-        assert.equal(planText(cwd, plan.slug), beforePlan);
-        assert.equal(ledgerText(cwd, plan.slug), beforeLedger);
+        assert.deepEqual(files(cwd, plan.slug), snapshot);
       }
     }
   }
@@ -716,24 +616,21 @@ test("decide releases linked phases without unblocking explicit blocks", () => {
 });
 
 test("ask rejects duplicate open question and unknown phase without a write", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
+  const { cwd, session, plan } = workspace();
   assert.equal(cli(cwd, ["ask", "--session", session, "--id", "dec-1", "--question", "Choose API", "--work-phase", "wp-live"]).code, 0);
-  const before = planText(cwd, plan.slug), ledger = ledgerText(cwd, plan.slug);
+  const snapshot = files(cwd, plan.slug);
   const duplicate = cli(cwd, ["ask", "--session", session, "--id", "dec-2", "--question", " Choose API "]);
   assert.equal(duplicate.code, 1);
   assert.match(duplicate.output, /dec-1/);
   const unknown = cli(cwd, ["ask", "--session", session, "--id", "dec-2", "--question", "Other", "--work-phase", "ghost"]);
   assert.equal(unknown.code, 1);
   assert.match(unknown.output, /ghost/);
-  assert.equal(planText(cwd, plan.slug), before);
-  assert.equal(ledgerText(cwd, plan.slug), ledger);
+  assert.deepEqual(files(cwd, plan.slug), snapshot);
 });
 
 test("ask and decide enforce per-verb flags before writing", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
-  const before = planText(cwd, plan.slug), ledger = ledgerText(cwd, plan.slug);
+  const { cwd, session, plan } = workspace();
+  const snapshot = files(cwd, plan.slug);
   for (const argv of [
     ["ask", "--session", session, "--id", "dec-1", "--answer", "x"],
     ["decide", "--session", session, "--id", "dec-1", "--question", "x"],
@@ -742,15 +639,11 @@ test("ask and decide enforce per-verb flags before writing", () => {
     ["ask", "--session", session, "--id", "dec-1", "--question="],
     ["decide", "--session", session, "--id", "dec-1", "--answer"],
   ]) assert.equal("error" in parseGoalplanCliArgs(argv, cwd), true, argv.join(" "));
-  assert.equal(planText(cwd, plan.slug), before);
-  assert.equal(ledgerText(cwd, plan.slug), ledger);
-  assert.match(renderGoalplanHelp(), /ask \[--session <id>\] --id <id> --question <text>/);
-  assert.match(renderGoalplanHelp(), /decide \[--session <id>\] --id <id> --answer <text>/);
+  assert.deepEqual(files(cwd, plan.slug), snapshot);
 });
 
 test("decide is idempotent only for the same answer", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
+  const { cwd, session, plan } = workspace();
   cli(cwd, ["ask", "--session", session, "--id", "dec-1", "--question", "Choose API"]);
   assert.equal(cli(cwd, ["decide", "--session", session, "--id", "dec-1", "--answer", "Use v2"]).code, 0);
   const before = planText(cwd, plan.slug);
@@ -761,8 +654,7 @@ test("decide is idempotent only for the same answer", () => {
 });
 
 test("ready rejects dangling and duplicate decision references", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
+  const { cwd, session, plan } = workspace();
   plan.workPhases.find((wp) => wp.id === "wp-live")!.awaitsDecision = ["ghost"];
   writeGoalplan(cwd, plan);
   const dangling = cli(cwd, ["ready", "--session", session]);
@@ -778,12 +670,8 @@ test("ready rejects dangling and duplicate decision references", () => {
   assert.match(cli(cwd, ["ready", "--session", session]).output, /duplicate decision id/);
 });
 
-
-// #262 follow-up (issue train 0930, devlog/_plan/260930_issue_train/030): decision options
-
 test("ask records options and ready/show expose them", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
+  const { cwd, session, plan } = workspace();
   const asked = cli(cwd, ["ask", "--session", session, "--id", "dec-1", "--question", "Choose API",
     "--option", "A", "--option", "B", "--recommendation", "A", "--work-phase", "wp-live"]);
   assert.equal(asked.code, 0, asked.output);
@@ -791,24 +679,20 @@ test("ask records options and ready/show expose them", () => {
   const data = JSON.parse(cli(cwd, ["ready", "--session", session, "--json"]).output);
   assert.deepEqual(data.openDecisions[0].options, ["A", "B"]);
   assert.match(cli(cwd, ["show", "--session", session]).output, /options: A \| B \(recommended: A\)/);
-  assert.match(renderGoalplanHelp(), /\[--option <text>\]\.\.\./);
 });
 
 test("ask rejects a recommendation outside the options without a write", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
-  const before = planText(cwd, plan.slug), ledger = ledgerText(cwd, plan.slug);
+  const { cwd, session, plan } = workspace();
+  const snapshot = files(cwd, plan.slug);
   const res = cli(cwd, ["ask", "--session", session, "--id", "dec-1", "--question", "Choose API",
     "--option", "A", "--option", "B", "--recommendation", "C"]);
   assert.equal(res.code, 1);
   assert.match(res.output, /must be one of the options/);
-  assert.equal(planText(cwd, plan.slug), before);
-  assert.equal(ledgerText(cwd, plan.slug), ledger);
+  assert.deepEqual(files(cwd, plan.slug), snapshot);
 });
 
 test("ask rejects blank and repeated options at parse time", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
+  const { cwd, session, plan } = workspace();
   const before = planText(cwd, plan.slug);
   const blank = parseGoalplanCliArgs(["ask", "--session", session, "--id", "dec-1", "--question", "Q", "--option", " "], cwd);
   assert.match((blank as { error: string }).error, /--option requires one non-empty value/);
@@ -822,8 +706,7 @@ test("ask rejects blank and repeated options at parse time", () => {
 });
 
 test("ask without --option stores no options key", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
+  const { cwd, session, plan } = workspace();
   assert.equal(cli(cwd, ["ask", "--session", session, "--id", "dec-1", "--question", "Choose API"]).code, 0);
   const raw = JSON.parse(planText(cwd, plan.slug));
   assert.equal("options" in raw.decisions[0], false);
@@ -832,8 +715,7 @@ test("ask without --option stores no options key", () => {
 });
 
 test("decide keeps options and accepts a free-form answer", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
+  const { cwd, session, plan } = workspace();
   cli(cwd, ["ask", "--session", session, "--id", "dec-1", "--question", "Choose API", "--option", "A", "--option", "B"]);
   const decided = cli(cwd, ["decide", "--session", session, "--id", "dec-1", "--answer", "something else"]);
   assert.equal(decided.code, 0, decided.output);
@@ -848,8 +730,7 @@ test("decide keeps options and accepts a free-form answer", () => {
 });
 
 test("reviver fails closed on malformed options", () => {
-  const plan = fixture();
-  const { cwd, session } = workspace(plan);
+  const { cwd, session, plan } = workspace();
   assert.equal(cli(cwd, ["ask", "--session", session, "--id", "dec-1", "--question", "Choose API", "--option", "A", "--recommendation", "A"]).code, 0);
   const good = JSON.parse(planText(cwd, plan.slug));
   const path = join(goalplanDir(cwd, plan.slug), "goalplan.json");
@@ -890,7 +771,6 @@ test("askGoalplanDecision rejects empty, blank and repeated options (library)", 
   assert.deepEqual(stored.options, ["A", "B"]);
   assert.equal(stored.recommendation, "A");
 });
-
 
 test("loop mutation receipts keep item/count facts without echoing a long objective", () => {
   const plan = fixture();

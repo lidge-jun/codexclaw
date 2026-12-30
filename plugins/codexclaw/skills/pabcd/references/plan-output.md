@@ -15,7 +15,7 @@ not silently remove a field.
 | Stop condition | When the authorized work ends; plan-only stops after returning the requested plan. |
 | Memory artifact | Where the plan/evidence is recorded. For a no-file request, name this returned plan rather than creating a file. Authorized persistent execution still follows the implementation-unit record rules. |
 | Expected terminal outcomes | What success, unresolved requirements or blocked execution would mean for this scope. Report outcomes are not new FSM phases or host goal statuses. |
-| Escalation condition | What requires main/user direction. Before delegated recovery, follow [retirement and handoff](../../loop/references/waiting.md#retirement-and-handoff) (DISPATCH-RETIRE-01) and [configured first fallback](delegation.md#configured-first-fallback). Pushing a slice to a worker requires a P-phase amendment, never a mid-B improvisation. |
+| Escalation condition | What requires main/user direction. Before delegated recovery, follow [retirement and handoff](../../loop/references/waiting.md#retirement-and-handoff) (DISPATCH-RETIRE-01) and [configured first fallback](delegation-recipes.md#configured-first-fallback). Pushing a slice to a worker requires a P-phase amendment, never a mid-B improvisation. |
 
 HOTL goal plans also state the cxc-loop resource bounds. Follow the live host
 goal-tool contract; do not invent a token or time budget that the user did not set.

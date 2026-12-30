@@ -15,7 +15,7 @@ import { DurableStateDisabledError, durableDir } from "./state-root.js";
 import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { STATE_DIR, INTERVIEWS_SUBDIR, sanitizeKey } from "./state.js";
+import { INTERVIEWS_SUBDIR, sanitizeKey } from "./state.js";
 import { splitLines } from "./text-lines.js";
 
 
@@ -63,7 +63,7 @@ export function readQaEvents(cwd        , sessionId        )                    
     try {
       const o = JSON.parse(t)           ;
       if (isRecord(o) && (o.event === "question_asked" || o.event === "answer_recorded") && typeof o.eventId === "string") {
-        out.push(o                    );
+        out.push(o                               );
       }
     } catch {
       // skip malformed line

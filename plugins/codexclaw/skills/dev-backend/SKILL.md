@@ -1,6 +1,6 @@
 ---
 name: cxc-dev-backend
-description: "Use for APIs, servers, jobs, queues and app databases. Triggers: REST, GraphQL, migration, query optimization, middleware, caching, 백엔드, API 작업, 마이그레이션, 쿼리 최적화. Analytics pipelines use cxc-dev-data."
+description: "APIs, servers, queues and transactional databases. REST, GraphQL, caching, 백엔드, 마이그레이션, 쿼리 최적화."
 metadata:
   last-verified: "2026-12-26"
   short-description: "Build and change APIs, services, jobs and application databases."
@@ -9,13 +9,7 @@ metadata:
 
 # Change a backend
 
-Use this when a change touches an API, server, background job, queue or application database.
-Analytics and data pipelines belong to [dev-data](../dev-data/SKILL.md). Rollout, rollback and alert
-routing belong to `dev-devops`. Also load [dev-security](../dev-security/SKILL.md) when the change
-touches login, permissions, secrets or a new source of untrusted input. The scope, deletion and
-proof rules in [dev](../dev/SKILL.md) apply. Read it if it is not loaded yet.
-
-A small local fix needs steps 1, 3 and 6 for the changed behavior only.
+Apply [dev](../dev/SKILL.md). Route analytics to [dev-data](../dev-data/SKILL.md), rollout to `dev-devops`, new trust boundaries to [dev-security](../dev-security/SKILL.md). Small fixes use 1, 3 and 6.
 
 ## 1. Read the existing contract
 
@@ -23,18 +17,11 @@ A small local fix needs steps 1, 3 and 6 for the changed behavior only.
 git ls-files | grep -E '(package\.json|pyproject\.toml|go\.mod|Cargo\.toml|openapi[^/]*|schema\.prisma)$'
 ```
 
-Then read one neighboring endpoint from route to query, with its error handler and test. Follow its
-layers, names, error shape and response shape. Do not add a second framework, error class or
-response envelope. Continue when you can name the endpoint you are copying and the test command.
+Trace a neighboring route to its query, error handler and test. Reuse its framework and response shape.
 
 ## 2. Write the contract first
 
-For each operation, state the method and path, the input schema, the success status and body, every
-error status with its code, who may call it, and whether a retry is safe.
-
-Removing or renaming a field, changing its type, making an optional input required, or changing a
-status code breaks clients. Add a new optional field or endpoint instead. If a break is intended,
-follow [API lifecycle](references/core/api-lifecycle.md).
+Specify method, path, caller, inputs, success body, error codes and retry safety. Prefer optional additions. Renames, type or status changes and new required inputs need a migration.
 
 ## 3. Implement
 
@@ -65,9 +52,7 @@ which cannot run inside a transaction.
 
 ## 5. Check the queries
 
-Run `EXPLAIN` on new or changed queries against a realistic row count. `EXPLAIN ANALYZE` executes the
-statement, including writes, so use it only on a database where that is safe. Count the queries a list
-endpoint sends. The count must stay the same when the page has more rows.
+Use `EXPLAIN` at realistic scale. ANALYZE executes writes. Double page size and check query count stays flat.
 
 ## 6. Prove it
 
@@ -95,12 +80,12 @@ Report the commands, their results and every check you did not run.
 
 ## References
 
-Open a file only when its row matches. When another skill cites a section of this one, §0 and §1 are in
-Setup, §2 to §5 in Request contracts, and §6 to §12 in Production delivery.
+Open only the matching reference. Skip the table if the procedure suffices.
 
 | When | Read |
 |---|---|
-| New project, or the stack or protocol is undecided | [Setup](references/core/01-backend-setup.md), then [architecture](references/core/architecture.md) for splitting services |
+| New project, or the stack or protocol is undecided | [Setup](references/core/01-backend-setup.md) |
+| Splitting services | [Architecture](references/core/architecture.md) |
 | No neighboring endpoint exists to copy | [CRUD API](references/core/crud-api.md) |
 | Layers, error mapping, middleware order or response envelope | [Request contracts](references/core/03-request-contracts.md) |
 | REST conventions, pagination, GraphQL, gRPC or tRPC | [API design](references/core/api-design.md) |
@@ -108,10 +93,14 @@ Setup, §2 to §5 in Request contracts, and §6 to §12 in Production delivery.
 | SSE, WebSocket, queues, timeouts or shutdown | [Connections and queues](references/core/02-connections-queues.md) |
 | Calls to other services | [Resilience](references/core/resilience.md) |
 | Cache keys, expiry or CDN headers | [Caching](references/core/caching.md) |
-| Traces, metrics, logs or health endpoints | [Observability](references/core/observability.md), [health checks](references/core/health-checks.md) |
+| Traces, metrics or logs | [Observability](references/core/observability.md) |
+| Probe semantics | [Health checks](references/core/health-checks.md) |
 | CPU-heavy or untrusted code | [Process isolation](references/core/process-isolation.md) |
-| Stack-specific code | [Node](references/stacks/node.md), [Python](references/stacks/python.md), [database](references/stacks/database.md) |
-| Model serving, LLM or retrieval features | [ML serving](references/core/ml-serving.md), [LLM integration](references/core/llm-integration.md) |
+| Node framework or ESM | [Node](references/stacks/node.md) |
+| Python async or ORM | [Python](references/stacks/python.md) |
+| PostgreSQL or MongoDB tuning | [database](references/stacks/database.md) |
+| Inference runtime or batching | [ML serving](references/core/ml-serving.md) |
+| Prompts or retrieval | [LLM integration](references/core/llm-integration.md) |
 | Push, offline sync or mobile tokens | [Mobile API](references/core/mobile-api.md) |
-| Reviewing or repairing weak backend code | [Common faults](references/core/anti-slop-backend.md) |
+| OpenAPI and client generation | [API docs](references/api-docs.md) |
 | Performance targets, templates, SEO endpoints or release handoff | [Production delivery](references/core/04-production-delivery.md) |

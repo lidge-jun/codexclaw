@@ -2,6 +2,7 @@
 name: cxc-repo-map
 description: "Use for repo structure and symbol maps. Triggers: repo map, codebase overview, architecture map, 와꾸."
 metadata:
+  last-verified: "2026-12-30"
   short-description: "One-shot map of files and the symbols they define, for unfamiliar code."
 ---
 

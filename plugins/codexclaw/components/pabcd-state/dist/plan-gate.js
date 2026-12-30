@@ -1,23 +1,14 @@
 /**
- * plan-gate.ts — on-disk plan-artifact gate for the P>A edge (260714 wp2).
- *
- * attest.ts stays pure (no IO) per its header contract; THIS module owns the
- * filesystem side: P>A only advances when the attestation names a real
- * devlog/_plan unit that already contains numbered plan docs
- * (DIFFLEVEL-ROADMAP-01 / LEXICO-SPLIT-01). A chat-message plan or a one-line
- * `did` no longer satisfies P — the plan must exist as files. It also checks the
- * research entry (RESEARCH-GATE-01): a skip reason, or a record with its parts.
- *
- * Caller gates the edge (state.phase === "P" && verb === "A"); `att` may be
- * null (bare `cxc orchestrate A`) — the gate still fires so the FIRST error
- * names planUnit. Fail-closed on the P>A edge; other edges never call this.
+ * plan-gate.ts — fail-closed on-disk plan-artifact & RESEARCH-GATE-01 gate for P>A.
+ * Verifies planUnit has numbered plan docs (DIFFLEVEL-ROADMAP-01 / LEXICO-SPLIT-01) and a valid research entry.
  */
 
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 
-import { PLACEHOLDER_DID,                  } from "./attest.js";
+import { isTrivialSkipReason, PLACEHOLDER_DID,                  } from "./attest.js";
+
 import { devlogLabel } from "./state-root.js";
 
 
@@ -35,10 +26,11 @@ import { devlogLabel } from "./state-root.js";
 
 /** Numbered plan doc: 000_plan.md, 010_phase1_x.md, ... (3-digit repo convention). */
 const NUMBERED_DOC_RE = /^\d{3}_.+\.md$/;
+const PLAN_CLASS_RE = /^\s*(?:[-*]\s+)?(?:Request\s*\/\s*)?(?:Work[\s-]*)?Class\s*:\s*(C[0-5])\b/i;
 
 const RESEARCH_EXAMPLE =
   '"research":{"size":"skip","reason":"<why no research can change this plan>"} or ' +
-  '"research":{"size":"standard|deep","record":"001_research.md"}';
+  '"research":{"size":"standard|deep","record":"000_plan.md"} (default inline, or "001_research.md")';
 const TABLE_RULE = /^\s*\|(?=.*-)[\s|:-]+$/;
 const OPENED_SOURCE = /(?:https?:\/\/\S+|[\w./-]+:\d+).*\bopened \d{4}-\d{2}-\d{2}\b/i;
 const NOT_A_SOURCE = /\b(?:not|never)(?: yet)? opened\b|https?:\/\/(?:[\w-]+\.)*example\.(?:com|org|net)\b/i;
@@ -109,17 +101,17 @@ function checkResearch(att             , unit        )                          
   const refuse = (reason        ) => ({ ok: false         , reason: reason + " (RESEARCH-GATE-01, cxc-pabcd research-gate.md)." });
   if (!entry) return refuse('P -> A requires "research": ' + RESEARCH_EXAMPLE);
   if (entry.size === "skip") {
-    if (!entry.reason || PLACEHOLDER_DID.test(entry.reason) || /^<[^<>]*>$/.test(entry.reason)) {
-      return refuse('research.size "skip" requires "reason": name the repository pattern, the reproduction or the user limit that makes research unnecessary');
+    if (isTrivialSkipReason(entry.reason)) {
+      return refuse('research.size "skip" requires "reason": name the repository pattern, the reproduction or the user limit that makes research unnecessary (at least 15 chars, not a trivial excuse)');
     }
-    return { ok: true, research: { size: "skip", reason: entry.reason } };
+    return { ok: true, research: { size: "skip", reason: entry.reason .trim() } };
   }
   if (entry.size !== "standard" && entry.size !== "deep") {
     return refuse('research.size must be "skip", "standard" or "deep", got "' + entry.size + '"');
   }
   const record = entry.record ?? "";
   if (basename(record) !== record || !NUMBERED_DOC_RE.test(record)) {
-    return refuse('research.size "' + entry.size + '" requires "record": the file name of a numbered document directly inside planUnit, for example 001_research.md');
+    return refuse('research.size "' + entry.size + '" requires "record": the file name of a numbered document directly inside planUnit, for example 000_plan.md (default inline) or 001_research.md');
   }
   let content        ;
   try {
@@ -144,7 +136,8 @@ export function validatePlanArtifacts(att                    , cwd        )     
         "Scaffold one with `cxc plan init <slug>` if missing, write the docs, then re-attest. " +
         "Put the JSON in a file and pass --attest-file <path> (required on Windows, where " +
         "inline JSON cannot survive shell argument parsing): " +
-        `{"from":"P","to":"A","did":"...","planUnit":"${devlogLabel(cwd, "_plan", "...")}","research":{"size":"standard","record":"001_research.md"}}. ` +
+        `{"from":"P","to":"A","did":"...","planUnit":"${devlogLabel(cwd, "_plan", "...")}","research":{"size":"standard","record":"000_plan.md"}}` +
+        ' (default inline, or "001_research.md"). ' +
         'When no research can change the plan, use "research":{"size":"skip","reason":"..."}.',
     };
   }
@@ -181,8 +174,25 @@ export function validatePlanArtifacts(att                    , cwd        )     
   }
   const research = checkResearch(att, unit);
   if (!research.ok) return research;
+  const { workClass, placeholder } = readPlanClass(unit);
+  if (placeholder && !att.workClass?.trim()) {
+    return { ok: false, reason: `000_plan.md still has unfilled workClass placeholder '${placeholder}'; replace it with C0..C5 or pass workClass in --attest` };
+  }
   // Normalized relative to cwd: the round binding compares paths, and an absolute
   // attestation and a relative one naming the same unit must not read as different.
   const rel = relative(resolve(cwd), unit);
-  return { ok: true, unit: rel === "" ? "." : rel, research: research.research };
+  return { ok: true, unit: rel === "" ? "." : rel, research: research.research, ...(workClass ? { workClass } : {}) };
+}
+
+function readPlanClass(unit        )                                                  {
+  let raw        ;
+  try { raw = readFileSync(join(unit, "000_plan.md"), "utf8"); } catch { return {}; }
+  const text = raw.replace(/\r\n/g, "\n").replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, "")
+    .replace(/\*\*|__|`/g, "");
+  const placeholder = /Class\s*:\s*(<[^>]+>)/i.exec(text)?.[1];
+  for (const line of text.split("\n")) {
+    const match = PLAN_CLASS_RE.exec(line);
+    if (match) return { workClass: match[1].toUpperCase()             , placeholder };
+  }
+  return { placeholder };
 }

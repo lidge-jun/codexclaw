@@ -1,10 +1,6 @@
 # Circular Dependency Detection & Resolution
 
-Last reviewed: 2026-12-26
-
-Deep reference for detecting, classifying, and resolving circular dependencies across ecosystems.
-
----
+Run the same resolver on both revisions. Verify it sees a known import through each alias. For a new CI rule use a temporary cycle and a clean control, then remove only those probes.
 
 ## Detection Commands
 
@@ -12,9 +8,9 @@ Deep reference for detecting, classifying, and resolving circular dependencies a
 
 ```bash
 # madge — the standard tool for JS/TS circular detection
-npx madge --circular --extensions ts,tsx src/   # exits 1 on a cycle
+npx madge --circular --extensions ts,tsx --ts-config tsconfig.json src/   # exits 1 on a cycle
 # With path aliases add --ts-config tsconfig.json; otherwise madge skips them and reports no cycle
-npx madge --circular --extensions ts,tsx --image graph.svg src/  # visual graph
+npx madge --circular --extensions ts,tsx --ts-config tsconfig.json --image graph.svg src/  # visual graph
 
 # dpdm — faster for single-entry analysis
 # --exit-code is required for a gate; without it dpdm exits 0 even when it prints a cycle

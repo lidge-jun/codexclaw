@@ -8,5 +8,5 @@ or published when that outcome was observed. Describe the useful result concisel
 [Source patterns](source-patterns.md) records the GitHub references,
 observed dates, licensing and adopted/rejected ideas. Read it when borrowing further
 material or refreshing the skill, not for every small diagram. Existing
-`visualize-contract.md` and `../upstream` are historical snapshots/maintenance
+[visualize-contract.md](visualize-contract.md) and `../upstream` are historical snapshots/maintenance
 aids. The current exposed host skill wins; a snapshot cannot grant renderer support.

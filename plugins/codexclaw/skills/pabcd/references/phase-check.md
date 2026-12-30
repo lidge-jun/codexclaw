@@ -1,11 +1,17 @@
 # Check phase
 
+## C-Gate
+
+**STRICT** Reject C>D for any [Family Invariants](../../dev/SKILL.md#family-invariants) violation or missing proof. Review the full PR, including removed coverage, test value, comments and repeat corrections. Require the [review fields](phase-control.md#test-additions) only for added test lines. Growth notes alone never block.
+
+## Evidence
+
 4. **C — Check**: Run the relevant real verification at the dev §3 work-class floor, plus adversarial review. Runnable source changes use the applicable build/typecheck/tests; docs-only changes use document/contract checks and semantic review, not unrelated product suites. Capture fresh output as evidence. Do not claim pass without artifact-level proof. When the unit changed a user-facing surface (web/TUI/CLI/API/desktop), C also closes with a `cxc-qa` evidence matrix — real invocations, adversarial classes, teardown receipts (E7 discipline; see `../../qa/SKILL.md`).
 
    **SoT sync (DEFAULT, SOT-SYNC-01):** locate the repo's general source-of-truth
    docs (architecture/INDEX docs, or equivalent) — found in P, patched HERE so SoT
    and code never diverge silently; if the repo has none, recommend creating one
-   ([dev-scaffolding](../../dev-scaffolding/references/source-of-truth-layout.md) §2.1) in the D summary.
+   ([Implementation units](implementation-units.md)) in the D summary.
 
    **C-READER-01 (DEFAULT):** when the work-phase delivers a document, report or
    visualization to a person, C includes the fresh-reader check from
@@ -27,8 +33,8 @@
    not correct -- static gates do not satisfy this rule. Defaults (HEURISTIC -- deviate
    with a stated reason): 1280x720 viewport; stateful artifacts driven until the first
    interactive state change. Evidence scales with class: C2-C3 record the observation in
-   the attestation narrative; C4 (STRICT) additionally persists the screenshot to the
-   devlog. The render observation is valid `checkOutput` evidence for C->D and the `did`
+   the attestation narrative; C4 (STRICT) additionally persists the screenshot outside
+   `devlog/` and records its location in Markdown (CORR-005). The render observation is valid `checkOutput` evidence for C->D and the `did`
    must reference it. Excluded: pure logic/config/prose covered by its own test suite.
    (Adopted 2026-07-05 from fablize verification-grounding; devlog
    `260705_pabcd_render_grounding`.)

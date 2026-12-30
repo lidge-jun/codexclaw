@@ -1,8 +1,6 @@
 # Vite / Vitest Debugging
 
-Covers Vite 8 (Rolldown/Oxc era), Vitest 4 and 5 (browser mode, visual regression),
-HMR diagnosis, build-time silent failures.
-Lineage: gpt-5.5 Tier-2 research (2026-07-07).
+Run `vitest run` outside watch mode. If only watch fails, inspect invalidation. If only production fails, compare `vite build` output.
 
 ## Phase 0 — Environment Detection
 
@@ -79,10 +77,11 @@ parallelism (`--no-file-parallelism`) before changing pools.
 
 ## Cleanup
 
+Detach and stop only processes started for this run. Restore prior flags and remove only your probes and generated artifacts.
+
 ```bash
 # remove debugger-only flags: --inspect-brk, --test-timeout=0, --no-file-parallelism, --debug
 # revert temporary forwardConsole overrides, forced sourcemaps, diagnostic plugins
-rm -rf .vitest-attachments test-results *.cpuprofile
 # final proof: normal build + focused test without debug flags
-vite build && vite preview
+vite build && vitest run
 ```

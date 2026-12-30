@@ -2,63 +2,58 @@
 name: cxc-dev-visualizer
 description: "Use for visual explanations and documents. Skip for app screens and text-only answers. Triggers: diagrams, charts, interactive models, HTML reports, infographics, 시각화, 그려줘, 문서 만들어줘, 보고서, PDF 생성."
 metadata:
-  last-verified: "2026-11-21"
+  last-verified: "2026-12-30"
   short-description: "Diagrams, charts, reports and PDFs, checked in proportion to risk."
   keywords: [diagram, visualization, visualize, document, report, SVG, HTML, PDF, interactive, cover, contents, storyline]
 ---
 
 # Diagrams, charts, reports and PDFs
 
-Turn a question and its data into one visual or document that answers it. App screens and components belong to `dev-design`. A request for a table or plain text stays text.
+Turn a question and data into one visual or document. App screens belong to `dev-design`; plain text or table requests stay text.
 
-VIZ-SCOPE-01: make only the artifact that was asked for. Do not publish, upload, install tools or start other work.
+VIZ-SCOPE-01: produce only the requested artifact—no publishing, uploading, tool installs, or extra work.
 
 ## Procedure
 
-1. Name the reader, the question and the output format. Keep a requested format, template and section order. "문서 만들어줘" without a format means a readable HTML file. Say so and continue.
-2. Read the supplied data first. Keep sources, dates, units and doubt. Never invent a number. Label illustrative data.
-3. Pick the route:
+1. Name reader, question, and format; keep requested templates/order. `"문서 만들어줘"` without a format means readable HTML (state and continue).
+2. Read supplied data first; preserve sources, dates, units, and uncertainty. Never invent numbers; label illustrative data.
+3. Open **only** the focused reference for the route:
 
-   | Result | Make it with | Read first |
+   | Deliverable / trigger | Make with | Read first |
    |---|---|---|
-   | Visual inside this conversation | The host's `visualize` skill if it is listed, else Mermaid if the host renders it | that skill, or [delivery limits](reference/environment-detection.md) |
-   | Diagram or infographic file | SVG | [Diagram types](reference/diagram-types.md), [SVG and interaction](reference/svg-and-interaction.md) |
-   | HTML page or short document | Semantic HTML | [Composition](reference/artifact-composition.md), [Reader documents](reference/reader-documents.md) |
-   | Interactive model | HTML with one visual and the inputs that change it | [SVG and interaction](reference/svg-and-interaction.md) |
-   | Report over about four pages | Storyline, then [paged-report.html](assets/paged-report.html) and `scripts/export-paged-report.mjs <in.html> <out.pdf>` | [Report writing](reference/report-writing.md), [Documents and PDF](reference/document-pdf.md) |
-   | Other PDF or handout | An available print engine | [Documents and PDF](reference/document-pdf.md) |
-   | Word, Slides or a spreadsheet | The skill for that format, with visuals from here | that skill |
-   | Scientific figure | The project's plotting library | that library's documents |
+   | In-conversation visual | Host `visualize` skill if listed, else Mermaid | Host skill or [environment-detection.md](reference/environment-detection.md) |
+   | Diagram / infographic type | SVG | [diagram-types.md](reference/diagram-types.md) |
+   | SVG geometry / interactive model | HTML + measured SVG / local controls | [svg-and-interaction.md](reference/svg-and-interaction.md) |
+   | Standalone HTML / short doc | Semantic HTML | [artifact-composition.md](reference/artifact-composition.md) |
+   | Reader structure (`READER-DOC-01..05`) | Pointer to canonical `dev` owner | [reader-documents.md](reference/reader-documents.md) |
+   | Multi-page report (> ~4 pages) | Storyline → [paged-report.html](assets/paged-report.html) + `scripts/export-paged-report.mjs` | [report-writing.md](reference/report-writing.md) |
+   | Print / PDF export & CJK print | Local Chromium / WeasyPrint | [document-pdf.md](reference/document-pdf.md) |
+   | Word, Slides, Sheet, Sci plot | Format skill or project plotting lib | That skill / lib |
 
-4. Compose:
-   - One claim per figure. Put a verb on each connector and a mark for each number. Split a diagram above about nine nodes.
-   - Use the project's design tokens or `DESIGN.md`. If there are none, use neutral defaults and say so once.
-   - One accent color marks the data that carries the claim. Controls stay neutral. No colored bar on one side of a box.
-   - Never use color as the only signal. Give each figure a text alternative.
-5. Check it at the level below, save it where the user can keep it, and return an absolute link. If an export tool is missing, deliver the editable source and name the missing output. Printable HTML is not a PDF.
+4. Compose: one claim per figure, verb on every edge, mark for every number, split above ~9 nodes; reuse project tokens/`DESIGN.md` (or state neutral defaults once); one accent for claim-carrying data, neutral controls, no one-sided accent bars, never color alone, text alternative on every figure.
+5. Verify per risk tier, save to an authorized durable path, and return an absolute link. If export tooling is missing, deliver editable source and name the gap (printable HTML is not a PDF).
 
-## Verify in proportion to what can break
+## Verify in proportion to risk
 
-VIZ-VERIFY-SCALE-01: check what you cannot see from the source.
+VIZ-VERIFY-SCALE-01: check what cannot be seen from source alone.
 
 | Delivering | Check |
 |---|---|
-| Visual in this conversation, or a fenced diagram | Reread the source once |
-| Small static HTML or SVG with no data, library or export | Reread the source |
-| Marks drawn from data, computed connectors, a library, a web font, or inputs | `node scripts/look.mjs <file>` from this skill's folder. Fix every `✗`, look at its contact sheet, and change the main input once (DIAGRAM-RENDER-VERIFY-01) |
-| PDF, print or paged report | `look.mjs` on the HTML, then read the exported pages at the level you state: draft, standard or publication ([Computed verification](reference/computed-verification.md)) |
+| In-conversation visual, fenced diagram, or small static HTML/SVG | Reread source once |
+| Data marks, computed connectors, library, web font, or inputs | `node scripts/look.mjs <file>` from this skill dir; fix every `✗`, inspect contact sheet, exercise main input once (DIAGRAM-RENDER-VERIFY-01) |
+| PDF, print, or paged report | `look.mjs` on HTML, then inspect exported pages at stated profile: `draft`, `standard`, or `publication` ([computed-verification.md](reference/computed-verification.md)) |
 
-`look.mjs` starts an installed browser. When your host has its own browser, open the file there at 390 and 1280 px instead, and run `look.mjs` only if the user agrees.
+Use host browser at 390 and 1280 px when available; run `look.mjs` only if the user agrees. Exit `3` (`NOT_RUN`) means nothing rendered—never report unrun checks as passed. Re-render after fixes.
 
-If `look.mjs` exits 3 (`NOT_RUN`), nothing was rendered. Never report a check you did not run as passed. After any reported defect, render each fix before you send it.
+## Conditional references
 
-## Read when it applies
-
-| When | Read |
+| Trigger | Reference |
 |---|---|
-| The design direction is open | [Visual design](reference/visual-design.md) |
-| Choosing a chart for a finding | [Exhibit recipes](reference/exhibit-recipes.md) |
-| English or bilingual report | [English authoring](reference/english-authoring.md) |
-| Report built from the JSON model, or its check levels | [Report pipeline](reference/report-pipeline.md) |
-| Borrowing a pattern or asset | [Delivery and sources](reference/delivery-and-provenance.md) |
-| Asked to maintain this skill | [Maintenance](reference/port-maintenance.md) |
+| Visual direction, print floor (`REPORT-VIZ-01`), anti-dashboard rules | [visual-design.md](reference/visual-design.md) |
+| Analytical exhibit contract & recipes | [exhibit-recipes.md](reference/exhibit-recipes.md) |
+| Report page roles (`Cover`, `Summary`, `Exhibit`, `Appendix`) | [page-role-catalog.md](reference/page-role-catalog.md) |
+| English / bilingual report from Korean sources | [english-authoring.md](reference/english-authoring.md) |
+| JSON report model, research handoff, PDF QA receipt profiles | [report-pipeline.md](reference/report-pipeline.md) |
+| Optional legacy CDN HTML templates | [html-templates.md](reference/html-templates.md) |
+| Pattern borrowing & provenance | [delivery-and-provenance.md](reference/delivery-and-provenance.md) |
+| Skill maintenance / porting | [port-maintenance.md](reference/port-maintenance.md) |
