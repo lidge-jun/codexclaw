@@ -219,7 +219,7 @@ describe("run-trusted-base-policy", () => {
       const head = commit(dir, "bloat-devlog");
 
       git(dir, ["checkout", "-q", base]);
-      assert.equal(readFileSync(join(dir, "devlog/note.md"), "utf8"), "short\n");
+      assert.equal(readFileSync(join(dir, "devlog/note.md"), "utf8").replace(/\r\n/g, "\n"), "short\n");
 
       const res = runDualPolicy(dir, base, head);
       assert.deepEqual(res, { ok: false, basePass: "failed", headPass: "not-run" });
