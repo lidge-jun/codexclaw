@@ -6,6 +6,25 @@ All notable changes to codexclaw are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-31
+
+### Added
+
+- **Zero-dependency mechanical discipline CLI (`cxc lint`, `cxc correct`, `cxc pr-wait`)** shipped inside `plugins/codexclaw/` with zero `node_modules`:
+  - `cxc lint --files|--check|--exports|--lower`: lexical comment/wrapper/re-export/test-slop/explicit-`any`/polling-loop linter, production-only unused-export and cycle/boundary checker, and shrink-only file/function/type-cycle baselines.
+  - `cxc correct --check` and the new `cxc-correct` skill: 2-occurrence recurring-mistake promotion loop verified by 8 red/green correction fixture pairs (`CORR-001` through `CORR-008`).
+  - `cxc pr-wait`: head-SHA-bound pull request readiness waiter with `--stable 2`, `mergeStateStatus` enforcement, and paginated GraphQL unresolved review-thread checks.
+- **Dual-Policy Trusted Base CI & repository hardening**:
+  - `.github/scripts/run-trusted-base-policy.mjs` evaluates candidate trees with base-branch policy first and runs candidate probes in isolated child processes with parent-only judging.
+  - Structural per-job `ci.yml` and case-insensitive strict `tsconfig` anti-tamper in `.github/scripts/check-diff.mjs`, strict `npm run typecheck` across all 9 components and the GUI, 35/35 SHA-pinned GitHub Actions, 12/12 `persist-credentials: false`, `.github/CODEOWNERS`, and `.github/dependabot.yml` (3-day cooldown).
+- **Reproducible skill routing and lift evaluation**: `plugins/codexclaw/scripts/run-skill-eval.mjs` and gate-verified `plugins/codexclaw/skills/evidence.json` (isolated Codex CLI 0.180.0 runs: 24/24 routing, 90% -> 100% workflow rubric, 58.34% -> 100% code-review defect recall).
+
+### Changed
+
+- **Skills trimmed from 25 to 23**: retired `dev-scaffolding` (folded into `dev-architecture` / `dev-backend`) and `lunasearch` (folded into `search/references/parallel-search.md`), added `correct`, enforced a hard `<= 7,900B` `SKILL.md` budget for Codex's 8 KB cutoff (`dev/SKILL.md` reduced from 11,267 B to 7,761 B), and narrowed implicit invocation to 5 eval-proven skills.
+- **Compact PABCD planning & monotonic `workClass`**: `cxc plan init` defaults to a single `000_plan.md` (`--phases 0`, `--research inline|separate|skip`), `pabcd-state` persists monotonic `workClass` across transitions, and `plan-gate` fails closed on unfilled Markdown-formatted class placeholders.
+- **Repository debloat & governance**: purged 1,366 obsolete historical devlogs (`73.38 MB -> 505 KB`, Markdown-only `1.0 MB` budget), applied the Orca 7-Whitelist test keep bar (`229 -> 126` test files, `-13,124` lines, `2,244` tests passing with 0 failures), and embedded the 5-layer pyramid, Orca 7-Whitelist, and 6 instruction-injection heuristics in `AGENTS.md` and core skills.
+
 ## [0.5.0] - 2026-12-27
 
 ### Skills
