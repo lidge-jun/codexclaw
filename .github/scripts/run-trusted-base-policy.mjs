@@ -47,13 +47,14 @@ function resolveBase(cwd, rawTarget, head) {
 }
 
 function extractTree(cwd, ref, destDir, paths = []) {
-  const tarPath = join(destDir, ".cxc-archive.tar");
+  const tarName = ".cxc-archive.tar";
+  const tarPath = join(destDir, tarName);
   const args = ["archive", "--format=tar", `--output=${tarPath}`, ref];
   if (paths.length) args.push("--", ...paths);
   const archive = spawnSync("git", args, { cwd });
   if (archive.status !== 0) throw new Error(`git archive failed at ${ref}: ${(archive.stderr || "").toString().trim()}`);
   try {
-    const untar = spawnSync("tar", ["-xf", tarPath, "-C", destDir]);
+    const untar = spawnSync("tar", ["-xf", tarName], { cwd: destDir });
     if (untar.status !== 0) throw new Error(`tar extract failed at ${ref}: ${(untar.stderr || "").toString().trim()}`);
   } finally {
     rmSync(tarPath, { force: true });
