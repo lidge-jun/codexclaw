@@ -1,7 +1,7 @@
 # Architecture Patterns
 
 When to use which pattern, how to structure code, and when to split.
-Synthesized from dev-backend + dev-scaffolding + senior-architect (alirezarezvani).
+Synthesized from dev-backend + senior-architect (alirezarezvani).
 
 ---
 
@@ -31,7 +31,7 @@ Routes → Controllers → Services → Repositories → Database
 | Module needs different scaling             | Extract to separate service          |
 | Separate team needs independent deploy     | Extract to microservice              |
 | Technology mismatch (Python ML + Node API) | Separate per technology              |
-| File > 400 lines                           | Look for a second responsibility     |
+| File > 500 TS/JS code lines                           | Look for a second responsibility     |
 | Feature > 10 files                         | Create sub-folders by responsibility |
 | **Everything else**                        | Keep in monolith                     |
 
@@ -110,7 +110,7 @@ TimescaleDB → Time-series with SQL
 
 ## Project Layout
 
-For folder structure, file placement and feature entry files, use `dev-scaffolding`.
+For folder structure, file placement and feature entry files, use `dev-architecture`.
 
 ---
 

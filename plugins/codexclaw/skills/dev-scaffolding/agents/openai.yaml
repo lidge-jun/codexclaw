@@ -1,5 +1,0 @@
-interface:
-  display_name: "cxc-dev-scaffolding"
-  short_description: "Project and module setup, structural audits and documentation."
-policy:
-  allow_implicit_invocation: false

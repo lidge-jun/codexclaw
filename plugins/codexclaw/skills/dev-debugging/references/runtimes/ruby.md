@@ -1,8 +1,6 @@
 # Ruby Debugging
 
-Covers Ruby 3.2+ (bundled `debug` gem), Rails, pry. The `debug` gem / `rdbg`
-is now the standard; `byebug` is legacy for Ruby < 3.2.
-Lineage: gpt-5.5 Tier-2 research (2026-07-07).
+Check `bundle exec rdbg --version` in the app bundle. Attach to the worker handling the request.
 
 ## Phase 0 — Environment Detection
 
@@ -59,9 +57,9 @@ on exception class, `irb` drop into IRB with frame locals.
 
 ## Cleanup
 
+Detach and stop only processes started for this run. Restore prior flags and remove only your probes and generated artifacts.
+
 ```bash
 # Remove debug statements
 rg 'binding\.break|binding\.irb|binding\.pry|require.*debug/open' --type ruby
-git checkout <file>
-unset RUBY_DEBUG_PORT RUBY_DEBUG_HOST RUBY_DEBUG_OPEN
 ```

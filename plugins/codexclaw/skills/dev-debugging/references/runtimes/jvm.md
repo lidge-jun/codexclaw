@@ -1,9 +1,6 @@
 # JVM Debugging (Java / Kotlin)
 
-Covers JDK 21+, Kotlin coroutines, GraalVM native-image. The JVM has
-world-class live diagnostics — `jcmd` is the workhorse, JFR is the profiler,
-JDWP is the attach protocol.
-Lineage: gpt-5.5 Tier-2 research (2026-07-07).
+For a hang, compare two `jcmd "$PID" Thread.print` snapshots. Inspect persistent lock owners before starting a recording.
 
 ## Phase 0 — Environment Detection
 
@@ -29,7 +26,7 @@ containerized JVMs may not be visible from the host.
    duration=120s filename=debug.jfr`, then `jfr view hot-methods debug.jfr`.
    Low overhead, production-safe.
 4. **JDWP attach (JDB / IntelliJ)** — for stepping/breakpoints. Launch with
-   `-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005`,
+   `-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:5005`,
    then `jdb -attach 5005`. IntelliJ remote debug is richer for Kotlin/watches.
 5. **Kotlin coroutine debugger** — `kotlinx-coroutines-debug` +
    `DebugProbes.dumpCoroutines()` or IntelliJ's coroutine tab.
@@ -40,7 +37,7 @@ containerized JVMs may not be visible from the host.
 
 ```bash
 # JDWP listener (attach from JDB or IntelliJ)
-java -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005 -jar app.jar
+java -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:5005 -jar app.jar
 jdb -attach 5005
 
 # Live diagnostics
@@ -70,9 +67,9 @@ java -Dkotlinx.coroutines.debug -jar app.jar
 
 ## Cleanup
 
+Detach and stop only processes started for this run. Restore prior flags and remove only your probes and generated artifacts.
+
 ```bash
-jcmd "$PID" JFR.stop name=debug 2>/dev/null || true
-rm -f *.jfr *.hprof hs_err_pid*.log replay_pid*.log
-unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS
+jcmd "$PID" JFR.stop name=debug
 # Remove -agentlib:jdwp from launch args when done
 ```

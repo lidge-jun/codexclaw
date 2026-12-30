@@ -17,9 +17,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: packed-install-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   artifact:
     name: artifact (${{ matrix.os }})
+    timeout-minutes: 15
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
@@ -28,8 +33,10 @@ jobs:
     env:
       CODEXCLAW_SKIP_REPOMAP_SMOKE: "1"
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -49,7 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist-artifacts
-          tar -czf "dist-artifacts/codexclaw-payload-${GITHUB_SHA}.tar.gz" -C plugins codexclaw
+          tar --exclude=node_modules -czf "dist-artifacts/codexclaw-payload-${GITHUB_SHA}.tar.gz" -C plugins codexclaw
           cd dist-artifacts
           if command -v sha256sum >/dev/null 2>&1; then
             sha256sum "codexclaw-payload-${GITHUB_SHA}.tar.gz" > SHA256SUMS
@@ -84,11 +91,16 @@ jobs:
             *"release init"*) echo "release verb routed from the extracted payload" ;;
             *) echo "release verb not routed: $usage"; exit 1 ;;
           esac
+          node "$work/codexclaw/bin/cxc.mjs" lint --help
+          node "$work/codexclaw/bin/cxc.mjs" lint --files "$work/codexclaw/bin/cxc.mjs"
+          node "$work/codexclaw/bin/cxc.mjs" lint --exports
+          node "$work/codexclaw/bin/cxc.mjs" correct --check
+          node "$work/codexclaw/bin/cxc.mjs" pr-wait --help
           rm -rf "$work"
 
       - name: Upload payload artifact
         if: runner.os == 'Linux'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: codexclaw-payload
           path: dist-artifacts/
@@ -96,14 +108,17 @@ jobs:
 
   install:
     name: install (${{ matrix.os }})
+    timeout-minutes: 15
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest]
       fail-fast: false
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 

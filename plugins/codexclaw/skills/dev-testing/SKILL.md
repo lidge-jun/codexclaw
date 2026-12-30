@@ -2,13 +2,13 @@
 name: cxc-dev-testing
 description: "Use for tests and release verification. Triggers: regression test, Playwright, E2E, contract test, coverage, CI flake, TDD, 테스트, 회귀 테스트, 품질 게이트."
 metadata:
-  last-verified: "2026-12-26"
+  last-verified: "2026-12-30"
   short-description: "Write and check tests: layer choice, red-green proof, CI gates and coverage."
   keywords: [test, testing, TDD, coverage, regression, e2e, playwright, contract test, CI]
 ---
 # Testing
 
-Add, repair or judge automated tests. If the cause of a failure is unknown, start with `dev-debugging`. To check a built surface by hand, use `cxc-qa`. For CI infrastructure and deployment, use `dev-devops`.
+Use the [Family Invariants](../dev/SKILL.md#family-invariants) to decide what to retain. Default to zero new tests. If the cause of a failure is unknown, start with `dev-debugging`. To check a built surface by hand, use `cxc-qa`. For CI infrastructure and deployment, use `dev-devops`.
 
 ## Procedure
 
@@ -24,9 +24,9 @@ Add, repair or judge automated tests. If the cause of a failure is unknown, star
    | Payload shared by two codebases | Contract test | A manual check |
    | Critical rendered flow | One Playwright flow | Assertions on component state |
 
-4. **Write one test per behaviour** through the public interface. Take the expected value from the spec, a worked example or a literal, never from the code under test. Add the empty, boundary or rejected input that the change affects. When testing override, default and fallback, give each a different value.
-5. **See it fail for the right reason.** For new behaviour or a bug fix, run it before the production change. For existing behaviour, break the code briefly, watch the test fail, then restore it. An import or fixture error does not count.
-6. **Make the smallest change that passes.** Run the focused test, then the affected suite.
+4. **Check public behaviour & apply the Orca 7-Whitelist Keep Bar.** Prove every change with existing tests or a temporary probe; `Tests kept: none` is the default when direct proof suffices. Retain permanent tests ONLY for uncovered silent-regression invariants: **(1)** security/auth/secrets/sandbox fences, **(2)** wire protocol/parser/serialization/schema migration/golden conformance, **(3)** persistence/DB integrity/atomic writes/corruption recovery, **(4)** destructive-action guards (delete/purge/cancel/kill), **(5)** concurrency/race/FSM transitions/ordering, **(6)** cross-platform OS/path/symlink/encoding boundaries, **(7)** high-leverage golden E2E journeys (1 integration test replacing 15 shallow unit tests). Aggressively `git rm` whole test files outside these 7 domains (copy/label/badge/icon/static-markup/snapshot/callback-wiring/getter-setter/duplicate/bloat fixtures). Take expected values from the spec or a literal, never from the code under test.
+5. **See the check fail for the right reason.** For new behaviour or a bug fix, run it before the production change. For retained tests run the Two-Edit litmus (break behavior -> red; refactor internals -> green; restore both). An import or fixture error does not count.
+6. **Make the smallest change that passes.** Repeat the check, run `cxc lint --files` on edited tests, run the affected suite, and remove temporary probes.
 7. **Read your test diff.** Give a reason for every removed assertion, new skip, lower threshold, updated snapshot or type suppression. Making a failing test weaker does not fix the bug.
 
 | Runner | Focused run |

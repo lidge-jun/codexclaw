@@ -1,6 +1,6 @@
 ---
 name: cxc-dev-data
-description: "Use for analytics and data pipelines. Triggers: ETL, ELT, data quality, analytical SQL, schema drift, backfill, 데이터 파이프라인, 데이터 품질, 백필. App database and API work uses cxc-dev-backend."
+description: "Analytics, ETL/ELT, warehouse SQL, schema drift and backfills. 데이터 파이프라인, 데이터 품질, 백필."
 metadata:
   last-verified: "2026-12-26"
   short-description: "Build, check and backfill data pipelines and analytical queries."
@@ -21,7 +21,7 @@ and filters. Ask only about a missing answer that changes the result.
 
 ## 2. Profile the input
 
-This reads CSV, Parquet and JSON without loading them into a database. Replace the file and the key.
+Replace the file and key. Profile locally before loading.
 
 ```sh
 uv run --no-project --with duckdb python -c "
@@ -73,7 +73,7 @@ overwrite or delete existing data.
 
 ## References
 
-Open a file only when its row matches.
+Open only the matching reference. Skip the table if the procedure suffices.
 
 | When | Read |
 |---|---|

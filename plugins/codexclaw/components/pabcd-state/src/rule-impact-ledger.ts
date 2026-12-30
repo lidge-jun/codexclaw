@@ -6,7 +6,7 @@ import { ensureCodexclawDir } from "./codexclaw-dir.ts";
  * outcome change, and cost so the router diet can be evidence-based.
  */
 import { writeFileSync, readFileSync, existsSync, mkdirSync } from "node:fs";
-import { join, dirname, resolve, sep } from "node:path";
+import { dirname, resolve, sep } from "node:path";
 
 /** Schema version for the rule impact ledger. */
 export const LEDGER_SCHEMA_VERSION = 1;

@@ -1,8 +1,6 @@
 # Go Debugging
 
-Covers goroutines, Delve (`dlv`), pprof, the race detector. Most Go bugs are
-about goroutines doing something quiet and wrong.
-Lineage: lazycodex `runtimes/go.md` + gpt-5.5 research (2026-07-07).
+Run `go test -race ./...` for shared writes. For a hang compare two goroutine dumps for the same blocked channel.
 
 ## Phase 0 — Environment Detection
 
@@ -105,11 +103,10 @@ GODEBUG=schedtrace=1000 ./myserver        # scheduler trace every 1s
 
 ## Cleanup
 
+Detach and stop only processes started for this run. Restore prior flags and remove only your probes and generated artifacts.
+
 ```bash
-pkill -f 'dlv' || true
 lsof -iTCP:2345 -sTCP:LISTEN -nP 2>/dev/null
 lsof -iTCP:6060 -sTCP:LISTEN -nP 2>/dev/null
 git diff | grep -E 'fmt\.Println\("DEBUG|log\.Printf\("DEBUG'
-git checkout <file>
-unset GODEBUG
 ```

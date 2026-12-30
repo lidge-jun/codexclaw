@@ -5,9 +5,19 @@
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { argvError, wantsHelp, type ArgvSpec } from "../../pabcd-state/dist/argv-check.js";
+import { argvError, wantsHelp } from "../../pabcd-state/dist/argv-check.js";
 import { withCwd } from "../../pabcd-state/dist/cwd-flag.js";
 import { resolveMutationSession } from "../../pabcd-state/dist/session-resolve.js";
+
+interface ArgvSpec {
+  values?: readonly string[];
+  switches?: readonly string[];
+  inline?: readonly string[];
+  positionals?: number;
+  command?: boolean;
+}
+
+type SessionResolution = { ok: true; sessionId: string | null } | { ok: false; error: string };
 import {
   adopt,
   describeRecord,
@@ -137,7 +147,7 @@ export function run(argv: string[], cwd: string): { out: string; code: number } 
       invokedFrom: cwd,
       explicit: session ?? undefined,
       env: process.env,
-    });
+    }) as SessionResolution;
     if (!bound.ok) return { out: "bg drain: " + bound.error, code: 1 };
     if (bound.sessionId === null) return { out: USAGE, code: 1 };
     const sessionId = bound.sessionId;

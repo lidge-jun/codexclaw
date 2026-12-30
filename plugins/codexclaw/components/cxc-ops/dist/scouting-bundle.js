@@ -4,10 +4,9 @@
  * Generates an explicitly created, bounded, locally inspectable diagnostic
  * artifact for field regression diagnosis. Never uploads automatically.
  */
-import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync, statSync } from "node:fs";
-import { join, basename, relative } from "node:path";
-import { createHash } from "node:crypto";
-import { platform, hostname, release, homedir } from "node:os";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { platform, release, homedir } from "node:os";
 import { escapeRegExp, homePathVariants } from "./win-paths.js";
 
 /** Schema version for the scouting bundle. */

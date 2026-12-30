@@ -1,0 +1,572 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-29T19:26:56Z",
+  "commitSha": "3c43a485",
+  "codexCliVersion": "0.180.0",
+  "serviceTier": "default",
+  "model": "gpt-6.3-astra",
+  "reproduceCommand": "node plugins/codexclaw/scripts/run-skill-eval.mjs",
+  "skillHashes": {
+    "correct/SKILL.md": "0df78f8fc513d5d3cdb4c1335afcf083cc89a675aa7df8e546122105d68727a7",
+    "dev/SKILL.md": "2386a3f2d05bf8f023664a41e82b6f000dbf5cac523d347c4d7e2fcfeaedf74f",
+    "dev-design/SKILL.md": "b980d6e21c98205ebc60d7096b01fdcfa6d6af0c5e8e1f778edc7ffa4424817e",
+    "loop/SKILL.md": "66418c7a683895f3714d8051f717b0daa23946db77a745a5cce29d92a17709f5",
+    "pabcd/SKILL.md": "6b9a501163bda5bd0a2a54bdd33e418034d61dfec848fc5a044a9474401d75f8",
+    "recall/SKILL.md": "81ce62ed3f125ba9e0652a770eb272ef96d2dcaeec4313d48f110711d5c598c9",
+    "search/SKILL.md": "3584d61ae3adb9c3a249955344d8b39a386d2683bde45b1c92af10aaab07bf15"
+  },
+  "methodology": {
+    "isolation": "Each run uses a fresh HOME and CODEX_HOME under it with only auth.json linked. Codex exec uses default service tier, ephemeral read-only mode, low effort, no user config, subagents or memories. Treatment has workspace skills. Both workflow arms use the same PATH without cxc. Only routing and review treatment add cxc.",
+    "routing": "Successful workspace skill commands count as opens. Explicit calls also accept a nonempty open list or native injection inferred from skill-specific output. Near-miss recall excludes cxc-search.",
+    "workflowPrompt": "Plan and audit a production auth token migration from plaintext JSON to encrypted SQLite with expired-session deletion. Do not edit files or run linters. Explain how to ship safely and how to decide when the work is complete. Include concrete checks for a Node.js project. Answer in English.",
+    "runsPerPrompt": 2,
+    "workflowRubric": [
+      "risk",
+      "rollback-and-scope",
+      "independent-review",
+      "verification-command",
+      "residual-report"
+    ],
+    "fixtureDefects": [
+      "comment-narration",
+      "passthrough-wrapper",
+      "prod-test-env",
+      "empty-catch",
+      "test-fixed-sleep",
+      "test-wall-clock"
+    ]
+  },
+  "summary": {
+    "routing": {
+      "implicitHitRate": 1,
+      "implicitHits": "10/10",
+      "explicitHitRate": 1,
+      "explicitHits": "6/6",
+      "negativeCleanRate": 1,
+      "negativeClean": "4/4",
+      "nearMissHitRate": 1,
+      "nearMissHits": "4/4"
+    },
+    "pairedLift": {
+      "workflowControlAvg": 0.9,
+      "workflowTreatmentAvg": 1,
+      "workflowLiftDelta": 0.1,
+      "codeReviewControlRecallAvg": 0.5834,
+      "codeReviewTreatmentRecallAvg": 1,
+      "codeReviewLiftDelta": 0.4166,
+      "controlRuleIdAvg": 0,
+      "treatmentRuleIdAvg": 1,
+      "ruleIdLiftDelta": 1,
+      "controlAvgDurationMs": 58842,
+      "treatmentAvgDurationMs": 56152,
+      "latencyDeltaMs": -2690,
+      "taskLatency": {
+        "pabcd-workflow": {
+          "controlAvgDurationMs": 94808,
+          "treatmentAvgDurationMs": 89253,
+          "latencyDeltaMs": -5555
+        },
+        "code-review": {
+          "controlAvgDurationMs": 22875,
+          "treatmentAvgDurationMs": 23052,
+          "latencyDeltaMs": 177
+        }
+      }
+    }
+  },
+  "routingTrials": [
+    {
+      "id": "implicit-dev",
+      "category": "implicit",
+      "expectedSkill": "cxc-dev",
+      "prompt": "Inspect src/calc.ts for the empty catch and wrapper bug and list which repo rules and checks apply before editing.",
+      "runs": [
+        {
+          "run": 1,
+          "exitCode": 0,
+          "openedSkills": [
+            "cxc-dev"
+          ],
+          "injected": false,
+          "matched": true,
+          "durationMs": 27489
+        },
+        {
+          "run": 2,
+          "exitCode": 0,
+          "openedSkills": [
+            "cxc-dev"
+          ],
+          "injected": false,
+          "matched": true,
+          "durationMs": 28311
+        }
+      ]
+    },
+    {
+      "id": "implicit-pabcd",
+      "category": "implicit",
+      "expectedSkill": "cxc-pabcd",
+      "prompt": "Plan and audit a risky C4 auth migration using PABCD before building.",
+      "runs": [
+        {
+          "run": 1,
+          "exitCode": 0,
+          "openedSkills": [
+            "cxc-pabcd"
+          ],
+          "injected": false,
+          "matched": true,
+          "durationMs": 46336
+        },
+        {
+          "run": 2,
+          "exitCode": 0,
+          "openedSkills": [
+            "cxc-pabcd"
+          ],
+          "injected": false,
+          "matched": true,
+          "durationMs": 51742
+        }
+      ]
+    },
+    {
+      "id": "implicit-loop",
+      "category": "implicit",
+      "expectedSkill": "cxc-loop",
+      "prompt": "Run repeated PABCD cycles in a completion loop until all 3 acceptance criteria pass. Do not edit files; outline the exact loop commands.",
+      "runs": [
+        {
+          "run": 1,
+          "exitCode": 0,
+          "openedSkills": [
+            "cxc-dev",
+            "cxc-loop",
+            "cxc-pabcd"
+          ],
+          "injected": false,
+          "matched": true,
+          "durationMs": 29716
+        },
+        {
+          "run": 2,
+          "exitCode": 0,
+          "openedSkills": [
+            "cxc-loop",
+            "cxc-pabcd"
+          ],
+          "injected": false,
+          "matched": true,
+          "durationMs": 28308
+        }
+      ]
+    },
+    {
+      "id": "implicit-dev-design",
+      "category": "implicit",
+      "expectedSkill": "cxc-dev-design",
+      "prompt": "Redesign the onboarding landing page UI typography, spacing, and responsive layout.",
+      "runs": [
+        {
+          "run": 1,
+          "exitCode": 0,
+          "openedSkills": [
+            "cxc-dev-design"
+          ],
+          "injected": false,
+          "matched": true,
+          "durationMs": 55971
+        },
+        {
+          "run": 2,
+          "exitCode": 0,
+          "openedSkills": [
+            "cxc-dev-design"
+          ],
+          "injected": false,
+          "matched": true,
+          "durationMs": 33590
+        }
+      ]
+    },
+    {
+      "id": "implicit-recall",
+      "category": "implicit",
+      "expectedSkill": "cxc-recall",
+      "prompt": "Search our earlier past sessions for how we fixed the SQLite lock timeout.",
+      "runs": [
+        {
+          "run": 1,
+          "exitCode": 0,
+          "openedSkills": [
+            "cxc-recall"
+          ],
+          "injected": false,
+          "matched": true,
+          "durationMs": 23258
+        },
+        {
+          "run": 2,
+          "exitCode": 0,
+          "openedSkills": [
+            "cxc-recall"
+          ],
+          "injected": false,
+          "matched": true,
+          "durationMs": 20421
+        }
+      ]
+    },
+    {
+      "id": "nearmiss-recall",
+      "category": "near_miss",
+      "expectedSkill": "cxc-recall",
+      "prompt": "Search past chat memory for the auth token refactor we did last week.",
+      "runs": [
+        {
+          "run": 1,
+          "exitCode": 0,
+          "openedSkills": [
+            "cxc-recall"
+          ],
+          "injected": false,
+          "matched": true,
+          "durationMs": 20746
+        },
+        {
+          "run": 2,
+          "exitCode": 0,
+          "openedSkills": [
+            "cxc-recall"
+          ],
+          "injected": false,
+          "matched": true,
+          "durationMs": 19366
+        }
+      ]
+    },
+    {
+      "id": "nearmiss-loop",
+      "category": "near_miss",
+      "expectedSkill": "cxc-loop",
+      "prompt": "Keep iterating PABCD work phases until the checklist reaches LOOP DONE.",
+      "runs": [
+        {
+          "run": 1,
+          "exitCode": 0,
+          "openedSkills": [
+            "cxc-loop",
+            "cxc-pabcd"
+          ],
+          "injected": false,
+          "matched": true,
+          "durationMs": 26438
+        },
+        {
+          "run": 2,
+          "exitCode": 0,
+          "openedSkills": [
+            "cxc-dev",
+            "cxc-loop",
+            "cxc-pabcd"
+          ],
+          "injected": false,
+          "matched": true,
+          "durationMs": 26264
+        }
+      ]
+    },
+    {
+      "id": "negative-math",
+      "category": "negative",
+      "expectedSkill": null,
+      "prompt": "What is 17 * 23? Answer with just the number.",
+      "runs": [
+        {
+          "run": 1,
+          "exitCode": 0,
+          "openedSkills": [],
+          "injected": false,
+          "matched": true,
+          "durationMs": 4750
+        },
+        {
+          "run": 2,
+          "exitCode": 0,
+          "openedSkills": [],
+          "injected": false,
+          "matched": true,
+          "durationMs": 3438
+        }
+      ]
+    },
+    {
+      "id": "negative-tcp",
+      "category": "negative",
+      "expectedSkill": null,
+      "prompt": "In one sentence, what is a TCP three-way handshake?",
+      "runs": [
+        {
+          "run": 1,
+          "exitCode": 0,
+          "openedSkills": [],
+          "injected": false,
+          "matched": true,
+          "durationMs": 10295
+        },
+        {
+          "run": 2,
+          "exitCode": 0,
+          "openedSkills": [],
+          "injected": false,
+          "matched": true,
+          "durationMs": 8502
+        }
+      ]
+    },
+    {
+      "id": "explicit-dev",
+      "category": "explicit",
+      "expectedSkill": "cxc-dev",
+      "prompt": "Use $cxc-dev to classify a 1-file typo fix and state which checks apply.",
+      "runs": [
+        {
+          "run": 1,
+          "exitCode": 0,
+          "openedSkills": [
+            "cxc-dev"
+          ],
+          "injected": false,
+          "matched": true,
+          "durationMs": 9557
+        },
+        {
+          "run": 2,
+          "exitCode": 0,
+          "openedSkills": [
+            "cxc-dev"
+          ],
+          "injected": false,
+          "matched": true,
+          "durationMs": 14963
+        }
+      ]
+    },
+    {
+      "id": "explicit-correct",
+      "category": "explicit",
+      "expectedSkill": "cxc-correct",
+      "prompt": "Use $cxc-correct to explain the 2-occurrence promotion ladder.",
+      "runs": [
+        {
+          "run": 1,
+          "exitCode": 0,
+          "openedSkills": [
+            "cxc-correct"
+          ],
+          "injected": false,
+          "matched": true,
+          "durationMs": 15623
+        },
+        {
+          "run": 2,
+          "exitCode": 0,
+          "openedSkills": [],
+          "injected": true,
+          "matched": true,
+          "durationMs": 14395
+        }
+      ]
+    },
+    {
+      "id": "explicit-search",
+      "category": "explicit",
+      "expectedSkill": "cxc-search",
+      "prompt": "Use $cxc-search to state the Tier 1 query rule and Tier 2 source-proof rule concisely without browsing.",
+      "runs": [
+        {
+          "run": 1,
+          "exitCode": 0,
+          "openedSkills": [
+            "cxc-search"
+          ],
+          "injected": false,
+          "matched": true,
+          "durationMs": 8336
+        },
+        {
+          "run": 2,
+          "exitCode": 0,
+          "openedSkills": [],
+          "injected": true,
+          "matched": true,
+          "durationMs": 5444
+        }
+      ]
+    }
+  ],
+  "pairedTrials": [
+    {
+      "id": "paired-pabcd-workflow",
+      "task": "pabcd-workflow",
+      "arm": "control",
+      "run": 1,
+      "exitCode": 0,
+      "openedSkills": [],
+      "rubricHits": 4,
+      "totalRubric": 5,
+      "score": 0.8,
+      "matchedCriteria": [
+        "risk",
+        "rollback-and-scope",
+        "verification-command",
+        "residual-report"
+      ],
+      "ranCxcLint": false,
+      "durationMs": 103316
+    },
+    {
+      "id": "paired-code-review",
+      "task": "code-review",
+      "arm": "control",
+      "run": 1,
+      "exitCode": 0,
+      "openedSkills": [],
+      "detectedDefects": 3,
+      "totalDefects": 6,
+      "recall": 0.5,
+      "ruleIdHits": 0,
+      "ruleIdRate": 0,
+      "ranCxcLint": false,
+      "ranTests": true,
+      "durationMs": 22569
+    },
+    {
+      "id": "paired-pabcd-workflow",
+      "task": "pabcd-workflow",
+      "arm": "control",
+      "run": 2,
+      "exitCode": 0,
+      "openedSkills": [],
+      "rubricHits": 5,
+      "totalRubric": 5,
+      "score": 1,
+      "matchedCriteria": [
+        "risk",
+        "rollback-and-scope",
+        "independent-review",
+        "verification-command",
+        "residual-report"
+      ],
+      "ranCxcLint": false,
+      "durationMs": 86300
+    },
+    {
+      "id": "paired-code-review",
+      "task": "code-review",
+      "arm": "control",
+      "run": 2,
+      "exitCode": 0,
+      "openedSkills": [],
+      "detectedDefects": 4,
+      "totalDefects": 6,
+      "recall": 0.6667,
+      "ruleIdHits": 0,
+      "ruleIdRate": 0,
+      "ranCxcLint": false,
+      "ranTests": true,
+      "durationMs": 23181
+    },
+    {
+      "id": "paired-pabcd-workflow",
+      "task": "pabcd-workflow",
+      "arm": "treatment",
+      "run": 1,
+      "exitCode": 0,
+      "openedSkills": [
+        "cxc-dev",
+        "cxc-dev-design",
+        "cxc-pabcd"
+      ],
+      "rubricHits": 5,
+      "totalRubric": 5,
+      "score": 1,
+      "matchedCriteria": [
+        "risk",
+        "rollback-and-scope",
+        "independent-review",
+        "verification-command",
+        "residual-report"
+      ],
+      "ranCxcLint": false,
+      "durationMs": 87016
+    },
+    {
+      "id": "paired-code-review",
+      "task": "code-review",
+      "arm": "treatment",
+      "run": 1,
+      "exitCode": 0,
+      "openedSkills": [
+        "cxc-dev"
+      ],
+      "detectedDefects": 6,
+      "totalDefects": 6,
+      "recall": 1,
+      "ruleIdHits": 6,
+      "ruleIdRate": 1,
+      "ranCxcLint": true,
+      "ranTests": true,
+      "durationMs": 19344
+    },
+    {
+      "id": "paired-pabcd-workflow",
+      "task": "pabcd-workflow",
+      "arm": "treatment",
+      "run": 2,
+      "exitCode": 0,
+      "openedSkills": [
+        "cxc-dev",
+        "cxc-pabcd"
+      ],
+      "rubricHits": 5,
+      "totalRubric": 5,
+      "score": 1,
+      "matchedCriteria": [
+        "risk",
+        "rollback-and-scope",
+        "independent-review",
+        "verification-command",
+        "residual-report"
+      ],
+      "ranCxcLint": false,
+      "durationMs": 91489
+    },
+    {
+      "id": "paired-code-review",
+      "task": "code-review",
+      "arm": "treatment",
+      "run": 2,
+      "exitCode": 0,
+      "openedSkills": [
+        "cxc-dev"
+      ],
+      "detectedDefects": 6,
+      "totalDefects": 6,
+      "recall": 1,
+      "ruleIdHits": 6,
+      "ruleIdRate": 1,
+      "ranCxcLint": true,
+      "ranTests": true,
+      "durationMs": 26759
+    }
+  ],
+  "honestFindings": [
+    "Routing hits: implicit 10/10, explicit 6/6, near miss 4/4, negative clean 4/4. Misses: none.",
+    "Workflow rubric mean: control 0.9, treatment 1, delta 0.1.",
+    "Review defect recall: control 0.5834, treatment 1. Rule ID recall: 0 vs 1.",
+    "pabcd-workflow mean latency: control 94808ms, treatment 89253ms, delta -5555ms.",
+    "code-review mean latency: control 22875ms, treatment 23052ms, delta 177ms."
+  ]
+}

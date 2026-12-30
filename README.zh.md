@@ -13,8 +13,8 @@
 
 <p align="center">
   <a href="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml"><img src="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tests-3%2C065-brightgreen" alt="3,065 tests">
-  <img src="https://img.shields.io/badge/skills-24-blue" alt="24 skills">
+  <img src="https://img.shields.io/badge/tests-2%2C244-brightgreen" alt="2,244 tests">
+  <img src="https://img.shields.io/badge/skills-23-blue" alt="23 skills">
   <img src="https://img.shields.io/badge/hooks-0-blue" alt="0 hooks">
   <a href="https://lidge-jun.github.io/codexclaw/"><img src="https://img.shields.io/badge/docs-codexclaw-black" alt="Documentation"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT"></a>
@@ -28,7 +28,7 @@ codexclaw 将 Codex 运行时转变为规范化的开发环境。它不提供独
 
 ## 功能
 
-**Dev Skill Family** — 由规范父级 `dev` 统一管理的 11 个特定领域路由器（`dev-architecture`、`dev-backend`、`dev-design`、`dev-testing`、`dev-security`、`dev-debugging`、`dev-data`、`dev-devops`、`dev-code-reviewer`、`dev-scaffolding`、`dev-visualizer`）。所有路由器都继承父级的规则分类、验证门和安全规则。
+**Dev Skill Family** — 由规范父级 `dev` 统一管理的 10 个特定领域路由器（`dev-architecture`、`dev-backend`、`dev-design`、`dev-testing`、`dev-security`、`dev-debugging`、`dev-data`、`dev-devops`、`dev-code-reviewer`、`dev-visualizer`）。所有路由器都继承父级的规则分类、验证门和安全规则。
 
 **PABCD Workflow** — Plan / Audit / Build / Check / Done，基于文件驱动的 FSM 实现，并通过证明材料控制阶段转换。各阶段通过 `cxc orchestrate` 命令推进，每次转换都携带结构化证据。持久化 goalplan 账本可跨多个周期跟踪工作阶段、成功标准和已收集的证据。
 
@@ -169,7 +169,7 @@ plugins/codexclaw/
 │
 ├── bin/cxc.mjs                  payload CLI dispatcher (ships with every install)
 │
-├── skills/                      24 skill folders
+├── skills/                      23 skill folders
 │   ├── dev/                     canonical parent — work classifier, routing, verification gate
 │   ├── dev-*/                   11 surface routers (architecture → visualizer)
 │   ├── pabcd/                   PABCD workflow phases + attestation
@@ -206,10 +206,9 @@ _PATH 级 `cxc` 入口（`bin/codexclaw.mjs` + `cli/` 工作区）位于仓库�
 | Database / data | `dev-data` | `dev-backend` for migrations |
 | Tests / QA | `dev-testing` | `dev-design` for browser QA |
 | Security | `dev-security` | surface-specific router |
-| Architecture | `dev-architecture` | `dev-scaffolding` for structure |
+| Architecture | `dev-architecture` | boundaries and module layout |
 | Debugging | `dev-debugging` | surface-specific router |
 | DevOps / infra | `dev-devops` | `dev-security` for credentials |
-| Scaffolding | `dev-scaffolding` | `dev-architecture` for boundaries |
 | Code review | `dev-code-reviewer` | `dev-security` + `dev-testing` |
 | 图表、视觉文档、HTML/SVG 报告与 PDF | `dev-visualizer` | 导出所需的文档格式负责 skill |
 

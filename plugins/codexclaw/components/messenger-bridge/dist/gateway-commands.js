@@ -522,7 +522,7 @@ function formatExpires(seconds        )         {
 }
 
 async function handleMode(ctx                       )                                {
-  const { binding, agent } = bindingAndAgent(ctx);
+  const { agent } = bindingAndAgent(ctx);
   if (!agent) {
     return { text: "Mode requires a named agent. Legacy single-channel bindings always use thread mode." };
   }

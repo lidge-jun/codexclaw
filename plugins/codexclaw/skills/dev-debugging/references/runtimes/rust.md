@@ -1,8 +1,6 @@
 # Rust Debugging
 
-Covers cargo, tokio, panics. Rust's type system + `dbg!` + logging cover 80%
-of sessions faster than gdb. Reach for the lightest tool first.
-Lineage: lazycodex `runtimes/rust.md` + gpt-5.5 research (2026-07-07).
+Start with `RUST_BACKTRACE=1 cargo test`. If only optimized builds fail, repeat with `cargo test --release` before stepping.
 
 ## Phase 0 — Environment Detection
 
@@ -80,10 +78,9 @@ debug = true
 
 ## Cleanup
 
+Detach and stop only processes started for this run. Restore prior flags and remove only your probes and generated artifacts.
+
 ```bash
 git diff | grep -E 'dbg!\('
-git checkout <file>
-unset RUST_LOG RUST_BACKTRACE
-pkill -f 'rust-gdb' || true; pkill -f 'rust-lldb' || true
 lsof -iTCP:6669 -sTCP:LISTEN -nP 2>/dev/null   # tokio-console default
 ```

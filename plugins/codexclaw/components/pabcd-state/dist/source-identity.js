@@ -66,7 +66,7 @@ export function gitEnv(base                    = process.env)                   
   return env;
 }
 
-function git(cwd        , args          )         {
+export function git(cwd        , args          )         {
   // stdio: stderr is PIPED, not inherited. Absent git is a normal, handled outcome
   // here — captureSourceIdentity turns the throw into kind:"unavailable" — so its
   // diagnostics must not be narrated to the user as if a command failed. Before this,

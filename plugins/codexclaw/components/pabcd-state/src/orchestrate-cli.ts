@@ -1,22 +1,15 @@
 /**
- * orchestrate-cli.ts — `cxc orchestrate`, the only way a phase moves.
- *
- * Phase verbs go through `transition()` + `validateAttest`, so an agent MUST supply real
- * `--attest` evidence to advance a forward edge. Exception: I→P supports an explicit
- * override (`override:true` in attest) that bypasses the interview readiness gate.
- *
- * Inside Codex the entry point supplies the verified session id (session-resolve.ts); a
- * direct caller must pass one. It never selects another session.
- *
- * argv is parsed structurally: verb is argv[0]; `--attest` takes the NEXT single argv
- * token as the exact JSON string (the shell already quoted it).
+ * Phase changes require transition evidence, except an explicit I→P interview override.
+ * Codex supplies a verified session id. Direct mutations require an explicit session.
+ * The verb is argv[0] and --attest consumes one JSON token.
  */
-import { durableDir, durableLabel, devlogLabel } from "./state-root.ts";
+import { closeCycle } from "./orchestrate-close.ts";
+import { readGoalplan } from "./goalplan.ts";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { withCwd } from "./cwd-flag.ts";
 import { inspectState, resolveReadSession, siblingRoots } from "./session-resolve.ts";
-import { coerceAttest, validateWorkPhaseBinding, GATED_TRANSITIONS, type Attestation } from "./attest.ts";
+import { coerceAttest, resolveWorkClass, PLACEHOLDER_DID, validateWorkPhaseBinding, GATED_TRANSITIONS, type Attestation } from "./attest.ts";
 import { ambiguousCycle, resolveCycleWorkPhase } from "./cycle-work-phase.ts";
 import { canEnter, transition, isLegalEdge, VALID_TRANSITIONS } from "./fsm.ts";
 import { validatePlanArtifacts, type ResearchProof } from "./plan-gate.ts";
@@ -25,48 +18,21 @@ import { resolveSessionSource } from "./session-source.ts";
 import { checkBoundSourceIdentity } from "./source-gate.ts";
 import { captureSessionSourceIdentity } from "./session-source-identity.ts";
 import { randomBytes } from "node:crypto";
-
-
-/** CHECK-BINDING-01 (075): one nonce per entry to C. Time alone would collide on a fast re-check. */
-function mintCheckEpoch(): string {
-  return `c-${new Date().toISOString().replace(/[^0-9]/g, "").slice(0, 14)}-${randomBytes(3).toString("hex")}`;
-}
-
-import {
-  advanceWorkPhase,
-  appendGoalplanLedger,
-  dependencyDeadlock,
-  GOALPLAN_LEDGER_FILE,
-  goalplanDir,
-  goalplanDefinitionIntegrityReasons,
-  goalplanDependencyCompletionReasons,
-  readGoalplan,
-  withGoalplanWriteLock,
-  writeGoalplan,
-  absentSuccessorDetail,
-  closeFixedWorkPhase,
-  resumeAbsentTarget,
-  type AdvanceResult,
-} from "./goalplan.ts";
 import { validateCheckReceipt } from "./check-gate.ts";
 import { evaluateInterviewGate } from "./interview.ts";
 import { dimensionsBackedByAnswers } from "./interview-ledger.ts";
-import { clearedIdle, resetCycle } from "./orchestrate-apply.ts";
+import { resetCycle } from "./orchestrate-apply.ts";
 import { prRecordSince, readPrRecord } from "./pr-record.ts";
 import { capturePlanEntry, describePlanRemedy, describePlanUnchanged, planDeltaSince } from "./plan-delta.ts";
 import {
-  appendLedger,
-  findForeignSessionCopies,
-  LEDGER_FILE,
-  matchesDcloseRecovery,
-  readJsonlObjects,
-  readState,
-  SESSIONS_SUBDIR,
-  STATE_DIR,
-  writeState,
-  type Phase,
-  type State,
+  appendLedger, findForeignSessionCopies, matchesDcloseRecovery, readState, writeState,
+  SESSIONS_SUBDIR, STATE_DIR, type Phase, type State,
 } from "./state.ts";
+
+/** One nonce per entry to C. Time alone would collide on a fast re-check. */
+function mintCheckEpoch(): string {
+  return `c-${new Date().toISOString().replace(/[^0-9]/g, "").slice(0, 14)}-${randomBytes(3).toString("hex")}`;
+}
 
 /** Work-phase verbs (IDLE excluded, nobody enters it by name) and control verbs. */
 type OrchestrateVerb = Exclude<Phase, "IDLE"> | "status" | "reset";
@@ -148,6 +114,8 @@ export function renderOrchestrateHelp(platform: NodeJS.Platform = process.platfo
     "  (workPhaseId is required on gated edges whenever a goalplan is bound to the session,",
     "   and testReceiptPath is required on C -> D for a bound session — see `cxc receipt test`)",
     "",
+    "  For test additions include review.kind (feature, fix, visual). Fixes need review.cases.",
+    "  More test than production additions require review.reviewer and review.reason.",
     "Status:",
     "  cxc orchestrate status",
     "  cxc orchestrate status --json",
@@ -250,13 +218,7 @@ export function resolveSession(cwd: string, explicit?: string): string | null {
   return best?.id ?? null;
 }
 
-/**
- * Reserved explicit terminal session keys the CLI may bootstrap (create-on-write)
- * without a pre-existing file. A real codex session id is NEVER in this set — those
- * are created by the entry point after it verified the thread. This keeps an
- * explicit `--session <typo-or-new-uuid>` from silently minting a divergent session
- * on a mutating verb (G2 / L20). `cli` is the documented terminal bootstrap key.
- */
+/** Only reserved terminal keys can bootstrap state. Codex verifies its own thread ids. */
 export const RESERVED_SESSION_KEYS: ReadonlySet<string> = new Set(["cli"]);
 
 /** True when a session file already exists for this id under the cwd. */
@@ -268,35 +230,10 @@ function renderPhaseContext(state: State, sessionId: string): string {
   return `current=${state.phase} session=${sessionId}`;
 }
 
-/**
- * Build the recovery half of a malformed-attest refusal (260825 wp1).
- *
- * The old text was the bare `attest JSON missing valid from/to`, which names the
- * problem and nothing else — and it was the single most-hit agent-facing failure
- * in the archive, because the skill table that agents copy never listed from/to
- * at all. An agent whose attest was EMPTY already got a worked example from
- * `attest.ts`; an agent whose attest was INCOMPLETE got nothing and retried the
- * same omission.
- *
- * An earlier draft of the fix assumed the parser cannot know which edge is being
- * advanced, and proposed `"<current>"/"<target>"` placeholders. An audit
- * disproved it: `verb` is argv[0], resolved before the attest loop runs, so `to`
- * is ALWAYS known, and the caller already reads session state on this exact error
- * path, so `from` is known whenever `--session` resolves. A placeholder appears
- * only for the value that genuinely cannot be determined.
- *
- * The extra keys named are the ones for THIS edge, not a menu of every key the
- * FSM has. A menu would leave the agent guessing which half applies — the same
- * failure in a longer form.
- */
+/** Show the required keys for the requested edge, using the session phase when known. */
 export function renderAttestShapeHint(verb: OrchestrateVerb, from: Phase | null, cwdFlag?: string): string {
   if (verb === "status" || verb === "reset") return "";
   const to = verb;
-  // A hint is only useful if the attest it teaches would be ACCEPTED. When the
-  // requested edge is illegal from the current phase, printing the real phase as
-  // `from` hands the agent an object that clears this gate and is then refused by
-  // the FSM adjacency check — two wrong refusals instead of one. In that case say
-  // what is actually wrong: the edge, not the JSON.
   const legal = from === null || isLegalEdge(from, to);
   if (from !== null && !legal) {
     return (
@@ -333,9 +270,6 @@ function renderStatus(state: State, json: boolean, elsewhere: string[] = [], sel
   }
   const line = `session=${state.sessionId} phase=${state.phase} interview=${state.flags.interview} auditPassed=${state.flags.auditPassed} checkPassed=${state.flags.checkPassed}`
     + (selection === "latest-file" ? " selection=latest-file (unverified terminal fallback)" : "");
-  // #48: the same id in two trees means this line describes only ONE of them.
-  // Reporting IDLE for a cycle that is really in flight next door is the failure
-  // this warning exists to prevent.
   if (elsewhere.length === 0) return line;
   return [
     line,
@@ -355,31 +289,11 @@ export function renderOrchestrateParseError(error: CliParseError): string {
 
 export interface CliResult { code: number; output: string; }
 
-/** Execute a parsed orchestrate CLI command. Does its own state IO. Never throws. */
 export interface OrchestrateCommitHooks {
   afterRecoveryMarkerWrite?: () => void;
   afterGoalplanCommit?: () => void;
   afterStateWrite?: () => void;
   afterPabcdLedgerAppend?: () => void;
-}
-
-function hasGoalplanRow(cwd: string, slug: string, event: string, detail: string): boolean {
-  return readJsonlObjects(join(goalplanDir(cwd, slug), GOALPLAN_LEDGER_FILE))
-    .some((row) => row.event === event && row.detail === detail);
-}
-
-function hasPabcdCloseRow(
-  cwd: string,
-  sessionId: string,
-  checkEpoch: string | null,
-  closedWorkPhaseId: string | null,
-): boolean {
-  return readJsonlObjects(join(durableDir(cwd), LEDGER_FILE)).some(
-    (row) => row.sessionId === sessionId && row.from === "C"
-      && row.to === "IDLE" && row.reason === "done"
-      && row.checkEpoch === checkEpoch
-      && row.closedWorkPhaseId === closedWorkPhaseId,
-  );
 }
 
 /**
@@ -391,29 +305,9 @@ function withPlanHint(phase: Phase, output: string): string {
     : output;
 }
 
-export function runOrchestrateCli(args: OrchestrateCliArgs | OrchestrateCliHelpArgs, commitHooks: OrchestrateCommitHooks = {}, nativeEnv: NodeJS.ProcessEnv = {}): CliResult {
-  if ("help" in args) return { code: 0, output: renderOrchestrateHelp() };
-
-  // malformed --attest is a hard error before any state mutation (except control verbs).
-  if (args.attestError && args.verb !== "status" && args.verb !== "reset") {
-    const sessionIdForError = args.session && sessionFileExists(args.cwd, args.session) ? args.session : null;
-    const stateForError = sessionIdForError ? readState(args.cwd, sessionIdForError) : null;
-    const context =
-      stateForError && sessionIdForError
-        ? `${renderPhaseContext(stateForError, sessionIdForError)}; `
-        : "";
-    // Only a SHAPE failure gets the worked example. "not valid JSON" and
-    // "requires a path argument" are different problems, and an example of a
-    // well-formed object would only muddy them.
-    const hint = args.attestError.includes("missing valid from/to")
-      ? renderAttestShapeHint(args.verb, stateForError?.phase ?? null, args.cwdFlag)
-      : "";
-    return { code: 1, output: `orchestrate ${args.verb}: ${context}${args.attestError}.${hint}` };
-  }
-
-  // Only the terminal entry supplies nativeEnv. Library callers name their session.
+function runStatus(args: OrchestrateCliArgs, nativeEnv: NodeJS.ProcessEnv): CliResult {
   let sessionId: string | null;
-  if (args.verb === "status" && !args.session && nativeEnv.CODEX_THREAD_ID !== undefined) {
+  if (!args.session && nativeEnv.CODEX_THREAD_ID !== undefined) {
     const read = resolveReadSession({ cwd: args.cwd, cwdGiven: args.cwdFlag !== undefined, invokedFrom: process.cwd(), env: nativeEnv }, false);
     if (!read.ok) return { code: 1, output: args.json
       ? JSON.stringify({ error: read.error, phase: null })
@@ -422,608 +316,108 @@ export function runOrchestrateCli(args: OrchestrateCliArgs | OrchestrateCliHelpA
   } else {
     sessionId = resolveSession(args.cwd, args.session);
   }
+  if (!sessionId) return { code: 0, output: "no active session" };
+  if (!sessionFileExists(args.cwd, sessionId)) {
+    const creates = RESERVED_SESSION_KEYS.has(sessionId) || sessionId === nativeEnv.CODEX_THREAD_ID;
+    const error = "session state is missing in this cwd; " + (creates
+      ? "the first phase or loop command creates it"
+      : "a phase command does not create it for this id. In a plain terminal use --session cli");
+    return { code: 1, output: args.json
+      ? JSON.stringify({ sessionId, phase: null, stateExists: false, error })
+      : `session=${sessionId}: ${error}` };
+  }
+  const checked = inspectState(args.cwd, sessionId);
+  if (!checked.ok) return { code: 1, output: args.json
+    ? JSON.stringify({ sessionId, phase: null, stateExists: true, error: checked.error })
+    : `session=${sessionId}: ${checked.error}` };
+  return {
+    code: 0,
+    output: renderStatus(
+      readState(args.cwd, sessionId),
+      args.json,
+      findForeignSessionCopies(args.cwd, sessionId, siblingRoots(args.cwd)),
+      args.session ? "explicit" : nativeEnv.CODEX_THREAD_ID !== undefined ? "native" : "latest-file",
+    ),
+  };
+}
 
-  // status: read-only. With no session, report it (don't create one).
-  if (args.verb === "status") {
-    if (!sessionId) return { code: 0, output: "no active session" };
-    if (!sessionFileExists(args.cwd, sessionId)) {
-      const creates = RESERVED_SESSION_KEYS.has(sessionId) || sessionId === nativeEnv.CODEX_THREAD_ID;
-      const error = "session state is missing in this cwd; " + (creates
-        ? "the first phase or loop command creates it"
-        : "a phase command does not create it for this id. In a plain terminal use --session cli");
-      return { code: 1, output: args.json
-        ? JSON.stringify({ sessionId, phase: null, stateExists: false, error })
-        : `session=${sessionId}: ${error}` };
+function handleInterview(args: OrchestrateCliArgs, state: State, sessionId: string): CliResult | null {
+  const to = "P";
+  const gate = evaluateInterviewGate(state.interview ?? null, {
+    backedDimensions: dimensionsBackedByAnswers(args.cwd, sessionId),
+  });
+  if (gate.ready) return null;
+  if (args.attest?.override === true) {
+    if (!args.attest.did || PLACEHOLDER_DID.test(args.attest.did)) {
+      return { code: 1, output: `orchestrate ${args.verb}: ${renderPhaseContext(state, sessionId)}; I→P override requires a specific "did" narrative explaining why the interview is complete (not empty or placeholder).` };
     }
-    // readState would show a damaged file as a clean IDLE.
-    const checked = inspectState(args.cwd, sessionId);
-    if (!checked.ok) return { code: 1, output: args.json
-      ? JSON.stringify({ sessionId, phase: null, stateExists: true, error: checked.error })
-      : `session=${sessionId}: ${checked.error}` };
-    return {
-      code: 0,
-      output: renderStatus(
-        readState(args.cwd, sessionId),
-        args.json,
-        findForeignSessionCopies(args.cwd, sessionId, siblingRoots(args.cwd)),
-        args.session ? "explicit" : nativeEnv.CODEX_THREAD_ID !== undefined ? "native" : "latest-file",
-      ),
-    };
-  }
-
-  // G3 (fork-FSM collision, 260707): mutating verbs REQUIRE an explicit --session.
-  // The implicit most-recent-mtime fallback let any concurrent session (a /fork sees
-  // the parent's orchestrate context and naturally replays commands) mutate whichever
-  // session file was newest — live forensics in devlog/_fin/260707_fork_fsm_bug/.
-  // The CLI boundary is where the accidental path closes.
-  // Read-only status above keeps the fallback.
-  if (!args.session) {
-    return {
-      code: 1,
-      output: `orchestrate ${args.verb}: mutating verbs require an explicit --session. In a plain terminal use --session cli. The implicit most-recent-session fallback is disabled for writes: a concurrent or forked session must never mutate another session's FSM.`,
-    };
-  }
-
-  // mutating verbs need a concrete session: never silently invent a divergent one.
-  if (!sessionId) {
-    return { code: 1, output: `orchestrate ${args.verb}: no active session. In a plain terminal use --session cli` };
-  }
-
-  // G2 (L20): an EXPLICIT --session on a mutating verb may target only an existing
-  // session file or a reserved terminal key (cli). An unknown explicit id (e.g. a typo
-  // or an unverified codex-style uuid) must NOT silently mint a
-  // divergent session. The implicit most-recent pick and the no-session cli bootstrap
-  // are unaffected (args.session is undefined there).
-  if (args.session && !sessionFileExists(args.cwd, sessionId) && !RESERVED_SESSION_KEYS.has(sessionId)) {
-    return {
-      code: 1,
-      output: `orchestrate ${args.verb}: unknown session '${sessionId}' — no .codexclaw/sessions/${sessionId}.json exists. Run the command from the session's directory. In a plain terminal use --session cli.`,
-    };
-  }
-  const state = readState(args.cwd, sessionId);
-  // 050 wp5 §5: the fixed close target and whether this D request is finishing a
-  // close that already started. A matching marker means the first attempt already
-  // spent the binding, transition, and receipt gates, so re-consuming them would
-  // refuse a retry for gates it has no way to satisfy twice.
-  const closePhaseId = args.verb === "D" ? args.attest?.workPhaseId?.trim() ?? "" : "";
-  const recoveringDclose = args.verb === "D" && matchesDcloseRecovery(state, closePhaseId);
-
-  // reset: control override.
-  if (args.verb === "reset") {
-    const reset = resetCycle(state);
-    if (!reset) return { code: 0, output: `orchestrate reset: ${renderPhaseContext(state, sessionId)}; already IDLE` };
-    writeState(args.cwd, reset.state);
-    appendLedger(args.cwd, reset.ledger);
-    return { code: 0, output: `orchestrate reset: current=${state.phase} -> IDLE (session ${sessionId})` };
-  }
-
-  // phase verb: AGENT-GATED via the un-weakened transition().
-  const to = args.verb as Phase;
-  // Validate before any phase/goalplan writes; identity and artifact cwd stay native.
-  try { resolveSessionSource(args.cwd, sessionId); }
-  catch (err) { return { code: 1, output: `orchestrate ${args.verb}: SOURCE-ROOT: ${err instanceof Error ? err.message : String(err)}` }; }
-  // #133: entry refusal for a goalplan-bound cycle with no resolvable source identity.
-  // Same neighbourhood as the SOURCE-ROOT check above and for the same reason: refuse
-  // before any phase or goalplan write. Without this, a bound non-git session enters P,
-  // passes A and B (B->C is deliberately fail-open), and strands at C because C->D
-  // needs a testReceiptPath that `receipt test` will not write.
-  // Guarded on state.slug — the same bound-session condition the work-phase gate and
-  // the receipt gate below already use — so unbound HITL cycles are untouched.
-  // ENTRY EDGES ONLY: IDLE->P and I->P. Not A->P, which is a re-plan inside a cycle
-  // that is already in flight — refusing that would strand the session rather than
-  // protect it, which is the opposite of the point. (Caught by review-deadlock.test.ts:96,
-  // whose A->P re-plan a `to === "P"`-only guard silently blocked.)
-  // The predicate is an UNRESOLVABLE SOURCE IDENTITY, never a missing `.git`: binding a
-  // git source worktree (#109) clears it, so the two fixes compose instead of fighting.
-  if (to === "P" && (state.phase === "IDLE" || state.phase === "I") && state.slug) {
-    const gate = checkBoundSourceIdentity(args.cwd, sessionId);
-    if (!gate.ok) {
-      return { code: 1, output: `orchestrate ${args.verb}: ${gate.reason}\nNothing was written.` };
+    if (args.attest.from !== "I" || args.attest.to !== "P") {
+      return { code: 1, output: `orchestrate ${args.verb}: ${renderPhaseContext(state, sessionId)}; I→P override attest from/to must be I/P, got ${args.attest.from}/${args.attest.to}.` };
     }
-  }
-  // P>A plan-artifact gate (260714 wp2, DIFFLEVEL-ROADMAP-01): the plan must
-  // exist as numbered on-disk docs before Audit. Runs even when attest is null
-  // so the FIRST error names planUnit. Fail-closed on this edge only.
-  // 060: keep the unit this edge validated, so A>B records the digest of that one.
-  let validatedUnit: string | null = null;
-  let planResearch: ResearchProof | null = null;
-  if (state.phase === "P" && to === "A") {
-    const planCheck = validatePlanArtifacts(args.attest, args.cwd);
-    if (!planCheck.ok) {
-      return { code: 1, output: `orchestrate ${args.verb}: ${renderPhaseContext(state, sessionId)}; ${planCheck.reason}` };
-    }
-    validatedUnit = planCheck.unit;
-    planResearch = planCheck.research;
-  }
-  // Work-phase binding gate (260714 wp4, LOOP-UNIT-CHAIN-01): on every gated edge
-  // of a goalplan-bound session, the attest must name the ONE effective active
-  // work-phase. Fail-open when no goalplan resolves (HITL unchanged).
-  // The cycle's work-phase is fixed at P>A. Older state has no record and resolves it here;
-  // the edge then stores it.
-  let cycleWorkPhaseId = state.cycleWorkPhaseId ?? null;
-  if (GATED_TRANSITIONS.has(`${state.phase}>${to}`) && state.slug && !recoveringDclose) {
-    if (cycleWorkPhaseId === null) {
-      let plan: ReturnType<typeof readGoalplan> = null;
-      try { plan = readGoalplan(args.cwd, state.slug); }
-      catch { /* FAIL-OPEN: unreadable goalplan never blocks HITL work */ }
-      const cycle = plan ? resolveCycleWorkPhase(args.cwd, state, plan) : { kind: "known" as const, id: null };
-      if (cycle.kind === "ambiguous") {
-        return { code: 1, output: `orchestrate ${args.verb}: ${renderPhaseContext(state, sessionId)}; ${ambiguousCycle(cycle.candidates, sessionId, args.cwdFlag)}` };
-      }
-      cycleWorkPhaseId = cycle.id;
-    }
-    const bindCheck = validateWorkPhaseBinding(args.attest, cycleWorkPhaseId);
-    if (!bindCheck.ok) {
-      return { code: 1, output: `orchestrate ${args.verb}: ${renderPhaseContext(state, sessionId)}; ${bindCheck.reason}` };
-    }
-  }
-  // I→P agent override. transition() has no override support, so this edge handles it
-  // and records actor:"agent".
-  if (state.phase === "I" && to === "P") {
-    const gate = evaluateInterviewGate(state.interview ?? null, {
-      backedDimensions: dimensionsBackedByAnswers(args.cwd, sessionId),
+    const flags = { ...state.flags, interview: true };
+    const legal = canEnter(to, { ...state, flags });
+    const wc = resolveWorkClass(args.attest.workClass, state.workClass);
+    if (!legal.ok || wc.error) return { code: 1, output: `orchestrate ${args.verb}: ${renderPhaseContext(state, sessionId)}; ${legal.reason ?? wc.error}` };
+    const next: State = { ...state, phase: to, flags, phaseEntrySource: null, planUnit: null, checkEpoch: null };
+    if (wc.effective) next.workClass = wc.effective;
+    delete next.cycleWorkPhaseId;
+    writeState(args.cwd, next);
+    appendLedger(args.cwd, {
+      ts: new Date().toISOString(),
+      sessionId: state.sessionId,
+      from: state.phase,
+      to,
+      reason: "cli",
+      actor: "agent",
+      override: true,
+      scanEvidence: { scanRounds: state.interview?.scanRounds ?? 0, highContradictionCount: gate.highContradictionCount },
+      ...(args.attest?.did ? { evidence: args.attest.did } : {}),
     });
-    if (gate.ready) {
-      // Interview is ready — let the normal transition() path handle it.
-      // (It will derive flags.interview=true from the tracker.)
-    } else if (args.attest?.override === true) {
-      // Agent override: pre-flip the interview flag and bypass the gate.
-      // Validate the override attestation: require non-empty/non-placeholder did
-      // and matching from/to (agent discipline, mirrors PLACEHOLDER_DID in attest.ts).
-      const OVERRIDE_PLACEHOLDER = /^(tbd|todo|n\/?a|none|done|ok|\.+|-+)$/i;
-      if (!args.attest.did || OVERRIDE_PLACEHOLDER.test(args.attest.did)) {
-        return { code: 1, output: `orchestrate ${args.verb}: ${renderPhaseContext(state, sessionId)}; I→P override requires a specific "did" narrative explaining why the interview is complete (not empty or placeholder).` };
-      }
-      if (args.attest.from !== "I" || args.attest.to !== "P") {
-        return { code: 1, output: `orchestrate ${args.verb}: ${renderPhaseContext(state, sessionId)}; I→P override attest from/to must be I/P, got ${args.attest.from}/${args.attest.to}.` };
-      }
-      const flags = { ...state.flags, interview: true };
-      const legal = canEnter(to, { ...state, flags });
-      if (!legal.ok) {
-        return { code: 1, output: `orchestrate ${args.verb}: ${renderPhaseContext(state, sessionId)}; ${legal.reason}` };
-      }
-      // 050: I→P is never B, so the snapshot is explicitly cleared rather than spread.
-      // 050/060: I→P is neither B nor A, so both bindings are cleared explicitly —
-      // this writer bypasses transition() and would otherwise spread stale values.
-      const next: State = { ...state, phase: to, flags, phaseEntrySource: null, planUnit: null, checkEpoch: null };
-      delete next.cycleWorkPhaseId;
-      writeState(args.cwd, next);
-      appendLedger(args.cwd, {
-        ts: new Date().toISOString(),
-        sessionId: state.sessionId,
-        from: state.phase,
-        to,
-        reason: "cli",
-        actor: "agent",
-        override: true,
-        scanEvidence: { scanRounds: state.interview?.scanRounds ?? 0, highContradictionCount: gate.highContradictionCount },
-        ...(args.attest?.did ? { evidence: args.attest.did } : {}),
-      });
-      return { code: 0, output: withPlanHint("P", `orchestrate P: I → P (agent override, session ${sessionId})`) };
-    } else {
-      // Not ready and no override: advise-block with gate warnings.
-      return {
-        code: 1,
-        output: `orchestrate ${args.verb}: ${renderPhaseContext(state, sessionId)}; interview soft-gate: ${gate.warnings.join("; ")}. Pass override:true in --attest to proceed.`,
-      };
-    }
+    return { code: 0, output: withPlanHint("P", `orchestrate P: I → P (agent override, session ${sessionId})`) };
+  } else {
+    return {
+      code: 1,
+      output: `orchestrate ${args.verb}: ${renderPhaseContext(state, sessionId)}; interview soft-gate: ${gate.warnings.join("; ")}. Pass override:true in --attest to proceed.`,
+    };
   }
-  // 050 wp5 §5: a marker-matched D retry is resuming a transition the first attempt
-  // already made legally. state.phase is IDLE by then, so transition() would refuse
-  // C>D on a session whose cycle is functionally mid-close.
-  const result = recoveringDclose
-    ? { ok: true as const, state: { ...state, phase: "D" as const } }
-    : transition(state, to, args.attest);
-  if (!result.ok || !result.state) {
-    return { code: 1, output: `orchestrate ${args.verb}: ${renderPhaseContext(state, sessionId)}; ${result.reason ?? "transition refused"}` };
-  }
+}
 
-  // SOURCE-DELTA-01 (050): when the tree at B>C is
-  // byte-identical to what it was on entry to B, nothing was implemented during B.
-  // That is the "built everything earlier, used B as a rubber stamp" shape this
-  // unit set out to catch, and its own ledger caught it happening mid-repair.
-  //
-  // Advisory limits, stated plainly: committing work made in P also changes HEAD
-  // and passes, a shared worktree attributes another session's edits to this one,
-  // and no git means no opinion. It is a supporting signal, not the main defence.
-  // #315: set when B>C is accepted on the plan unit alone; recorded on the ledger row.
+function checkBuildDelta(args: OrchestrateCliArgs, state: State, sessionId: string, sourceCwd: string) {
   let planDelta: ReturnType<typeof planDeltaSince> = null;
-  if (state.phase === "B" && to === "C" && !state.phaseEntrySource
-      && resolveSessionSource(args.cwd, sessionId) !== args.cwd) {
+  if (!state.phaseEntrySource && sourceCwd !== args.cwd) {
     return { code: 1, output: "orchestrate C: SOURCE-ROOT: bound source has no valid B baseline. Re-plan before continuing." };
   }
-  if (state.phase === "B" && to === "C" && state.phaseEntrySource) {
+  if (state.phaseEntrySource) {
     const now = captureSessionSourceIdentity(args.cwd, sessionId, { excludeCodexclawArtifacts: true });
     if (state.phaseEntrySource.sourceRoot !== now.sourceRoot) {
       return { code: 1, output: "orchestrate C: SOURCE-ROOT: source binding changed since B began. Re-plan and capture a new baseline; nothing was written." };
     }
     const cmp = compareSource(state.phaseEntrySource, now);
-    // A merged/green PR recorded during this B is the implementation record even
-    // when the checkout no longer differs (the change already landed).
-    // #315: so is a changed plan unit, which is how a repository that keeps its plans
-    // outside the commit shows the work of a docs-only roadmap cycle.
     if (cmp.kind === "same" && !prRecordSince(readPrRecord(args.cwd, sessionId), state.phaseEntrySource.capturedAt)) {
       planDelta = planDeltaSince(state.phaseEntryPlan ?? null);
-    }
-    if (cmp.kind === "same" && !planDelta && !prRecordSince(readPrRecord(args.cwd, sessionId), state.phaseEntrySource.capturedAt)) {
-      return {
+      if (!planDelta) return {
         code: 1,
         output: `orchestrate C: ${renderPhaseContext(state, sessionId)}; the source is unchanged since B began (${describeSource(now)})${describePlanUnchanged(state.phaseEntryPlan ?? null)}, so nothing was implemented in this B (SOURCE-DELTA-01).${describePlanRemedy(state.phaseEntryPlan ?? null)} Implement inside B rather than carrying earlier work across the edge, or, if this B delivered a merged or green PR, record it: \`${withCwd(`cxc loop pr-record --session ${sessionId} --pr <url>`, args.cwdFlag)}\`. Nothing was written.`,
       };
     }
   }
+  return { planDelta };
+}
 
-
-  // G1 (L20): D is a CLOSING transition, not a resting badge. Once the C->D attest
-  // gate (checkOutput + exitCode:0, enforced by transition() above) passes, close the
-  // cycle to IDLE atomically — one clearedIdle write + one done ledger (C->IDLE) — so
-  // the resting state is always IDLE. No intermediate phase="D" is persisted and no second ledger row.
-  if (to === "D") {
-    // CHECK-BINDING-01 (075): a bound session must name a receipt this cycle produced.
-    // Runs before the goalplan preflight and every write, so a refusal leaves state,
-    // the PABCD ledger and the goalplan untouched.
-    // 050 wp5 §5: a marker-matched retry already spent its receipt in the first
-    // attempt, and the epoch it ran under is recorded on the marker.
-    if (state.slug && !recoveringDclose) {
-      const receiptCheck = validateCheckReceipt(state, sessionId, args.attest?.testReceiptPath, args.cwd, args.cwdFlag);
-      if (!receiptCheck.ok) {
-        return { code: 1, output: `orchestrate D: ${renderPhaseContext(state, sessionId)}; ${receiptCheck.reason} Nothing was written.` };
-      }
-    }
-    // §35-1: unbound HITL keeps the pre-wp5 path byte-for-byte. It never takes a
-    // goalplan lock and never enters marker cleanup.
-    if (!state.slug) {
-      writeState(args.cwd, clearedIdle(state));
-      appendLedger(args.cwd, {
-        ts: new Date().toISOString(),
-        sessionId: state.sessionId,
-        from: state.phase,
-        to: "IDLE",
-        reason: "done",
-        ...(args.attest?.did ? { evidence: args.attest.did } : {}),
-      });
-      return { code: 0, output: `orchestrate D: current=${state.phase} -> IDLE (${state.phase} → IDLE, cycle closed, session ${sessionId})` };
-    }
-
-    const slug = state.slug;
-    let allDoneClose = false;
-    const locked = withGoalplanWriteLock(args.cwd, slug, (plan) => {
-        // §5: integrity is checked inside the lock, before marker or any write.
-        const integrityReasons = [
-          ...goalplanDefinitionIntegrityReasons(plan),
-          ...goalplanDependencyCompletionReasons(plan),
-        ];
-        if (integrityReasons.length > 0) {
-          return {
-            code: 1 as const,
-            allDone: false as const,
-            output: `orchestrate D: invalid goalplan: ${integrityReasons.join("; ")}. Nothing was written.`,
-          };
-        }
-        // §35-2: preserve the existing empty-plan refusal before target lookup.
-        if (plan.workPhases.length === 0) {
-          return {
-            code: 1 as const,
-            allDone: false as const,
-            output: `orchestrate D: ${renderPhaseContext(state, sessionId)}; the bound goalplan "${slug}" has no work-phase to close (CYCLE-COMPLETION-01): the plan is empty — register workPhases[] first. Nothing was written.`,
-          };
-        }
-
-        // §39 Y2: recovery comes BEFORE the all-done special case. Crashing right
-        // after the final work-phase was committed leaves an all-done plan, so
-        // checking all-done first would re-enter it as a plain cycle close and
-        // record closedWorkPhaseId: null — losing the target the marker names.
-        let closedPlan = plan;
-        let writeClosedPlan = false;
-        if (recoveringDclose) {
-          // §50: a marker written before the successor field exists cannot say whether
-          // the plan commit landed, and neither reading of it is safe — treating it as
-          // "no decision" or as "no successor" both null the cursor on a plan that was
-          // already correct, and the target status does not separate the two histories.
-          // Hand it to a human instead of guessing.
-          if (state.dcloseRecovery.legacy) {
-            return {
-              code: 1 as const,
-              allDone: false as const,
-              output: `orchestrate D: the recovery marker for ${closePhaseId} predates the successor field, so this retry cannot tell whether the plan commit landed. The marker was kept; inspect the goalplan, set the work-phase statuses and activeWorkPhaseId by hand, then run \`${withCwd(`cxc orchestrate reset --session ${sessionId}`, args.cwdFlag)}\` to clear the marker. Nothing was written.`,
-            };
-          }
-          // §39 Y1: the marker is written BEFORE the plan commit, so a matching
-          // marker does not prove the plan was closed. Look the fixed target up —
-          // this is not the §38 X2 "target validation" that refuses on absence.
-          // Absent means a later edit removed it and the commit is not ours to
-          // redo; present-but-open means the marker-then-crash case and we close
-          // exactly that phase.
-          //
-          // §40 Z1: closing it means closeFixedWorkPhase(), the same transformation
-          // the normal path uses. Fixing up only the target's status left
-          // activeWorkPhaseId on a done phase and logged a false started row.
-          const fixed = plan.workPhases.find((workPhase) => workPhase.id === closePhaseId);
-          // §42/§43: the caller never decides whether the commit landed. Status alone
-          // is not proof — a status-only edit keeps the cursor on the target — and even
-          // a genuine commit can be edited afterwards to hide a pending task under a
-          // done phase. So the helper runs whenever the target exists, and it answers
-          // `already_done` only after its three gates pass.
-          // §52/§53: an absent target does NOT mean there is nothing to finish. The marker
-          // still records the successor this close activated, and skipping to cleanup
-          // leaves that phase unstarted while the ledger claims the cycle closed.
-          // Reachable: crash right after the marker, then an edit removes the target.
-          if (!fixed) {
-            const orphan = resumeAbsentTarget(plan, state.dcloseRecovery.nextWorkPhaseId);
-            if (orphan.kind === "successor_lost") {
-              return {
-                code: 1 as const,
-                allDone: false as const,
-                output: `orchestrate D: recovery target ${closePhaseId} is gone from the plan and the successor ${orphan.successorId} it recorded ${absentSuccessorDetail(orphan.reason)}, so this retry cannot tell what to finish. The marker was kept; inspect the goalplan, set the work-phase statuses and activeWorkPhaseId by hand, then run \`${withCwd(`cxc orchestrate reset --session ${sessionId}`, args.cwdFlag)}\` to clear the marker. Nothing was written.`,
-              };
-            }
-            if (orphan.kind === "activate") {
-              closedPlan = orphan.plan;
-              writeClosedPlan = true;
-            }
-          }
-          if (fixed) {
-            const closed = closeFixedWorkPhase(plan, closePhaseId, state.dcloseRecovery.nextWorkPhaseId);
-            // §41 W1: a target that gained a pending task or became blocked after its
-            // marker is FAIL-CLOSED, and the marker is deliberately left in place so
-            // the operator can fix the plan and finish with the same request. Wiping
-            // it here would destroy the only route back.
-            if (closed.kind === "tasks_pending") {
-              const open = closed.pending.map((task) => `${task.id} (${task.title})`).join("; ");
-              return {
-                code: 1 as const,
-                allDone: false as const,
-                output: `orchestrate D: recovery target ${closePhaseId} gained ${closed.pending.length} open task(s) after its marker was written, so this cycle cannot close (CYCLE-COMPLETION-01): ${open}. The recovery marker was kept; close those tasks and run the same D request again. Nothing was written.`,
-              };
-            }
-            if (closed.kind === "not_runnable") {
-              return {
-                code: 1 as const,
-                allDone: false as const,
-                output: `orchestrate D: recovery target ${closePhaseId} is now ${closed.status}, so this cycle cannot close (CYCLE-COMPLETION-01). The recovery marker was kept; restore that work-phase and run the same D request again. Nothing was written.`,
-              };
-            }
-            if (closed.kind === "dependencies_unmet") {
-              return {
-                code: 1 as const,
-                allDone: false as const,
-                output: `orchestrate D: recovery target ${closePhaseId} now waits for ${closed.unmet.join(", ")}, so this cycle cannot close (CYCLE-COMPLETION-01). The recovery marker was kept; satisfy those work-phases and run the same D request again. Nothing was written.`,
-              };
-            }
-            // §50: the recorded successor is binding. When it cannot be used this fails
-            // closed and keeps the marker, because picking a different phase would
-            // confirm a close the earlier attempt never decided. An earlier draft
-            // refreshed the marker to whatever this retry chose instead, which let the
-            // repair drift away from the write it was resuming.
-            if (closed.kind === "successor_lost") {
-              // §51: a corrupt marker names no repairable work-phase, so it gets its own
-              // route out. The other three are fixed by editing the plan.
-              if (closed.reason === "corrupt") {
-                return {
-                  code: 1 as const,
-                  allDone: false as const,
-                  output: `orchestrate D: the recovery marker for ${closePhaseId} names that same work-phase as its successor, which no close can produce, so this retry cannot tell what to finish. The marker was kept; inspect the goalplan, set the work-phase statuses and activeWorkPhaseId by hand, then run \`${withCwd(`cxc orchestrate reset --session ${sessionId}`, args.cwdFlag)}\` to clear the marker. Nothing was written.`,
-                };
-              }
-              const detail = closed.reason === "absent"
-                ? "is no longer in the plan"
-                : closed.reason === "not_runnable"
-                  ? "can no longer be started"
-                  : "now waits for another work-phase";
-              return {
-                code: 1 as const,
-                allDone: false as const,
-                output: `orchestrate D: recovery target ${closePhaseId} was closed with successor ${closed.successorId}, which ${detail}, so this cycle cannot close (CYCLE-COMPLETION-01). The recovery marker was kept; restore that work-phase and run the same D request again. Nothing was written.`,
-              };
-            }
-            if (closed.kind === "ok") {
-              closedPlan = closed.plan;
-              writeClosedPlan = true;
-            }
-          }
-        } else {
-          // §35-3 / #49: an already-complete non-empty plan closes the cycle only.
-          // No marker, plan write, or goalplan ledger row is needed. This is now
-          // inside the non-recovery branch so a matching marker always wins.
-          if (plan.workPhases.every((workPhase) => workPhase.status === "done")) {
-            // §40 Z2: finish the PABCD close row inside THIS lock. all-done mints no
-            // marker, so if the row were left to a second lock and that lock failed,
-            // the retry would hit `IDLE -> D` with nothing to recover from and the
-            // row would be lost for good.
-            if (state.phase === "C" && !hasPabcdCloseRow(args.cwd, sessionId, state.checkEpoch, null)) {
-              appendLedger(args.cwd, {
-                ts: new Date().toISOString(), sessionId: state.sessionId, from: "C", to: "IDLE", reason: "done",
-                checkEpoch: state.checkEpoch,
-                closedWorkPhaseId: null,
-                ...(args.attest?.did ? { evidence: args.attest.did } : {}),
-              });
-              commitHooks.afterPabcdLedgerAppend?.();
-            }
-            return { code: 0 as const, allDone: true as const };
-          }
-          // §35-5: input and target membership checks follow all-done and recovery.
-          if (!closePhaseId) {
-            return {
-              code: 1 as const,
-              allDone: false as const,
-              output: "orchestrate D: attest.workPhaseId is required. Nothing was written.",
-            };
-          }
-          const target = plan.workPhases.find((workPhase) => workPhase.id === closePhaseId);
-          if (!target) {
-            return {
-              code: 1 as const,
-              allDone: false as const,
-              output: `orchestrate D: work-phase ${closePhaseId} is not in the bound goalplan. Nothing was written.`,
-            };
-          }
-          // The recorded phase is closed as such: the plan may meanwhile prefer another one.
-          const advanced = cycleWorkPhaseId === null
-            ? advanceWorkPhase(plan)
-            : closeFixedWorkPhase(plan, cycleWorkPhaseId);
-          if (advanced.kind === "dependencies_unmet" || advanced.kind === "not_runnable" || advanced.kind === "absent" || advanced.kind === "successor_lost") {
-            const why = advanced.kind === "dependencies_unmet" ? `waits for ${advanced.unmet.join(", ")}`
-              : advanced.kind === "not_runnable" ? `is ${advanced.status}` : "cannot be closed";
-            return {
-              code: 1 as const,
-              allDone: false as const,
-              output: `orchestrate D: ${renderPhaseContext(state, sessionId)}; work-phase ${closePhaseId} ${why}, so this cycle cannot close (CYCLE-COMPLETION-01). Nothing was written.`,
-            };
-          }
-          // §35-6: pending tasks are refused before no-active/deadlock handling.
-          if (advanced.kind === "tasks_pending") {
-            const open = advanced.pending.map((task) => `${task.id} (${task.title})`).join("; ");
-            return {
-              code: 1 as const,
-              allDone: false as const,
-              output: `orchestrate D: ${renderPhaseContext(state, sessionId)}; work-phase ${advanced.workPhaseId} still has ${advanced.pending.length} open task(s), so this cycle cannot close (CYCLE-COMPLETION-01): ${open}. Nothing was written.`,
-            };
-          }
-          // §35-7: all-done was consumed above, so no_active now means a real
-          // unavailable/deadlocked remainder. Prefer dependencyDeadlock() detail.
-          if (advanced.kind === "no_active") {
-            const deadlock = dependencyDeadlock(plan);
-            const reason = deadlock
-              ? `Dependency deadlock: ${deadlock.reasons.join("; ")}`
-              : "every remaining work-phase is blocked or superseded — unblock one";
-            return {
-              code: 1 as const,
-              allDone: false as const,
-              output: `orchestrate D: ${renderPhaseContext(state, sessionId)}; the bound goalplan "${slug}" has no work-phase to close (CYCLE-COMPLETION-01): ${reason}. Nothing was written.`,
-            };
-          }
-          // already_done: the plan was edited to the closed shape during this cycle.
-          if (advanced.kind === "ok" && advanced.closedId !== closePhaseId) {
-            return {
-              code: 1 as const,
-              allDone: false as const,
-              output: `orchestrate D: fixed close target ${closePhaseId} does not match active work-phase ${advanced.closedId}. Nothing was written.`,
-            };
-          }
-          closedPlan = advanced.kind === "ok" ? advanced.plan : plan;
-          writeClosedPlan = true;
-
-          // §35-8: only the normal bound close mints a marker and commits the plan.
-          if (state.phase !== "C" || !state.checkEpoch) {
-            return {
-              code: 1 as const,
-              allDone: false as const,
-              output: "orchestrate D: current C check epoch is required. Nothing was written.",
-            };
-          }
-          writeState(args.cwd, {
-            ...state,
-            dcloseRecovery: {
-              sessionId: state.sessionId,
-              checkEpoch: state.checkEpoch,
-              closedWorkPhaseId: closePhaseId,
-              // §48: record the successor BEFORE the plan commit. A retry re-reads this
-              // decision, so a later hand edit of the cursor cannot rewrite what this
-              // close meant to do.
-              nextWorkPhaseId: closedPlan.activeWorkPhaseId,
-            },
-          });
-          commitHooks.afterRecoveryMarkerWrite?.();
-        }
-        if (writeClosedPlan) {
-          writeGoalplan(args.cwd, closedPlan);
-          commitHooks.afterGoalplanCommit?.();
-        }
-
-        if (!hasGoalplanRow(args.cwd, slug, "workphase_done", `closed ${closePhaseId}`)) {
-          appendGoalplanLedger(args.cwd, slug, {
-            ts: new Date().toISOString(), slug, event: "workphase_done",
-            detail: `closed ${closePhaseId}`,
-          });
-        }
-        // §52: the started row names the successor THIS close activated, which the marker
-        // records. The persisted cursor is the wrong source on a resume: a retry that
-        // answers already_done leaves `closedPlan` as the file, and that cursor may have
-        // moved past the successor — or been nulled by an all-done plan — so the row this
-        // close still owed would never be written. The hasGoalplanRow guard keeps it
-        // idempotent when the row already exists.
-        const startedId = recoveringDclose
-          ? state.dcloseRecovery.nextWorkPhaseId
-          : closedPlan.activeWorkPhaseId;
-        if (startedId && !hasGoalplanRow(args.cwd, slug, "workphase_started", `started ${startedId}`)) {
-          appendGoalplanLedger(args.cwd, slug, {
-            ts: new Date().toISOString(), slug, event: "workphase_started",
-            detail: `started ${startedId}`,
-          });
-        }
-        return { code: 0 as const, allDone: false as const };
-      });
-
-    if (locked.kind === "locked") {
-      return { code: 1, output: `orchestrate D: ${locked.reason} D-close was not applied. Nothing was written.` };
-    }
-    if (locked.kind === "unreadable") {
-      return { code: 1, output: `orchestrate D: the bound goalplan "${slug}" could not be read (CYCLE-COMPLETION-01): ${locked.reason}. Nothing was written.` };
-    }
-    if (locked.value.code !== 0) return locked.value;
-    allDoneClose = locked.value.allDone;
-
-    const recovery = readState(args.cwd, sessionId).dcloseRecovery;
-    const closeCheckEpoch = recovery?.checkEpoch ?? state.checkEpoch;
-    const closedWorkPhaseId = allDoneClose ? null : closePhaseId;
-    if (state.phase !== "IDLE") {
-      writeState(args.cwd, {
-        ...clearedIdle(state),
-        checkEpoch: allDoneClose ? null : recovery?.checkEpoch ?? null,
-        dcloseRecovery: allDoneClose ? null : recovery,
-      });
-      commitHooks.afterStateWrite?.();
-    }
-    // check + append + marker cleanup is one critical section. Two recoveries
-    // cannot both observe an absent 3-tuple.
-    //
-    // §40 Z2: all-done already wrote its row inside the first lock and has no marker
-    // to clear, so it never enters this second critical section.
-    const finalize = allDoneClose
-      ? { kind: "ok" as const, value: undefined }
-      : withGoalplanWriteLock(args.cwd, slug, () => {
-      if (!hasPabcdCloseRow(args.cwd, sessionId, closeCheckEpoch, closedWorkPhaseId)) {
-        appendLedger(args.cwd, {
-          ts: new Date().toISOString(), sessionId: state.sessionId, from: "C", to: "IDLE", reason: "done",
-          checkEpoch: closeCheckEpoch,
-          closedWorkPhaseId,
-          ...(args.attest?.did ? { evidence: args.attest.did } : {}),
-        });
-        commitHooks.afterPabcdLedgerAppend?.();
-      }
-      const current = readState(args.cwd, sessionId);
-      if (matchesDcloseRecovery(current, closePhaseId)) {
-        writeState(args.cwd, { ...current, checkEpoch: null, dcloseRecovery: null });
-      }
-    });
-    if (finalize.kind !== "ok") {
-      return {
-        // §39 Y3: not a refusal. The state write above already moved the FSM to
-        // IDLE outside the lock, so returning code 1 here would report a failure
-        // for a cycle that is functionally closed. The marker survives and the
-        // next D request for the same tuple finishes the cleanup.
-        code: 0,
-        output: `orchestrate D: close target ${closePhaseId} is committed and the cycle is closed, but ledger/marker finalization is pending: ${finalize.reason} The recovery marker is still on the session, so running the same D request again finishes the cleanup.`,
-      };
-    }
-    return { code: 0, output: `orchestrate D: close target ${closePhaseId} is complete (cycle closed, session ${sessionId})` };
-  }
-
-  // SOURCE-DELTA-01 (050): snapshot the source on entry to B, and clear it on every
-  // other edge so a stale snapshot cannot outlive its phase. transition() takes no
-  // cwd, so the capture belongs here at the call site rather than inside it.
-  const entrySource = result.state.phase === "B" ? captureSessionSourceIdentity(args.cwd, sessionId, { excludeCodexclawArtifacts: true }) : null;
-  // #315: record the plan unit by path and digest on the same edge. A>B takes the unit
-  // P>A bound; a C>B rework edge re-records the unit this cycle already used.
-  const entryPlan = result.state.phase === "B"
+function commitTransition(
+  args: OrchestrateCliArgs, state: State, sessionId: string, destination: State,
+  validatedUnit: string | null, cycleWorkPhaseId: string | null,
+  planResearch: ResearchProof | null, planDelta: ReturnType<typeof planDeltaSince>,
+): CliResult {
+  const entrySource = destination.phase === "B" ? captureSessionSourceIdentity(args.cwd, sessionId, { excludeCodexclawArtifacts: true }) : null;
+  const entryPlan = destination.phase === "B"
     ? capturePlanEntry(args.cwd, state.planUnit, state.phaseEntryPlan)
-    : result.state.phase === "C" ? state.phaseEntryPlan ?? null : null;
-  // 060: A carries the unit this edge just validated; entering P or I drops it.
-  const nextUnit = validatedUnit !== null ? validatedUnit : result.state.phase === "A" ? state.planUnit : null;
-  // 075: entering C mints a check epoch; staying in C keeps it; anywhere else drops it.
-  // A receipt records the epoch it ran under, so re-checking invalidates the old one.
-  const nextCheckEpoch = result.state.phase !== "C" ? null : state.phase === "C" ? state.checkEpoch : mintCheckEpoch();
-  const nextState: State = { ...result.state };
+    : destination.phase === "C" ? state.phaseEntryPlan ?? null : null;
+  const nextUnit = validatedUnit !== null ? validatedUnit : destination.phase === "A" ? state.planUnit : null;
+  const nextCheckEpoch = destination.phase !== "C" ? null : state.phase === "C" ? state.checkEpoch : mintCheckEpoch();
+  const nextState: State = { ...destination };
+  nextState.reviewBase ??= state.phaseEntrySource?.commitSha || entrySource?.commitSha || undefined;
+  if (nextState.phase === "IDLE") delete nextState.reviewBase;
   delete nextState.cycleWorkPhaseId;
   if (cycleWorkPhaseId !== null && ["A", "B", "C"].includes(nextState.phase)) nextState.cycleWorkPhaseId = cycleWorkPhaseId;
   writeState(args.cwd, { ...nextState, phaseEntrySource: entrySource, phaseEntryPlan: entryPlan, ...(entrySource?.sourceRoot ? { boundSourceRoot: entrySource.sourceRoot } : {}), planUnit: nextUnit, checkEpoch: nextCheckEpoch });
@@ -1031,11 +425,131 @@ export function runOrchestrateCli(args: OrchestrateCliArgs | OrchestrateCliHelpA
     ts: new Date().toISOString(),
     sessionId: state.sessionId,
     from: state.phase,
-    to: result.state.phase,
+    to: destination.phase,
     reason: "cli",
     ...(args.attest?.did ? { evidence: args.attest.did } : {}),
     ...(planDelta ? { planDelta } : {}),
     ...(planResearch ? { research: planResearch } : {}),
   });
-  return { code: 0, output: withPlanHint(result.state.phase, `orchestrate ${args.verb}: current=${state.phase} -> ${result.state.phase} (${state.phase} → ${result.state.phase}, session ${sessionId})`) };
+  return { code: 0, output: withPlanHint(destination.phase, `orchestrate ${args.verb}: current=${state.phase} -> ${destination.phase} (${state.phase} → ${destination.phase}, session ${sessionId})`) };
+}
+
+function resolvePlanEdge(args: OrchestrateCliArgs, state: State, sessionId: string) {
+  if (state.phase !== "P" || args.verb !== "A") {
+    return { ok: true as const, unit: null, research: null, attest: args.attest };
+  }
+  const planCheck = validatePlanArtifacts(args.attest, args.cwd);
+  const reject = (reason: string) => ({ ok: false as const, error: `orchestrate ${args.verb}: ${renderPhaseContext(state, sessionId)}; ${reason}` });
+  if (!planCheck.ok) return reject(planCheck.reason);
+  const wc = resolveWorkClass(args.attest?.workClass, planCheck.workClass, "plan");
+  if (wc.error) return reject(wc.error);
+  const attest = args.attest && wc.effective ? { ...args.attest, workClass: wc.effective } : args.attest;
+  return { ok: true as const, unit: planCheck.unit, research: planCheck.research, attest };
+}
+
+function runPhase(args: OrchestrateCliArgs, state: State, sessionId: string, commitHooks: OrchestrateCommitHooks): CliResult {
+  // A matching retry already consumed the binding, transition and receipt gates.
+  const closePhaseId = args.verb === "D" ? args.attest?.workPhaseId?.trim() ?? "" : "";
+  const recoveringDclose = args.verb === "D" && matchesDcloseRecovery(state, closePhaseId);
+  if (recoveringDclose) {
+    const wc = resolveWorkClass(args.attest?.workClass, state.workClass);
+    if (wc.error) return { code: 1, output: `orchestrate D: ${wc.error}` };
+  }
+  const to = args.verb as Phase;
+  let sourceCwd: string;
+  try { sourceCwd = resolveSessionSource(args.cwd, sessionId); }
+  catch (err) { return { code: 1, output: `orchestrate ${args.verb}: SOURCE-ROOT: ${err instanceof Error ? err.message : String(err)}` }; }
+  if (to === "P" && (state.phase === "IDLE" || state.phase === "I") && state.slug) {
+    const gate = checkBoundSourceIdentity(args.cwd, sessionId);
+    if (!gate.ok) return { code: 1, output: `orchestrate ${args.verb}: ${gate.reason}\nNothing was written.` };
+  }
+  const planEdge = resolvePlanEdge(args, state, sessionId);
+  if (!planEdge.ok) return { code: 1, output: planEdge.error };
+  const { attest } = planEdge;
+  let cycleWorkPhaseId = state.cycleWorkPhaseId ?? null;
+  if (GATED_TRANSITIONS.has(`${state.phase}>${to}`) && state.slug && !recoveringDclose) {
+    if (cycleWorkPhaseId === null) {
+      let plan: ReturnType<typeof readGoalplan> = null;
+      try { plan = readGoalplan(args.cwd, state.slug); }
+      catch { /* FAIL-OPEN: unreadable goalplan never blocks HITL work */ }
+      const cycle = plan ? resolveCycleWorkPhase(args.cwd, state, plan) : { kind: "known" as const, id: null };
+      if (cycle.kind === "ambiguous") return { code: 1, output: `orchestrate ${args.verb}: ${renderPhaseContext(state, sessionId)}; ${ambiguousCycle(cycle.candidates, sessionId, args.cwdFlag)}` };
+      cycleWorkPhaseId = cycle.id;
+    }
+    const bindCheck = validateWorkPhaseBinding(attest, cycleWorkPhaseId);
+    if (!bindCheck.ok) return { code: 1, output: `orchestrate ${args.verb}: ${renderPhaseContext(state, sessionId)}; ${bindCheck.reason}` };
+  }
+  if (state.phase === "I" && to === "P") {
+    const interview = handleInterview(args, state, sessionId);
+    if (interview) return interview;
+  }
+  const result = recoveringDclose
+    ? { ok: true as const, state: { ...state, phase: "D" as const } }
+    : transition(state, to, attest);
+  if (!result.ok || !result.state) return { code: 1, output: `orchestrate ${args.verb}: ${renderPhaseContext(state, sessionId)}; ${result.reason ?? "transition refused"}` };
+  let planDelta: ReturnType<typeof planDeltaSince> = null;
+  if (state.phase === "B" && to === "C") {
+    const delta = checkBuildDelta(args, state, sessionId, sourceCwd);
+    if (delta.code !== undefined) return delta;
+    planDelta = delta.planDelta;
+  }
+  if (to === "D") {
+    if (state.slug && !recoveringDclose) {
+      const receiptCheck = validateCheckReceipt(state, sessionId, attest?.testReceiptPath, args.cwd, args.cwdFlag);
+      if (!receiptCheck.ok) return { code: 1, output: `orchestrate D: ${renderPhaseContext(state, sessionId)}; ${receiptCheck.reason} Nothing was written.` };
+    }
+    return closeCycle({
+      args, state, sessionId, closePhaseId, cycleWorkPhaseId, commitHooks,
+      context: renderPhaseContext(state, sessionId),
+      recovery: recoveringDclose ? state.dcloseRecovery : null,
+    }, sourceCwd);
+  }
+  return commitTransition(args, state, sessionId, result.state, planEdge.unit, cycleWorkPhaseId, planEdge.research, planDelta);
+}
+
+/** Execute a parsed orchestrate CLI command. Does its own state IO. Never throws. */
+export function runOrchestrateCli(args: OrchestrateCliArgs | OrchestrateCliHelpArgs, commitHooks: OrchestrateCommitHooks = {}, nativeEnv: NodeJS.ProcessEnv = {}): CliResult {
+  if ("help" in args) return { code: 0, output: renderOrchestrateHelp() };
+
+  if (args.attestError && args.verb !== "status" && args.verb !== "reset") {
+    const sessionIdForError = args.session && sessionFileExists(args.cwd, args.session) ? args.session : null;
+    const stateForError = sessionIdForError ? readState(args.cwd, sessionIdForError) : null;
+    const context =
+      stateForError && sessionIdForError
+        ? `${renderPhaseContext(stateForError, sessionIdForError)}; `
+        : "";
+    const hint = args.attestError.includes("missing valid from/to")
+      ? renderAttestShapeHint(args.verb, stateForError?.phase ?? null, args.cwdFlag)
+      : "";
+    return { code: 1, output: `orchestrate ${args.verb}: ${context}${args.attestError}.${hint}` };
+  }
+
+  if (args.verb === "status") return runStatus(args, nativeEnv);
+  const sessionId = resolveSession(args.cwd, args.session);
+  if (!args.session) {
+    return {
+      code: 1,
+      output: `orchestrate ${args.verb}: mutating verbs require an explicit --session. In a plain terminal use --session cli. The implicit most-recent-session fallback is disabled for writes: a concurrent or forked session must never mutate another session's FSM.`,
+    };
+  }
+
+  if (!sessionId) {
+    return { code: 1, output: `orchestrate ${args.verb}: no active session. In a plain terminal use --session cli` };
+  }
+
+  if (args.session && !sessionFileExists(args.cwd, sessionId) && !RESERVED_SESSION_KEYS.has(sessionId)) {
+    return {
+      code: 1,
+      output: `orchestrate ${args.verb}: unknown session '${sessionId}' — no .codexclaw/sessions/${sessionId}.json exists. Run the command from the session's directory. In a plain terminal use --session cli.`,
+    };
+  }
+  const state = readState(args.cwd, sessionId);
+  if (args.verb === "reset") {
+    const reset = resetCycle(state);
+    if (!reset) return { code: 0, output: `orchestrate reset: ${renderPhaseContext(state, sessionId)}; already IDLE` };
+    writeState(args.cwd, reset.state);
+    appendLedger(args.cwd, reset.ledger);
+    return { code: 0, output: `orchestrate reset: current=${state.phase} -> IDLE (session ${sessionId})` };
+  }
+  return runPhase(args, state, sessionId, commitHooks);
 }

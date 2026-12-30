@@ -1,0 +1,6 @@
+# Require maintainer review on governance, CI, and self-grading surfaces.
+/.github/ @lidge-jun
+/AGENTS.md @lidge-jun
+/plugins/codexclaw/scripts/ @lidge-jun
+/plugins/codexclaw/corrections/ @lidge-jun
+/plugins/codexclaw/components/pabcd-state/src/diff-gate.ts @lidge-jun

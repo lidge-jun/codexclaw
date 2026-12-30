@@ -1,6 +1,6 @@
 ---
 name: cxc-search
-description: "Use for web/current lookups. Skip for code in this repository. Triggers: search, look up, latest, news, prices, docs, status, X/Twitter, deep research, 검색, 검색해, 찾아봐, 찾아줘, 알아봐, 웹검색, 딥리서치, 심층 조사."
+description: "Use for web/current lookups and parallel Luna discovery (루나검색). Skip for code in this repository. Triggers: search, look up, latest, news, prices, docs, status, X/Twitter, deep research, 검색, 검색해, 찾아봐, 찾아줘, 알아봐, 웹검색, 딥리서치, 심층 조사."
 metadata:
   last-verified: "2026-12-26"
   short-description: "Find sources, open the original page, answer with proof."
@@ -45,9 +45,10 @@ A search result is a lead. A snippet, a summary or agreement between results pro
 
 | When | Read |
 |---|---|
-| The page is blocked, needs JavaScript or a login, or is a PDF or table | [Blocked pages](references/blocked-url-reader.md), [Source proof](references/source-open-proof.md) |
+| The page is blocked, needs JavaScript or a login, or is a PDF or table | [Blocked pages](references/blocked-url-reader.md) |
+| Verify the opened source | [Source proof](references/source-open-proof.md) |
 | The user asks for deep research, 딥리서치 or 심층 조사 | [Deep research](references/deep-research.md) |
 | Research for a plan | [Research gate](../pabcd/references/research-gate.md) |
 | A subagent will search | [Skill attachment](references/subagent-attachment.md) (SEARCH-ATTACH-01) |
-| Cheap parallel discovery | [cxc-lunasearch](../lunasearch/SKILL.md) |
+| Cheap parallel discovery | [Parallel search](references/parallel-search.md) |
 | Candidates for a design comparison | [Candidate grounding](references/divergence-grounding.md) |

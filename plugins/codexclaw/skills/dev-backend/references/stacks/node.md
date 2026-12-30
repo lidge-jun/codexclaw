@@ -1,22 +1,10 @@
 # Node.js / TypeScript Backend
 
-Stack-specific rules for Node.js backend projects.
-Extends core rules with Express/Fastify patterns, Zod validation, ESM, and Node-specific gotchas.
-
----
+Check `node --version` and `npm ls --depth=0` against CI. Exercise the built entry point to catch imports hidden by a TS loader.
 
 ## Framework Selection
 
-| Framework | Best For                         | Performance |
-| --------- | -------------------------------- | ----------- |
-| Express   | Existing projects, ecosystem     | Good        |
-| Fastify   | New projects, performance focus  | Excellent   |
-| NestJS    | Enterprise, complex DI           | Good        |
-| Hono      | Edge/serverless, small footprint | Excellent   |
-
-Default: **Fastify** for new projects, **Express** for existing.
-
----
+Keep the existing router. For a new API choose by plugin requirements (Fastify), middleware compatibility (Express), dependency injection (NestJS) or Web API portability (Hono). Benchmark the actual route before claiming a speedup.
 
 ## Project Setup
 

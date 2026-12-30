@@ -14,9 +14,7 @@ If config files exist → detect silently and proceed.
 
 ### Architecture Clarification (new or ambiguous projects)
 
-When the request has **unspecified technology or unclear scope**, clarify before coding:
-
-1. **Identify what's ambiguous** from this list:
+Infer from existing clients, deployment constraints and lockfiles. Ask only if unresolved choices affect compatibility, cost or authority.
 
 | Dimension    | Options to present                                                                  |
 | ------------ | ----------------------------------------------------------------------------------- |
@@ -26,13 +24,7 @@ When the request has **unspecified technology or unclear scope**, clarify before
 | Realtime     | Not needed (default) · WebSocket · SSE · Polling                                    |
 | Architecture | Monolith (default) · Modular monolith · Microservices                               |
 
-2. **Recommend one with reasoning**: cite project context. e.g., "Small team → monolith + PostgreSQL + JWT is the simplest starting point."
-3. **Over-engineering guard**: A CRUD API *probably* doesn't need GraphQL + microservices + event sourcing. Simple → complex, not the reverse.
-4. **One round limit**: 2-3 options → recommend → confirm → proceed.
-
-If the user already specifies clear tech (e.g. "FastAPI로 REST API 만들어줘"), **skip this entirely**.
-
-**Node/framework defaults (verified 2026-12-26):** production uses an Active or Maintenance LTS release. Node 26 is the Active LTS and the choice for new services. Node 24 is in maintenance until 2028-04-30. Keep the version an existing repository pins unless the task is an upgrade. Framework: Fastify for greenfield Node APIs; Express 5 for legacy/ecosystem compatibility; Hono for edge/serverless/multi-runtime Web-Standards APIs. New TS validation baseline: Zod v4 (read the migration guide before upgrading v3 projects).
+Prefer a single service for CRUD. Preserve runtime and framework pins. For greenfield Node, verify LTS support and library compatibility before pinning. Check the schema migration guide before a major validator upgrade.
 
 For new Node backend source files, prefer `.ts` when the repo supports TypeScript or is greenfield. Inherit `dev` TypeScript strict-compatibility rules.
 If backend boundaries are unclear, read existing source-of-truth docs/logs first, then document routes, services, repositories, data stores, and runtime commands in the repo's existing SOT before broad implementation.

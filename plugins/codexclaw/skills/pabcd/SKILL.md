@@ -16,45 +16,41 @@ Take one substantial change through five recorded phases.
 
 ## Phases
 
-`IDLE -> P -> A -> B -> C -> D -> IDLE`. Without a host goal, stop for the user after P, A and B. Interview (I) can be entered from any phase, only without an active goal: [cxc-interview](../interview/SKILL.md).
+`IDLE -> P -> A -> B -> C -> D -> IDLE`. Continue reversible work within the grant. Pause after P, A and B only for explicit HITL or a required host checkpoint. Stop before an irreversible or unauthorized action.
+Choose the delivery tier from explicit grants: `local` (default, full-stop before push), `ready` (push, open PR and verify checks), or `merge` (full-send through authorized merge after required reviews and checks on that head). No tier grants deployment. Interview (I) can be entered from any phase, only without an active goal: [cxc-interview](../interview/SKILL.md).
 
 Only these commands move a phase. Inside Codex omit `--session`. On Windows write the JSON to a file and pass `--attest-file <path>`.
 
 ```sh
 cxc orchestrate P
 cxc plan init <slug>     # prints the unit path; fill 000_plan.md
-cxc orchestrate A --attest '{"from":"P","to":"A","did":"<plan path>","planUnit":"<unit path>","research":{"size":"standard","record":"001_research.md"},"workPhaseId":"wp1"}'
-cxc orchestrate B --attest '{"from":"A","to":"B","did":"<audit result>","auditOutput":"<last lines of the review>","auditVerdict":"pass","workPhaseId":"wp1"}'
+cxc orchestrate A --attest '{"from":"P","to":"A","did":"<plan path>","planUnit":"<unit path>","research":{"size":"standard","record":"000_plan.md"},"workClass":"C3","workPhaseId":"wp1"}'
+cxc orchestrate B --attest '{"from":"A","to":"B","did":"<audit result>","auditOutput":"<pasted reviewer verdict and findings>","auditVerdict":"pass","workPhaseId":"wp1"}'
 cxc orchestrate C --attest '{"from":"B","to":"C","did":"<changed files>","workPhaseId":"wp1"}'
 cxc receipt test -- <check command>     # prints the receipt path
-cxc orchestrate D --attest '{"from":"C","to":"D","did":"<evidence>","checkOutput":"<last lines>","exitCode":0,"testReceiptPath":"<receipt path>","workPhaseId":"wp1"}'
+cxc orchestrate D --attest '{"from":"C","to":"D","did":"<evidence>","checkOutput":"<last lines>","exitCode":0,"auditOutput":"VERDICT: PASS — independent C-Gate verified diff and tests","testReceiptPath":"<receipt path>","workPhaseId":"wp1"}'
 ```
 
-Omit `workPhaseId` when no loop plan is bound. A phase counts only when its command succeeded and its work exists.
+Replace the example verdict with the actual independent review. C3 and above require substantive `auditOutput` at both A>B and C>D. Without a bound plan omit `workPhaseId` and `testReceiptPath`. Only when adding test lines, include [review](references/phase-control.md#test-additions) at C>D. A phase counts only when its command succeeded and its work exists.
 
 ### P: plan
 
-1. Find the repository root. Read the code, its callers and its tests.
-2. Research before you plan. Send two read-only lanes together: best practice with alternatives, and counter-evidence. [Research gate](references/research-gate.md) has the lane prompt and the record that the next command checks. If `git revert` undoes the change, it adds no dependency, no outside fact matters and it follows an existing pattern or fixes a reproduced cause, send `"research":{"size":"skip","reason":"<one sentence>"}` instead.
-3. Run every check command before you put it in the plan. Confirm that it exists and reads the files you will change.
-4. Order phases by dependency: data and contracts, core behaviour, integration, hardening. Never by effort (PHASE-SPLIT-01).
-5. Write the plan:
+1. Ground in the repo first: read the touched code, callers, and tests.
+2. Research when outside facts, unfamiliar tradeoffs, or non-revertible risks could change the plan (standard: 2 read-only lanes; deep: 3–4 lanes; [Research gate](references/research-gate.md)). When `git revert` undoes the change, no dependency or external fact changes, and it follows a repo pattern or reproduced cause, skip with `"research":{"size":"skip","reason":"<one sentence>"}`.
+3. Confirm verifier commands and inputs. For novel designs compare two disposable prototypes under the same rubric, inputs and verifier before choosing. Keep production edits for B.
+4. Order phases by dependency (data/contracts -> core behavior -> integration -> hardening), never by effort (PHASE-SPLIT-01).
+5. Run `cxc plan init <slug>` (default `--phases 0` creates a single compact `000_plan.md`; pass `--phases N` only for multi-phase C3/C4 roadmaps). Keep plans concise — wiring table, goal, verifiers, optional inline Research & Done; never paste raw diffs or binaries into `devlog/`.
 
 ```md
 # <Outcome>
-<The problem, the answer, and what changes for whom. One paragraph.>
+- Request / Class: <C2|C3|C4> | Scope: <paths> | Exclusions: <limits>
+- Done when: <observable result>, proved by `<command>` (exits <code> now)
+- Research: <inline ## Lanes/Sources/Alternatives/Decisions changed (record: 000_plan.md) | 001_research.md | skip reason>
 
-- Request: <what started this>. Kind: <meet a spec | improve a score>
-- Goal: <visible result>. Not included: <exclusions and limits>
-- Done when: <criterion>, shown by `<command>`, which exits <code> now and reads <path>
-- Stop when: <condition>. Other outcomes: <nothing to do | blocked | needs the user>
-- Ask the user if: <decision or permission>
-- Research: <001_research.md, or the reason to skip>. Recorded in: <this path>
+| File | Action | Change | Verifier |
+|---|---|---|---|
 
-| File | New, modify, delete | Change |
-|---|---|---|
-
-| Error, fallback or guard path | How the check triggers it | What proves it ran |
+| Guard / Error Path | Trigger | Proof |
 |---|---|---|
 
 Design documents to update: <paths, or none>
@@ -62,15 +58,15 @@ Design documents to update: <paths, or none>
 
 ### A: audit
 
-Give the plan to an independent read-only reviewer. It opens the cited files, runs the named checks, looks for missing callers and unreachable branches, and ends with `VERDICT: PASS | GO-WITH-FIXES (blockers=N) | FAIL`. Change the plan or rebut each blocker with a command result or `path:line`, then ask the same reviewer again. A FAIL never advances. After three failed rounds return to P. Without a reviewer, say so and never claim one ran. A C2 plan needs only a short check of paths, callers and commands.
+For C2 check paths, callers and commands locally. For C3/C4 an independent read-only reviewer opens cited files, checks for missing callers and unreachable branches, and ends with `VERDICT: PASS | GO-WITH-FIXES (blockers=N) | FAIL`. Change the plan or rebut each blocker with a command result or `path:line`, then ask the same reviewer again (max 3 rounds; return to P if still failing; abort if review inflates scope). Before and after each round compare `git diff --shortstat --merge-base <base>` against the initial scope. Inspect growth and stop for replanning if unrelated work enters the diff. Missing mandatory review blocks advancement.
 
 ### B: build
 
-Implement the audited plan. Report any deviation. Commit each complete step locally.
+Execute autonomously toward the audited outcome: subtract before adding, inline forwarding wrappers, migrate callers and delete legacy internal APIs in one wave, and report any material deviation. Commit each complete step locally.
 
 ### C: check
 
-Run the planned checks fresh through `cxc receipt test`. Render what a user will see and look at it. Trigger each error, fallback and guard path. Update the design documents named in the plan.
+Run `cxc lint --files` on edited code, apply [C-Gate](references/phase-check.md#c-gate) against the [Family Invariants](../dev/SKILL.md#family-invariants), and run planned checks fresh through `cxc receipt test`. Render user-visible changes and inspect them. Trigger each error, fallback and guard path. Promote any 2x mistake via [cxc-correct](../correct/SKILL.md). Update named design documents.
 
 ### D: done
 
@@ -80,8 +76,10 @@ Record the conclusion, the changed files, the evidence, and what did not improve
 
 | Class | Plan | Audit | Check |
 |---|---|---|---|
-| C2 | Template above, short | Short check | Focused tests, build |
-| C3 | Full if it spans sessions or contracts | Reviewer for contracts, architecture or stored data | Affected suites, contract documents |
+| C0 | None | None | Check consistency |
+| C1 | None | None | Focused check |
+| C2 | Short template | Local check | Integration or contract tests, build or typecheck and inspect changed UI |
+| C3 | Full if it spans sessions or contracts | Independent reviewer, always | Affected suites, contract documents |
 | C4 | Full | Independent reviewer, always | All relevant gates and negative tests, durable evidence |
 | C5 | Interview first, then reclassify | | |
 
@@ -99,7 +97,8 @@ A work phase is one result. Run a full cycle for each and close it before the ne
 | Two or more work phases, or naming plan documents | [Implementation units](references/implementation-units.md) |
 | C3 or C4 audit, or any FAIL | [Audit phase](references/phase-audit.md) |
 | Rendered output, conditional paths, or a document for a reader | [Check phase](references/phase-check.md) |
-| Before starting a subagent or a separate task | [Dispatch surfaces](references/dispatch-surfaces.md), then [Delegation](references/delegation.md) |
+| Before starting a subagent or a separate task | [Dispatch surfaces](references/dispatch-surfaces.md) |
+| Preparing a child packet | [Delegation](references/delegation.md) |
 | The same repair fails twice | [Loop engineering](references/loop-engineering.md) |
 | Improving a score | [Optimization](references/optimization.md) |
 | Dependent pull requests | [Stacked PRs](../dev/references/stacked-prs.md) |

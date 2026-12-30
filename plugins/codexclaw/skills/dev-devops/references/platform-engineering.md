@@ -1,9 +1,6 @@
 # Platform Engineering — DORA Metrics and Guardrails
 
-Last reviewed: 2026-06-21
-When to read: Using DORA metrics, or designing an internal platform
-
----
+For a platform change, compare an unchanged consumer and a migrated one. Exercise a rejected configuration and verify the diagnostic names the field and remedy.
 
 ## §3 DORA Metrics Use
 

@@ -51,8 +51,8 @@ test("parity: every payload COMMAND_TABLE verb is handled by the root bin", asyn
   for (const verb of verbs) {
     assert.ok(rootVerbs.has(verb), `root bin must handle payload verb '${verb}'`);
   }
-  // Extras without a component: gui is checkout-only, map runs a skill script in both.
-  for (const extra of ["gui", "map", "help"]) {
+  // Extras without a component: gui is checkout-only; map, lint, correct, pr-wait run shipped scripts.
+  for (const extra of ["gui", "map", "lint", "correct", "pr-wait", "help"]) {
     assert.ok(rootVerbs.has(extra), `root bin should still carry '${extra}'`);
   }
 });

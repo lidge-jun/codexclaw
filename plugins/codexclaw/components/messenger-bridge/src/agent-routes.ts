@@ -286,7 +286,7 @@ export function agentRoutes(deps: AgentRoutesDeps = {}): ApiRoute[] {
           : PAIRING_LINK_DEFAULT_SECONDS;
         const result = await validate(agent.kind, agent.token);
         if (!result.ok || !result.username) {
-          return bad(result.ok ? "telegram getMe did not return a username" : result.error);
+          return bad(result.ok ? "telegram getMe did not return a username" : String(result.error));
         }
 
         const code = randomBytes(16).toString("base64url");

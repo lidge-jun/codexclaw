@@ -1,11 +1,6 @@
 # Homebrew — Formula & Cask Distribution
 
-Last reviewed: 2026-06-21
-Applies to: Homebrew Formulae, Homebrew Casks, taps, CLI package distribution on macOS/Linux
-When to read: Updating or creating Homebrew distribution for a released artifact
-Canonical owner: dev-devops Homebrew distribution guidance
-
----
+Identify the release channel and compare `shasum -a 256 "$ARTIFACT"` with the upstream digest before testing the tap.
 
 ## §1 Boundary
 
@@ -27,8 +22,7 @@ Examples:
 | macOS app bundle/pkg/dmg | Cask | `.app`, `.pkg`, `.dmg`, `.zip` |
 | Both CLI and app exist | Usually Formula for CLI, Cask for app | Separate install paths and tests |
 
-Ask for this classification before writing Homebrew guidance. Do not mix
-Formula-only checks with Cask-only artifacts.
+Infer the channel from the artifact. Test each independently when both ship.
 
 ## §3 Formula Proof Bundle
 

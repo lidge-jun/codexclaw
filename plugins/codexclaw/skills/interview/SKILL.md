@@ -2,6 +2,7 @@
 name: cxc-interview
 description: "Use for requirements interviews. Skip when the code or one short question settles it. Triggers: interview, ambiguity, contradiction scan, ask me questions, I phase, 인터뷰."
 metadata:
+  last-verified: "2026-12-30"
   short-description: "Find what is unclear, ask with a recommended answer, record the replies."
 ---
 

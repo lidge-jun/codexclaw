@@ -1,6 +1,6 @@
 ---
 name: cxc-dev-design
-description: "Use for UI design and frontend work: direction, UX states, copy, code, audits. Triggers: make it look good, redesign, landing, CSS, responsive, React, Tailwind, onboarding, empty state, logo, anti-slop, 디자인, 깔끔하게, 모던하게, 프론트엔드, UI 작업, 반응형, 카피."
+description: "Visible UI design, copy and audits. Triggers: make it look good, redesign, landing, CSS, responsive, visible React UI, Tailwind, onboarding, empty state, logo, anti-slop, 디자인, 깔끔하게, 모던하게, 프론트엔드, UI 작업, 반응형, 카피."
 metadata:
   last-verified: "2026-12-26"
   short-description: "Direction, copy, build and audit for accessible UI."
@@ -8,8 +8,7 @@ metadata:
 
 # Design interfaces
 
-The brief wins, then the existing design system, then this skill. Never invent a fact, number,
-customer, quote or logo.
+Priority: brief, design system, skill. Never invent facts, customers, quotes or logos.
 
 Rules here are never a reason to choose the easier thing or to leave something out. A reason comes from the brief, the idea or the person, never from effort, time
 or a missing tool. When a means fails, try another, then show the best version as unfinished.
@@ -19,7 +18,7 @@ or a missing tool. When a means fails, try another, then show the best version a
 | Request | Keep | Do |
 |---|---|---|
 | Fix | Everything except the defect | Change it, render the state, stop |
-| Refine | Everything outside the three points | Name the three weakest points on a capture, idea and composition included, fix those, then steps 4 and 5 |
+| Refine | Unaffected parts | Mark issues on a capture and fix them, then steps 4 and 5 |
 | Redesign | Facts, URLs, brand assets, working features | Steps 2 to 5 |
 | New | The brief | Steps 2 to 5 |
 
@@ -37,10 +36,7 @@ Then name the surface:
 
 ## 2. Collect real material
 
-List the facts, screens, photos, logos, fonts and tokens you have, from the repository first. Ask
-once for what is missing and would change the page. Without an answer, go on with a working name,
-leave unknown facts out and report both. If the brief means an existing company or product, read its
-own public material first, prefer its own words and keep the source of each sentence. Never take the
+Check repo assets. Ask once for missing facts. Report assumptions and gaps. For a brand, read its own public material first, prefer its own words and keep the source of each sentence. Never take the
 identity or figures of a company that only has a similar name.
 
 For New and Redesign, do the [trade survey](references/direction/trade-survey.md).
@@ -72,9 +68,11 @@ other browser unless the user agrees. Exercise the main action and the menu.
 
 1. What is this, and what can I do? Could another product use the words and the main event unchanged?
    Then make those specific.
-2. Does one thing go on and really change, or do pictures only get larger, shift or fade? Then make
+2. For Persuade hero motion only: Does one thing go on and really change, or do pictures only get larger, shift or fade? Then make
    the change itself, with any tool.
 3. What is broken, clipped, unreadable or untrue?
+
+Operate: test tasks and recovery. Scroll review below only for Persuade heroes.
 
 **Then finish it.** Put captures of the whole scroll on one sheet with `scripts/scroll-sheet.mjs`.
 Cover the opening: would every other scene stand as a finished screen, and can you tell them apart

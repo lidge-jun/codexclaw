@@ -49,8 +49,8 @@ Measured in UTF-8 bytes for files and the emitted text for L1. Byte counts are d
 |---|---|---|
 | L1 | One card or reason with one next command. List at most five items and clip long titles | component tests of the command |
 | L2 | description ≤ 320 chars; short_description ≤ 100 chars | check-prompt-architecture.mjs (hard) |
-| L3 | whole SKILL.md file bytes: dev ≤ 12 KiB; loop, pabcd ≤ 8 KiB; other routers ≤ 10 KiB | check-prompt-architecture.mjs (hard, with the baseline below) |
-| L4 | target ≤ 16 KiB per topic; above 24 KiB is reported | check-prompt-architecture.mjs (report only) |
+| L3 | whole SKILL.md file bytes: dev ≤ 12 KiB; loop, pabcd ≤ 8 KiB; other routers ≤ 10 KiB; repo-wide eager routers total ≤ 120,000 bytes | check-prompt-architecture.mjs (hard) |
+| L4 | target ≤ 16 KiB per focused topic file (lazy-loaded on demand via L3 routing tables; > 16 KiB reported) | check-prompt-architecture.mjs (report only) |
 | L5 | wording locks only for wire keys, markers, CLI flags, owner pointers and boundary messages | review |
 
 Files over a budget are recorded in `plugins/codexclaw/scripts/prompt-architecture-baseline.json` with their exact current size. The gate fails when a listed file differs from its recorded size (so growth needs a visible baseline edit and shrinking needs the baseline lowered), when an unlisted file exceeds its budget, and when the baseline lists a skill outside the frozen eligible set written in the script. The bypass is editing the baseline or the eligible set in the same PR; both are reviewable diffs, so this is early warning, not enforcement (PLAN-BYPASS-NAMED-01).

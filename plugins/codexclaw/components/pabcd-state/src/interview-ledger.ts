@@ -15,7 +15,7 @@ import { DurableStateDisabledError, durableDir } from "./state-root.ts";
 import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { STATE_DIR, INTERVIEWS_SUBDIR, sanitizeKey } from "./state.ts";
+import { INTERVIEWS_SUBDIR, sanitizeKey } from "./state.ts";
 import { splitLines } from "./text-lines.ts";
 
 export type InterviewQaKind = "question_asked" | "answer_recorded";
@@ -63,7 +63,7 @@ export function readQaEvents(cwd: string, sessionId: string): InterviewQaEvent[]
     try {
       const o = JSON.parse(t) as unknown;
       if (isRecord(o) && (o.event === "question_asked" || o.event === "answer_recorded") && typeof o.eventId === "string") {
-        out.push(o as InterviewQaEvent);
+        out.push(o as unknown as InterviewQaEvent);
       }
     } catch {
       // skip malformed line

@@ -1,20 +1,8 @@
 /**
- * attest.ts — plugin-native structural evidence gate for forward PABCD transitions.
- *
- * Ported from cli-jaw orchestrator/attestation.ts (form-only gate): the adversary is
- * the agent's own laziness/hallucination, not a malicious human. The gate forces the
- * agent to commit to a specific `did` narrative; for A->B to paste the independent
- * reviewer's verdict (`auditOutput` — WP3, so the Audit gate structurally requires a
- * dispatched reviewer, not a self-written sentence) plus the main agent's structured
- * judgment fields; and for C->D to paste real command output with a passing exit code.
- * A boolean is NOT accepted as evidence (cheaper to hallucinate than prose), so the
- * audit/check flags can only flip true through here.
- *
- * No server, no IO: pure validation. Callers (cli.ts / orchestrate) persist the
- * resulting flags via state.writeState. This is the runtime enforcement that 007 R-2
- * demands — the evidence gate must be structural, not prompt prose.
+ * attest.ts — pure (no IO) structural evidence gate for forward PABCD transitions.
+ * Forces concrete `did`, reviewer `auditOutput`/`auditVerdict` (A->B), and `checkOutput`+`exitCode` (C->D).
  */
-import type { Phase } from "./state.ts";
+import { WORK_CLASS_RE, type Phase, type WorkClass } from "./state.ts";
 
 /** A->B: the MAIN agent's structured judgment of the audit round (AUDIT-LOOP-01). */
 export type AuditVerdict = "pass" | "near-pass" | "fail";
@@ -25,7 +13,7 @@ export interface Attestation {
   to: Phase;
   /** Required narrative of what the agent actually did this phase (NOT a boolean). */
   did: string;
-  /** A->B only: pasted tail of the independent reviewer's verdict (the dispatched
+  /** A->B and high-risk C->D: pasted tail of the independent reviewer's verdict (the dispatched
    *  audit subagent's returned findings). */
   auditOutput?: string;
   /** A->B only (REQUIRED): the main agent's own judgment of this audit round —
@@ -48,26 +36,62 @@ export interface Attestation {
   planPaths?: string[];
   /** P>A (RESEARCH-GATE-01): research size plus its record or skip reason. Checked by plan-gate.ts. */
   research?: { size: string; reason?: string; record?: string };
+  /** Optional work class ("C0".."C5"). At C3 or higher, enforces substantive audit evidence on A>B and C>D. */
+  workClass?: string;
   /** Gated edges (260714 wp4): the ONE work-phase this cycle advances. Must match the
    *  bound goalplan's effective active work-phase (LOOP-UNIT-CHAIN-01 binding). */
   workPhaseId?: string;
   /** C>D (075): path to a test receipt under .codexclaw/evidence, produced by
    *  `cxc receipt test`. Verified by check-gate.ts — attest stays IO-free. */
   testReceiptPath?: string;
+  review?: { kind: "fix" | "visual" | "feature"; cases?: number; reviewer?: string; reason?: string };
 }
 
-/**
- * Forward dev transitions that require a valid attestation to advance (L2/020).
- * Ported to full cli-jaw parity: all four forward edges P>A, A>B, B>C, C>D are
- * gated. C>D additionally needs `checkOutput` + a passing `exitCode`. Backward
- * edges (C>B, C>P), interview entry, and D>IDLE close are NOT gated.
- */
+/** Forward gated transitions (P>A, A>B, B>C, C>D); backward edges and D>IDLE are ungated. */
 export const GATED_TRANSITIONS: ReadonlySet<string> = new Set(["P>A", "A>B", "B>C", "C>D"]);
 
 /** Obvious placeholders that do not count as a real narrative. */
 export const PLACEHOLDER_DID = /^(tbd|todo|n\/?a|none|done|ok|\.+|-+)$/i;
 
+const MIN_SKIP_REASON_LEN = 15;
+const TRIVIAL_SKIP_REASON = /^(?:x|n\/a|none|todo|tbd|too busy|skip|skipped|later|no time|fast|urgent)\.?$/i;
+const AUDIT_EVIDENCE_CUE = /\b(?:verdict|reviewer|scope|blocker|blockers|finding|findings|checked|audited|passed|pass|go-with-fixes|near-pass|c-gate|files?|callers?|diff|security|contract|threat)\b/i;
+const BARE_VERDICT_ONLY = /^verdict\s*[:=]\s*(?:pass|ok|approved|go-with-fixes)[\s.!]*$/i;
+
+export function isTrivialSkipReason(reason: string | undefined): boolean {
+  const trimmed = (reason ?? "").trim();
+  return (
+    trimmed.length < MIN_SKIP_REASON_LEN
+    || PLACEHOLDER_DID.test(trimmed)
+    || /^<[^<>]*>$/.test(trimmed)
+    || TRIVIAL_SKIP_REASON.test(trimmed)
+  );
+}
+
+function hasSubstantiveAuditEvidence(output: string | undefined): boolean {
+  const trimmed = (output ?? "").trim();
+  if (trimmed.length < 20) return false;
+  if (BARE_VERDICT_ONLY.test(trimmed)) return false;
+  return AUDIT_EVIDENCE_CUE.test(trimmed);
+}
+
+const CLASS_RANK: Readonly<Record<WorkClass, number>> = { C0: 0, C1: 1, C2: 2, C3: 3, C4: 4, C5: 5 };
+
+export function resolveWorkClass(input?: string, floor?: WorkClass | null, source: "plan" | "state" = "state"): { effective?: WorkClass; error?: string } {
+  const raw = input?.trim().toUpperCase();
+  if (!raw) return { effective: floor ?? undefined };
+  if (!WORK_CLASS_RE.test(raw)) return { error: `Invalid workClass "${input}": expected one of C0, C1, C2, C3, C4, C5.` };
+  const effective = raw as WorkClass;
+  if (floor && CLASS_RANK[effective] < CLASS_RANK[floor]) {
+    return { error: source === "plan"
+      ? `workClass downgrade from ${floor} to ${effective} is not permitted without updating the plan`
+      : `cannot downgrade workClass from ${floor} to ${effective} mid-cycle; replan instead` };
+  }
+  return { effective };
+}
+
 export interface AttestResult {
+  workClass?: WorkClass;
   ok: boolean;
   /** Human-facing text. Single-reason failures render byte-identically to the
    *  pre-batch gate, so every existing substring assertion still matches. */
@@ -126,7 +150,20 @@ export function coerceAttest(obj: unknown): Attestation | null {
     if (typeof research.record === "string") att.research.record = research.record.trim();
   }
   if (typeof rec.workPhaseId === "string") att.workPhaseId = rec.workPhaseId.trim();
+  if (typeof rec.workClass === "string") {
+    const wc = rec.workClass.trim().toUpperCase();
+    if (wc.length > 0) att.workClass = wc;
+  }
   if (typeof rec.testReceiptPath === "string") att.testReceiptPath = rec.testReceiptPath.trim();
+  if (rec.review && typeof rec.review === "object" && !Array.isArray(rec.review)) {
+    const { kind, cases, reviewer, reason } = rec.review as Record<string, unknown>;
+    if (kind === "fix" || kind === "visual" || kind === "feature") {
+      att.review = { kind };
+      if (typeof cases === "number") att.review.cases = cases;
+      if (typeof reviewer === "string") att.review.reviewer = reviewer.trim();
+      if (typeof reason === "string") att.review.reason = reason.trim();
+    }
+  }
   return att;
 }
 
@@ -141,12 +178,8 @@ export function hasFailVerdictTail(auditOutput: string): boolean {
 }
 
 /**
- * 260714 wp4 (LOOP-UNIT-CHAIN-01): pure work-phase binding check for gated edges.
- * `activeWorkPhaseId` is the bound goalplan's EFFECTIVE active work-phase (computed
- * by the caller via goalplan.effectiveActiveWorkPhaseId, fail-open null on IO/parse
- * failure or when no goalplan is bound). Null → ok keeps HITL sessions unchanged;
- * the delete/corrupt/unbound evasion class is accepted per this module's threat
- * model (adversary is laziness, not malice).
+ * LOOP-UNIT-CHAIN-01: pure work-phase binding check for gated edges.
+ * Null `activeWorkPhaseId` passes so unbound HITL sessions remain unchanged.
  */
 export function validateWorkPhaseBinding(att: Attestation | null, activeWorkPhaseId: string | null): AttestResult {
   if (activeWorkPhaseId == null) return { ok: true };
@@ -165,17 +198,19 @@ export function validateWorkPhaseBinding(att: Attestation | null, activeWorkPhas
   return { ok: true };
 }
 
-/**
- * Form-only transition gate. Only the gated forward transitions require an
- * attestation; everything else returns ok. Fail-closed: a missing/placeholder
- * narrative or a failing C->D check is rejected.
- */
-export function validateAttest(from: Phase, to: Phase, att: Attestation | null): AttestResult {
+/** Every edge enforces the class floor. Only forward gates require evidence. */
+export function validateAttest(
+  from: Phase,
+  to: Phase,
+  att: Attestation | null,
+  stateWorkClass?: WorkClass | null,
+): AttestResult {
   const key = `${from}>${to}`;
-  if (!GATED_TRANSITIONS.has(key)) return { ok: true };
+  const wc = resolveWorkClass(att?.workClass, stateWorkClass);
+  if (wc.error) return failAttest([wc.error]);
+  const accepted = wc.effective ? { ok: true, workClass: wc.effective } : { ok: true };
+  if (!GATED_TRANSITIONS.has(key)) return accepted;
 
-  // Two hard stops keep their single-reason shape: with no attestation, or with a
-  // mismatched from/to, every other field check would be about the wrong edge.
   if (!att) {
     return failAttest([
       `${from} -> ${to} requires an attestation with a non-empty "did". Pass --attest-file <path> (required on Windows) or --attest '{"from":"${from}","to":"${to}","did":"..."}'.`,
@@ -188,12 +223,19 @@ export function validateAttest(from: Phase, to: Phase, att: Attestation | null):
   }
 
   const reasons: string[] = [];
+  const effectiveWorkClass = wc.effective;
+  const highRisk = effectiveWorkClass && CLASS_RANK[effectiveWorkClass] >= CLASS_RANK.C3;
   if (!att.did || PLACEHOLDER_DID.test(att.did)) {
     reasons.push(`${from} -> ${to} needs a specific "did" narrative (not empty or a placeholder).`);
+  }
+  if (key === "P>A" && att.research?.size === "skip" && isTrivialSkipReason(att.research.reason)) {
+    reasons.push('research.size "skip" requires a substantive "reason" (at least 15 chars, not a trivial excuse) naming the repo pattern, reproduction, or limit.');
   }
   if (key === "A>B") {
     if (!att.auditOutput) {
       reasons.push(`A -> B additionally requires "auditOutput": paste the tail of the independent reviewer verdict you actually received. Dispatch a reviewer subagent with agent_type "reviewer" if the live schema exposes that native role; otherwise use agent_type "explorer" with CXC-ROLE: reviewer before TASK:; if the host has no agent_type field, omit agent_type and prepend CXC-ROLE: reviewer before TASK: (DISPATCH-AGENT-TYPE-01) at the A gate; a self-written sentence is not an audit.`);
+    } else if (highRisk && !hasSubstantiveAuditEvidence(att.auditOutput)) {
+      reasons.push(`A -> B for ${effectiveWorkClass} requires non-trivial "auditOutput" (>= 20 chars naming reviewer, scope, or verdict findings, not bare "VERDICT: PASS").`);
     }
     if (!att.auditVerdict || !AUDIT_VERDICTS.has(att.auditVerdict)) {
       reasons.push(`A -> B additionally requires "auditVerdict": "pass" | "near-pass" | "fail" - YOUR OWN judgment of this audit round (AUDIT-LOOP-01). "fail" never advances; "near-pass" means every blocking finding was folded into the plan or explicitly rebutted (also supply "auditResidual").`);
@@ -221,6 +263,13 @@ export function validateAttest(from: Phase, to: Phase, att: Attestation | null):
     if (typeof att.exitCode !== "number") {
       reasons.push(`C -> D additionally requires "exitCode": the exit status of the command whose output you pasted. Report the real number - a check with no outcome is not a check.`);
     }
+    if (highRisk) {
+      if (!att.auditOutput || !hasSubstantiveAuditEvidence(att.auditOutput)) {
+        reasons.push(`C -> D for ${effectiveWorkClass} requires non-trivial C-Gate "auditOutput" (>= 20 chars naming reviewer, scope, or verdict findings, not bare "VERDICT: PASS").`);
+      } else if (hasFailVerdictTail(att.auditOutput)) {
+        reasons.push(`C -> D for ${effectiveWorkClass} is blocked: pasted C-Gate "auditOutput" ends with a FAIL verdict.`);
+      }
+    }
     // Count MISSING-FIELD reasons only. The nonzero-exit reason below is not a missing
     // field - it is a complete attest whose check failed - and must not also draw a
     // receipt nag. Snapshot the count before that push.
@@ -236,5 +285,5 @@ export function validateAttest(from: Phase, to: Phase, att: Attestation | null):
       reasons.push(`C -> D on a goalplan-bound session ALSO requires "testReceiptPath" (CHECK-BINDING-01), produced by \`cxc receipt test -- <command>\`. Supplying it now avoids another round trip.`);
     }
   }
-  return reasons.length === 0 ? { ok: true } : failAttest(reasons);
+  return reasons.length === 0 ? accepted : failAttest(reasons);
 }

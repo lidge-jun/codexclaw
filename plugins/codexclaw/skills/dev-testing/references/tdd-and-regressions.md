@@ -7,10 +7,10 @@ When `ENFORCE_TDD=true` is set in project instructions or explicitly requested, 
 ### 6.2 Self-Audit Checklist
 | Check | Pass Criteria |
 |-------|--------------|
-| Test written before implementation? | test file added / updated before or with code |
+| Test written before implementation? | failing probe run before code |
 | Failure observed before fix? | red state was actually executed |
 | Behavior-focused assertions? | checks outputs, side effects, contracts |
-| Regression locked in? | failing case is now protected by a persistent test |
+| Retain the probe? | apply the [Family Invariants](../../dev/SKILL.md#family-invariants) |
 ### 6.3 Vertical Tracer-Bullet TDD
 Prefer one behavior test → minimal implementation → next behavior. Slice by something
 a user, caller, or consuming module can observe, not by horizontal layers such as "DB",
@@ -26,7 +26,7 @@ Default to **Hybrid**: mock external systems, keep internal collaboration real u
 ### 6.5 Boundary with dev-debugging
 - `dev-testing` owns the **regression harness** and enforcement loop.
 - `dev-debugging` owns **root-cause methodology** once a failure is mysterious or multi-layered.
-- After `dev-debugging` isolates the cause, come back here to lock it in with tests.
+- After `dev-debugging` isolates the cause, prove the fix with the reproduction.
 ---
 ## 6.6 AI-Assisted Development Regressions
 
@@ -51,7 +51,6 @@ When the project supports a sandbox/mock mode, use it for fast DB-free regressio
 - Force sandbox mode in test setup: `process.env.SANDBOX_MODE = 'true'`
 - Assert sandbox responses match the same contract as production responses.
 - Treat sandbox/production parity as a high-priority regression target.
-- In sandbox/spike mode, write tests for bugs found — coverage grows organically. For production refactors, behavior changes need tests.
 
 ---
 ## 6.7 Test-Induced Production Defense Detection

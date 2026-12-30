@@ -2,7 +2,7 @@
 name: cxc-dev-code-reviewer
 description: "Use for code/PR/diff review and refactor audits. Triggers: review this, before merge, antipattern, 리뷰, 코드 리뷰, 머지 전에 확인."
 metadata:
-  last-verified: "2026-12-26"
+  last-verified: "2026-12-30"
   short-description: "Review a diff: exact range, evidence for each finding, severity and verdict."
   keywords: ["review", "PR", "pull request", "diff", "merge", "feedback", "approve", "code quality", "stacked PR", "stack review", "스택 PR 리뷰"]
 ---
@@ -15,10 +15,10 @@ Find the defects in a change before it merges, and prove each one. A review requ
 1. **Fix the range.** Use the real base branch and record both commit IDs.
    ```bash
    git status --short                          # shows untracked files too
-   git merge-base origin/main HEAD
+   git merge-base <base> HEAD
    git rev-parse HEAD
-   git diff --stat --merge-base origin/main    # commits plus uncommitted edits
-   git diff --merge-base origin/main
+   git diff --stat --merge-base <base>    # commits plus uncommitted edits
+   git diff --merge-base <base>
    ```
    For a GitHub PR use `gh pr view <n> --json baseRefName,headRefOid,files` and `gh pr diff <n>`. Do not check out another branch in the worktree you were given.
 2. **Read the request**, the linked issue and the repository's rules. Note what the change must do and what it should leave alone.
@@ -35,6 +35,8 @@ Find the defects in a change before it merges, and prove each one. A review requ
 6. **Try to disprove each finding.** Look for a guard, caller, test or document that contradicts it. Drop it if you find one. Mark it `unverified` if you could not finish checking.
 
 ## Report
+
+**STRICT** Check the full diff against the [Family Invariants](../dev/SKILL.md#family-invariants). Report `Family Invariants: PASS | FAIL`. Verify Two-Edit compliance for retained tests, ratio exceptions, and recurring corrections. **Debloat Non-Veto**: NEVER block or file P1/P2 findings for "coverage drop" when a PR deletes low-value tests outside the 7 high-cost invariant domains (security/auth, wire/parser/migration, persistence/integrity, destructive guards, concurrency/FSM, cross-platform paths, golden E2E) — block ONLY on build/test failure or removal of the sole regression guard on one of those 7 domains. Keep review bounded (max 3 rounds; never inflate PR scope with unrelated refactoring). A violation or missing proof forces Block / FAIL. Cite it in `blocking_issues`. Growth notes alone never block.
 
 List findings from most to least severe, then the blocking ones again under `blocking_issues`, then the verdict. Put tool errors before manual findings. Every finding needs:
 
@@ -77,7 +79,8 @@ Read a file only when its row applies.
 | The diff touches auth, input, data, dependencies or a hot path | [Security and performance checks](references/security-performance-review.md) |
 | Re-review after changes, or a very large diff | [Coverage and re-review](references/finding-verification.md) |
 | One layer of a stacked PR | [Stacked PRs](../dev/references/stacked-prs.md) (DEV-STACK-05) |
-| Refactor audit or code smells | [Antipatterns](references/common-antipatterns.md), [size signals](references/quality-thresholds.md) |
+| Refactor audit or code smells | [Antipatterns](references/common-antipatterns.md) |
+| Check complexity | [size signals](references/quality-thresholds.md) |
 | Answering or requesting a review, or the code is AI-written | [Feedback](references/review-feedback.md) |
 | Several reviewers, AI clean-up, or a deleted guard | [Parallel review and clean-up](references/subagent-and-slop-review.md) |
 | Technical debt inventory | [Tech debt](references/tech-debt.md) |

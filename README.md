@@ -13,8 +13,8 @@
 
 <p align="center">
   <a href="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml"><img src="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tests-3%2C065-brightgreen" alt="3,065 tests">
-  <img src="https://img.shields.io/badge/skills-24-blue" alt="24 skills">
+  <img src="https://img.shields.io/badge/tests-2%2C244-brightgreen" alt="2,244 tests">
+  <img src="https://img.shields.io/badge/skills-23-blue" alt="23 skills">
   <img src="https://img.shields.io/badge/hooks-0-blue" alt="0 hooks">
   <a href="https://lidge-jun.github.io/codexclaw/"><img src="https://img.shields.io/badge/docs-codexclaw-black" alt="Documentation"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT"></a>
@@ -28,7 +28,7 @@ codexclaw turns the Codex runtime into a disciplined development environment. It
 
 ## Features
 
-**Dev Skill Family** — 11 surface-specific routers (`dev-architecture`, `dev-backend`, `dev-design`, `dev-testing`, `dev-security`, `dev-debugging`, `dev-data`, `dev-devops`, `dev-code-reviewer`, `dev-scaffolding`, `dev-visualizer`) governed by a canonical parent (`dev`). Every router inherits the parent's rule classes, verification gate, and safety rules. Name a skill, for example `$cxc-dev`, to be sure it loads: since Codex 0.176 the model sees only skill names and locations by default, without the descriptions.
+**Dev Skill Family** — 10 surface-specific routers (`dev-architecture`, `dev-backend`, `dev-design`, `dev-testing`, `dev-security`, `dev-debugging`, `dev-data`, `dev-devops`, `dev-code-reviewer`, `dev-visualizer`) governed by a canonical parent (`dev`). Every router inherits the parent's rule classes, verification gate, and safety rules. Name a skill, for example `$cxc-dev`, to be sure it loads: since Codex 0.176 the model sees only skill names and locations by default, without the descriptions.
 
 **PABCD Workflow** — Plan / Audit / Build / Check / Done, implemented as a file-backed FSM with attestation-gated transitions. Phases advance through `cxc orchestrate` commands; each transition carries structured evidence. A durable goalplan ledger tracks work phases, success criteria, and captured proof across multiple cycles.
 
@@ -199,7 +199,7 @@ plugins/codexclaw/
 │
 ├── bin/cxc.mjs                  payload CLI dispatcher (ships with every install)
 │
-├── skills/                      24 skill folders
+├── skills/                      23 skill folders
 │   ├── dev/                     canonical parent — work classifier, routing, verification gate
 │   ├── dev-*/                   11 surface routers (architecture → visualizer)
 │   ├── pabcd/                   PABCD workflow phases + attestation
@@ -236,10 +236,9 @@ Every coding task is classified (C0-C5) before process depth is chosen. The pare
 | Database / data | `dev-data` | `dev-backend` for migrations |
 | Tests / QA | `dev-testing` | `dev-design` for browser QA |
 | Security | `dev-security` | surface-specific router |
-| Architecture | `dev-architecture` | `dev-scaffolding` for structure |
+| Architecture | `dev-architecture` | boundaries and module layout |
 | Debugging | `dev-debugging` | surface-specific router |
 | DevOps / infra | `dev-devops` | `dev-security` for credentials |
-| Scaffolding | `dev-scaffolding` | `dev-architecture` for boundaries |
 | Code review | `dev-code-reviewer` | `dev-security` + `dev-testing` |
 | Diagrams, visual documents, HTML/SVG reports and PDF composition | `dev-visualizer` | Available document-format owner for export |
 

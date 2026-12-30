@@ -2,6 +2,7 @@
 name: cxc-ast-grep
 description: "Use for AST search and codemods. Triggers: ast-grep, sg, function/call/class/import, empty catch, missing await, YAML rules."
 metadata:
+  last-verified: "2026-12-30"
   short-description: "Search and rewrite code by syntax with ast-grep, with a preview before every write."
 ---
 

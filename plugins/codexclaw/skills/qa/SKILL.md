@@ -2,6 +2,7 @@
 name: cxc-qa
 description: "Use for manual web, TUI, CLI, API and desktop QA. Triggers: smoke test, visual QA, screenshot check, CJK clipping, 수동 QA, 실제로 되는지 확인, 동작 확인, 직접 돌려봐."
 metadata:
+  last-verified: "2026-12-30"
   short-description: "Drive the built surface, save evidence, try bad input and clean up."
 ---
 
@@ -43,4 +44,5 @@ Read a file only when its row applies.
 | Terminal scenarios beyond one command | [CLI and TUI](references/cli-tui-qa.md) |
 | Work class C3 or higher (defined in `dev`) with a visual surface, or dispatched QA workers | [Independent passes](references/adversarial-oracles.md) |
 | Closing a PABCD check phase | [PABCD binding](references/scope-and-binding.md) |
-| macOS panels, menu bar popups, approval prompts | [Native desktop](../dev-devops/references/native-desktop-acceptance.md), [approvals](../dev-devops/references/macos-system-approvals.md) |
+| macOS panels and menu bar popups | [Native desktop](../dev-devops/references/native-desktop-acceptance.md) |
+| macOS approval prompts | [approvals](../dev-devops/references/macos-system-approvals.md) |

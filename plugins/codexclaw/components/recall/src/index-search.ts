@@ -346,15 +346,16 @@ function rankedRows(db: RwDb, opts: ResolvedQuery): { rows: IndexRow[]; truncate
   }
 
   const scored = [...byId.entries()].map(([id, row]) => {
-    const tsMs = Date.parse(String(row.ts));
+    const ts = String(row.ts);
+    const tsMs = Date.parse(ts);
     const score =
       rrfScore(ftsRanks.get(id), LANE_WEIGHT_FTS) +
       rrfScore(triRanks.get(id), LANE_WEIGHT_TRI) +
       recencyScore(Number.isNaN(tsMs) ? null : tsMs, nowMs);
-    return { id, row, score };
+    return { id, row, ts, score };
   });
   // Deterministic total order: score, then newest, then insertion id.
-  scored.sort((a, b) => b.score - a.score || (a.row.ts < b.row.ts ? 1 : a.row.ts > b.row.ts ? -1 : 0) || a.id - b.id);
+  scored.sort((a, b) => b.score - a.score || (a.ts < b.ts ? 1 : a.ts > b.ts ? -1 : 0) || a.id - b.id);
   const truncated = scored.length > opts.limit;
   return { rows: scored.slice(0, opts.limit).map((s) => ({ ...s.row, score: s.score })), truncated };
 }

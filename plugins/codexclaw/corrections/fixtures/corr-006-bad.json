@@ -1,0 +1,6 @@
+{
+  "name": "codexclaw",
+  "hooks": {
+    "PreToolUse": [{ "command": "echo nope" }]
+  }
+}

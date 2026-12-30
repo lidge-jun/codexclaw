@@ -1,5 +1,5 @@
 ### Subagent Skill Attachment (SEARCH-ATTACH-01)
-Any search subagent — Tier 3 deep-research explorers, `$cxc-lunasearch` lanes,
+Any search subagent — Tier 3 deep-research explorers, parallel discovery lanes,
 or ad-hoc research spawns — should receive THIS skill as a real skill
 attachment, not a hand-written tool directive in the message. The subagent
 auto-loads the skill at launch and follows its Tier 1/2 tool guidance

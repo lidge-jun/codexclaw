@@ -1,9 +1,6 @@
 # Next.js / React Debugging
 
-Covers Next.js 16 (Turbopack default), React 19.2, RSC, Server Actions,
-hydration. The core split: client components debug in the browser, server
-components/actions debug through the Node inspector + DevTools MCP.
-Lineage: gpt-5.5 Tier-2 research (2026-07-07).
+Compare server HTML with the first client render. Debug server actions in Node and effects in the browser.
 
 ## Phase 0 — Environment Detection
 
@@ -22,7 +19,6 @@ rg "Date.now\(|Math.random\(|typeof window|new Date\(" app src 2>/dev/null | hea
 ```bash
 next dev --inspect                        # Next 16.1+: targets the app-code process
 NODE_OPTIONS='--inspect-brk' next dev     # break before boot (all processes)
-next dev --inspect=0.0.0.0                # Docker/remote
 # then chrome://inspect -> attach to the Next.js Node target
 ```
 Gotcha: pre-16.1 `NODE_OPTIONS=--inspect` attached to ALL spawned processes;
@@ -88,8 +84,9 @@ plus likely causes. Workflow:
 
 ## Cleanup
 
+Detach and stop only processes started for this run. Restore prior flags and remove only your probes and generated artifacts.
+
 ```bash
-unset NODE_OPTIONS
 # stop next-devtools-mcp / react-devtools processes
 # revert next.config.js logging block, panicThreshold, "use no memo" markers
 git diff next.config.* | head

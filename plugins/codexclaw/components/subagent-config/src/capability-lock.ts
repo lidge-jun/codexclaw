@@ -6,7 +6,6 @@
  * copying runtime identities into skill documents.
  */
 import { readFileSync, existsSync } from "node:fs";
-import { join } from "node:path";
 
 /** Schema version for the capability lock fixture. */
 export const LOCK_SCHEMA_VERSION = 1;

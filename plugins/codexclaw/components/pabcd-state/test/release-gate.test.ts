@@ -1,7 +1,9 @@
-/**
- * release-gate.test.ts — MLB 1.0 release gate tests (issue #21).
- */
-import { test } from "node:test";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { runReleaseCli, TRAIN_RECEIPTS } from "../src/release-cli.ts";
+import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import {
   CANONICAL_RECEIPT_NAMES,
@@ -68,14 +70,6 @@ test("isReleaseReady: all receipts present and 2 platforms -> ready", () => {
   assert.deepEqual(result.blockers, []);
 });
 
-test("isReleaseReady: missing receipt -> not ready", () => {
-  const manifest = makeManifest();
-  manifest.receipts[0].status = "missing";
-  const result = isReleaseReady(manifest);
-  assert.equal(result.ready, false);
-  assert.ok(result.blockers.some(b => b.includes("missing")));
-});
-
 test("isReleaseReady: deferred receipt includes reason", () => {
   const manifest = makeManifest();
   manifest.receipts[0].status = "deferred";
@@ -97,18 +91,6 @@ test("isReleaseReady: no Ubuntu -> not ready", () => {
   assert.ok(result.blockers.some(b => b.includes("Ubuntu")));
 });
 
-test("isReleaseReady: SHA mismatch -> not ready", () => {
-  const manifest = makeManifest({
-    platforms: [
-      { platform: "ubuntu", ciPassed: true, testedSha: "abc123def456" },
-      { platform: "windows", ciPassed: true, testedSha: "different-sha" },
-    ],
-  });
-  const result = isReleaseReady(manifest);
-  assert.equal(result.ready, false);
-  assert.ok(result.blockers.some(b => b.includes("different SHA")));
-});
-
 test("isReleaseReady: fewer than 2 platforms -> not ready", () => {
   const manifest = makeManifest({
     platforms: [{ platform: "ubuntu", ciPassed: true, testedSha: "abc123def456" }],
@@ -117,22 +99,6 @@ test("isReleaseReady: fewer than 2 platforms -> not ready", () => {
   assert.equal(result.ready, false);
   assert.ok(result.blockers.some(b => b.includes("fewer than 2")));
 });
-
-test("MLB_1_0_RECEIPTS has 8 required receipts and no hook benchmark", () => {
-  assert.equal(MLB_1_0_RECEIPTS.length, 8);
-  assert.equal(MLB_1_0_RECEIPTS.some(r => /hook/.test(r.name)), false);
-  assert.ok(MLB_1_0_RECEIPTS.every(r => r.status === "missing")); // default is missing
-});
-
-test("CANDIDATE_SCHEMA_VERSION is 2", () => {
-  assert.equal(CANDIDATE_SCHEMA_VERSION, 2);
-});
-
-
-// --- v2 blocker rules (260815 release train) -------------------------------
-//
-// Each of these is a way a release could previously claim readiness on evidence
-// that did not describe the commit being shipped.
 
 test("v2: a present receipt without capturedSha is invalid and blocks", () => {
   const manifest = makeManifest();
@@ -143,17 +109,6 @@ test("v2: a present receipt without capturedSha is invalid and blocks", () => {
   const result = isReleaseReady(manifest);
   assert.equal(result.ready, false);
   assert.ok(result.blockers.some((b) => b.includes("carries no capturedSha")), result.blockers.join(" | "));
-});
-
-test("v2: a receipt captured on another commit is stale, not reusable", () => {
-  const manifest = makeManifest();
-  manifest.receipts[0].capturedSha = "0000000000";
-  const result = isReleaseReady(manifest);
-  assert.equal(result.ready, false);
-  assert.ok(
-    result.blockers.some((b) => b.includes("captured on 0000000000") && b.includes("candidate is abc123def456")),
-    result.blockers.join(" | "),
-  );
 });
 
 test("v2: a red suite blocks the release", () => {
@@ -176,51 +131,6 @@ test("v2: missing testSuite evidence blocks", () => {
   const result = isReleaseReady(manifest);
   assert.equal(result.ready, false);
   assert.ok(result.blockers.some((b) => b === "testSuite evidence missing"), result.blockers.join(" | "));
-});
-
-test("v2: inventory hash mismatch against the checkout blocks", () => {
-  const manifest = makeManifest();
-  const result = isReleaseReady(manifest, { actualInventoryHash: "sha256:" + "b".repeat(64) });
-  assert.equal(result.ready, false);
-  assert.ok(result.blockers.some((b) => b.includes("inventory hash mismatch")), result.blockers.join(" | "));
-});
-
-test("v2: a stale public test count blocks even with a green fresh suite", () => {
-  // The exact v0.1.0 failure: the suite is measured and green, but the docs still
-  // advertise the old number.
-  const manifest = makeManifest({ publishedCounts: { tests: 1213, skills: 28, hooks: 21 } });
-  const result = isReleaseReady(manifest);
-  assert.equal(result.ready, false);
-  assert.ok(
-    result.blockers.some((b) => b.includes("published tests=1213") && b.includes("reported 1639")),
-    result.blockers.join(" | "),
-  );
-});
-
-test("v2: allowDeferred excuses nothing; scope decides, and missing never qualifies", () => {
-  // SUPERSEDED BY wp7. This test originally asserted that allowDeferred waives a
-  // deferred receipt. That semantics let a 1.0.0-rc.1 — classified "prerelease" and
-  // therefore handed the flag — skip the nine receipts the 1.0 line is defined by.
-  // The flag is now provenance only: exemption comes from requiredFrom scope alone.
-  const deferred = makeManifest();
-  deferred.receipts[0].status = "deferred";
-  deferred.receipts[0].deferredReason = "target: MLB 1.0, not required for 0.2.x";
-  delete deferred.receipts[0].capturedSha;
-  delete deferred.receipts[0].capturedAt;
-  assert.equal(isReleaseReady(deferred).ready, false, "deferred blocks by default");
-  assert.equal(
-    isReleaseReady(deferred, { allowDeferred: true }).ready,
-    false,
-    "a receipt that is DUE at this version blocks even with allowDeferred",
-  );
-
-  const missing = makeManifest();
-  missing.receipts[1].status = "missing";
-  delete missing.receipts[1].capturedSha;
-  delete missing.receipts[1].capturedAt;
-  const result = isReleaseReady(missing, { allowDeferred: true });
-  assert.equal(result.ready, false, "allowDeferred must not excuse a MISSING receipt");
-  assert.ok(result.blockers.some((b) => b.includes("is missing")), result.blockers.join(" | "));
 });
 
 test("v2: a deferred receipt without a reason is invalid", () => {
@@ -250,13 +160,6 @@ test("v2: the published badge is compared against total tests, not passes", () =
   assert.equal(result.ready, false);
   assert.ok(result.blockers.some((b) => b.includes("reported 1700")), result.blockers.join(" | "));
 });
-
-// --- scoped receipt requirements (260815 wp7) -------------------------------
-//
-// v0.2.0-beta.1 shipped as a prerelease, so the releases page still showed v0.1.0
-// as Latest. Cutting a stable 0.2.0 was blocked by nine MLB-1.0 receipts whose own
-// deferral reasons said "not required for 0.2.x" — the prose knew, the schema did
-// not. These tests pin the scoping rule in BOTH directions.
 
 import {
   compareCore,
@@ -417,4 +320,205 @@ test("an unparseable candidate version is a validation error", () => {
   const m = scopedManifest("0.2.0");
   m.version = "not-a-version";
   assert.ok(validateCandidateManifest(m).some((e) => e.startsWith("version is not valid semver")));
+});
+
+const SHA = "deadbeefcafe1234";
+const HASH = "sha256:" + "a".repeat(64);
+
+function scratch(t: TestContext): string {
+  const cwd = mkdtempSync(join(tmpdir(), "cxc-release-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  return cwd;
+}
+
+function candidatePath(cwd: string): string {
+  return join(cwd, ".codexclaw", "release", "candidate-0.2.0-beta.1.json");
+}
+
+function read(cwd: string): CandidateManifest {
+  return JSON.parse(readFileSync(candidatePath(cwd), "utf8")) as CandidateManifest;
+}
+
+function init(cwd: string): void {
+  const r = runReleaseCli(["init", "--version", "0.2.0-beta.1", "--sha", SHA], cwd);
+  assert.equal(r.code, 0, r.output);
+}
+
+/** Fill every train receipt plus tests/inventory/platforms on the candidate SHA. */
+function complete(cwd: string): void {
+  for (const r of TRAIN_RECEIPTS) {
+    const res = runReleaseCli(
+      ["receipt", "--name", r.name, "--evidence", "run://evidence/" + r.name, "--sha", SHA],
+      cwd,
+    );
+    assert.equal(res.code, 0, res.output);
+  }
+  runReleaseCli(["tests", "--pass", "1639", "--fail", "0", "--sha", SHA], cwd);
+  runReleaseCli(
+    [
+      "inventory",
+      "--hash", HASH,
+      "--skills", "28",
+      "--hooks", "21",
+      "--published-tests", "1639",
+    ],
+    cwd,
+  );
+  for (const [platform, run] of [["ubuntu", "111"], ["windows", "222"], ["macos", "333"]]) {
+    runReleaseCli(["platform", "--platform", platform, "--sha", SHA, "--ci-run", run], cwd);
+  }
+}
+
+test("init seeds both receipt sets: train receipts missing, MLB receipts deferred with reasons", (t) => {
+  const cwd = scratch(t);
+  init(cwd);
+  const m = read(cwd);
+  assert.equal(m.candidateSha, SHA);
+  assert.equal(m.schemaVersion, 2);
+  assert.equal(MLB_1_0_RECEIPTS.length, 8);
+  assert.ok(MLB_1_0_RECEIPTS.every(r => r.status === "missing" && !/hook/.test(r.name)));
+  assert.equal(m.receipts.length, TRAIN_RECEIPTS.length + MLB_1_0_RECEIPTS.length);
+  for (const r of TRAIN_RECEIPTS) {
+    assert.equal(m.receipts.find((x) => x.name === r.name)?.status, "missing");
+  }
+  for (const r of MLB_1_0_RECEIPTS) {
+    const seeded = m.receipts.find((x) => x.name === r.name);
+    assert.equal(seeded?.status, "deferred");
+    assert.ok(seeded?.deferredReason, "a deferred receipt must carry a reason");
+  }
+});
+
+test("a fresh candidate refuses; a completed 0.2.0 accepts with no flag at all", (t) => {
+  const cwd = scratch(t);
+  init(cwd);
+  const fresh = runReleaseCli(["verify"], cwd);
+  assert.equal(fresh.code, 1, "a fresh candidate must not verify");
+  assert.match(fresh.output, /NOT READY/);
+
+  complete(cwd);
+  const stable = runReleaseCli(["verify"], cwd);
+  assert.equal(stable.code, 0, stable.output);
+  assert.match(stable.output, /READY/);
+
+  // the flag is accepted and recorded, but changes nothing
+  const withFlag = runReleaseCli(["verify", "--allow-deferred"], cwd);
+  assert.equal(withFlag.code, 0, withFlag.output);
+  assert.equal(read(cwd).allowedDeferred, true, "the request is recorded as provenance");
+});
+
+test("a 1.0.0 candidate is refused, and --allow-deferred does not rescue it", (t) => {
+  const cwd = scratch(t);
+  const r = runReleaseCli(["init", "--version", "1.0.0", "--sha", SHA], cwd);
+  assert.equal(r.code, 0, r.output);
+  for (const rc of TRAIN_RECEIPTS) {
+    runReleaseCli(["receipt", "--version", "1.0.0", "--name", rc.name, "--evidence", "run://x", "--sha", SHA], cwd);
+  }
+  runReleaseCli(["tests", "--version", "1.0.0", "--pass", "1660", "--fail", "0", "--total", "1660", "--sha", SHA], cwd);
+  runReleaseCli(["inventory", "--version", "1.0.0", "--hash", HASH, "--skills", "28", "--hooks", "21", "--published-tests", "1660"], cwd);
+  for (const [p, run] of [["ubuntu", "1"], ["windows", "2"], ["macos", "3"]]) {
+    runReleaseCli(["platform", "--version", "1.0.0", "--platform", p, "--sha", SHA, "--ci-run", run], cwd);
+  }
+  for (const args of [["verify", "--version", "1.0.0"], ["verify", "--version", "1.0.0", "--allow-deferred"]]) {
+    const result = runReleaseCli(args, cwd);
+    assert.equal(result.code, 1, args.join(" ") + " -> " + result.output);
+    assert.match(result.output, /activation-baseline deferred/);
+  }
+});
+
+test("classify shares one parser with the workflow", (t) => {
+  const cwd = scratch(t);
+  const cases: Array<[string, string]> = [
+    ["0.2.0-beta.1", "prerelease"],
+    ["0.2.0", "stable"],
+    ["1.0.0", "stable"],
+    // the substring test the workflow used called this a prerelease
+    ["1.0.0+build-with-hyphen", "stable"],
+    ["1.0.0-rc.1", "prerelease"],
+  ];
+  for (const [version, expected] of cases) {
+    const r = runReleaseCli(["classify", "--version", version], cwd);
+    assert.equal(r.code, 0, r.output);
+    assert.equal(r.output, expected, version);
+  }
+  assert.equal(runReleaseCli(["classify", "--version", "nonsense"], cwd).code, 1);
+});
+
+for (const [command, reason] of [
+  [["receipt", "--name", "build", "--status", "missing"], /build is missing/],
+  [["platform", "--platform", "windows", "--sha", "0000000000"], /windows tested different SHA/],
+  [["receipt", "--name", "gate", "--evidence", "run://old", "--sha", "9999999999"], /gate captured on 9999999999/],
+  [["inventory", "--hash", HASH, "--skills", "28", "--hooks", "21", "--published-tests", "1213"],
+    /published tests=1213 but the measured suite reported 1639/],
+] as const) {
+  test("release verification refuses " + command.join(" "), t => {
+    const cwd = scratch(t);
+    init(cwd);
+    complete(cwd);
+    const patch = runReleaseCli([...command], cwd);
+    assert.equal(patch.code, 0, patch.output);
+    const result = runReleaseCli(["verify", "--allow-deferred"], cwd);
+    assert.equal(result.code, 1);
+    assert.match(result.output, reason);
+  });
+}
+
+test("an inventory hash differing from the checkout is refused", t => {
+  const cwd = scratch(t);
+  init(cwd);
+  complete(cwd);
+  const result = runReleaseCli(["verify", "--allow-deferred", "--actual-inventory-hash", "sha256:" + "b".repeat(64)], cwd);
+  assert.equal(result.code, 1);
+  assert.match(result.output, /inventory hash mismatch/);
+});
+
+test("candidate selection: zero, multiple, and conflicting selectors are explicit errors", (t) => {
+  const cwd = scratch(t);
+  const none = runReleaseCli(["verify"], cwd);
+  assert.equal(none.code, 1);
+  assert.match(none.output, /no candidate found/);
+
+  init(cwd);
+  const both = runReleaseCli(
+    ["verify", "--version", "0.2.0-beta.1", "--candidate", candidatePath(cwd)],
+    cwd,
+  );
+  assert.equal(both.code, 1);
+  assert.match(both.output, /mutually exclusive/);
+
+  runReleaseCli(["init", "--version", "0.3.0", "--sha", SHA], cwd);
+  const ambiguous = runReleaseCli(["verify"], cwd);
+  assert.equal(ambiguous.code, 1);
+  assert.match(ambiguous.output, /multiple candidates/);
+
+  const picked = runReleaseCli(["verify", "--version", "0.3.0"], cwd);
+  assert.equal(picked.code, 1, "still not ready, but it resolved a single candidate");
+  assert.match(picked.output, /NOT READY/);
+});
+
+test("receipt rejects an unknown name instead of inventing one", (t) => {
+  const cwd = scratch(t);
+  init(cwd);
+  const r = runReleaseCli(["receipt", "--name", "not-a-receipt", "--evidence", "x", "--sha", SHA], cwd);
+  assert.equal(r.code, 1);
+  assert.match(r.output, /unknown receipt/);
+});
+
+test("verify --json reports blockers machine-readably", (t) => {
+  const cwd = scratch(t);
+  init(cwd);
+  const r = runReleaseCli(["verify", "--json"], cwd);
+  assert.equal(r.code, 1);
+  const parsed = JSON.parse(r.output);
+  assert.equal(parsed.ready, false);
+  assert.equal(parsed.candidateSha, SHA);
+  assert.ok(Array.isArray(parsed.blockers) && parsed.blockers.length > 0);
+});
+
+test("a corrupt candidate file is reported, not crashed on", (t) => {
+  const cwd = scratch(t);
+  init(cwd);
+  writeFileSync(candidatePath(cwd), "{ not json");
+  const r = runReleaseCli(["verify"], cwd);
+  assert.equal(r.code, 1);
+  assert.match(r.output, /not valid JSON/);
 });
