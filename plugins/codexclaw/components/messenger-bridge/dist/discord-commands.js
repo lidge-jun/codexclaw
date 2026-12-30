@@ -108,10 +108,11 @@ export const COMMANDS                    = [
     handler: async (interaction, ctx) => {
       const value = stringOption(interaction, "value");
       if (value) {
-        return editGatewayReply(interaction, ctx, "model", value);
+        await editGatewayReply(interaction, ctx, "model", value);
+        return;
       }
       const binding = resolveInteractionBinding(interaction, ctx);
-      const result = await dispatchGatewayCommand("model", gatewayCtx(interaction, ctx, binding, ""));
+      const result = await dispatchGatewayCommand("model", gatewayCtx(ctx, binding, ""));
       const current = String(result?.data?.model ?? "default");
       await ctx.api.editOriginalInteractionResponse(ctx.applicationId, interaction.token, {
         content: "Choose a model for this chat.",
@@ -130,7 +131,7 @@ export const COMMANDS                    = [
     name: "stop",
     description: "Report turn cancellation status",
     handler: async (interaction, ctx) => {
-      const result = await dispatchGatewayCommand("stop", gatewayCtx(interaction, ctx, resolveInteractionBinding(interaction, ctx), ""));
+      const result = await dispatchGatewayCommand("stop", gatewayCtx(ctx, resolveInteractionBinding(interaction, ctx), ""));
       await editCommandReply(
         ctx.api,
         ctx.applicationId,
@@ -155,7 +156,7 @@ export const COMMANDS                    = [
       const value = stringOption(interaction, "value");
       if (value) return setEffortFromInteraction(interaction, ctx, value);
       const binding = resolveInteractionBinding(interaction, ctx);
-      const result = await dispatchGatewayCommand("effort", gatewayCtx(interaction, ctx, binding, ""));
+      const result = await dispatchGatewayCommand("effort", gatewayCtx(ctx, binding, ""));
       const current = String(result?.data?.effort ?? "default");
       await ctx.api.editOriginalInteractionResponse(ctx.applicationId, interaction.token, {
         content: "Choose reasoning effort for this chat.",
@@ -176,9 +177,12 @@ export const COMMANDS                    = [
     ],
     handler: async (interaction, ctx) => {
       const value = stringOption(interaction, "value");
-      if (value) return editGatewayReply(interaction, ctx, "mode", value);
+      if (value) {
+        await editGatewayReply(interaction, ctx, "mode", value);
+        return;
+      }
       const binding = resolveInteractionBinding(interaction, ctx);
-      const result = await dispatchGatewayCommand("mode", gatewayCtx(interaction, ctx, binding, ""));
+      const result = await dispatchGatewayCommand("mode", gatewayCtx(ctx, binding, ""));
       const current = String(result?.data?.mode ?? "");
       if (!current) {
         await editGatewayReply(interaction, ctx, "mode");
@@ -201,9 +205,12 @@ export const COMMANDS                    = [
     }],
     handler: async (interaction, ctx) => {
       const value = stringOption(interaction, "value");
-      if (value) return editGatewayReply(interaction, ctx, "toolprogress", value);
+      if (value) {
+        await editGatewayReply(interaction, ctx, "toolprogress", value);
+        return;
+      }
       const binding = resolveInteractionBinding(interaction, ctx);
-      const result = await dispatchGatewayCommand("toolprogress", gatewayCtx(interaction, ctx, binding, ""));
+      const result = await dispatchGatewayCommand("toolprogress", gatewayCtx(ctx, binding, ""));
       const current = typeof result?.data?.agentId === "number" ? String(result.data.toolProgress ?? "new") : "";
       if (!current) {
         await editGatewayReply(interaction, ctx, "toolprogress");
@@ -396,7 +403,6 @@ async function editCommandReply(
 }
 
 function gatewayCtx(
-  interaction             ,
   ctx                    ,
   binding            ,
   args        ,
@@ -418,7 +424,7 @@ async function editGatewayReply(
   args = "",
 )                                       {
   const binding = resolveInteractionBinding(interaction, ctx);
-  const result = await dispatchGatewayCommand(command, gatewayCtx(interaction, ctx, binding, args));
+  const result = await dispatchGatewayCommand(command, gatewayCtx(ctx, binding, args));
   const text = result?.text ?? "Unknown bridge command.";
   if (result?.discordEmbed || result?.discordComponents) {
     await ctx.api.editOriginalInteractionResponse(ctx.applicationId, interaction.token, {

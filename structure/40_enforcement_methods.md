@@ -1,6 +1,6 @@
 ---
 created: 2026-06-30
-updated: 2026-12-25
+updated: 2026-12-30
 tags: [codexclaw, enforcement, sot, design]
 aliases: [Enforcement Methods Catalog, codexclaw enforcement ladder, how to enforce]
 ---
@@ -38,14 +38,22 @@ Claim "enforced" only for E8, and name the command. E5 to E7 are "guidance".
 | `cxc loop finish` | Open cycles, unfinished work phases, criteria without evidence, unreadable state, a moved source |
 | `cxc loop init` | Replacing open work without `--supersede` |
 | Every PABCD verb that writes state | Another session's id, a subagent, an archived thread or corrupt state |
-| `npm run gate`, `npm test`, CI | Drift in status ledgers, inventory, prompt sizes, links and false enforcement claims |
+| `npm run gate`, `npm test`, CI `gates` job | Drift in status ledgers, inventory, eager prompt sizes (`<= 7,900B` per `SKILL.md`), single-link routing, orphan references, implicit trigger overlaps, duplicate rule IDs, false enforcement claims, shrink-only file/function/skill-script/unused-export baselines, promoted `/correct` fixtures, tracked non-Markdown `devlog/` artifacts & Markdown byte budget, and stale `dist/` |
+| `cxc lint --files` / `--exports` / `--check` | Zero-dependency comment diet, 1-line pass-through wrappers, single-re-export shims, test slop, empty `catch`, `NODE_ENV==='test'` leaks, suppression-count growth, prod-only unused exports & import cycles, and shrink-only file/function/skill-script size ceilings (runs in standalone payloads without `node_modules`) |
+| `cxc correct --check` | Any promoted `/correct` rule whose bad fixture misses an expected sub-rule or whose good fixture fails (supports downstream `.codexclaw/corrections/registry.json`) |
+| `cxc orchestrate D` with a Git baseline | Missing test review, visual test additions, a declared fix over budget or unjustified excess test lines |
+| `node .github/scripts/run-trusted-base-policy.mjs BASE HEAD` in PR & push CI | Executes trusted base-commit `check-diff.mjs` first (blocking self-grading weakenings), then HEAD `check-diff.mjs` for JS/TS slop regressions, suppression growth, shrink-only ceilings, and baseline anti-tamper (`size-ratchet-baseline.json` + `prompt-architecture-baseline.json`) |
 
-Known limits:
+Both use Git rename detection and the path rules in `pabcd-state/src/diff-gate.ts`.
+Generated outputs, binaries and vendor files do not earn production credit. Review mixed files
+and unconventional test locations manually. CI compares merge-base to head. Only the test growth
+note skips PRs labelled `ci:train`. Warnings about size or ratio require review.
 
-- The gates check form. They cannot tell whether a reviewer was independent, a lane really ran or a source was read.
+Known limits (Wording Downgrade):
+
+- Static gates check syntax, structure, and size only; they cannot decide semantic comment value, whether a reviewer was independent, whether a lane genuinely read its sources, or whether a subtle behavioral bug was missed. Semantic judgment stays in independent C-Gate review.
 - `update_goal` can be called without `cxc loop finish`.
-- A direct edit of a state file bypasses every check. This is early warning against mistakes, no protection against
-  a process with the same user rights.
+- A direct edit of a state file bypasses local checks; baseline raises are caught by CI anti-tamper and PR review.
 
 ## Picking a tier
 

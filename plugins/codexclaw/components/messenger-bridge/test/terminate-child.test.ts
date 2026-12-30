@@ -1,17 +1,12 @@
-/**
- * terminate-child.test.ts - wp06 / 050 section 5: win32 process-tree termination.
- *
- * The escalation used to be POSIX-only, so on Windows a codex process that had
- * spawned MCP helpers left them holding the pipe: the turn timeout fired,
- * terminateChild ran, and the promise never settled (002 B13). Platform, the
- * spawn function, process.kill, and the timer are all injected, so both branches
- * run from one OS without signalling anything real.
- */
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { splitLines } from "../src/text-lines.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { ChildProcess, spawnSync } from "node:child_process";
 import { SIGKILL_GRACE_MS, terminateChild } from "../src/runner.ts";
-import { commandInvocation } from "../src/win-exec.ts";
+import { commandInvocation, resolveWindowsCommand } from "../src/win-exec.ts";
 
 interface FakeChild {
   pid: number | undefined;
@@ -157,3 +152,36 @@ test("SHARED-HELPER-01: this package's win-exec copy is the same contract", () =
   assert.deepEqual(inv.options, {});
 });
 
+/** The idiom detectDeps() uses on `where` / `command -v` stdout. */
+function firstPath(stdout: string): string {
+  return splitLines(stdout)[0]?.trim() ?? "";
+}
+
+test("command lookup extracts the first LF or CRLF path and handles empty stdout", () => {
+  assert.equal(firstPath("C:\\Program Files\\nodejs\\node.exe\r\nC:\\other\\node.exe\r\n"), "C:\\Program Files\\nodejs\\node.exe");
+  assert.equal(firstPath("/usr/bin/node\n/usr/local/bin/node\n"), "/usr/bin/node");
+  assert.equal(firstPath(""), "");
+});
+
+test("win32 launcher selection prefers the PATHEXT launcher over the extensionless shim", t => {
+  const dir = mkdtempSync(join(tmpdir(), "cxc-which-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, "ocx"), "#!/bin/sh\n");      // npm sh shim, not an image
+  writeFileSync(join(dir, "ocx.cmd"), "@echo off\r\n"); // the real launcher
+
+  // Case-insensitive compare: candidates are built with the PATHEXT spelling (".CMD")
+  // and Windows existsSync ignores case, so the resolved path carries PATHEXT casing.
+  // What is pinned is that the extensionless shim LOST.
+  const want = join(dir, "ocx.cmd").toLowerCase();
+  assert.equal(resolveWindowsCommand("ocx", { PATH: dir, PATHEXT: ".COM;.EXE;.BAT;.CMD" }).toLowerCase(), want);
+  // A child can arrive with `Path` instead of `PATH`.
+  assert.equal(resolveWindowsCommand("ocx", { Path: dir }).toLowerCase(), want);
+
+  // A .cmd must route through ComSpec with verbatim args; an .exe must not.
+  const cmd = commandInvocation(join(dir, "ocx.cmd"), ["status", "--json"], "win32", { ComSpec: "cmd.exe" });
+  assert.equal(cmd.file, "cmd.exe");
+  assert.deepEqual(cmd.args.slice(0, 3), ["/d", "/s", "/c"]);
+  assert.equal(cmd.options.windowsVerbatimArguments, true);
+  const exe = commandInvocation(join(dir, "ocx.exe"), ["status"], "win32", {});
+  assert.notEqual(exe.options.windowsVerbatimArguments, true);
+});

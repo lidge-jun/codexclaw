@@ -1,6 +1,6 @@
 ---
 name: cxc-dev-architecture
-description: "Use for module boundaries and dependencies. Triggers: circular import, coupling, barrel, re-export, validation placement, 모듈 경계, 순환 참조. Folder layout and project setup use cxc-dev-scaffolding."
+description: "Project layout, module boundaries, coupling, circular imports, re-exports and validation placement. 모듈 경계, 순환 참조."
 metadata:
   last-verified: "2026-12-26"
   short-description: "Change module boundaries, remove import cycles and place validation."
@@ -10,12 +10,12 @@ metadata:
 
 Use this when you split, merge or extract modules, change a public export or a shared package, break an
 import cycle, or decide where validation belongs. Skip it for an edit inside one module that leaves its
-imports and exports alone. File placement and project setup belong to `dev-scaffolding`. The scope and
+imports and exports alone. Follow existing project layout for new modules. The scope and
 proof rules in [dev](../dev/SKILL.md) apply. Read it if it is not loaded yet.
 
 ## 1. Map the dependencies
 
-Run the cycle check for the language and keep the output as the baseline.
+Use `cxc map` to identify entry points and callers. Run the cycle check for the language and keep the output as the baseline.
 
 | Code | Command | Cycle found |
 |---|---|---|
@@ -34,8 +34,7 @@ import path. Continue when you can name every caller and every public export you
 
 - Imagine the module deleted. If the complexity disappears, it only passed calls through, so merge it.
   If the complexity spreads to its callers, keep it.
-- Split when parts change for different reasons. More than 400 lines is a prompt to look for a second
-  responsibility.
+- Split when parts change for different reasons. Apply FAMILY-SIZE-01 (500 TS/JS code lines).
 - Add an interface when two real implementations exist or the second is already planned.
 - Prefer a small interface that hides much work. If callers must know the internals, move the boundary.
 
@@ -69,7 +68,7 @@ Outside code imports that entry, and inside code imports the source files.
 
 ## 5. Prove it
 
-1. Run the cycle check again. It reports no cycle that is missing from the baseline.
+1. Use `cxc map` to identify entry points and callers. Run the cycle check again. It reports no cycle that is missing from the baseline.
 2. List the dependencies again. The new edges point in the direction you recorded.
 3. Build or type-check every consumer, then run their tests.
 4. Search for the old import path. Only intended compatibility exports remain.
@@ -78,13 +77,14 @@ Report the before and after results and every check you did not run.
 
 ## References
 
-Open a file only when its row matches.
+Open only the matching reference. Skip the table if the procedure suffices.
 
 | When | Read |
 |---|---|
 | Layer rules, structural map fields or shared ownership of types and constants | [Module boundaries](references/01-module-boundaries.md) (ARCH-DECISION-01, ARCH-MAP-01) |
 | A cycle that the table above does not solve, or a cycle check for CI | [Circular dependencies](references/circular-dependencies.md) |
-| A review that must name the coupling type and decide on merging | [Import structure](references/02-import-structure.md), [coupling examples](references/coupling-taxonomy.md) |
+| Import direction or merge decision | [Import structure](references/02-import-structure.md) |
+| Classify hidden dependencies | [Coupling examples](references/coupling-taxonomy.md) |
 | Adding or removing index or re-export files | [Barrel files](references/barrel-discipline.md) |
 | A disputed validation location | [Validation tables](references/03-boundary-validation.md) |
 | A structural review or automated boundary rules | [Architecture review](references/04-architecture-review.md) |

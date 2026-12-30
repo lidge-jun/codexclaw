@@ -1,8 +1,6 @@
 # Node Backend Debugging (Express / Fastify / NestJS)
 
-Covers Express 5, Fastify 5, NestJS, plus cross-cutting Node server
-diagnostics (AsyncLocalStorage, diagnostics_channel, heap snapshots).
-Lineage: gpt-5.5 Tier-2 research (2026-07-07).
+Trace one request ID through middleware, handler and error hooks. A missing transition narrows the breakpoint.
 
 ## Phase 0 — Environment Detection
 
@@ -93,8 +91,9 @@ node --heapsnapshot-signal=SIGUSR2 app.js                      # then: kill -USR
 
 ## Cleanup
 
+Detach and stop only processes started for this run. Restore prior flags and remove only your probes and generated artifacts.
+
 ```bash
-unset DEBUG NODE_OPTIONS
 # remove temporary hooks, diagnostics_channel subscribers, attachValidation,
 # verbose logger levels, inspector ports, Devtools registration
 git diff | rg 'addHook|attachValidation|logger.*debug|--inspect' | head

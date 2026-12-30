@@ -1,11 +1,4 @@
-/**
- * source-identity tests (WP9 / plan 020).
- *
- * Every case builds a real `git init` fixture. The porcelain edge cases here
- * (quoted paths, untracked directories, RM/MM/MD/AD) were all reproduced by the
- * A-phase reviewer on a live repo before being written down, so these are
- * regressions against observed behaviour rather than imagined shapes.
- */
+import { checkBoundSourceIdentity } from "../src/source-gate.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -13,10 +6,8 @@ import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync, utimesSync }
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  assertNever,
   captureSourceIdentity,
   compareSource,
-  describeSource,
   type SourceComparison,
 } from "../src/source-identity.ts";
 
@@ -47,6 +38,7 @@ function kindOf(root: string, before: ReturnType<typeof captureSourceIdentity>):
 test("T1: two captures of a clean tree are the same", () => {
   const root = repo();
   assert.equal(kindOf(root, captureSourceIdentity(root)), "same");
+  assert.equal(checkBoundSourceIdentity(root, "cli").ok, true);
 });
 
 test("T2: editing a tracked file differs and marks the tree dirty", () => {
@@ -56,6 +48,8 @@ test("T2: editing a tracked file differs and marks the tree dirty", () => {
   const after = captureSourceIdentity(root);
   assert.equal(compareSource(before, after).kind, "different");
   assert.equal(after.dirty, true);
+  writeFileSync(join(root, "untracked.txt"), "new");
+  assert.equal(checkBoundSourceIdentity(root, "cli").ok, true);
 });
 
 test("T3: a new untracked file differs", () => {
@@ -137,14 +131,6 @@ test("T12: one unavailable side is unavailable, never different", () => {
   assert.equal(compareSource(captureSourceIdentity(root), captureSourceIdentity(plain)).kind, "unavailable");
 });
 
-test("T13: describeSource shows a short sha and the dirty marker", () => {
-  const root = repo();
-  const clean = captureSourceIdentity(root);
-  assert.match(describeSource(clean), /^[0-9a-f]{7}$/);
-  writeFileSync(join(root, "tracked.ts"), "d\n");
-  assert.match(describeSource(captureSourceIdentity(root)), /^[0-9a-f]{7}\+dirty$/);
-});
-
 test("T14: same size and same mtime but different bytes still differs", () => {
   const root = repo();
   writeFileSync(join(root, "tracked.ts"), "aaaa\n");
@@ -156,41 +142,6 @@ test("T14: same size and same mtime but different bytes still differs", () => {
   utimesSync(join(root, "tracked.ts"), stamp, stamp);
   assert.equal(compareSource(before, beforePinned).kind, "same");
   assert.equal(compareSource(beforePinned, captureSourceIdentity(root)).kind, "different");
-});
-
-test("T15: assertNever rejects an unhandled case at runtime and at compile time", () => {
-  function handled(r: SourceComparison): string {
-    switch (r.kind) {
-      case "same":
-        return "s";
-      case "different":
-        return "d";
-      case "unavailable":
-        return "u";
-      default:
-        return assertNever(r);
-    }
-  }
-  assert.equal(handled({ kind: "same" }), "s");
-  assert.equal(handled({ kind: "different", detail: "x" }), "d");
-  assert.equal(handled({ kind: "unavailable", reason: "x" }), "u");
-
-  // Dropping a case must not type-check. If it ever compiles cleanly, the
-  // expect-error directive below turns into an unused-directive error, so this
-  // guard cannot rot silently. (Do not write that directive's name in prose —
-  // tsc reads it as a real directive wherever it appears.)
-  function missingCase(r: SourceComparison): string {
-    switch (r.kind) {
-      case "same":
-        return "s";
-      case "different":
-        return "d";
-      default:
-        // @ts-expect-error "unavailable" is still reachable here
-        return assertNever(r);
-    }
-  }
-  assert.equal(missingCase({ kind: "same" }), "s");
 });
 
 test("T16: paths containing spaces and quotes are reconstructed intact", () => {

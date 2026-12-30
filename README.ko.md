@@ -13,8 +13,8 @@
 
 <p align="center">
   <a href="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml"><img src="https://github.com/lidge-jun/codexclaw/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tests-3%2C065-brightgreen" alt="3,065 tests">
-  <img src="https://img.shields.io/badge/skills-24-blue" alt="24 skills">
+  <img src="https://img.shields.io/badge/tests-2%2C244-brightgreen" alt="2,244 tests">
+  <img src="https://img.shields.io/badge/skills-23-blue" alt="23 skills">
   <img src="https://img.shields.io/badge/hooks-0-blue" alt="0 hooks">
   <a href="https://lidge-jun.github.io/codexclaw/"><img src="https://img.shields.io/badge/docs-codexclaw-black" alt="Documentation"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT"></a>
@@ -28,7 +28,7 @@ codexclaw는 Codex 런타임을 체계적인 개발 환경으로 바꾼다. 별�
 
 ## 주요 기능
 
-**Dev Skill Family** — 표준 부모 스킬(`dev`)이 관리하는 11개 작업 영역별 라우터(`dev-architecture`, `dev-backend`, `dev-design`, `dev-testing`, `dev-security`, `dev-debugging`, `dev-data`, `dev-devops`, `dev-code-reviewer`, `dev-scaffolding`, `dev-visualizer`)로 구성된다. 모든 라우터는 부모 스킬의 규칙 등급, 검증 게이트, 안전 규칙을 물려받는다.
+**Dev Skill Family** — 표준 부모 스킬(`dev`)이 관리하는 10개 작업 영역별 라우터(`dev-architecture`, `dev-backend`, `dev-design`, `dev-testing`, `dev-security`, `dev-debugging`, `dev-data`, `dev-devops`, `dev-code-reviewer`, `dev-visualizer`)로 구성된다. 모든 라우터는 부모 스킬의 규칙 등급, 검증 게이트, 안전 규칙을 물려받는다.
 
 **PABCD Workflow** — Plan / Audit / Build / Check / Done을 증명 기반 전환 게이트가 있는 파일 기반 FSM으로 구현했다. `cxc orchestrate` 명령으로 단계를 진행하며, 각 전환에는 구조화된 근거가 붙는다. 영속적인 goalplan 원장이 여러 사이클에 걸쳐 작업 단계, 성공 기준, 수집한 증거를 추적한다.
 
@@ -170,7 +170,7 @@ plugins/codexclaw/
 │
 ├── bin/cxc.mjs                  payload CLI dispatcher (ships with every install)
 │
-├── skills/                      24 skill folders
+├── skills/                      23 skill folders
 │   ├── dev/                     canonical parent — work classifier, routing, verification gate
 │   ├── dev-*/                   11 surface routers (architecture → visualizer)
 │   ├── pabcd/                   PABCD workflow phases + attestation
@@ -207,10 +207,9 @@ _PATH 수준 `cxc` 진입점(`bin/codexclaw.mjs` + `cli/` 워크스페이스)은
 | Database / data | `dev-data` | `dev-backend` for migrations |
 | Tests / QA | `dev-testing` | `dev-design` for browser QA |
 | Security | `dev-security` | surface-specific router |
-| Architecture | `dev-architecture` | `dev-scaffolding` for structure |
+| Architecture | `dev-architecture` | boundaries and module layout |
 | Debugging | `dev-debugging` | surface-specific router |
 | DevOps / infra | `dev-devops` | `dev-security` for credentials |
-| Scaffolding | `dev-scaffolding` | `dev-architecture` for boundaries |
 | Code review | `dev-code-reviewer` | `dev-security` + `dev-testing` |
 | 다이어그램, 시각 문서, HTML/SVG 보고서, PDF | `dev-visualizer` | 내보내기에 필요한 문서 포맷 담당 스킬 |
 

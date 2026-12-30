@@ -120,7 +120,7 @@ export function parseExecEvent(line: string): RunnerEvent | null {
     return { kind: "thread", threadId: evt.thread_id };
   }
   if (type === "item.completed" || type === "item.started") {
-    const item = evt.item as Record<string, unknown> | undefined;
+    const item = evt.item as Record<string, unknown>;
     const itemType = item?.type as string | undefined;
     if (itemType === "reasoning" || itemType === "reasoning_summary" || itemType === "thinking") {
       const text = firstString(item, ["text", "summary", "content", "reasoning"]);

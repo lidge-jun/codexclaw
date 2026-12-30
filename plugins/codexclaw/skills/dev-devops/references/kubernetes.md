@@ -1,16 +1,10 @@
 # Kubernetes — Deployment & Orchestration Patterns
 
-Last reviewed: 2026-12-26
-Applies to: supported Kubernetes releases (1.35 to 1.38 on this date), Gateway API v1.5+
-When to read: K8s deployment tasks
-
----
+Confirm `kubectl config current-context` and target namespace. Render locally before a server dry run.
 
 ## §1 Gateway API
 
-Use Gateway API for new routing. Ingress is still GA but gets no new features. Check
-what the cluster serves with `kubectl api-resources --api-group=gateway.networking.k8s.io`.
-TCPRoute and UDPRoute are GA from v1.6, HTTPRoute retries from v1.7.
+Discover routes with `kubectl api-resources --api-group=gateway.networking.k8s.io`. Check `kubectl explain httproute.spec.rules` and controller support before using optional fields. A successful render cannot prove traffic reaches the intended backend.
 
 ### Role Separation
 

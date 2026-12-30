@@ -11,6 +11,10 @@
       "name": "cxc-ast-grep"
     },
     {
+      "folder": "correct",
+      "name": "cxc-correct"
+    },
+    {
       "folder": "dev",
       "name": "cxc-dev"
     },
@@ -43,10 +47,6 @@
       "name": "cxc-dev-devops"
     },
     {
-      "folder": "dev-scaffolding",
-      "name": "cxc-dev-scaffolding"
-    },
-    {
       "folder": "dev-security",
       "name": "cxc-dev-security"
     },
@@ -69,10 +69,6 @@
     {
       "folder": "loop",
       "name": "cxc-loop"
-    },
-    {
-      "folder": "lunasearch",
-      "name": "cxc-lunasearch"
     },
     {
       "folder": "pabcd",

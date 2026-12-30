@@ -5,21 +5,9 @@ import { isInterviewReady } from "./interview.ts";
 /** Canonical work-phase order (I..D). IDLE is the rest state outside this order. */
 export const ORDER: readonly Phase[] = WORK_PHASES;
 
-/**
- * Legal phase-adjacency table (L2/020), ported from cli-jaw
- * `orchestrator/state-machine.ts` VALID_TRANSITIONS. An edge not listed here is
- * illegal regardless of gate flags — `canEnter` rejects it before the flag checks,
- * so `auditPassed`/`checkPassed` can never unlock an out-of-sequence jump.
- *   IDLE->I|P · I->P|IDLE · P->I|A · A->I|B|P · B->I|C · C->I|D|B|P · D->I|IDLE
- * Backward edges C->B (re-build), C->P (re-plan) and A->P are intentional loop routes.
- *
- * A->P is one deliberate divergence from the ported table. LOOP-REPAIR-01 tells the
- * agent to "return to P with a changed plan" after three failed audit rounds
- * (attest.ts, pabcd/SKILL.md §2), and the ported table had no such edge — the code
- * refused the recovery its own prose prescribes. Leaving the audit does not clear
- * `auditPassed`; A->B still validates a fresh attestation, so the loop route cannot
- * be used to skip the gate.
- */
+/** Adjacency is checked before gate flags. A->P and C->P replan without
+ *  repeating the interview. A->B still needs fresh evidence after a replan,
+ *  even if a previous round set auditPassed (LOOP-REPAIR-01). */
 export const VALID_TRANSITIONS: Readonly<Record<Phase, readonly Phase[]>> = {
   IDLE: ["I", "P"],
   I: ["P", "IDLE"],
@@ -89,12 +77,7 @@ export const isBuildGateOpen = (s: State): boolean => s.flags.auditPassed;
 export const isDone = (s: State): boolean => s.phase === "D" && s.flags.checkPassed;
 export const isIdle = (s: State): boolean => s.phase === "IDLE";
 
-/**
- * Derive flags.interview from the interview tracker (L8.2). The main session calls
- * this to set the gate; a loose user trigger cannot flip it true. canEnter("P")
- * continues to read flags.interview, so the FSM interface is unchanged — this only
- * binds the flag to the readiness predicate. Returns a new State (pure).
- */
+/** I->P requires tracker readiness even when a trigger asks to advance. */
 export function deriveInterviewFlag(state: State): State {
   return { ...state, flags: { ...state.flags, interview: isInterviewReady(state.interview) } };
 }
@@ -105,45 +88,31 @@ export interface TransitionResult {
   reason?: string;
 }
 
-/**
- * Structural transition with attest enforcement (007 R-2). This is the single
- * place gate flags (auditPassed/checkPassed) flip to true — and ONLY when a valid
- * attestation is supplied for a gated forward transition (A->B, C->D). Forward
- * motion without evidence is rejected fail-closed; no flag flips, no phase change.
- *
- * Pure: returns the next State for the caller to persist; performs no IO.
- */
+/** Only a validated transition opens audit and check gates. The caller
+ *  persists the returned state. A refusal leaves the input untouched. */
 export function transition(state: State, to: Phase, attest?: Attestation | null): TransitionResult {
   const from = state.phase;
 
-  // 1) structural evidence gate (only A->B and C->D are gated).
-  const gate = validateAttest(from, to, attest ?? null);
+  const gate = validateAttest(from, to, attest ?? null, state.workClass);
   if (!gate.ok) return { ok: false, reason: gate.reason };
 
-  // 2) flip the gate flag the gated transition unlocks, BEFORE the canEnter check
-  //    so the corresponding flag-based gate opens for this validated transition.
   const flags = { ...state.flags };
   if (from === "A" && to === "B") flags.auditPassed = true;
   if (from === "C" && to === "D") flags.checkPassed = true;
   if (from === "IDLE" && to === "I") flags.interview = false; // fresh cycle
 
-  // 3) FSM legality.
   const legal = canEnter(to, { ...state, flags });
   if (!legal.ok) return { ok: false, reason: legal.reason };
 
-  // 4) D->IDLE closes the cycle: reset gate flags for the next pass.
   if (from === "D" && to === "IDLE") {
     return {
       ok: true,
-      state: {
-        ...state,
-        phase: "IDLE",
-        flags: { interview: false, auditPassed: false, checkPassed: false },
-      },
+      state: { ...state, phase: to, workClass: null, flags: { interview: false, auditPassed: false, checkPassed: false } },
     };
   }
 
-  // 5) entering I marks interview-in-progress; the I->P gate needs interview=true,
-  //    which the interview loop sets when it completes (out of scope here).
-  return { ok: true, state: { ...state, phase: to, flags } };
+  const next = { ...state, phase: to, flags };
+  if (to === "IDLE") next.workClass = null;
+  else if (gate.workClass) next.workClass = gate.workClass;
+  return { ok: true, state: next };
 }

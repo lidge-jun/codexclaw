@@ -1,37 +1,18 @@
 # OWASP Top 10:2025 — Unsafe and Safe Patterns
 
-Last reviewed: 2026-12-26
+Pick the changed boundary. Record the expected decision and check the observable effect on synthetic data.
 
-Use this reference when a change touches auth, data access, secrets, templates, dependencies, CI, or production configuration.
-Each section gives a problem statement, one unsafe pattern, one safe pattern, and a concrete checklist.
-JavaScript and TypeScript are primary examples.
-Python appears where it clarifies a common secondary stack.
+| Change | Review | Failure signal |
+|---|---|---|
+| Tenant or login | A01, A07 | Denied request changes state |
+| Defaults or errors | A02, A10 | Missing config grants access or leaks details |
+| Dependencies or delivery | A03, A08 | Unverified bytes reach deployment |
+| Sensitive values or parsing | A04, A05 | Raw secrets in output or input treated as code |
+| Workflow or monitoring | A06, A09 | Invalid transition succeeds or leaves no audit event |
 
 ## A01: Broken Access Control
 
-### The Problem
-A caller is authenticated but can act outside their intended scope.
-Typical failures include reading another tenant's record, escalating privileges through hidden fields, or calling an admin-only route with a regular session.
-The 2025 list also places Server-Side Request Forgery (SSRF) and Cross-Site Request Forgery (CSRF) here.
-
-### Unsafe Pattern
-```ts
-app.get('/api/orders/:id', requireUser, async (req, res) => {
-  const order = await db.order.findUnique({ where: { id: req.params.id } });
-  res.json(order);
-});
-```
-
-### Safe Pattern
-```ts
-app.get('/api/orders/:id', requireUser, async (req, res) => {
-  const order = await db.order.findFirst({
-    where: { id: req.params.id, tenantId: req.user.tenantId },
-  });
-  if (!order) return res.status(404).json({ error: 'Not found' });
-  res.json(order);
-});
-```
+Authenticated callers act outside scope (cross-tenant reads, hidden-field privilege escalation, admin routes, SSRF, CSRF). Always scope queries by `tenantId`/`ownerId` from the verified session and return 404 on mismatch.
 
 ### Checklist
 - [ ] Enforce authorization for every read, write, export, and delete.
@@ -43,27 +24,7 @@ app.get('/api/orders/:id', requireUser, async (req, res) => {
 
 ## A02: Security Misconfiguration
 
-### The Problem
-The app is correct in source code but unsafe in runtime configuration.
-Typical failures include debug mode in production, wildcard CORS, public cloud buckets, verbose stack traces, and unneeded network exposure.
-
-### Unsafe Pattern
-```python
-DEBUG = True
-ALLOWED_HOSTS = ["*"]
-CORS_ALLOW_ALL_ORIGINS = True
-SECURE_SSL_REDIRECT = False
-```
-
-### Safe Pattern
-```python
-DEBUG = False
-ALLOWED_HOSTS = ["api.example.com"]
-CORS_ALLOWED_ORIGINS = ["https://app.example.com"]
-SECURE_SSL_REDIRECT = True
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
-```
+Safe code becomes unsafe under permissive runtime defaults (debug mode, wildcard CORS/hosts, public buckets, stack trace leaks, unencrypted session cookies).
 
 ### Checklist
 - [ ] Debug mode is disabled outside local development.

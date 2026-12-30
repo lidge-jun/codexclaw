@@ -3,6 +3,14 @@
   "description": "Maps each codexclaw skill/rule family to its upstream provenance and records deliberate downstream deltas.",
   "entries": [
     {
+      "skill": "correct",
+      "upstream": null,
+      "destination": "plugins/codexclaw/skills/correct/SKILL.md",
+      "status": "extension",
+      "deltas": ["2-occurrence mistake promotion loop backed by zero-dep cxc lint, cxc correct --check, and red/green fixtures"],
+      "gate": "npm run gate, npm test (port-provenance, gate)"
+    },
+    {
       "skill": "dev",
       "upstream": { "repository": "lidge-jun/pabcd_initiative", "path": "skills/dev/SKILL.md" },
       "destination": "plugins/codexclaw/skills/dev/SKILL.md",
@@ -76,14 +84,6 @@
       "gate": "npm test (manifest-policy, design-lint)"
     },
     {
-      "skill": "dev-scaffolding",
-      "upstream": { "repository": "lidge-jun/pabcd_initiative", "path": "skills/dev-scaffolding/SKILL.md" },
-      "destination": "plugins/codexclaw/skills/dev-scaffolding/SKILL.md",
-      "status": "adapted",
-      "deltas": ["Codex devlog conventions"],
-      "gate": "npm test (manifest-policy)"
-    },
-    {
       "skill": "dev-security",
       "upstream": { "repository": "lidge-jun/pabcd_initiative", "path": "skills/dev-security/SKILL.md" },
       "destination": "plugins/codexclaw/skills/dev-security/SKILL.md",
@@ -129,14 +129,6 @@
       "destination": "plugins/codexclaw/skills/search/SKILL.md",
       "status": "adapted",
       "deltas": ["Codex web_search tool integration", "absorbed ultraresearch protocol"],
-      "gate": "npm test (manifest-policy)"
-    },
-    {
-      "skill": "lunasearch",
-      "upstream": null,
-      "destination": "plugins/codexclaw/skills/lunasearch/SKILL.md",
-      "status": "extension",
-      "deltas": ["Cheap parallel discovery lane for search"],
       "gate": "npm test (manifest-policy)"
     },
     {
@@ -198,6 +190,8 @@
     }
   ],
   "retired": [
+    { "skill": "dev-scaffolding", "replacedBy": "dev-architecture", "documentationOwner": "pabcd", "removed": "2026-12-30" },
+    { "skill": "lunasearch", "replacedBy": "search", "removed": "2026-12-30" },
     { "skill": "orchestrate", "replacedBy": "pabcd", "removed": "2026-12-26" },
     { "skill": "goalplan", "replacedBy": "loop", "removed": "2026-12-26" },
     { "skill": "skill-hub", "replacedBy": "dev", "removed": "2026-12-26" },

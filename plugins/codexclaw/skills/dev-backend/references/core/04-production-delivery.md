@@ -81,7 +81,7 @@ possible:
 - API consumer context / frontend contract alignment: load `dev-design`.
 - Test strategy / verification harnesses / QA execution: load `dev-testing`.
 - Backend failure RCA methodology: load `dev-debugging`.
-- New project setup / file placement conventions: load `dev-scaffolding`.
+- New project setup / file placement conventions: load `dev-architecture`.
 
 ---
 

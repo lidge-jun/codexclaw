@@ -1,130 +1,121 @@
 ---
 name: cxc-dev
-description: "Use for coding, PR delivery, scaffolding and QA. Skip for questions that change nothing. Triggers: develop, fix, refactor, test, review, docs, browse, stacked PR, 개발, 수정, 검토, 스택 PR."
+description: "Use for coding, PR delivery, scaffolding and QA. Skip for questions that change nothing. Triggers: develop, fix, refactor, test, review, browse, stacked PR, 개발, 수정, 검토, 스택 PR."
 metadata:
-  last-verified: "2026-12-26"
+  last-verified: "2026-12-30"
   short-description: "Size the change, follow local patterns, prove the result, stay safe."
 ---
 
 # Development
 
-Change code or project documents with the least process that still proves the result. Skip this skill for conversation and for questions that need no repository work. User and host rules win. A request to review or diagnose permits no edits.
+Change code or docs with minimal process that proves the result. Skip questions needing no repo work. User/host rules win; review/diagnosis permits no edits.
 
 ## Procedure
 
-1. Classify the work (§0.0).
-2. Read the repository's instructions, the code you will change, its callers and its tests. Search for an existing helper before you write one.
-3. For C2 and higher, read the skill for the surface you will change (§1).
-4. Make the smallest change that meets the request. Follow the patterns next to it. Report unrelated problems instead of fixing them.
-5. Prove it (§3).
-6. Report the result first, then the evidence, then what you did not check.
+1. Classify work (§0.0); keep C0/C1 zero-ceremony, scale with risk.
+2. Read repo rules, touched code, callers, and tests; reuse helpers first.
+3. For C2+, load only the matching surface skill (§1) and needed reference row.
+4. Subtract before adding; migrate callers and drop legacy APIs in one wave; keep diffs focused.
+5. Prove at the lowest catching layer (§3), run `cxc lint --files`, promote 2x mistakes via `$cxc-correct`.
+6. Report outcome first, fresh evidence second, `NOT RUN:` last.
 
 ## §0.0 Work classes
 
-DEV-CLASS-01 (DEFAULT): pick the class first and raise it when the work grows. Between two classes take the higher.
+DEV-CLASS-01 (DEFAULT): pick the class first; raise it as work grows; take the higher between two.
 
 | Class | Signals | Process |
 |---|---|---|
-| C0 | Text only, no behavior change | Edit, check consistency |
+| C0 | Text only, no behavior change | Edit, consistency check |
 | C1 | One file, local behavior, no new abstraction | Edit, focused check |
-| C2 | Ordinary feature slice, for example route, service and storage | Short plan, focused tests |
-| C3 | Module boundaries, shared types, broad behavior | [cxc-pabcd](../pabcd/SKILL.md), depth by risk |
-| C4 | Auth, payments, deletion, migration, release, permissions, security | Full cxc-pabcd with an independent reviewer |
-| C5 | Still ambiguous after one round of questions | [cxc-interview](../interview/SKILL.md), then reclassify |
+| C2 | Feature slice (route, service, storage) | Short plan, focused tests |
+| C3 | Module boundaries, shared types, broad impact | [cxc-pabcd](../pabcd/SKILL.md) |
+| C4 | Auth, payments, deletion, migration, release, perms, security | Full cxc-pabcd + reviewer |
+| C5 | Ambiguous after one question round | [cxc-interview](../interview/SKILL.md), reclassify |
 
-DEV-ESCALATE-01 (STRICT): security, data deletion or migration, public contracts, releases, permissions and new dependencies or frameworks make the affected part C4. Split that part out. The class alone needs no question to the user.
+DEV-ESCALATE-01 (STRICT): security, data deletion/migration, public contracts, releases, permissions, and new deps/frameworks make that part C4; split it out (class alone needs no user question).
 
-### §0.1 C0 and C1
+### §0.1 C0/C1 & §0.2 Autonomy
 
-Skip surface skills, references and plan documents unless one is named or the change touches security or data. Keep §3 and §5. C1 adds a line to an existing plan unit if the change belongs to one. Never create a unit for it.
+C0/C1 skip surface skills, references, and plans unless named or touching security/data; keep §3 and §5. C1 never creates a plan unit.
 
-### §0.2 Rule strength
-
-STRICT blocks completion. DEFAULT needs a stated reason to deviate. HEURISTIC is advice. ESCALATE means stop and ask the user. Project conventions beat DEFAULT rules on size, naming, layout and style. Unlabelled rules are DEFAULT, except safety, permissions and truthful proof, which are STRICT. Production (§0.4) means deployed to users other than the author.
+STRICT blocks; DEFAULT needs a deviation reason; HEURISTIC advises; ESCALATE stops and asks. Act autonomously on reversible local/branch choices (`never-block-on-the-human`); escalate only on irreversible boundaries (data loss, public contract breaks, push/merge/prod without grant). Repo conventions beat DEFAULT style; unlabelled rules are DEFAULT except safety, permissions, and proof (STRICT).
 
 ## §1 Surface skills
 
-DEV-ROUTE-01 (STRICT): before a C2 or higher edit, read each matching `SKILL.md` to the end. If output was cut, read the rest. Resolve its links from its own folder.
+DEV-ROUTE-01 (STRICT): C2 reads relevant sections; C3/C4 reads each affected router in full. Resolve links from its folder.
 
 | Change | Read | Add |
 |---|---|---|
-| API, server, application database | `dev-backend` | `dev-security` for auth or input, `dev-testing` for migrations |
+| API, server, app DB | `dev-backend` | `dev-security`, `dev-testing` (migrations) |
 | UI, web, design, copy | `dev-design` | |
-| Pipelines, analytics, data quality | `dev-data` | |
+| Pipelines, analytics, data | `dev-data` | |
 | Tests | `dev-testing` | |
-| Auth, secrets, untrusted input | `dev-security` | the surface skill |
-| Module boundaries, dependencies | `dev-architecture` | |
-| New project, module or docs layout | `dev-scaffolding` | |
-| Bug, crash, slow or unknown system | `dev-debugging` | the surface skill |
-| Containers, CI, deploy, native desktop, signing | `dev-devops` | `dev-security` for credentials |
+| Auth, secrets, untrusted input | `dev-security` | surface skill |
+| Layout, boundaries, deps | `dev-architecture` | |
+| Bug, crash, slow/unknown | `dev-debugging` | surface skill |
+| CI, deploy, containers, desktop | `dev-devops` | `dev-security` (credentials) |
 | Code review | `dev-code-reviewer` | |
 | Diagram, chart, report, PDF | `dev-visualizer` | |
-| Drive a finished UI, CLI or API by hand | `cxc-qa` | |
+| Hand-test UI, CLI, API | `cxc-qa` | |
 
 ## 3. Verification Before Completion (STRICT)
 
-1. Name the command that proves the claim.
-2. Run it now. An earlier or cached run does not count.
-3. Read the full output, the exit code and the number of failures.
-4. Claim only what it shows.
+Name the command, run fresh now (no cache), read full output, exit code, and failures; claim only what it shows.
 
 | Claim | Proof |
 |---|---|
-| Tests pass | The expected tests ran, zero failures, none skipped without a reason |
-| Build works | Build exits 0. Lint does not show this |
-| Bug fixed | The original symptom is gone |
-| Regression test works | It fails without the fix and passes with it |
-| Feature complete | Each requirement checked |
-| Subagent finished | You read its diff and reran the decisive check |
+| Tests pass | Expected tests ran, 0 failures, no unreasoned skips |
+| Build works | Build exits 0 (lint != build) |
+| Fix / Regression | Symptom gone; regression fails before fix, passes after |
+| Done / Subagent | Requirements checked; diff read and decisive check rerun |
 
-DEV-VERIFY-FLOOR-01 (STRICT), the least each class needs:
-
-| Class | Checks |
-|---|---|
-| C0, C1 | C0 reads consistently. C1 has a focused check, or a reproduction with its limits stated |
-| C2 | Integration or contract tests, build or typecheck, a look at changed UI |
-| C3 | Affected suites, public contract and documents agree |
-| C4 | All relevant gates, negative tests, evidence kept on disk |
-
-If a check cannot run, write NOT RUN and why.
+DEV-VERIFY-FLOOR-01 (STRICT): C0 consistency; C1 focused check/repro; C2 integration/contract + build/typecheck + UI; C3 affected suites + contracts/docs; C4 all gates, negative tests, evidence on disk. Write `NOT RUN:` + reason if skipped.
 
 ## Family Invariants
 
-- FAMILY-CITE-01 (STRICT): findings, plans and reviews cite `path:line`. Proof gives the command and its output.
+Criteria (Two-Edit, comment/test bans, PR sizing): [Family Invariants](references/family-invariants.md).
+
+- FAMILY-CITE-01 (STRICT): cite `path:line` in findings/plans/reviews; proof gives command + output.
 - FAMILY-PROOF-01 (STRICT): every `dev-*` skill finishes with §3.
-- FAMILY-SLOP-01 (DEFAULT): no filler, placeholders, fake fallbacks, or wrappers and guards without a boundary that needs them.
+- FAMILY-DESIGN-01 (STRICT): **Codebase/API > Static analysis & ratchets > Runtime verification > Minimal prose > Human review**; promote 2x mistakes via `$cxc-correct`, drop replaced prose.
+- FAMILY-SLOP-01 (STRICT): subtract first; validate untrusted boundaries, trust internal types; drop 1-line wrappers/re-exports and legacy APIs in one wave; derive state; 1–2 concerns/PR (<300 net prod L).
+- FAMILY-LEVER-01 (DEFAULT): script repeated checks; offload bulk reads to subagents; ship small end-to-end units.
+- FAMILY-TEST-01 (STRICT): default 0 new tests; prove via existing checks/probes (screenshots for visual fixes); retain 1–2 cases (`<=100L`) only for uncovered data-loss/security/race/wire/platform risks passing Two-Edit.
+- FAMILY-COMMENT-01 (STRICT): default 0 comments (<=4L); keep only licenses, external/protocol constraints/`@WARNING`, justified single-rule suppressions, public API contracts, or issue/RFC links; keep existing invariants.
+- FAMILY-SIZE-01 (STRICT): excl. blanks/comments, TS/JS <=500L, MJS <=600L, tests <=800L, prod functions <=200L/<=40 branches; oversized paths shrink-only.
 
 ## 5. Safety Rules
 
-- Deleting files, dropping tables, resetting state and clearing caches need the user's explicit approval (ESCALATE). A request that names the target counts.
+- Deleting files, dropping tables, resetting state, or clearing caches needs approval (ESCALATE); naming the target counts.
 - DEV-GIT-COMMIT-01 (DEFAULT): commit each complete step locally.
-- DEV-GIT-PUSH-01 (ESCALATE): pushes, force pushes, remote branches and tags need the user's approval in this session.
-- DEV-SHELL-TEXT-01 (STRICT): pass generated text through a file, `--body-file` or a quoted heredoc, never inside a double-quoted shell string.
-- Never put credentials, client documents or private conversations in the repository, tests or evidence. Before the first push of a branch, search the pushed range for private names. If you find one, rewrite the unpushed commits, because a later commit leaves it in history.
-- Search all users of an export before removing it. Removing a public one needs a migration decision.
-- Handle async errors where they can be acted on, and log their context.
+- DEV-GIT-PUSH-01 (ESCALATE): pushes, force pushes, remote branches, and tags need session approval.
+- DEV-SHELL-TEXT-01 (STRICT): pass generated text via file, `--body-file`, or quoted heredoc, never double-quoted strings.
+- Never commit secrets, client docs, or private chats; scan before first push and rewrite unpushed commits if found.
+- Check all callers before removing exports (public needs migration). Handle actionable async errors with context.
 
 ## Subagents
 
-Read-only questions that are independent of your current step can go to an `explorer`. Give it one question and a bounded area, and check the lines it cites. Name each skill it must read with its full path. Before any dispatch read [Delegation](../pabcd/references/delegation.md).
+Offload independent read-only questions to `explorer` (one bounded question, full skill paths); verify lines. Read [Delegation](../pabcd/references/delegation.md) first.
 
 ## Conditional Routes
 
 | When | Read |
 |---|---|
-| C2 product feature with create, read, update, delete | [CRUD slice](references/product/crud-product-development.md) |
-| New abstraction, broad change or unfamiliar repository | [Development practice](references/development-practice.md) |
-| PR creation, review, merge or dependent branches | [Stacked PRs](references/stacked-prs.md) (DEV-STACK-06/07) |
-| CI results as evidence | [CI evidence](references/hosted-ci-evidence.md) (DEV-CI-EVIDENCE-01) |
-| Types and static checks | [Static analysis](references/static-analysis.md), [gates](references/static-analysis-gate.md) |
-| Adding or changing logs | [Logging](references/logging.md) |
-| A report or summary for a person | [Reader documents](references/reader-documents.md) |
+| C2 CRUD feature | [CRUD slice](references/product/crud-product-development.md) |
+| New abstraction / unfamiliar repo | [Development practice](references/development-practice.md) |
+| PRs, reviews, merges, stacks | [Stacked PRs](references/stacked-prs.md) (DEV-STACK-06/07) |
+| CI evidence | [CI evidence](references/hosted-ci-evidence.md) (DEV-CI-EVIDENCE-01) |
+| Types & static checks | [Static analysis](references/static-analysis.md) |
+| Enforcing static checks | [gates](references/static-analysis-gate.md) |
+| Logs | [Logging](references/logging.md) |
+| Report / summary | [Reader documents](references/reader-documents.md) |
 | Browser use | [Browser routing](references/browser-routing.md) |
-| Library behavior, current or public facts | [cxc-search](../search/SKILL.md), official documents first |
-| Earlier work you cannot see | [cxc-recall](../recall/SKILL.md) before you ask the user |
-| A question for the user during work | [Async questions](references/async-questions.md) |
-| Batching tool calls or shrinking output | [Native execution](references/native-execution.md) |
-| Another task or its owner must be contacted | [Peer collaboration](references/peer-collaboration.md) |
-| The user or repository names a method such as TDD | [Methodology overlays](references/methodology-overlays.md) |
-| No installed skill covers the need | `cxc skill search <words>`, see [Skill catalog](references/skill-catalog.md) |
-| Changing these skills | [Ownership](references/skill-ownership.md) |
+| Library / public facts | [cxc-search](../search/SKILL.md), official docs first |
+| Earlier work not in context | [cxc-recall](../recall/SKILL.md) before asking |
+| Async user question | [Async questions](references/async-questions.md) |
+| Batching tools / smaller output | [Native execution](references/native-execution.md) |
+| Peer task / owner contact | [Peer collaboration](references/peer-collaboration.md) |
+| Named method (TDD, etc.) | [Methodology overlays](references/methodology-overlays.md) |
+| Missing skill | `cxc skill search <words>`, [Skill catalog](references/skill-catalog.md) |
+| Mistake happened twice | [cxc-correct](../correct/SKILL.md) (`cxc lint`, `cxc correct --check`) |
+| Editing these skills | [Ownership](references/skill-ownership.md) |

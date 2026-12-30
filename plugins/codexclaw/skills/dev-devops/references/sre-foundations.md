@@ -1,10 +1,6 @@
 # SRE Foundations — SLO, Incident Response, Postmortem
 
-Last reviewed: 2026-12-26
-Applies to: production services with SLOs and on-call
-When to read: Production operations, incident response, SLO definition
-
----
+For Prometheus rules run `promtool check rules alerts.yml` then `promtool test rules tests.yml`. Include fast burn, recovery and absent traffic. Verify alert labels route to the service owner.
 
 ## §1 SLO/SLI Design Guide
 

@@ -11,7 +11,7 @@ Required decision record, inline in the plan or in the repo's ADR/source-of-trut
 - Chosen move: split, extract, merge, invert dependency, introduce adapter, or change public export.
 - Consequences: new dependency direction, public contract impact, migration cost, and follow-up verification.
 
-Route durable, surprising, hard-to-reverse, or cross-team choices to the repo's ADR/current-architecture source of truth instead of leaving them only in chat. `dev-scaffolding` owns where those durable docs live; this skill owns the boundary decision content.
+Route durable, surprising, hard-to-reverse, or cross-team choices to the repo's ADR/current-architecture source of truth instead of leaving them only in chat. [Implementation units](../../pabcd/references/implementation-units.md) covers document placement; this skill owns the boundary decision content.
 
 ### Pre-Change Structural Map
 
@@ -38,11 +38,11 @@ Do not choose the fix first and backfill the map. The map is the evidence that t
 
 ### When to Split a Module
 
-Canonical file-size rule: **>400 LOC -> split (DEFAULT)**. Deviations require a stated reason.
+Apply the [Family Invariants](../../dev/SKILL.md#family-invariants). Split by responsibility.
 
 | Signal | Action |
 |--------|--------|
-| File exceeds 400 LOC | Split by responsibility (DEFAULT) |
+| File exceeds 400 LOC | Check for a second responsibility |
 | Module has 6+ direct dependents | Extract shared interface |
 | Two unrelated features share a file | Separate into own modules |
 | Circular import detected | Extract shared types/interfaces to a third module |

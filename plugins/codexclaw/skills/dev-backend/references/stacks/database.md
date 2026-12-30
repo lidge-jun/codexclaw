@@ -1,9 +1,6 @@
 # Database — PostgreSQL & MongoDB
 
-Stack-specific database rules.
-Synthesized from dev-backend + senior-backend + mrgoonie databases skill.
-
----
+Capture the plan and row counts for both a selective key and a common key. Compare rows examined per result before and after the change.
 
 ## Database Selection Guide
 
@@ -22,7 +19,7 @@ Synthesized from dev-backend + senior-backend + mrgoonie databases skill.
 - Rapid prototyping
 
 ### Both Support:
-JSON/JSONB, full-text search, geospatial, replication, ACID transactions.
+Document storage (PostgreSQL JSONB, MongoDB BSON), full-text search, geospatial, replication, ACID transactions.
 
 ---
 

@@ -8,7 +8,7 @@
 /** The cleared resting state a reset/close produces (mirrors fsm D->IDLE close). */
 export function clearedIdle(state       )        {
   // The next cycle chooses its own work-phase.
-  const { cycleWorkPhaseId: _closed, ...rest } = state;
+  const { cycleWorkPhaseId: _closed, reviewBase: _reviewed, ...rest } = state;
   return {
     ...rest,
     phase: "IDLE",

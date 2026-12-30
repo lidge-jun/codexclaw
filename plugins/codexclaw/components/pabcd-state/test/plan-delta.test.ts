@@ -210,7 +210,7 @@ for (const mode of ["repo", "local"] as const) {
 
         const unit = cycleToB(cwd, "research");
         assert.ok(unit.startsWith(join(cwd, "devlog", "_plan") + sep), unit);
-        assert.deepEqual(readdirSync(unit).sort(), ["000_plan.md", "010_phase1.md"], "plan init scaffolds the plan and one phase doc");
+        assert.deepEqual(readdirSync(unit).sort(), ["000_plan.md"], "plan init defaults to compact 000_plan.md");
         assert.equal(status(cwd), "", "git sees neither state nor plans");
         // A file that is not a numbered doc is not plan work, so B>C is still refused.
         writeFileSync(join(unit, "survey.md"), "| issue | bundle |\n");

@@ -12,8 +12,7 @@ findings; they are evidence to inspect, not authority.
 
 ### AI Slop Cleanup Checklist (REVIEW-SLOP-01)
 
-Activate for explicit slop cleanup or >=3 slop findings. Lock behavior with green
-tests before deletion.
+Apply the [Family Invariants](../../dev/SKILL.md#family-invariants) on every diff. Verify behavior before and after pruning.
 
 | # | Category | Flag |
 |---|----------|------|
@@ -22,10 +21,10 @@ tests before deletion.
 | 3 | Excess complexity | Deep nesting, nested ternaries, god functions |
 | 4 | Needless abstraction | Pass-through or speculative indirection |
 | 5 | Boundary violations | Wrong-layer imports or misplaced logic |
-| 6 | Oversized modules | >250 pure LOC smell; >400 split rule is canonical |
+| 6 | Oversized modules | Over-limit growth or artificial splits |
 | 7 | Performance equivalents | Avoidable quadratic work or allocation |
 | 8 | Scope leaks | Mutable globals or scattered environment reads |
-| 9 | Missing behavior tests | Changed behavior without regression coverage |
+| 9 | Missing proof | Changed behavior without evidence |
 
 **REVIEW-GUARD-REMOVAL-01 (DEFAULT).** Deleting input validation or error handling at a
 trust boundary requires a regression test that actually EXERCISES the deleted path. For an

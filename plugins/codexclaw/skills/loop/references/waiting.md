@@ -14,7 +14,7 @@ and elapsed time. Communication cadence does not require another API call.
 
 - For `wait_threads` bounds, batching and cursors, read [lane dispatch](lane-dispatch.md).
 - For V1/V2 wait shapes and DISPATCH-CONSUME-ONCE-01, read
-  [delegation](../../pabcd/references/delegation.md#detect-the-family-first-dispatch-schema-detect-01-strict).
+  [delegation](../../pabcd/references/delegation-recipes.md#detect-the-family-first-dispatch-schema-detect-01-strict).
 - A timeout is not a reason to end the turn or to poll forever. Continue within
   authority, or apply the wake contract below before yielding.
 
@@ -98,13 +98,13 @@ failure and plan. If two distinct contexts fail the same packet, main reclaims
 only after prior work has stopped and partial results are inspected. Transport
 failures stop equivalent retries; see [failure classes](../../pabcd/references/delegation.md#failure-classes).
 Managed recovery replaces this retry allowance; follow
-[configured first fallback](../../pabcd/references/delegation.md#configured-first-fallback).
+[configured first fallback](../../pabcd/references/delegation-recipes.md#configured-first-fallback).
 Cancellation or an exhausted bound grants no
 continuation: stop within authority and report the cancellation or bound,
 never as a provider failure.
 
 For managed stagnation, unusable output and provider failures, follow the
-[report contract](../../pabcd/references/delegation.md#configured-first-fallback).
+[report contract](../../pabcd/references/delegation-recipes.md#configured-first-fallback).
 Do not invent provider codes or report unvalidated work complete.
 
 ## Automation ownership before mutation

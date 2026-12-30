@@ -76,7 +76,7 @@ HIG pages live at `https://developer.apple.com/design/human-interface-guidelines
 Apple's control guidance, set against FE-COLOR-RESTRAINT-01 in the build mode's
 [color system](../build/color-system.md). Where the two differ, the house rule governs
 working screens by owner directive; record the difference instead of citing Apple as
-support. Details: devlog 261121 006 §4.
+support.
 
 | Topic | Apple (HIG page) | House rule |
 |---|---|---|

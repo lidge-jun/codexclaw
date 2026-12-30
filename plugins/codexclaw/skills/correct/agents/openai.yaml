@@ -1,0 +1,6 @@
+interface:
+  display_name: "cxc-correct"
+  short_description: "Promote repeated mistakes into deterministic checks and fixtures."
+  default_prompt: "Use $cxc-correct to turn repeated mistakes into mechanical checks."
+policy:
+  allow_implicit_invocation: false

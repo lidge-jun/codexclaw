@@ -8,14 +8,13 @@ metadata:
 
 # Korean prose polishing (윤문)
 
-Revise Korean text that reads as translated or machine-written. Change how it reads and never what it says. For a report whose order is wrong, fix the structure first with [Reader documents](../dev/references/reader-documents.md). In mixed text, leave code and other languages alone.
+Revise Korean text that reads as translated or machine-written. Change how it reads and never what it says. Keep the original order. Route explicit restructuring requests to [Reader documents](../dev/references/reader-documents.md). In mixed text, leave code and other languages alone.
 
 ## Limits
 
 1. Keep every fact, claim, number, name, quote and cause. Do not resolve an ambiguity by guessing.
 2. Edit only the spans that show a pattern below.
-3. If more than about 30% of the text changes, stop and check: you are probably rewriting.
-4. Keep the register. 문어체, 구어체, 반말 and 존댓말 stay as they are.
+3. Keep the register. 문어체, 구어체, 반말 and 존댓말 stay as they are.
 
 ## Passes
 

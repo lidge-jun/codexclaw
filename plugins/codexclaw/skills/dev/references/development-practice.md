@@ -2,59 +2,13 @@
 
 ## 0.5 Repository Convention Discovery
 
-Before broad changes, inspect source layout, source-of-truth docs, agent instructions,
-toolchain config, and sibling naming/test/module patterns. Devlogs use decade-range
-numbering, never bare `PLAN.md`/`PHASES.md`/`RCA.md` (LEXICO-SPLIT-01; see `pabcd`).
-
-Discover conventions in order: repo instructions/SoT docs → toolchain/config → owning
-module → direct callers → 2-3 sibling examples.
-
-MUST follow existing conventions when they are clear.
-MUST read existing source-of-truth docs before broad implementation.
-MUST NOT create docs folders, instruction files, or new tooling silently in an existing repo.
-
-If the repo is immature, undocumented, or inconsistent, propose a lightweight source-of-truth structure and ask for approval before creating it.
-
-### Broad Change Preview
-
-For directory changes, 5+ files, cross-surface work, new modules/services, or new
-project docs, preview current signals, a compact tree (max ~40 lines), planned
-touch points, and whether existing conventions are reused or need approval.
-
----
+Before broad C2+ changes, inspect layout, SoT docs, `AGENTS.md`, toolchain config, owning module, direct callers, and 2–3 sibling examples. Single `000_plan.md` is the default plan unit (`pabcd`); multi-phase units use decade numbering (`LEXICO-SPLIT-01`), never bare `PLAN.md`/`PHASES.md`/`RCA.md`. Follow clear local conventions; never invent parallel docs folders or tooling silently.
 
 ## 1. Modular Development
 
-Give every file, function, and class a single, clear responsibility.
+Keep one responsibility per module. Apply [Family Invariants](../SKILL.md#family-invariants).
 
-**Review signals (DEFAULT — exceed with a stated responsibility/risk rationale):**
-
-| Metric | Threshold | Action |
-| ------ | --------- | ------ |
-| File length | >400 lines | Split into focused modules (canonical owner: `dev-architecture` `references/01-module-boundaries.md`) |
-| Function length | >50 lines | Extract helper functions |
-| Class methods | >20 methods | Split by responsibility |
-| Nesting depth | >4 levels | Flatten with early returns or extraction |
-| Function parameters | >5 | Use an options/config object |
-| PR changeset | >500 lines | Split into focused PRs |
-
-### Blast Radius Limits
-
-Each PR/changeset MUST be scoped to one logical change. Opportunistic rewrites, unrelated cleanup, and drive-by refactors go in separate PRs.
-
-| Change Scope | Max Blast Radius | Exceeds → |
-|---|---|---|
-| Single bug fix | 1–3 files | Split fix from cleanup |
-| Feature addition | 1 module/package | Separate infra from feature |
-| Refactoring | Pre-approved scope only | Get scope approval first |
-| Dependency upgrade | Isolated PR | Never bundle with features |
-
-**Rules:**
-- Prefer ESM for new JS/TS code when the runtime and repository support it. Preserve required CommonJS configuration/package interfaces; interop and bundler optimization are separate checks, not reasons for a blanket migration.
-- One default export per file when the file has a primary purpose (JS/TS convention; other languages follow their idioms).
-- Follow existing naming conventions in the project. Check sibling files before creating new ones.
-- New files must match the directory structure and naming patterns already in use.
-- Devlog phase documents use decade-range numbering (LEXICO-SPLIT-01, `pabcd` Implementation-Unit Documents). Never use bare filenames like `PLAN.md`, `PHASES.md`, or `RCA.md`.
+**Review signals (DEFAULT — exceed only with stated responsibility/risk rationale):** >20 class methods (split), >4 nesting levels (early return/extract), >5 parameters (options object). Scope each PR to 1–2 logical concerns (<300 net prod lines target; split before 500; isolate dependency upgrades). Prefer ESM when supported; preserve required CJS interfaces; match sibling naming and directory structure.
 
 ---
 
@@ -87,13 +41,7 @@ fast path still applies to C0/C1.
 | Route/API client | Endpoint path, handler name, client wrapper | Update both server and client owner |
 | Config/env flag | Env var prefix and config module | Add to central config owner |
 
-**Banned patterns:**
-- Creating `utils.ts`, `helpers.ts`, or `common.ts` without owner search
-- Duplicating a type because import path was not obvious
-- Creating parallel API clients for the same endpoint
-- "I could not find it" without showing search terms
-
-**Search evidence required:** When code is changed, include terms searched, files inspected, reuse decision, and new-code justification in the final response.
+**Banned patterns:** creating `utils.ts`/`helpers.ts`/`common.ts`, duplicating a type, or adding a parallel API client without checking existing owners first.
 
 ## 2. Systematic Debugging
 

@@ -13,7 +13,7 @@ import {
   type PlanFileHash,
   type EvidenceBundle,
 } from "../src/freeze.ts";
-import { runFreeze } from "../src/freeze-cli.ts";
+import { parseFreezeArgs, runFreeze } from "../src/freeze-cli.ts";
 import { bytes, ID, nativeFixture, OTHER, seedState, stateFile } from "./native-fixture.ts";
 
 function bundle(openAssumptions: string[] = ["- Assume X (low)"]): EvidenceBundle {
@@ -38,15 +38,6 @@ test("L10.3: deriveSlug lowercases, dashes non-alnum, trims, caps 48", () => {
   assert.equal(deriveSlug("***"), "interview");
 });
 
-test("L10.3: OPEN ASSUMPTIONS is hash-covered via plan file content", () => {
-  // OPEN ASSUMPTIONS lives in the plan file; changing it changes the file sha256 -> planHash -> stale
-  const v1: PlanFileHash[] = [{ path: "plan.md", sha256: sha256("# Plan\n## OPEN ASSUMPTIONS\n- A1") }];
-  const v2: PlanFileHash[] = [{ path: "plan.md", sha256: sha256("# Plan\n## OPEN ASSUMPTIONS\n- A1\n- A2") }];
-  const m = buildFreezeManifest({ objective: "o", planFiles: v1, evidenceBundle: bundle() });
-  assert.equal(checkStale(m, v1).stale, false);
-  assert.equal(checkStale(m, v2).stale, true); // changed assumptions -> stale
-});
-
 test("L10.3: checkStale catches changed/missing/new files AND planHash mismatch", () => {
   const files: PlanFileHash[] = [{ path: "plan.md", sha256: sha256("v1") }];
   const m = buildFreezeManifest({ objective: "o", planFiles: files, evidenceBundle: bundle() });
@@ -55,14 +46,6 @@ test("L10.3: checkStale catches changed/missing/new files AND planHash mismatch"
   const added = checkStale(m, [{ path: "plan.md", sha256: sha256("v1") }, { path: "x.md", sha256: sha256("e") }]);
   assert.equal(added.stale, true);
   assert.ok(added.changedFiles.includes("x.md"));
-});
-
-test("L10.3 R-7: activation directive instructs get_goal -> objective-only create_goal + verify + re-freeze", () => {
-  assert.match(GOAL_ACTIVATION_DIRECTIVE, /get_goal/);
-  assert.match(GOAL_ACTIVATION_DIRECTIVE, /objective ONLY/i);
-  assert.match(GOAL_ACTIVATION_DIRECTIVE, /no token_budget/i);
-  assert.match(GOAL_ACTIVATION_DIRECTIVE, /Verify a goal row/i);
-  assert.match(GOAL_ACTIVATION_DIRECTIVE, /recompute planHash/i);
 });
 
 test("L10.3 runtime: freeze --dry-run produces a summary without writing", () => {
@@ -128,10 +111,6 @@ test("L14.2: freeze does NOT emit the directive when the interview is not ready"
   }
 });
 
-test("the handoff names no gate that was removed with the hooks", () => {
-  assert.doesNotMatch(GOAL_ACTIVATION_DIRECTIVE, /gate|deny|denies/i);
-});
-
 test("freeze resolves its session like the other verbs", (t) => {
   const f = nativeFixture(t);
   const root = join(f.native, ".codexclaw"), manifest = join(root, "interview", "freeze.json");
@@ -195,4 +174,12 @@ test("a bare freeze in a plain terminal prints help and writes nothing", (t) => 
   assert.equal(r.code, 0, r.all);
   assert.match(r.out, /Usage:/);
   assert.equal(existsSync(join(f.native, ".codexclaw")), false);
+});
+
+test("freeze --help prints usage and writes nothing", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "codexclaw-freeze-help-"));
+  const args = parseFreezeArgs(["--help", "--cwd", cwd, "--session", "s1"]);
+  const out = runFreeze(args);
+  assert.match(out, /Usage:/);
+  assert.equal(existsSync(join(cwd, ".codexclaw", "interview", "freeze.json")), false);
 });

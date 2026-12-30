@@ -1,10 +1,6 @@
 # Swift Debugging
 
-Covers Xcode CLT, LLDB, Instruments, Swift concurrency (async/await + actors),
-iOS simulator from CLI, crash log symbolication.
-Lineage: gpt-5.5 Tier-2 research (2026-07-07).
-macOS AppKit and Swift/C interop acceptance (Swift linked into a Rust or Tauri host)
-live in `dev-devops/references/native-desktop-acceptance.md` §7.
+Match crash UUID to `dwarfdump --uuid App.app.dSYM` before symbolication. For AppKit and Swift/C acceptance use `dev-devops/references/native-desktop-acceptance.md` §7.
 
 ## Phase 0 — Environment Detection
 
@@ -64,8 +60,6 @@ process attach --name MyApp --waitfor
 
 ## Cleanup
 
-```bash
-xcrun simctl shutdown booted 2>/dev/null || true
-rm -rf build/ DerivedData/
-# Preserve .dSYM if crash logs may need them later
-```
+Detach and stop only processes started for this run. Restore prior flags and remove only your probes and generated artifacts.
+
+Preserve matching symbols for crash analysis.

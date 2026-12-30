@@ -30,7 +30,9 @@ test("WP3: A->B additionally requires auditOutput (reviewer verdict paste)", () 
   // did alone no longer passes — the audit gate needs the reviewer verdict tail
   const noAudit = validateAttest("A", "B", { from: "A", to: "B", did: "audited the plan" });
   assert.equal(noAudit.ok, false);
+  assert.equal(noAudit.reasons?.length, 2);
   assert.match(noAudit.reason ?? "", /auditOutput/);
+  assert.match(noAudit.reason ?? "", /auditVerdict/);
   const noVerdict = validateAttest("A", "B", {
     from: "A",
     to: "B",
@@ -222,4 +224,89 @@ test("131: coerceAttest carries a typed override boolean (ignores non-boolean)",
   assert.equal(off?.override, undefined, "non-boolean override must be dropped");
   const none = coerceAttest({ from: "I", to: "P", did: "x" });
   assert.equal(none?.override, undefined);
+});
+
+test("attest rejects trivial research skip excuses and requires substantive audit evidence from C3 up", () => {
+  for (const reason of ["x", "too busy", "skipped.", "no time", "too short"]) {
+    const r = validateAttest("P", "A", { from: "P", to: "A", did: "wrote plan", research: { size: "skip", reason } });
+    assert.equal(r.ok, false, `expected skip reason "${reason}" to fail`);
+  }
+  assert.equal(
+    validateAttest("P", "A", { from: "P", to: "A", did: "wrote plan", research: { size: "skip", reason: "follows existing repo pattern in src/attest.ts" } }).ok,
+    true,
+  );
+
+  for (const workClass of ["C3", "C4", "C5"]) {
+    const bareAB = validateAttest("A", "B", { from: "A", to: "B", did: "audited", workClass, auditOutput: "VERDICT: PASS", auditVerdict: "pass" });
+    assert.equal(bareAB.ok, false, `${workClass} A->B bare VERDICT: PASS must fail`);
+    const richAB = validateAttest("A", "B", { from: "A", to: "B", did: "audited", workClass, auditOutput: "reviewer checked scope and callers; 0 blockers; VERDICT: PASS", auditVerdict: "pass" });
+    assert.equal(richAB.ok, true, `${workClass} A->B rich auditOutput must pass`);
+
+    const missingCD = validateAttest("C", "D", { from: "C", to: "D", did: "checked", workClass, checkOutput: "10 pass", exitCode: 0 });
+    assert.equal(missingCD.ok, false, `${workClass} C->D without auditOutput must fail`);
+    const bareCD = validateAttest("C", "D", { from: "C", to: "D", did: "checked", workClass, checkOutput: "10 pass", exitCode: 0, auditOutput: "VERDICT: PASS" });
+    assert.equal(bareCD.ok, false, `${workClass} C->D bare VERDICT: PASS must fail`);
+    const richCD = validateAttest("C", "D", { from: "C", to: "D", did: "checked", workClass, checkOutput: "10 pass", exitCode: 0, auditOutput: "C-Gate reviewer audited diff and negative paths: VERDICT: PASS" });
+    assert.equal(richCD.ok, true, `${workClass} C->D rich auditOutput must pass`);
+  }
+  assert.equal(coerceAttest({ from: "A", to: "B", did: "x", workClass: " c4 " })?.workClass, "C4");
+  assert.equal(coerceAttest({ from: "A", to: "B", did: "x", workClass: "   " })?.workClass, undefined);
+  for (const invalid of ["C-3", "C9", "bogus"]) {
+    const coerced = coerceAttest({ from: "P", to: "A", did: "wrote plan", workClass: invalid });
+    assert.equal(coerced?.workClass, invalid.toUpperCase());
+    const rejected = validateAttest("P", "A", coerced);
+    assert.equal(rejected.ok, false, `invalid workClass "${invalid}" must fail closed`);
+    assert.match(rejected.reason ?? "", /Invalid workClass/);
+  }
+  for (const [from, to] of [["P", "A"], ["B", "C"], ["C", "B"], ["A", "P"]] as const) {
+    const lower = validateAttest(from, to, { from, to, did: "updated plan", workClass: " c2 " }, "C4");
+    assert.equal(lower.ok, false, from + ">" + to);
+    assert.match(lower.reason ?? "", /cannot downgrade workClass from C4 to C2/);
+  }
+  const inheritedAB = validateAttest("A", "B", { from: "A", to: "B", did: "audited", auditOutput: "VERDICT: PASS", auditVerdict: "pass" }, "C4");
+  assert.equal(inheritedAB.ok, false, "inherited stateWorkClass C4 must reject bare VERDICT: PASS");
+  assert.match(inheritedAB.reason ?? "", /for C4/);
+  const inheritedCD = validateAttest("C", "D", { from: "C", to: "D", did: "checked", checkOutput: "10 pass", exitCode: 0 }, "C3");
+  assert.equal(inheritedCD.ok, false, "inherited stateWorkClass C3 must require C-Gate auditOutput");
+  assert.match(inheritedCD.reason ?? "", /for C3/);
+});
+
+test("#31: near-pass without residual batches the residual demand", () => {
+  const r = validateAttest("A", "B", coerceAttest({
+    from: "A", to: "B", did: "audited the plan", auditVerdict: "near-pass",
+  }));
+  assert.equal(r.ok, false);
+  assert.match(r.reason ?? "", /auditOutput/);
+  assert.match(r.reason ?? "", /auditResidual/);
+  // the verdict IS valid, so its own missing-field reason must not appear
+  assert.doesNotMatch(r.reason ?? "", /requires "auditVerdict"/);
+});
+
+test("#31: contradiction checks stay silent while fields are missing", () => {
+  const missing = validateAttest("A", "B", coerceAttest({
+    from: "A", to: "B", did: "audited the plan", auditVerdict: "fail",
+  }));
+  assert.equal(missing.ok, false);
+  assert.doesNotMatch(missing.reason ?? "", /is blocked/);
+  const complete = validateAttest("A", "B", coerceAttest({
+    from: "A", to: "B", did: "audited the plan", auditVerdict: "fail", auditOutput: "VERDICT: PASS",
+  }));
+  assert.equal(complete.ok, false);
+  assert.match(complete.reason ?? "", /is blocked/);
+});
+test("#31: C>D batches checkOutput + exitCode + testReceiptPath", () => {
+  const bare = validateAttest("C", "D", coerceAttest({ from: "C", to: "D", did: "ran the suite" }));
+  assert.equal(bare.ok, false);
+  assert.equal(bare.reasons?.length, 3);
+  assert.match(bare.reason ?? "", /checkOutput/);
+  assert.match(bare.reason ?? "", /exitCode/);
+  assert.match(bare.reason ?? "", /testReceiptPath/);
+  // a COMPLETE attest whose check merely failed draws the exit reason alone
+  const failing = validateAttest("C", "D", coerceAttest({
+    from: "C", to: "D", did: "ran the suite", checkOutput: "3 failing", exitCode: 1,
+  }));
+  assert.equal(failing.ok, false);
+  assert.equal(failing.reasons?.length, 1);
+  assert.match(failing.reason ?? "", /exitCode 1/);
+  assert.doesNotMatch(failing.reason ?? "", /testReceiptPath/);
 });

@@ -52,7 +52,7 @@ test("links inside code are ignored", () => {
 
 test("a rule ID defined in two files fails; a mention is not a definition", () => {
   const root = fixture({
-    alpha: { "SKILL.md": skill("Use for alpha.", "**FOO-BAR-01 (STRICT)** do it.\n"), "references/r.md": "## FOO-BAR-01 again\n" },
+    alpha: { "SKILL.md": skill("Use for alpha.", "**FOO-BAR-01 (STRICT)** do it. See [r](references/r.md).\n"), "references/r.md": "## FOO-BAR-01 again\n" },
     beta: { "SKILL.md": skill("Use for beta.", "Follow FOO-BAR-01 from alpha.\n") },
   });
   const v = run(root).violations;
@@ -77,7 +77,7 @@ test("router baseline: exact size only, eligible skills only", () => {
   assert.deepEqual(run(fixture({ [eligible]: { "SKILL.md": big } }, { routers: { [eligible]: size } })).violations, []);
   assert.match(run(fixture({ [eligible]: { "SKILL.md": big } }, { routers: { [eligible]: size - 10 } })).violations.join("\n"), /growth needs a reviewed baseline change/);
   assert.match(run(fixture({ [eligible]: { "SKILL.md": big } }, { routers: { [eligible]: size + 10 } })).violations.join("\n"), /lower the record/);
-  assert.match(run(fixture({ [eligible]: { "SKILL.md": big } })).violations.join("\n"), /exceeds 10240/);
+  assert.match(run(fixture({ [eligible]: { "SKILL.md": big } })).violations.join("\n"), /exceeds 7900/);
   assert.match(run(fixture({ newcomer: { "SKILL.md": big } }, { routers: { newcomer: size } })).violations.join("\n"), /outside the frozen eligible set/);
 });
 
@@ -127,4 +127,40 @@ test("YAML continuation forms cannot hide description length", () => {
 test("no skill is eligible for a size exception any more", () => {
   assert.equal(ELIGIBLE.descriptions.size, 0);
   assert.equal(ELIGIBLE.routers.size, 0);
+});
+
+test("router rows count distinct local Markdown destinations across link forms", () => {
+  const body = "| Task | Read |\n|---|---|\n| one | [A](a.md#x) [again](./a.md) [web](https://example.org/b.md) |\n| two | [A](a.md) [B][b] |\n\n[b]: b.md\n";
+  const root = fixture({ alpha: { "SKILL.md": skill("Router", body), "a.md": "# X", "b.md": "# B" } });
+  const { violations } = run(root);
+  assert.equal(violations.length, 1);
+  assert.match(violations[0], /routing row.*a\.md.*b\.md/);
+});
+
+test("orphan reference detection catches unreachable files and allows transitive links", () => {
+  const root = fixture({
+    alpha: {
+      "SKILL.md": skill("Router", "See [a](references/a.md).\n"),
+      "references/a.md": "See [b](b.md).\n",
+      "references/b.md": "# Leaf\n",
+      "references/orphan.md": "# Unused\n",
+    },
+  });
+  const res = run(root);
+  assert.deepEqual(res.orphans, ["alpha/references/orphan.md"]);
+  assert.match(res.violations.join("\n"), /orphan reference alpha\/references\/orphan\.md/);
+});
+
+test("pairwise implicit trigger overlap fails only when two implicit skills share a token", () => {
+  const implicitYaml = "policy:\n  allow_implicit_invocation: true\n";
+  const explicitYaml = "policy:\n  allow_implicit_invocation: false\n";
+  const overlap = fixture({
+    alpha: { "SKILL.md": skill("A. Triggers: docs, build."), "agents/openai.yaml": implicitYaml },
+    beta: { "SKILL.md": skill("B. Triggers: docs, search."), "agents/openai.yaml": implicitYaml },
+    gamma: { "SKILL.md": skill("C. Triggers: build, audit."), "agents/openai.yaml": explicitYaml },
+  });
+  const res = run(overlap);
+  assert.equal(res.triggerOverlaps.length, 1);
+  assert.deepEqual(res.triggerOverlaps[0], { token: "docs", skills: ["alpha", "beta"] });
+  assert.match(res.violations.join("\n"), /trigger overlap "docs": shared by implicit skills alpha, beta/);
 });

@@ -5,8 +5,8 @@ tasks on machines, edits files, sends messages, pays, books, merges, or waits fo
 or one-time code. [Conversational AI](conversational-ai.md) covers chat turns; this file
 covers what happens around an action. Sources (2026-10/11): Browser London "UX patterns
 for 2027", Neon Apps "prompt-driven UI", Design Bootcamp "10 UI/UX trends for 2027"
-(Apple Snippets confirmation guidance), Dribbble/Unfold "design in the age of agents";
-Apple HIG alerts and feedback pages (devlog 006).
+(Apple Snippets confirmation guidance), Dribbble/Unfold "design in the age of agents",
+and Apple HIG alerts and feedback pages.
 
 ## The contract (UX-AGENT-ACTION-01, DEFAULT)
 

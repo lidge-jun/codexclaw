@@ -1,9 +1,6 @@
 # C/C++ Debugging
 
-Covers GCC/Clang, CMake, sanitizers (ASan/TSan/MSan/UBSan), GDB/LLDB,
-Valgrind, core dumps. C/C++ silent failures are mostly undefined behavior —
-sanitizers catch them before you need a symbolic stepping session.
-Lineage: gpt-5.5 Tier-2 research (2026-07-07).
+Rebuild the failing target with symbols and ASan for memory faults or TSan separately for races. Keep the first diagnostic.
 
 ## Phase 0 — Environment Detection
 
@@ -80,9 +77,4 @@ GDB essentials: `bt` backtrace, `frame N`, `info locals`, `p expr`,
 
 ## Cleanup
 
-```bash
-rm -rf build-debug build-asan build-tsan build-msan
-unset ASAN_OPTIONS UBSAN_OPTIONS TSAN_OPTIONS MSAN_OPTIONS
-ulimit -c 0
-rm -f core core.* vgcore.* *.dSYM
-```
+Detach and stop only processes started for this run. Restore prior flags and remove only your probes and generated artifacts.

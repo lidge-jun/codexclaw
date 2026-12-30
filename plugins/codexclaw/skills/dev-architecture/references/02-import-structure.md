@@ -83,7 +83,7 @@ refactoring patterns, and banned review responses.
 |---------|-----------------|-----------|
 | Library/package public API (`packages/ui/index.ts`) | YES | Single entry point for consumers |
 | Framework plugin entry (`plugin/index.ts`) | YES | Plugin contract requires it |
-| Feature public boundary export (`features/auth/index.ts` as the feature's single external entry) | YES | Public Boundary Export (`dev-scaffolding` `references/scaffold-layout.md` §1); external consumers import the boundary |
+| Feature public boundary export (`features/auth/index.ts` as the feature's single external entry) | YES | Public Boundary Export; external consumers import the boundary |
 | Feature internal convenience barrel (re-exporting siblings for imports inside the feature) | NO | Hides internal structure and can close an import cycle |
 | Utility folder (`utils/index.ts`) | NO | Creates coupling magnet |
 | Component folder re-exporting siblings | NO | Direct imports are clearer |

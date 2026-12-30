@@ -23,22 +23,108 @@ env:
   CXC_RENDER_TESTS: "1"
 
 jobs:
+  # Fast fail-fast mechanical gates (zero node_modules): dist freshness, drift/ratchet
+  # gate, standalone payload smoke, and PR diff slop/ratchet/anti-tamper checks.
+  gates:
+    name: gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Configure line endings
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Build and check dist freshness
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build
+          git diff --exit-code -- plugins/codexclaw/components/*/dist
+          untracked="$(git ls-files --others --ignored --exclude-standard -- 'plugins/codexclaw/components/*/dist')"
+          if [ -n "$untracked" ]; then
+            echo "::error::uncommitted dist files (add with git add -f): $untracked"
+            exit 1
+          fi
+      - name: Drift, inventory, prompt, ratchet, and corrections gate
+        run: node plugins/codexclaw/scripts/gate.mjs
+      - name: Standalone zero-node_modules payload smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          TMP="$(mktemp -d)"
+          trap 'rm -rf "$TMP"' EXIT
+          tar --exclude=node_modules -cf - -C plugins/codexclaw . | tar -xf - -C "$TMP"
+          node "$TMP/bin/cxc.mjs" lint --help
+          node "$TMP/bin/cxc.mjs" lint --files "$TMP/bin/cxc.mjs"
+          node "$TMP/bin/cxc.mjs" lint --exports
+          node "$TMP/bin/cxc.mjs" correct --check
+          node "$TMP/bin/cxc.mjs" pr-wait --help
+      - name: Dual-policy diff review (trusted base + HEAD)
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_SHA: ${{ github.sha }}
+          CI_TRAIN: ${{ contains(github.event.pull_request.labels.*.name, 'ci:train') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            BASE_REF="$PR_BASE_SHA"
+            HEAD_REF="$PR_HEAD_SHA"
+          else
+            BASE_REF="$PUSH_BEFORE"
+            HEAD_REF="$PUSH_SHA"
+          fi
+          RUNNER_BASE="$BASE_REF"
+          if [[ "$RUNNER_BASE" =~ ^0{40}$ ]]; then
+            RUNNER_BASE="$(git rev-parse -q --verify "${HEAD_REF}~1^{commit}" || true)"
+          fi
+          TMP_POLICY="$(mktemp -d)"
+          trap 'rm -rf "$TMP_POLICY"' EXIT
+          if [ -n "$RUNNER_BASE" ] && git cat-file -e "$RUNNER_BASE:.github/scripts/run-trusted-base-policy.mjs" 2>/dev/null; then
+            git show "$RUNNER_BASE:.github/scripts/run-trusted-base-policy.mjs" > "$TMP_POLICY/run-trusted-base-policy.mjs"
+            node "$TMP_POLICY/run-trusted-base-policy.mjs" "$BASE_REF" "$HEAD_REF" | tee "$TMP_POLICY/base.stdout"
+            grep -Fq "[trusted-base] BASE_POLICY_COMPLETE" "$TMP_POLICY/base.stdout" || {
+              echo "::error::trusted-base runner exited 0 without emitting BASE_POLICY_COMPLETE"
+              exit 1
+            }
+          else
+            echo "[trusted-base] bootstrap notice: base ${RUNNER_BASE:-root} predates .github/scripts/run-trusted-base-policy.mjs; running HEAD runner only."
+          fi
+          node .github/scripts/run-trusted-base-policy.mjs "$BASE_REF" "$HEAD_REF" | tee "$TMP_POLICY/head.stdout"
+          grep -Fq "[trusted-base] BASE_POLICY_COMPLETE" "$TMP_POLICY/head.stdout" || {
+            echo "::error::HEAD dual-policy runner exited 0 without emitting BASE_POLICY_COMPLETE"
+            exit 1
+          }
+
   # The one lane that runs the whole suite in a single process. Its measured total
   # is what the published tests badge is checked against; a shard cannot know it.
   test:
     name: test (ubuntu-latest, false)
+    needs: [gates]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Configure line endings
         run: git config --global core.autocrlf false
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci
+      - run: npm run typecheck
       # Measure the suite ONCE and reuse the total. bash is pinned on purpose: a
       # PowerShell pipeline does not propagate its exit status. The pattern anchors
       # on the RIGHT: `ℹ` is three UTF-8 bytes and `^.` only spans it in a UTF-8
@@ -70,7 +156,7 @@ jobs:
         run: node plugins/codexclaw/scripts/platform-smoke.mjs
       - name: Upload receipts
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: receipts-ubuntu-latest-crlffalse
           path: .codexclaw/evidence/
@@ -80,13 +166,16 @@ jobs:
   # would otherwise ship undetected. Three minutes unsharded, so it stays whole.
   test-macos:
     name: test (macos-latest, false)
+    needs: [gates]
     runs-on: macos-latest
     timeout-minutes: 20
     steps:
       - name: Configure line endings
         run: git config --global core.autocrlf false
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -98,7 +187,7 @@ jobs:
         run: node plugins/codexclaw/scripts/platform-smoke.mjs
       - name: Upload receipts
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: receipts-macos-latest-crlffalse
           path: .codexclaw/evidence/
@@ -111,6 +200,7 @@ jobs:
   # testing only eol=lf tests a machine our users do not have.
   test-windows:
     name: test (windows-latest, ${{ matrix.autocrlf }}, shard ${{ matrix.shard }}/2)
+    needs: [gates]
     runs-on: windows-latest
     timeout-minutes: 20
     strategy:
@@ -121,8 +211,10 @@ jobs:
     steps:
       - name: Configure line endings
         run: git config --global core.autocrlf ${{ matrix.autocrlf }}
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -139,7 +231,7 @@ jobs:
         run: node plugins/codexclaw/scripts/platform-smoke.mjs
       - name: Upload receipts
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: receipts-windows-latest-crlf${{ matrix.autocrlf }}-shard${{ matrix.shard }}
           path: .codexclaw/evidence/
@@ -151,7 +243,7 @@ jobs:
   ci:
     name: ci
     if: always()
-    needs: [test, test-macos, test-windows]
+    needs: [gates, test, test-macos, test-windows]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

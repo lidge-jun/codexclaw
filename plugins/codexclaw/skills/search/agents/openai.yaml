@@ -2,4 +2,4 @@ interface:
   display_name: "cxc-search"
   short_description: "Web lookups, current information and deep research."
 policy:
-  allow_implicit_invocation: true
+  allow_implicit_invocation: false

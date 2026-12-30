@@ -1,3 +1,8 @@
+import type { RunnerEvent } from "../src/runner.ts";
+import {
+  createToolProgressPolicy,
+  TOOL_PROGRESS_MODES,
+} from "../src/tool-progress.ts";
 /** runner.test.ts — buildExecArgs / parseExecEvent (pure) + runTurn against a fake codex bin. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -228,29 +233,21 @@ test("runTurn: an oversized tool record does not suppress the later final messag
   });
 });
 
-// Process groups and signal-0 liveness probes are POSIX concepts; Windows kills a
-// tree with taskkill /T instead, which terminate-child.test.ts covers. Report the
-// gap as a skip rather than returning early, which would pass while asserting nothing.
-test("runTurn: timeout kills a process group after the direct child has exited", {
-  skip: process.platform === "win32" ? "POSIX process groups; Windows tree-kill is covered by terminate-child.test.ts" : false,
-}, async () => {
+test("runTurn: timeout kills a process group after the direct child has exited", { timeout: 3_000 }, async t => {
+  if (process.platform === "win32") return t.skip("Windows tree-kill is covered by terminate-child.test.ts");
   const dir = mkdtempSync(join(tmpdir(), "cxc-runner-pgid-"));
   const pidFile = join(dir, "pid");
   const previous = process.env.FAKE_CODEX_PID_FILE;
   process.env.FAKE_CODEX_PID_FILE = pidFile;
   try {
     await withMode("grandchild-pipe", async () => {
-      const result = await Promise.race([
-        runTurn({ workdir: here, prompt: "x", codexBin: FAKE, timeoutMs: 300 }),
-        new Promise<never>((_, reject) => setTimeout(() => reject(new Error("runner remained stuck on inherited pipe")), 3_000)),
-      ]);
+      const result = await runTurn({ workdir: here, prompt: "x", codexBin: FAKE, timeoutMs: 300 });
       assert.equal(result.ok, false);
       assert.match(String(result.error), /timed out/);
     });
     assert.ok(existsSync(pidFile));
     const pid = Number(readFileSync(pidFile, "utf8"));
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    assert.throws(() => process.kill(pid, 0));
+    await t.waitFor(() => assert.throws(() => process.kill(pid, 0), { code: "ESRCH" }), { timeout: 50, interval: 5 });
   } finally {
     if (previous === undefined) delete process.env.FAKE_CODEX_PID_FILE;
     else process.env.FAKE_CODEX_PID_FILE = previous;
@@ -289,4 +286,72 @@ test("runner output accumulation is byte-bounded and marks pathological truncati
   assert.equal(boundary.truncated, true);
   assert.ok(Buffer.byteLength(boundary.text) <= MAX_RUNNER_OUTPUT_BYTES);
   assert.ok(!boundary.text.includes("�"), "UTF-8 clipping must end on a code-point boundary");
+});
+
+const started = (callId = "1", name = "read", input = '{"path":"a.ts"}'): RunnerEvent => ({
+  kind: "tool_call", phase: "started", callId, name, input,
+});
+const completed = (
+  callId = "1",
+  outcome?: "success" | "error",
+  resultSummary = "done",
+): RunnerEvent => ({
+  kind: "tool_call", phase: "completed", callId, name: "read", input: '{"path":"a.ts"}',
+  ...(outcome ? { outcome } : {}), resultSummary,
+});
+
+test("mode table gates lifecycle exactly", () => {
+  const expected = {
+    off: [],
+    new: ["▶ read {\"path\":\"a.ts\"}"],
+    all: ["▶ read {\"path\":\"a.ts\"}", "✓ read"],
+    verbose: ["▶ read {\"path\":\"a.ts\"}", "✓ read — done"],
+  } as const;
+  for (const mode of TOOL_PROGRESS_MODES) {
+    const policy = createToolProgressPolicy(mode);
+    const lines = [policy.render(started()), policy.render(completed("1", "success"))]
+      .flatMap((line) => line ? [line.text] : []);
+    assert.deepEqual(lines, expected[mode], mode);
+  }
+});
+
+test("deduplicates per call id and phase while repeated names with distinct ids survive", () => {
+  const policy = createToolProgressPolicy("all");
+  assert.ok(policy.render(started("1")));
+  assert.equal(policy.render(started("1")), null);
+  assert.ok(policy.render(started("2")));
+  assert.equal(policy.render(started("2")), null);
+  assert.ok(policy.render(completed("1", "error")));
+  assert.equal(policy.render(completed("1", "error")), null);
+  policy.reset();
+  assert.ok(policy.render(started("1")));
+});
+
+test("completion markers include neutral absence and verbose-only summaries", () => {
+  const all = createToolProgressPolicy("all");
+  assert.equal(all.render(completed("ok", "success"))?.text, "✓ read");
+  assert.equal(all.render(completed("bad", "error"))?.text, "✗ read");
+  assert.equal(all.render(completed("unknown"))?.text, "■ read");
+
+  const verbose = createToolProgressPolicy("verbose");
+  assert.equal(verbose.render(completed("unknown"))?.text, "■ read — done");
+});
+
+test("sanitizes mentions, secrets, newlines, and bounds verbose summaries", () => {
+  const policy = createToolProgressPolicy("verbose");
+  const start = policy.render(started("1", "notify @everyone <@123>", "token=abc\nnext"));
+  assert.equal(start?.text, "▶ notify [everyone] @user token=[redacted] next");
+  const line = policy.render(completed("1", "success", `Bearer abc.def\n${"x".repeat(400)}`));
+  assert.equal(line?.text.includes("abc.def"), false);
+  assert.equal(line?.text.includes("\n"), false);
+  assert.ok((line?.text.length ?? 0) <= "✓ read — ".length + 300);
+});
+
+test("shell commands use the same variant and non-tool events are rejected", () => {
+  const policy = createToolProgressPolicy("all");
+  assert.equal(policy.render(started("cmd", "$ echo hi", ""))?.text, "▶ $ echo hi");
+  assert.equal(policy.render({ kind: "thinking", text: "hmm" }), null);
+  assert.equal(policy.render({ kind: "file_change", path: "a", action: "modify" }), null);
+  assert.equal(policy.render({ kind: "status", label: "working" }), null);
+  assert.equal(policy.render({ kind: "message", text: "answer" }), null);
 });

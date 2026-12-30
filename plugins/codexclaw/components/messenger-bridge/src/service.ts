@@ -279,7 +279,7 @@ const windowsOps: ServiceOps = {
     if (existsSync(script)) rmSync(script, { force: true });
     return { ok: true, message: "cxc service stopped and removed (Task Scheduler)." };
   },
-  status(home?) {
+  status() {
     const res = schtasks(["/query", "/tn", TASK_NAME]);
     if (!res.stdout.includes(TASK_NAME)) return { ok: true, message: "cxc service: not installed." };
     const running = res.stdout.includes("Running");

@@ -1,8 +1,6 @@
 # Python Debugging
 
-Covers supported CPython (3.11+ in December 2026), pytest, asyncio, Django, FastAPI. Attach mechanisms,
-state-query patterns, gotchas, silent-failure signatures.
-Lineage: lazycodex `runtimes/python.md` + gpt-5.5 research (2026-07-07).
+Run `python -m pytest -x --pdb` in the failing environment. For lost tasks repeat with `PYTHONASYNCIODEBUG=1`.
 
 ## Phase 0 — Environment Detection
 
@@ -98,10 +96,9 @@ memray flamegraph output.bin
 
 ## Cleanup
 
+Detach and stop only processes started for this run. Restore prior flags and remove only your probes and generated artifacts.
+
 ```bash
 git diff | grep -E '(breakpoint\(\)|import ipdb|import pudb|import pdb)'
-git checkout <file>
-unset PYTHONBREAKPOINT
-pkill -f 'debugpy' || true
 lsof -iTCP:5678 -sTCP:LISTEN -nP 2>/dev/null
 ```

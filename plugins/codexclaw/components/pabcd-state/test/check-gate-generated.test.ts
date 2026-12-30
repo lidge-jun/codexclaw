@@ -1,15 +1,4 @@
-/**
- * check-gate-generated.test.ts — the #49 wiring gap.
- *
- * receipt-generated.test.ts proved captureSourceIdentity honours generatedPaths.
- * Nobody proved the C->D GATE passes them on. It did not: validateCheckReceipt
- * re-captured with { excludeCodexclawArtifacts: true } only, so a receipt captured
- * WITH an exclusion was compared against a tree captured WITHOUT it. While a
- * declared path kept changing, the edge was structurally unpassable — re-running
- * the check could never help, because the mismatch was in the comparison, not the tree.
- *
- * validateCheckReceipt had no test at all before this file.
- */
+import { parseReceiptCliArgs } from "../src/receipt-cli.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
@@ -68,66 +57,26 @@ function stateAtC(): State {
   return { phase: "C", checkEpoch: EPOCH } as unknown as State;
 }
 
-test("a declared generated path does not break the C->D gate when it keeps changing", () => {
-  const root = repo();
-  try {
-    const receipt = writeReceipt(root, ["build"]);
-    // The declared artifact moves AFTER the receipt was written — exactly what a
-    // concurrently-regenerated artifact does.
-    writeFileSync(join(root, "build", "graph.json"), '{"nodes":42}');
-    const res = validateCheckReceipt(stateAtC(), SESSION, receipt, root);
-    assert.equal(res.ok, true, res.ok ? "" : res.reason);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test("an UNdeclared change still fails the C->D gate", () => {
-  const root = repo();
-  try {
-    const receipt = writeReceipt(root, ["build"]);
-    writeFileSync(join(root, "src.txt"), "rewritten");
-    const res = validateCheckReceipt(stateAtC(), SESSION, receipt, root);
-    assert.equal(res.ok, false);
-    if (!res.ok) assert.match(res.reason, /source changed after the check ran/);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test("a receipt with no generatedPaths keeps the strict behaviour", () => {
-  const root = repo();
-  try {
-    const receipt = writeReceipt(root);
-    writeFileSync(join(root, "build", "graph.json"), '{"nodes":42}');
-    const res = validateCheckReceipt(stateAtC(), SESSION, receipt, root);
-    assert.equal(res.ok, false);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test("an unchanged tree passes whether or not paths are declared", () => {
-  const root = repo();
-  try {
-    assert.equal(validateCheckReceipt(stateAtC(), SESSION, writeReceipt(root), root).ok, true);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test("declaring a path cannot launder a change outside it", () => {
-  const root = repo();
-  try {
-    // "docs" does not exist; the real change is in build/, so it must still be caught.
-    const receipt = writeReceipt(root, ["docs"]);
-    writeFileSync(join(root, "build", "graph.json"), '{"nodes":42}');
-    const res = validateCheckReceipt(stateAtC(), SESSION, receipt, root);
-    assert.equal(res.ok, false);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
+for (const [paths, change, accepted] of [
+  [["build"], "build/graph.json", true],
+  [["build"], "src.txt", false],
+  [undefined, "build/graph.json", false],
+  [["docs"], "build/graph.json", false],
+  [["build/graph.json"], "build/graph.json", true],
+  [["build/graph.json"], "build/other.json", false],
+] as const) {
+  test(`C->D checks ${change} with exclusions ${JSON.stringify(paths)}`, t => {
+    const root = repo();
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    const receipt = writeReceipt(root, paths && [...paths]);
+    const check = () => validateCheckReceipt(stateAtC(), SESSION, receipt, root);
+    assert.equal(check().ok, true);
+    writeFileSync(join(root, change), "rewritten");
+    const result = check();
+    assert.equal(result.ok, accepted);
+    if (!accepted && !result.ok) assert.match(result.reason, /source changed after the check ran/);
+  });
+}
 
 test("a malformed generatedPaths list degrades to no exclusions, not a rejection", () => {
   const root = repo();
@@ -153,4 +102,20 @@ test("a malformed generatedPaths list degrades to no exclusions, not a rejection
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("--generated is repeatable and normalizes separators", () => {
+  const args = parseReceiptCliArgs(
+    ["test", "--session", "s1", "--generated", "build", "--generated", ".\\docs\\api", "--", "npm", "test"],
+    "/unused",
+  );
+  assert.ok(!("error" in args));
+  assert.deepEqual((args as { generated?: string[] }).generated, ["build", "docs/api"]);
+  assert.deepEqual((args as { command: string[] }).command, ["npm", "test"]);
+});
+
+test("--generated without a value is a parse error, not a silent skip", () => {
+  const args = parseReceiptCliArgs(["test", "--session", "s1", "--generated"], "/unused");
+  assert.ok("error" in args);
+  assert.match((args as { error: string }).error, /--generated needs a repo-relative path/);
 });

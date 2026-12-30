@@ -5,7 +5,7 @@ codebase before accepting it. Evaluate stack fit, existing architecture, tests,
 and actual usage rather than treating reviewer claims as authority.
 
 Clarify ambiguous items first, then handle blockers, simple fixes, and complex
-changes in that order. Implement one item at a time and test each change.
+changes in that order. Apply the [Family Invariants](../../dev/SKILL.md#family-invariants) to prevent repeat corrections. Verify each change.
 
 Push back with concrete tests, code, or documented decisions when advice breaks
 behavior, lacks context, violates YAGNI, is technically incorrect, or conflicts
@@ -16,13 +16,10 @@ performative agreement.
 
 ## 5. Requesting Code Review
 
-Request review before merging, after major features, and before large refactors;
-also request it for complex fixes or when the approach is uncertain. Small,
-non-impactful config/docs changes may skip review.
+Request review before merging, after major features, before large refactors and for complex or uncertain fixes. Verify the full PR before approval.
 
 A review request must include passing build/tests, the base-to-head diff range,
-a concise change and behavior summary, and requested focus areas. Keep diffs
-under 500 changed lines or split them into reviewable units.
+a concise behavior summary and requested focus areas.
 
 Fix Critical findings immediately and re-request review; fix High before other
 work and Medium before merge. Low and Style findings follow impact and team

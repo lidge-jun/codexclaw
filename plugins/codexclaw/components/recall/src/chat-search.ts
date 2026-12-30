@@ -163,7 +163,7 @@ export function searchChat(query: string, opts: ChatSearchOptions = {}): ChatSea
 
   if (!opts.scan && !planIsEmpty(plan)) {
     try {
-      return searchViaIndex(query, opts, {
+      return searchViaIndex(opts, {
         home,
         plan,
         limit,
@@ -173,18 +173,17 @@ export function searchChat(query: string, opts: ChatSearchOptions = {}): ChatSea
         repoKey,
       });
     } catch (err) {
-      const scan = searchViaScan(query, opts, { home, days, limit, contextN, plan, source, repoKey });
+      const scan = searchViaScan(opts, { home, days, limit, contextN, plan, source, repoKey });
       scan.warnings.unshift(
         `index unavailable (${err instanceof Error ? err.message : String(err)}) — served by scan`,
       );
       return scan;
     }
   }
-  return searchViaScan(query, opts, { home, days, limit, contextN, plan, source, repoKey });
+  return searchViaScan(opts, { home, days, limit, contextN, plan, source, repoKey });
 }
 
 function searchViaIndex(
-  query: string,
   opts: ChatSearchOptions,
   shared: {
     home: string;
@@ -280,7 +279,6 @@ function searchViaIndex(
 }
 
 function searchViaScan(
-  query: string,
   opts: ChatSearchOptions,
   shared: {
     home: string;

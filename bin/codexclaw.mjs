@@ -273,6 +273,8 @@ const TOP_LEVEL_HELP = [
   "  status                         show declared feature-flag state",
   "  doctor                         run plugin health checks",
   "  reset                          remove scoped .codexclaw state/generated files",
+  "  lint                           zero-dep discipline lint & shrink-only size ratchet",
+  "  correct                        verify promoted /correct red/green fixture pairs",
   "",
   "PABCD / loop:",
   "  session current|bind           verify native identity or recover missing FSM state",
@@ -298,6 +300,7 @@ const TOP_LEVEL_HELP = [
   "Operations:",
   "  subagents                      read/write per-role subagent model+prompt config",
   "  provider                       show read-only opencodex provider status",
+  "  pr-wait <pr>                   wait for PR checks/readiness/change via gh (head-bound)",
   "  bg run|list|get|cancel|drain   background tasks; drain collects this session's results",
   "  serve                          run the bridge server",
   "  service                        install/uninstall/status the serve daemon",
@@ -485,10 +488,23 @@ if (isMain) switch (cmd) {
     process.exit(runSubagents(process.argv.slice(2)));
     break;
   case "map":
-    // repo-map skill script (vendored RepoMapper); stateless one-shot, degrades to
-    // an install hint when Python deps are missing.
     process.exit(runRepoMap(process.argv.slice(3), commandInvocation));
     break;
+  case "lint": {
+    const { runLintCli } = await import("../plugins/codexclaw/scripts/lint-discipline.mjs");
+    process.exit(runLintCli(process.argv.slice(3)));
+    break;
+  }
+  case "correct": {
+    const { runCorrectCli } = await import("../plugins/codexclaw/scripts/check-corrections.mjs");
+    process.exit(runCorrectCli(process.argv.slice(3)));
+    break;
+  }
+  case "pr-wait": {
+    const { runPrWaitCli } = await import("../plugins/codexclaw/scripts/pr-wait.mjs");
+    process.exit(await runPrWaitCli(process.argv.slice(3)));
+    break;
+  }
   case "provider":
     process.exit(runProvider(process.argv.slice(3)));
     break;
