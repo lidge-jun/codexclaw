@@ -105,7 +105,8 @@ to the list, and the new chat stands in it.
 - A question is the same if the one who asks, the action, the target, the scope and the exact content (amount, text,
   diff) are the same. Build its key from fixed ids, never from a name that loads later.
 - A yes covers one run, unless the person chose to have it remembered. What cannot be undone or leaves the app asks
-  for every new run. Only a retry of the same request reuses the answer.
+  for every new run. Only a retry of the same request reuses the answer. If the person asks for the same thing again, that
+  is a new request: ask, then do it. Never reply that it was already approved.
 - One place keeps the answer, yes or no, and how long it holds. Every surface reads it before it shows a prompt.
 - A second request for the same question waits for the same answer. An answer on one device closes the prompt on
   the others.
