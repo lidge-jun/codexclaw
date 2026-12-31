@@ -8,11 +8,10 @@ One idea carries all eight: **a tap changes what the person asked for, and every
 
 ## 1. A field takes the text where it stands (UX-FOCUS-01, DEFAULT)
 
-- What looks like a text field puts the cursor there. Screen, header and list stay. Above a tab bar only the bar
-  gives way: the keyboard [covers it](https://m3.material.io/components/navigation-bar/guidelines) or it hides, and
-  it comes back when the field loses the focus.
-- The field never moves away under the finger. Hide the bar with the keyboard or after the tap has ended, not at the
-  press, or the tap misses and the focus is lost.
+- What looks like a text field puts the cursor there. Screen, header and list stay.
+- Leave a tab bar below the field alone: the keyboard
+  [covers it](https://m3.material.io/components/navigation-bar/guidelines). Take the bar away only together with the
+  rising keyboard, never on focus (`:focus`, `onFocus`): the field would slide from under the finger and lose the tap.
 - What opens an editor or a search page is a button. It looks like one and says what it opens.
 
 **Test:** tap the field, with a real tap and not by `focus()`, and type at once. Same screen, same number of steps

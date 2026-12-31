@@ -23,7 +23,7 @@ and a stepper only for a real sequence (UX-IA-01).
   neutral step of ground, a medium weight and a filled glyph, no hue and no side bar (FE-COLOR-RESTRAINT-01).
   Opening takes 200 ms. Group labels are 12 px.
 - **Bottom tab bar**: five items at most, each with a label. The current one has the filled icon. Leave the safe area
-  free. While a field above it has the focus, only the bar gives way
+  free. The keyboard covers the bar while people type
   ([interaction craft](../build/interaction-craft.md#1-a-field-takes-the-text-where-it-stands-ux-focus-01-default)).
 - **Command palette**: a dialog 20% from the top, up to 600 px wide, with fuzzy search, groups, recent entries when it
   is empty, arrow keys and Enter.
