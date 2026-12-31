@@ -1,142 +1,50 @@
-# Mobile UX Rules (MANDATORY for consumer/landing pages)
+# Mobile web
 
-Mobile is NOT "desktop squished down." It is a different interaction model with different constraints, different user posture, and different conversion mechanics. These rules apply to any page serving mobile traffic.
+For every page that people open on a phone. How a field, a sheet or search behaves in use is in
+[interaction craft](interaction-craft.md), breakpoints and safe areas in [responsive viewport](responsive-viewport.md).
 
----
+## Reach and targets
 
-## Thumb Zone Geometry
+- One hand reaches the lower part of the screen easily and the top badly. The main action stands low or sticks to
+  the bottom. Secondary actions go to the top or into a menu.
+- Destructive actions ask first and stay away from the resting thumb.
+- Targets are 44 x 44 px or more with their padding, better 48, with 8 px or more between them.
+- A floating button stands at the lower right, 56 px large, 16 px from the edges.
+- There is no hover. Whatever appears on hover needs a way by tap.
 
-49% of users hold their phone with one hand. The bottom 40% of the screen is the natural thumb reach zone ("easy"), the middle 40% is comfortable, and the top 20% is hard to reach.
+## Sticky action on a public page longer than two screens
 
-```
-┌────────────────────┐
-│   HARD TO REACH    │  ← top 20%: status bar, back nav, secondary info
-│                    │
-│   COMFORTABLE      │  ← middle 40%: content, scrollable area
-│                    │
-│   EASY / NATURAL   │  ← bottom 40%: primary CTA, tab bar, key actions
-└────────────────────┘
-```
+Show it under 768 px once the action of the opening has left the screen (`IntersectionObserver`), never both at once.
+Give it a ground that stays readable over the content and `env(safe-area-inset-bottom)` below.
 
-Rules:
-- Primary CTA → bottom 80% of viewport (easy + comfortable zones), or sticky-bottom
-- Secondary actions (share, bookmark, settings) → top or overflow menu
-- Destructive actions (delete, cancel) → require confirmation, never in thumb zone default
-- FAB (floating action button) → bottom-right, 56px, 16px from edges
+## Recompose, do not only stack
 
-## Touch Targets (MANDATORY)
+- One heading, one paragraph of up to 60 words and one picture or action per screen. Proof stands next to its claim.
+- Comparison side by side becomes tabs. A table becomes a list or scrolls inside its own box. Footer columns become
+  an accordion. A gallery or a long list of cards scrolls sideways with snap points.
+- The opening has about 390 x 600 px. The chosen opening decides composition and type size. Message and main action
+  are visible without scrolling, nothing is clipped or crushed, and the relation of words and main event holds.
+  Badges, taglines and scroll cues do not take its place.
 
-| Element | Minimum Size | Recommended |
-|---------|-------------|-------------|
-| Buttons | 44 x 44px | 48 x 48px |
-| Form inputs | 44px height | 48px height |
-| List items (tappable) | 44px height | 48-56px height |
-| Icon buttons | 44 x 44px (including padding) | 48 x 48px |
-| Links in body text | 44px touch area (padding) | — |
-| Spacing between targets | 8px minimum | 12px |
+## Bottom sheet
 
-Never rely on hover states for mobile — there is no hover. Every hover-revealed element needs a tap-accessible alternative.
+For more than a button can hold and less than a page. Selects and pickers use the skin of
+[dropdown-layer](dropdown-layer.md) FE-DROPDOWN-LAYER-01.
 
-## Sticky CTA Pattern (conversion pages)
+- At most 70vh, so that the page behind stays visible. If the content needs scrolling inside scrolling, use a page.
+- A handle at the top, and three ways to close: a tap outside, a swipe down, a visible button.
+- `overscroll-behavior: contain`, so that the page behind does not scroll.
+- Title and buttons come from the one header that all sheets share
+  ([interaction craft](interaction-craft.md#5-one-header-for-all-sheets-ux-sheet-header-01-default)).
 
-On landing/marketing pages longer than 2 screen heights, the primary CTA scrolls out of view. Fix:
+## Forms
 
-```html
-<div class="fixed bottom-0 inset-x-0 p-4 bg-white/90 backdrop-blur-sm border-t
-            pb-[calc(1rem+env(safe-area-inset-bottom))] z-40 md:hidden">
-  <button class="w-full h-12 rounded-lg bg-foreground text-background font-semibold">
-    Get Started
-  </button>
-</div>
-```
+- One field per row, the label above it, the error below it, never in a toast.
+- `inputmode`: `tel`, `numeric` for codes, `email`, `url`. Short code fields move on by themselves.
+- The submit button has the full width and sticks to the bottom of a long form. It and the active field stay above
+  the keyboard.
 
-Rules:
-- Show only on mobile (< 768px)
-- Appear after user scrolls past the hero CTA (use IntersectionObserver)
-- Semi-transparent background so content beneath is visible
-- Include safe-area bottom padding
-- Do NOT show if the hero CTA is still visible
+## Pictures
 
-## Mobile Section Composition
-
-Section order and density must adapt for mobile — not just stack unchanged.
-
-### CTA Placement
-- Hero: CTA visible without scroll (MANDATORY — same as desktop)
-- After first proof/testimonial block: repeat CTA
-- After FAQ/objection handling: final CTA
-- Desktop can have 5-8 sections between CTAs. Mobile: max 3 sections between CTAs.
-
-### Proof Proximity
-On desktop, users tolerate claim → feature → feature → proof. On mobile, every claim needs proof within 1 scroll:
-- Feature claim → immediately followed by testimonial, stat, or screenshot
-- No more than 2 consecutive "claim" sections without evidence
-
-### Section Density on Mobile
-- Max content per mobile section: 1 heading + 1 paragraph (≤60 words) + 1 visual or CTA
-- Long feature lists (>4 items): horizontal scroll-snap cards or accordion, not vertical list
-- Pricing: 1 card visible at a time with swipe or tab selector
-- Testimonials: swipe carousel, not stacked cards
-
-### Content That Changes on Mobile
-- Desktop side-by-side comparison → mobile tab selector or accordion
-- Desktop data table → mobile card list or horizontal scroll
-- Desktop multi-column footer → mobile accordion sections
-- Desktop image gallery grid → mobile horizontal scroll-snap
-
-## Mobile Hero Constraints
-
-The mobile hero has ~390 x 600px of usable space. The chosen opening at 390 px decides its
-composition and type size. Check the render:
-- The main message and the main action are visible without scrolling.
-- No text is clipped, overflowing or crushed by an image.
-- The relation of words and main event holds. Recompose the screen for the phone, and never drop that relation.
-- Trust badges, taglines below the action and scroll cues do not take its place.
-
-## Bottom Sheet Pattern
-
-Mobile form selects and pickers use the same dropdown design-layer skin
-(`dropdown-layer.md` FE-DROPDOWN-LAYER-01) rendered as a bottom sheet: no
-nested scrolling, preserved form semantics and keyboard/AT behavior, and a tap
-path for anything hover-spawned on desktop.
-
-For mobile actions that need more space than a button but less than a full page:
-
-```
-┌──────────────────────┐
-│ ──── (drag handle)   │
-│                      │
-│ Action title         │
-│ Option 1             │
-│ Option 2             │
-│ Option 3             │
-│                      │
-│ [Cancel]             │
-└──────────────────────┘
-```
-
-Rules:
-- Max height: 70vh (user must see the page behind it)
-- Drag handle visible at top center
-- Close on backdrop tap or swipe down
-- No nested scrolling (if content is too long, use a full page instead)
-- `overscroll-behavior: contain` to prevent background scroll
-
-## Mobile Form Rules
-
-- One input per row (never side-by-side on mobile)
-- Use correct `inputmode`: `tel` for phone, `numeric` for zip/PIN, `email` for email, `url` for URLs
-- Label above input, not inside (placeholder-only labels are inaccessible)
-- Auto-advance between short fields (OTP, phone segments)
-- Submit button full-width, sticky-bottom for long forms
-- Error messages inline below the field, not in a toast or alert
-- Keyboard-aware: scroll the active input into view above the keyboard
-
-## Portrait Media Guidance
-
-Mobile is portrait-first. Images optimized for desktop landscape crop poorly on mobile.
-
-- Hero images: prepare portrait crop (4:5 or 3:4) for mobile, landscape (16:9 or 3:2) for desktop
-- Product images: square (1:1) works for both orientations
-- Background textures: use CSS `object-position` to control crop focal point
-- Video: provide portrait version or use `object-fit: cover` with careful framing
+Prepare a portrait crop (4:5 or 3:4) for the phone and a landscape one (16:9 or 3:2) for the desktop. Products work
+in 1:1. Set the point that must stay visible with `object-position`. Video gets a portrait version or a checked crop.

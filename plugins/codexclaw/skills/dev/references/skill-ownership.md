@@ -27,6 +27,7 @@ Each rule area has exactly one canonical owner. Other skills may contain stubs b
 | Frontend implementation | `dev-design` (build mode) | `dev-design` direction mode |
 | Design intent discovery | `dev-design` (direction mode) | `dev-design` build mode |
 | Design judgment | `dev-design` (direction mode) | `dev-design` build mode |
+| App interaction in use | `dev-design` `references/build/interaction-craft.md` | other `dev-design` references |
 | Visual document composition / diagram and report rendering and delivery mechanics | `dev-visualizer` | `dev`; format-specific document owners retain PDF/DOCX/Slides mechanics |
 | Reader-facing document structure (READER-DOC-*) | `dev/references/reader-documents.md` | `dev` Family Invariants, `dev-visualizer`, `pabcd` plan-output/phase-check/D, `pabcd` implementation units, `kwrite`, `search` deep-research |
 | Deep research protocol (SEARCH-DEEP-*) | `search/references/deep-research.md` | `search` Tier 3, `dev` browser-routing |

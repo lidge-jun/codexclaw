@@ -33,9 +33,7 @@ Palette modifiers describe color structure, not aesthetic movements. Apply one o
 
 4. **Neutral ramp:** Pick a subtle hue bias from the brand color. Apply it at very low chroma (0.005–0.01) across the gray scale. This gives "warm grays" or "cool grays" that feel cohesive with the brand.
 
-### Practitioner Notes — Hue Budget & Tinted Neutrals (verified 2026-07-07)
-
-Field-tested extensions to the method above (verified 2026-07-07):
+### Hue Budget & Tinted Neutrals (verified 2026-07-07)
 
 - **Hue budget (working screens):** most "AI-generated frontend looks off" complaints trace to
   too many meaning-carrying hues (Von Restorff effect: emphasize everything,
@@ -49,7 +47,6 @@ Field-tested extensions to the method above (verified 2026-07-07):
 - **Brand-first theming:** decide icon/logo/symbol identity first (or
   together with the UI), then derive the app theme from the brand color via
   the scale above — the brand-in-theme IS the frontend color principle.
-- **Tools:** see the vetted toolbox below.
 
 ### Color Toolbox 2026 (maintenance-checked 2026-07-07)
 
@@ -62,14 +59,12 @@ Reach for the right tool by job, not by habit:
 | Harmonizer (harmonizer.evilmartians.com) | generating OKLCH UI palettes with APCA-minded contrast | active (2026-04) |
 | Leonardo (leonardocolor.io) | adaptive, accessibility-aware design-system scales + token export | active (Adobe, 2026-05) |
 | Radix Colors (radix-ui.com/colors) | prebuilt accessible app scales — strong neutral/accent pairs | stable (2025-12) |
-| Adobe Color (color.adobe.com) | fast ideation, harmonies, extract-from-image, non-engineer collab | live |
-| Coolors (coolors.co) | rapid palette gacha, quick exports | live |
+| Adobe Color (color.adobe.com), Coolors (coolors.co) | ideation only | live |
 | APCA calc (apcacontrast.com) + Atmos checker (atmos.style/contrast-checker) | perceptual contrast checks alongside WCAG | active |
 
 Judgment: for SYSTEM-quality palettes start from OKLCH tools (Picker →
-Harmonizer/Leonardo/Radix); use Adobe/Coolors for ideation only; for
-shadcn/Tailwind v4 projects finish in tweakcn. Huetone is stale (2023) —
-learning reference only. Contrast stance: **WCAG 2.2 is the compliance gate;
+Harmonizer/Leonardo/Radix); for shadcn/Tailwind v4 projects finish in tweakcn.
+Contrast stance: **WCAG 2.2 is the compliance gate;
 APCA is advisory** until WCAG 3 (Working Draft as of 2026-07-07) settles.
 Implementation mechanics (token layering, oklch() fallbacks, color-mix(),
 light-dark(), Tailwind/shadcn wiring):

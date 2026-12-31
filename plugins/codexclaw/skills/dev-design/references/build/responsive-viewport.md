@@ -1,9 +1,5 @@
 # Responsive & Viewport Rules (MANDATORY)
 
-Every multi-column layout, every full-height section, every image-heavy page MUST follow these rules. "It works at 1440px" is not responsive.
-
----
-
 ## Canonical Breakpoint Tiers
 
 | Tier | Breakpoint | Name | Tailwind | Devices |
@@ -15,7 +11,7 @@ Every multi-column layout, every full-height section, every image-heavy page MUS
 | T5 | ≥ 1280px | Desktop | `xl:` | Standard desktop monitors |
 | T5+ | ≥ 1536px | Large Desktop | `2xl:` | Ultra-wide, large monitors |
 
-Use these tiers consistently. Do not invent ad-hoc `@media` breakpoints. Container query breakpoints are based on container width (not viewport tiers) — custom values like 400px or 900px are fine there.
+Use only these tiers for `@media`. Container queries follow the width of the container, so values like 400px are fine there.
 
 ## Page Containment (MANDATORY)
 
@@ -24,7 +20,6 @@ Every page layout MUST have a max-width wrapper:
 max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8
 ```
 
-Without containment, text lines stretch to 200+ characters on wide monitors — unreadable.
 Full-bleed sections (hero images, color blocks) break out of containment with negative margins or `w-screen`.
 
 ## Viewport Units
@@ -36,7 +31,7 @@ Full-bleed sections (hero images, color blocks) break out of containment with ne
 
 ## Container Queries (default for components)
 
-Prefer `@container` over `@media` for any reusable component. Components should adapt to their parent's width, not the viewport — this is what makes the same component work in a sidebar, modal, full-width layout, AND split-screen.
+Prefer `@container` over `@media` for any reusable component, so that it works in a sidebar, a dialog, a full width and a split screen.
 
 ```css
 .card-grid { container-type: inline-size; }
@@ -49,30 +44,23 @@ Prefer `@container` over `@media` for any reusable component. Components should 
 }
 ```
 
-Reserve `@media` for page-level layout shifts (sidebar show/hide, nav mode switch, page grid columns).
+`@media` is for the page: sidebar, navigation mode, page columns.
 
 ## Split-Screen / Half-Window (the neglected viewport)
 
-macOS split-view on a 1440px display gives each app ~640-720px. Windows snap on 1440px gives ~720px. On 1920px displays, each half is ~960px.
+Half a window is about 640-720px wide on a 1440px display and 960px on a 1920px one. Most pages break there, between
+the phone rules and the desktop rules.
 
-This range (640-1024px) falls between "mobile collapse" and "full desktop." Most pages break here because rules only exist for < 768px and ≥ 1280px.
-
-Rules:
 - At 640-767px (T2): 2-column grids reduce to 1-column. Side-by-side hero stacks. Padding tightens.
 - At 768-1023px (T3): 3-column grids reduce to 2-column. Hero can remain side-by-side if text-heavy. Bento reduces to 2-column.
 - Test at 768px AND 1024px in addition to mobile and desktop widths.
 
 ## Responsive Spacing Scale
 
-Section padding scales with viewport tier:
-
-| Element | Mobile (<640px) | Tablet (640-1023px) | Desktop (≥1024px) |
-|---------|-----------------|---------------------|--------------------|
-| Section vertical padding | `py-12` (3rem) | `py-16` (4rem) | `py-20` to `py-24` (5-6rem) |
-| Section horizontal padding | `px-4` (1rem) | `px-6` (1.5rem) | `px-8` (2rem) |
-| Inter-section gap | `gap-12` | `gap-16` | `gap-20` |
-| Card grid gap | `gap-4` | `gap-5` | `gap-6` |
-| Content max-width | `max-w-full` | `max-w-2xl` | `max-w-[1400px]` |
+| | Phone (<640px) | Tablet (640-1023px) | Desktop (≥1024px) |
+|---|---|---|---|
+| Section padding, vertical and horizontal | `py-12 px-4` | `py-16 px-6` | `py-20` to `py-24`, `px-8` |
+| Gap between sections, between cards | `gap-12`, `gap-4` | `gap-16`, `gap-5` | `gap-20`, `gap-6` |
 
 ## Responsive Images (MANDATORY for image-heavy pages)
 
@@ -109,9 +97,8 @@ Lock aspect ratios to prevent layout shift:
 
 ## Safe Area / Notch (MANDATORY for mobile)
 
-Modern phones have notches, dynamic islands, and home indicators. Content MUST not hide behind them:
-
-Apply safe-area insets selectively, not as blanket body padding (top inset on `body` conflicts with fixed navigation bars):
+No content behind notch, island or home indicator. Set the insets where they are needed, not on `body`, where the top
+inset fights with a fixed bar:
 
 ```css
 /* Fixed bottom elements (sticky CTA, tab bar) */
@@ -136,4 +123,4 @@ Add `viewport-fit=cover` to the meta viewport tag:
 - Desktop nav: 64-72px default, 80px absolute max
 - Mobile nav: 56-64px
 - Nav must not consume >10% of viewport height
-- On scroll, nav can compact to 48px with `transition-all duration-200`
+- On scroll, the nav may shrink to 48px. Name the animated properties, never `transition: all`

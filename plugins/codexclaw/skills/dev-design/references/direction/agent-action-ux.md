@@ -37,6 +37,8 @@ read-only.
 - Never claim completion the log cannot back; a step without evidence reads "확인 안 됨".
 - Approval requests carry enough context to decide on a phone screen: what, where, why
   now, what happens if ignored.
+- The same question is asked once: [interaction craft](../build/interaction-craft.md#8-ask-once-ux-ask-once-01-strict)
+  says what makes it the same and when to ask again.
 - Do not interrupt for information an activity log can hold (HIG: alerts are for critical,
   actionable information).
 
