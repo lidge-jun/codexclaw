@@ -26,6 +26,7 @@ this file is the full launch/audit list. Production surfaces only (`dev` §0.2).
 
 ## States & behavior
 - [ ] Loading, empty, and error states provided
+- [ ] App: the eight tests of [interaction craft](interaction-craft.md) reported as passed, failed, not run or not applicable
 - [ ] State classified before adding store/Context/Effect/cache ([state classification](platform-runtime.md#state-classification))
 - [ ] Effects sync with external systems; derived state is not Effect-synced
 - [ ] Container queries considered before viewport-query or JS layout workarounds

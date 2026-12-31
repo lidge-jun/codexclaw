@@ -1,6 +1,6 @@
 # Mobile Native UX Conventions
 
-Applies to iOS, Android, and cross-platform (RN/Flutter/KMP) product UX decisions. Framework code lives in `dev-design/references/stacks/mobile-native.md`; push/offline APIs in `dev-backend/references/core/mobile-api.md`; mobile web in `dev-design/references/build/mobile-ux.md`.
+Applies to iOS, Android, and cross-platform (RN/Flutter/KMP) product UX decisions. Framework code lives in `dev-design/references/stacks/mobile-native.md`; push/offline APIs in `dev-backend/references/core/mobile-api.md`; mobile web in `dev-design/references/build/mobile-ux.md`; fields, keyboard, search, sheets and headers in use in [interaction craft](../build/interaction-craft.md).
 
 ## 1. Platform UX Conventions
 
@@ -53,15 +53,15 @@ For iOS Kakao/Naver in-app browsers, guide users to external Safari (`kakaolink:
 - **Timing:** ask for push after first value delivery, camera/contacts on explicit action tap, location when showing map/nearby, ATT only after benefit explanation (never as first screen—iOS rejects).
 - **개인정보보호법 consent screen:** separate required `[서비스 이용약관 (필수)]` and `[개인정보 수집·이용 (필수)]` checkboxes; opt-in (unchecked) optional `[마케팅 수신 동의 (선택)]` and `[위치정보 이용 (선택)]`; age gate + legal guardian consent for `<14`; explicitly list collected fields and retention period (`회원 탈퇴 시까지` or exact duration) with detail links (`[보기>]`).
 
-## 5. App Store Assets & Anti-Patterns
+## 5. App Store Assets
 
 - **Screenshots:** App Store `1320×2868` (6.9", 3–10/locale); Google Play `1080×2400` (2–8/locale). First 2 screenshots carry core value (<=5 words, `60pt+` high-contrast overlay); localize per store (Korean UI for KR store).
 - **App icons:** iOS `1024×1024` opaque (no alpha); Android adaptive `1024×1024` foreground (`66%` inner safe circle) + `512×512` background. Test at `29px`, `60px`, and `1024px`.
-- **Banned anti-patterns:** iOS bottom tabs on Android; overriding system predictive back; launch-time permission prompts; modal alerts for non-confirmation choices (use action/bottom sheets); ignoring Dynamic Type/`sp`.
 
 ### Pre-flight Checklist
 
-- [ ] Platform-native nav & confirmation patterns; button alternatives for every gesture
+- [ ] Platform-native nav & confirmation patterns, no iOS tab bar on Android; button alternatives for every gesture
+- [ ] Menus and sheets for choices, alerts for confirmation and for critical news that needs an action; no permission prompt at launch
 - [ ] AASA + `assetlinks.json` validated; KakaoTalk/Naver in-app browser fallback tested
 - [ ] 개인정보 수집·이용 separate from 이용약관; marketing opt-in separate; `<14` gate if applicable
 - [ ] Localized store screenshots; icon checked at `29/60/1024px` + Android adaptive safe zone

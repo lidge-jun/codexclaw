@@ -5,8 +5,8 @@
 - Start from the job in working order: what the person looks for, decides, does. The main object of
   that job gets the first viewport, in the layout such tools share.
 - One primary action per screen. Before adding an option, step or field, try a good default, then
-  removing it, then hiding it behind "more" (UX-LAZY-01). Never hide destructive actions, consent,
-  payment or accessibility controls.
+  removing it, then hiding it behind "more" (UX-LAZY-01). Never hide consent, payment or
+  accessibility controls, or what a destructive action destroys.
 - Cut a module that repeats another, shows only zeros or reports what nobody can act on.
 
 ## What is urgent
@@ -43,7 +43,8 @@ Colors are achromatic or cool grays with neutral controls and one meaning per co
 
 The urgent item and the work list fill the first screen. Filters, maps and totals take one row or
 open on request. An item opens as a full screen with a way back and holds what side panels showed.
-Targets grow to 44 px.
+Targets grow to 44 px. What happens when a person taps a field, opens search or a sheet, or sends the first message
+is in [interaction craft](interaction-craft.md).
 
 ## States (UX-STATE-01)
 

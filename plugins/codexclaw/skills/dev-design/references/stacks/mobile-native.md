@@ -114,10 +114,32 @@ final class UserModel {
 
 Start it from the view with `.task { await model.load(using: service) }`, which cancels when the view goes away.
 
-## 7. Verify
+## 7. Defaults that cause interaction defects
+
+The behavior is in [interaction craft](../build/interaction-craft.md). Defaults read in the official documentation on
+2026-12-31:
+
+| Stack | Default | Do |
+|---|---|---|
+| React Native | `keyboardDismissMode` is `none`, `interactive` exists only on iOS | Set it on every list with a field. On Android tap and back are enough |
+| React Native | `keyboardShouldPersistTaps` is `never`: the first tap on a row only closes the keyboard | `handled` |
+| React Native | `clearButtonMode` is `never` and only on iOS | Draw the button for Android |
+| React Navigation | `tabBarHideOnKeyboard` is `false`. `replace` puts a new screen in place of the draft | `true`. `setParams` when the draft gets its id |
+| SwiftUI | Lists close the keyboard at the first scroll | `.scrollDismissesKeyboard(.interactively)` in a chat |
+| SwiftUI | `ignoresSafeArea()` includes the keyboard, which then covers the field | `ignoresSafeArea(.container)` |
+| SwiftUI | A new `.id()` resets the state of the view | One local id from the draft on |
+| UIKit | `keyboardDismissMode` is `.none`, `clearButtonMode` is `.never` | Set both |
+| UIKit | A tap recognizer takes the tap away from the row | `cancelsTouchesInView = false` |
+| Compose | `imeNestedScroll()` also opens the keyboard at the end of the list | Only where wanted. For taps `clearFocus()` |
+| Flutter | `onTapOutside` keeps the focus on touch | Set it, with send and attach in a `TextFieldTapRegion` |
+| Flutter | `SearchAnchor` opens a full-screen route on phones | Fine as a layer, if back closes it and the list keeps its position |
+
+## 8. Verify
 
 - Build and test: `npx tsc --noEmit` and the test script; `flutter analyze && flutter test`;
   `./gradlew check`; `xcodebuild test -scheme <name> -destination <device>`.
 - Run on an iOS simulator and an Android emulator. Try the largest text size, dark mode, a screen reader,
   rotation, offline and a cold start from a deep link.
+- Run the tests of [interaction craft](../build/interaction-craft.md) there. Detox `toBeVisible()` passes at 75% visible, so
+  use `toBeVisible(100)` for a field above the keyboard.
 - Name each platform you did not run.
