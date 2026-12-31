@@ -2,7 +2,7 @@
 name: cxc-dev-design
 description: "Visible UI design, copy and audits. Triggers: make it look good, redesign, landing, CSS, responsive, visible React UI, Tailwind, onboarding, empty state, logo, anti-slop, 디자인, 깔끔하게, 모던하게, 프론트엔드, UI 작업, 반응형, 카피."
 metadata:
-  last-verified: "2026-12-26"
+  last-verified: "2026-12-31"
   short-description: "Direction, copy, build and audit for accessible UI."
 ---
 
@@ -31,7 +31,8 @@ Then name the surface:
   [finding a direction](references/direction/direction-process.md) and
   [the first screen](references/direction/opening.md).
 - **Operate** (app, dashboard, admin): people return to do repeated work, and the next task is
-  faster. Read [app screens](references/build/app-screens.md).
+  faster. Read [app screens](references/build/app-screens.md). If people type, search, chat, open sheets or grant
+  permission in it, also read [interaction craft](references/build/interaction-craft.md), for a fix too.
 - **Read** (docs, article, public information): the answer is found at once and reads well.
 
 ## 2. Collect real material
@@ -72,7 +73,7 @@ other browser unless the user agrees. Exercise the main action and the menu.
    the change itself, with any tool.
 3. What is broken, clipped, unreadable or untrue?
 
-Operate: test tasks and recovery. Scroll review below only for Persuade heroes.
+Operate: test tasks and recovery, and run the tests of [interaction craft](references/build/interaction-craft.md) by tapping and typing. Report each as passed, failed, not run or not applicable. Scroll review below only for Persuade heroes.
 
 **Then finish it.** Put captures of the whole scroll on one sheet with `scripts/scroll-sheet.mjs`.
 Cover the opening: would every other scene stand as a finished screen, and can you tell them apart

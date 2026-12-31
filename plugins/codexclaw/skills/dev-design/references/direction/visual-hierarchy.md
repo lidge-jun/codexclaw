@@ -67,44 +67,19 @@ Tight (label-to-input, icon-to-text):   0.25rem - 0.5rem
 
 ## 5. Position Priority
 
-| Position | Priority | Use |
-|----------|----------|-----|
-| Opening, at the start of the reading line | Highest | Headline, then the primary action |
-| Opening, top edge | High | Brand mark, navigation |
-| Below fold, first scroll | Medium | Social proof, key features |
-| Mid-page | Standard | Detailed features, comparison |
-| Footer area | Low | Legal, secondary nav, contact |
+The start of the reading line in the opening weighs most, then its top edge, the first scroll, the middle of the page and
+the footer.
 
 - The primary action is in the opening, after the headline
 - Repeat CTA after every 2-3 sections on long pages
-- F-pattern for text-heavy pages, Z-pattern for marketing/landing
 - Mobile: stack in strict priority order (most important = topmost)
 
-## 6. Density Contrast
+## 6. Density
 
-| Section Type | Density | Purpose |
-|-------------|---------|---------|
-| Opening | Headline, one supporting line, one action, one main event | The offer |
-| Social proof | Medium (logos + quote) | Build trust without overwhelming |
-| Features | Dense (grid/cards) | Information delivery |
-| Pricing | Complete, easy to compare | Decision |
-| Testimonial | Sparse (1 quote + photo) | Emotional pause, breathing room |
+Information such as features and prices is dense and complete, a quote or an opening is sparse. Contrast between
+neighbors is a tool. Decide where it is used.
 
-- Contrast of density between neighbors is a tool. Decide where it is used
+## 7. Check
 
-## 7. Pre-commit Checklist
-
-- [ ] Exactly 1 element per viewport is the obvious focal point
-- [ ] Size ratio between heading levels ≥ 1.25x
-- [ ] Weight difference between heading and body ≥ 200
-- [ ] Working screen: accent on ≤ 2 elements
-- [ ] Section gaps > internal gaps > element gaps (nesting principle)
-- [ ] The opening holds the offer and one action
-- [ ] Strong and quiet sections are a decision
-- [ ] F or Z reading pattern identifiable by squinting
-- [ ] Color hierarchy has ≥ 3 distinct levels
-
-## 8. Cross-references
-
-- Responsive transforms: `dev-design/references/build/layout-discipline.md`
-- Color tokens: `color-system.md`
+Squint at the finished screen. One element is the obvious focal point, the reading path can be followed, and section
+gaps are larger than gaps inside a section.

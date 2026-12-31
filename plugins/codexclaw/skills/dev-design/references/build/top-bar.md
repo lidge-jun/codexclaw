@@ -1,37 +1,19 @@
-# Top Bar Composition - Implementation Guide
+# Top bar
 
-Canonical owner for top-bar composition: geometry, slots, scroll-state
-contract, spawned surfaces, and verification hooks. Material recipes live in
-`liquid-glass.md`; do not duplicate opacity/blur recipes here. The top-bar
-domain GATE lives in this file (FE-TOPBAR-DOMAIN-01 below); broader brand/
-style judgment beyond that gate lives in direction mode.
+Owner of the top bar of a site: shape, slots, scroll states and what opens from it. Opacity and blur are in
+[liquid glass](liquid-glass.md). How many controls the header of an app may hold is in
+[interaction craft](interaction-craft.md#6-a-header-has-a-budget-ux-header-budget-01-default).
 
----
+## Where a pill is allowed (FE-TOPBAR-DOMAIN-01, STRICT)
 
-## Domain Gate (FE-TOPBAR-DOMAIN-01, STRICT)
+Floating pill bars are for landing, campaign, editorial, portfolio, brand and visual product pages. Dashboards,
+admin, finance, government, B2B tools, sign-in, payment, security and developer consoles keep a solid header over the
+full width. A consumer app uses a pill only on promotional screens.
 
-Liquid pill top bars are for expressive surfaces: landing, campaign,
-editorial, portfolio, brand, and visual product pages.
+## Shape
 
-Dashboards, admin, finance, government, B2B repeated-work tools, auth,
-payment, security, and developer consoles keep standard solid headers by
-default. Their chrome should be predictable, dense, and readable before it is
-expressive.
-
-## Geometry
-
-Prefer a floating detached pill bar only when the first viewport can support it.
-The bar must have a capped max-width, top inset, safe-area handling, and a
-single outer capsule radius (`9999px` or >= 24px).
-
-| Surface | Geometry | Notes |
-| --- | --- | --- |
-| Landing / campaign / portfolio | Floating detached pill | Legal when the hero has a calm bar zone and enough top breathing room. |
-| Editorial / brand story | Floating pill or quiet full-width | Choose based on reading comfort and hero image complexity. |
-| Consumer app shell | Full-width or compact solid header | Use pill only for promotional/home surfaces, not repeated workflows. |
-| Dashboard / admin / finance / gov / B2B tool | Full-width solid header | Avoid detached liquid chrome; preserve scanning and task speed. |
-
-STYLE_SAMPLE:
+A floating bar needs a calm zone in the opening. It has a maximum width, a distance to the top, safe-area handling
+and one outer radius (`9999px` or at least 24px).
 
 ```css
 .top-bar {
@@ -46,91 +28,36 @@ STYLE_SAMPLE:
 
 ## Slots
 
-Keep the bar sparse enough that the pill still reads as one piece of chrome:
+- Logo: the real brand SVG ([sourcing](brand-asset-sourcing.md)).
+- Navigation: 2-5 links. The rest goes into a menu.
+- Controls such as theme, language, account or search only if they earn a place in the first view.
+- One filled action at most, in ink and not in a hue.
+- On a phone a public page shows logo and menu button. The menu opens a sheet or drawer that works by tap alone.
+- Several pills in one bar only on the pages named above, only if each one is a real group of the site, and on a
+  phone they become one control. Never one capsule per link.
 
-- Logo: use the real brand SVG; see `brand-asset-sourcing.md`.
-- Navigation: 2-5 links. More destinations move into a menu or full navigation
-  surface.
-- Controls: only include controls that earn their place in the first viewport
-  (for example theme, language, account, or search when essential).
-- CTA: one filled CTA is allowed, filled with ink (inverted neutral), not a
-  hue. It must not create a row of competing primary actions.
+## Scroll states (FE-TOPBAR-STATE-01, DEFAULT)
 
-Mobile collapses to logo + menu trigger. The menu opens a sheet or drawer with
-a complete tap path; do not rely on hover behavior on touch devices.
+- At the top, 70-80% opacity is allowed over a calm zone made for it. After scrolling, 85-95%.
+- Animate `background-color` and `opacity` only, about 180 ms. Do not change size, width, radius or layout of a
+  blurred bar.
+- `FE-LIQUID-A11Y-01` in liquid glass wins over every state: with reduced transparency, more contrast, no
+  `backdrop-filter` or too little contrast, the bar is solid.
 
-### Segmented Multi-Pill Navigation
+## What opens from the bar (FE-TOPBAR-HOVER-01, DEFAULT)
 
-Within the expressive domains allowed by FE-TOPBAR-DOMAIN-01, segmented
-multi-pill navigation is allowed only when each segment encodes a real IA group,
-the aggregate choice count remains small, and mobile collapses the groups into
-one coherent control. Augen, Cantor8, Vero, and Footer Design Gallery are the
-evidence context. The result must still read as one piece of chrome: do not turn
-every link into a separate capsule, and keep the single outer-capsule geometry
-as the default outside this authored IA case.
+Menus, popovers, pickers and search panels are nearly opaque and without blur, readable over the busiest ground.
+They also open by tap. On a phone they become a sheet, drawer or proven picker with the right ARIA and keys.
 
-## Scroll State (FE-TOPBAR-STATE-01, DEFAULT)
+Controls inside a pill have no outline at rest (`FE-PILL-NEST-01` in liquid glass). Mark the current page by a fill.
 
-Top bars may be scroll-adaptive:
+## Access
 
-- At top: a lighter material state around 70-80% opacity is allowed only over a
-  hero authored with a calm bar zone behind the chrome.
-- Scrolled: use the near-opaque 85-95% opacity range and keep blur when the
-  selected material state calls for it.
-- Transition: animate `background-color` and `opacity` only. Do not morph size,
-  width, radius, or layout on blurred bars.
-- Accessibility supremacy: `FE-LIQUID-A11Y-01` in `liquid-glass.md` overrides
-  every state here. Reduced-transparency, increased-contrast, unsupported
-  `backdrop-filter`, or failed worst-case contrast collapses all states to
-  solid or near-opaque.
+- Tab goes through logo, links, controls, action and opened surfaces in the visible order. Escape closes a surface
+  and gives the focus back to its trigger.
+- The bar never covers a focused element: set `scroll-margin-top` on jump targets. The skip link stays usable.
 
-STYLE_SAMPLE:
+## Look at
 
-```css
-.top-bar {
-  transition: background-color 180ms ease, opacity 180ms ease;
-}
-```
-
-## Hover Surfaces (FE-TOPBAR-HOVER-01, DEFAULT)
-
-Any surface spawned from the bar is unconditionally near-opaque, blur-free, and
-solid: dropdown, mega-menu, popover, account menu, language picker, or search
-panel. Content must remain legible over the busiest background that can appear
-behind it.
-
-Hover surfaces also need a tap path. Mobile uses the same visual skin where
-appropriate, but the interaction becomes a sheet, drawer, or proven picker
-primitive with correct ARIA and keyboard behavior.
-
-## Child Visuals
-
-Nested pill visuals are governed by `FE-PILL-NEST-01` in `liquid-glass.md`.
-Inside pill chrome, child controls render no capsule borders or outlines at
-rest. Solid fills are not restricted by that rule; use hierarchy and accent
-budget to decide how many strong fills the bar can carry.
-
-Use fill or tint, not rest-state capsule borders, for `aria-current` and active
-navigation state.
-
-## Accessibility
-
-The full bar and every spawned surface must be keyboard reachable:
-
-- Tab order enters the logo, links, controls, CTA, and spawned surfaces in a
-  predictable path.
-- Escape closes spawned surfaces and returns focus to the trigger.
-- Arrow-key behavior follows the underlying primitive pattern for menu,
-  combobox, listbox, or picker.
-- Sticky chrome never hides focused content; apply `scroll-margin-top` or
-  equivalent offsets to in-page targets.
-- Skip links remain visible and usable with the sticky bar present.
-
-## Verification Hooks
-
-Screenshot or otherwise inspect:
-
-- At-top and scrolled states over their real hero/background.
-- A bar-spawned hover surface over the busiest possible background.
-- Reduced-transparency / increased-contrast collapse to solid or near-opaque.
-- Mobile logo + menu trigger and the resulting sheet or drawer tap path.
+The bar at the top and after scrolling over its real ground, one opened surface over the busiest ground, the solid
+state with reduced transparency, and logo, menu button and opened menu on a phone.

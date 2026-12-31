@@ -1,27 +1,15 @@
 # Conversational AI UX
 
-Read this when designing or reviewing a turn-based AI surface: a chat, an
-assistant panel, a guided reading, or any flow where the user sends something,
-waits, and receives a generated response.
+For a chat, an assistant panel or any flow where a person sends something, waits and gets a generated answer. This
+file owns one *turn*: partial output, interruption, regeneration and results that the system cannot fully stand
+behind. The rest is elsewhere:
 
-`ux-states.md` owns the general screen states — onboarding, empty, error,
-loading, progressive disclosure. This file owns what a *turn* adds on top:
-partial output, interruption, regeneration, and results the system cannot
-fully stand behind.
-
-## Scope and non-goals
-
-In scope: the state model of one turn, what actions are available in each
-state, how uncertainty is expressed, and Korean copy decisions specific to
-generated output.
-
-When the assistant takes actions (runs tasks, edits, sends, pays, waits for a login), the
-action surface follows [agent action UX](agent-action-ux.md) UX-AGENT-ACTION-01.
-
-Out of scope: a product's voice, its domain vocabulary, and any rule specific
-to one service. Those belong in that project's `DESIGN.md`. This file must
-stay usable by a support assistant, a coding tool, and a fortune-reading app
-alike.
+- Empty, error and loading screens: `ux-states.md`.
+- An assistant that acts (runs tasks, edits, sends, pays, waits for a login): [agent action UX](agent-action-ux.md)
+  UX-AGENT-ACTION-01.
+- The composer, search in the chat and the step from a new to a running chat:
+  [interaction craft](../build/interaction-craft.md).
+- Voice, vocabulary and rules of one service: the `DESIGN.md` of that project.
 
 ## Turn state model
 
@@ -56,24 +44,16 @@ regenerate, or edit-and-resend as the state allows. Failure: a failed turn
 discards what the user typed and the conversation dead-ends. Exception: an
 input the product is required not to retain, which must be stated in the UI.
 
-Partial output is not automatically worthless. A response stopped halfway
-through a list is often useful; deleting it on interrupt destroys work the
-user chose to keep. Keep it, mark it partial, and offer continuation.
-
-Do not silently retry on the user's behalf. A retry that happens without a
-visible signal makes latency look like a hang.
+Keep partial output, mark it as partial and offer to continue. Half a list is often useful, and deleting it destroys
+work that the user chose to keep. Never retry silently: without a sign it looks like a hang.
 
 ## Regeneration and suggested follow-ups
 
-Regeneration replaces or appends, and the choice is a product decision, not a
-default. Replacing loses a response the user may have wanted; appending grows
-the transcript. Whichever is chosen, the previous response must remain
-reachable at least until the new one completes.
+Whether a new answer replaces the old one or follows it is a product decision. Either way the old one stays
+reachable at least until the new one is complete.
 
-Suggested follow-ups earn their place only when they reduce work. Three
-generic prompts under every response is decoration; a suggestion that matches
-what the user is likely to ask next is a shortcut. Suggestions must be
-dismissible and must never occupy the primary action slot.
+Suggested follow-ups must save work: something this user is likely to ask next, not three generic prompts under
+every answer. They can be dismissed and never take the place of the main action.
 
 ## Uncertain, conditional, and high-stakes results
 
@@ -129,7 +109,7 @@ Stop, retry, and regenerate must be reachable by keyboard while the stream is
 active. A control that only appears on hover is unreachable during the exact
 moment it matters.
 
-## Design-review checklist
+## Review
 
 - Are all six turn states distinguishable, and does each show only its actions?
 - Do `stopped` and `failed` look and read differently?

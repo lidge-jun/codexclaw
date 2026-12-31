@@ -6,6 +6,22 @@ All notable changes to codexclaw are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-31
+
+### Added
+
+- **`dev-design` has eight rules for how an app behaves in use.** They cover what no capture shows: a field that takes text where it stands, a keyboard with a way out, one input at a time, search that opens in place, one header for all sheets, a budget for header actions, a new chat that is the same screen as a running one, and permission questions that are asked once. Each rule ends in a test on the running app. The sources are linked, and the text says where Apple and Material differ and which number is our own. See `references/build/interaction-craft.md`.
+- **The skill sends an agent there.** For an app in which people type, search, chat, open sheets or grant permission, `SKILL.md` asks for the rules before building and for the tests afterwards, also for a small fix.
+- **Defaults that cause these defects** in React Native, React Navigation, SwiftUI, UIKit, Compose and Flutter are listed in `references/stacks/mobile-native.md`.
+
+### Changed
+
+- **Nine older references of `dev-design` are shorter**, to stay inside the limit for reference text. Every named rule is kept. Repeated explanations, duplicate checklists and some template numbers for landing pages are gone. A tip to use `transition-all` and one to set group labels in 10 px contradicted the skill and were corrected.
+
+### Not tested
+
+- The rules were tried on web prototypes of one phone app, in a desktop browser. No phone, no on-screen keyboard and no native app was tested.
+
 ## [0.6.0] - 2026-12-31
 
 ### Added

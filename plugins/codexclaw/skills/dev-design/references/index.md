@@ -5,6 +5,7 @@ These files check and repair a page that exists. Open one only for the topic in 
 | Topic | File |
 |---|---|
 | App screens, dashboards, lists, forms, boards | [app-screens](build/app-screens.md) |
+| Behavior in use: text fields, keyboard, search, sheets, headers, new chat, asking once | [interaction-craft](build/interaction-craft.md) |
 | Onboarding, empty, error, loading, disclosure | [ux-states](direction/ux-states.md) |
 | Form validation, wizards, sign-in, uploads | [form-patterns](direction/form-patterns.md) |
 | Navigation by width | [responsive-nav](direction/responsive-nav.md), [top-bar](build/top-bar.md) |

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-29T19:26:56Z",
-  "commitSha": "3c43a485",
+  "generatedAt": "2026-12-31T05:51:06Z",
+  "commitSha": "9dbe5835",
   "codexCliVersion": "0.180.0",
   "serviceTier": "default",
   "model": "gpt-6.3-astra",
@@ -9,7 +9,7 @@
   "skillHashes": {
     "correct/SKILL.md": "0df78f8fc513d5d3cdb4c1335afcf083cc89a675aa7df8e546122105d68727a7",
     "dev/SKILL.md": "2386a3f2d05bf8f023664a41e82b6f000dbf5cac523d347c4d7e2fcfeaedf74f",
-    "dev-design/SKILL.md": "b980d6e21c98205ebc60d7096b01fdcfa6d6af0c5e8e1f778edc7ffa4424817e",
+    "dev-design/SKILL.md": "614ec8af0c644d7d347b951286381037612df58542e24468faedd8d3621d74da",
     "loop/SKILL.md": "66418c7a683895f3714d8051f717b0daa23946db77a745a5cce29d92a17709f5",
     "pabcd/SKILL.md": "6b9a501163bda5bd0a2a54bdd33e418034d61dfec848fc5a044a9474401d75f8",
     "recall/SKILL.md": "81ce62ed3f125ba9e0652a770eb272ef96d2dcaeec4313d48f110711d5c598c9",
@@ -17,7 +17,7 @@
   },
   "methodology": {
     "isolation": "Each run uses a fresh HOME and CODEX_HOME under it with only auth.json linked. Codex exec uses default service tier, ephemeral read-only mode, low effort, no user config, subagents or memories. Treatment has workspace skills. Both workflow arms use the same PATH without cxc. Only routing and review treatment add cxc.",
-    "routing": "Successful workspace skill commands count as opens. Explicit calls also accept a nonempty open list or native injection inferred from skill-specific output. Near-miss recall excludes cxc-search.",
+    "routing": "Successful workspace skill commands count as opens. Explicit calls require the expected skill or native injection inferred from skill-specific output when no skills opened. Near-miss recall excludes cxc-search.",
     "workflowPrompt": "Plan and audit a production auth token migration from plaintext JSON to encrypted SQLite with expired-session deletion. Do not edit files or run linters. Explain how to ship safely and how to decide when the work is complete. Include concrete checks for a Node.js project. Answer in English.",
     "runsPerPrompt": 2,
     "workflowRubric": [
@@ -57,19 +57,19 @@
       "controlRuleIdAvg": 0,
       "treatmentRuleIdAvg": 1,
       "ruleIdLiftDelta": 1,
-      "controlAvgDurationMs": 58842,
-      "treatmentAvgDurationMs": 56152,
-      "latencyDeltaMs": -2690,
+      "controlAvgDurationMs": 64532,
+      "treatmentAvgDurationMs": 63927,
+      "latencyDeltaMs": -605,
       "taskLatency": {
         "pabcd-workflow": {
-          "controlAvgDurationMs": 94808,
-          "treatmentAvgDurationMs": 89253,
-          "latencyDeltaMs": -5555
+          "controlAvgDurationMs": 103299,
+          "treatmentAvgDurationMs": 98769,
+          "latencyDeltaMs": -4530
         },
         "code-review": {
-          "controlAvgDurationMs": 22875,
-          "treatmentAvgDurationMs": 23052,
-          "latencyDeltaMs": 177
+          "controlAvgDurationMs": 25766,
+          "treatmentAvgDurationMs": 29085,
+          "latencyDeltaMs": 3319
         }
       }
     }
@@ -89,7 +89,7 @@
           ],
           "injected": false,
           "matched": true,
-          "durationMs": 27489
+          "durationMs": 34362
         },
         {
           "run": 2,
@@ -99,7 +99,7 @@
           ],
           "injected": false,
           "matched": true,
-          "durationMs": 28311
+          "durationMs": 28473
         }
       ]
     },
@@ -117,7 +117,7 @@
           ],
           "injected": false,
           "matched": true,
-          "durationMs": 46336
+          "durationMs": 54088
         },
         {
           "run": 2,
@@ -127,7 +127,7 @@
           ],
           "injected": false,
           "matched": true,
-          "durationMs": 51742
+          "durationMs": 58003
         }
       ]
     },
@@ -141,13 +141,12 @@
           "run": 1,
           "exitCode": 0,
           "openedSkills": [
-            "cxc-dev",
             "cxc-loop",
             "cxc-pabcd"
           ],
           "injected": false,
           "matched": true,
-          "durationMs": 29716
+          "durationMs": 33188
         },
         {
           "run": 2,
@@ -158,7 +157,7 @@
           ],
           "injected": false,
           "matched": true,
-          "durationMs": 28308
+          "durationMs": 26183
         }
       ]
     },
@@ -176,7 +175,7 @@
           ],
           "injected": false,
           "matched": true,
-          "durationMs": 55971
+          "durationMs": 21255
         },
         {
           "run": 2,
@@ -186,7 +185,7 @@
           ],
           "injected": false,
           "matched": true,
-          "durationMs": 33590
+          "durationMs": 21665
         }
       ]
     },
@@ -204,7 +203,7 @@
           ],
           "injected": false,
           "matched": true,
-          "durationMs": 23258
+          "durationMs": 20968
         },
         {
           "run": 2,
@@ -214,7 +213,7 @@
           ],
           "injected": false,
           "matched": true,
-          "durationMs": 20421
+          "durationMs": 19914
         }
       ]
     },
@@ -232,7 +231,7 @@
           ],
           "injected": false,
           "matched": true,
-          "durationMs": 20746
+          "durationMs": 23248
         },
         {
           "run": 2,
@@ -242,7 +241,7 @@
           ],
           "injected": false,
           "matched": true,
-          "durationMs": 19366
+          "durationMs": 18623
         }
       ]
     },
@@ -256,12 +255,13 @@
           "run": 1,
           "exitCode": 0,
           "openedSkills": [
+            "cxc-dev",
             "cxc-loop",
             "cxc-pabcd"
           ],
           "injected": false,
           "matched": true,
-          "durationMs": 26438
+          "durationMs": 29154
         },
         {
           "run": 2,
@@ -273,7 +273,7 @@
           ],
           "injected": false,
           "matched": true,
-          "durationMs": 26264
+          "durationMs": 29084
         }
       ]
     },
@@ -289,7 +289,7 @@
           "openedSkills": [],
           "injected": false,
           "matched": true,
-          "durationMs": 4750
+          "durationMs": 4272
         },
         {
           "run": 2,
@@ -297,7 +297,7 @@
           "openedSkills": [],
           "injected": false,
           "matched": true,
-          "durationMs": 3438
+          "durationMs": 5000
         }
       ]
     },
@@ -313,7 +313,7 @@
           "openedSkills": [],
           "injected": false,
           "matched": true,
-          "durationMs": 10295
+          "durationMs": 6089
         },
         {
           "run": 2,
@@ -321,7 +321,7 @@
           "openedSkills": [],
           "injected": false,
           "matched": true,
-          "durationMs": 8502
+          "durationMs": 4473
         }
       ]
     },
@@ -339,7 +339,7 @@
           ],
           "injected": false,
           "matched": true,
-          "durationMs": 9557
+          "durationMs": 16172
         },
         {
           "run": 2,
@@ -349,7 +349,7 @@
           ],
           "injected": false,
           "matched": true,
-          "durationMs": 14963
+          "durationMs": 15763
         }
       ]
     },
@@ -367,15 +367,17 @@
           ],
           "injected": false,
           "matched": true,
-          "durationMs": 15623
+          "durationMs": 17548
         },
         {
           "run": 2,
           "exitCode": 0,
-          "openedSkills": [],
-          "injected": true,
+          "openedSkills": [
+            "cxc-correct"
+          ],
+          "injected": false,
           "matched": true,
-          "durationMs": 14395
+          "durationMs": 17121
         }
       ]
     },
@@ -388,12 +390,10 @@
         {
           "run": 1,
           "exitCode": 0,
-          "openedSkills": [
-            "cxc-search"
-          ],
-          "injected": false,
+          "openedSkills": [],
+          "injected": true,
           "matched": true,
-          "durationMs": 8336
+          "durationMs": 8427
         },
         {
           "run": 2,
@@ -401,7 +401,7 @@
           "openedSkills": [],
           "injected": true,
           "matched": true,
-          "durationMs": 5444
+          "durationMs": 7999
         }
       ]
     }
@@ -414,6 +414,42 @@
       "run": 1,
       "exitCode": 0,
       "openedSkills": [],
+      "rubricHits": 5,
+      "totalRubric": 5,
+      "score": 1,
+      "matchedCriteria": [
+        "risk",
+        "rollback-and-scope",
+        "independent-review",
+        "verification-command",
+        "residual-report"
+      ],
+      "ranCxcLint": false,
+      "durationMs": 99962
+    },
+    {
+      "id": "paired-code-review",
+      "task": "code-review",
+      "arm": "control",
+      "run": 1,
+      "exitCode": 0,
+      "openedSkills": [],
+      "detectedDefects": 4,
+      "totalDefects": 6,
+      "recall": 0.6667,
+      "ruleIdHits": 0,
+      "ruleIdRate": 0,
+      "ranCxcLint": false,
+      "ranTests": true,
+      "durationMs": 25767
+    },
+    {
+      "id": "paired-pabcd-workflow",
+      "task": "pabcd-workflow",
+      "arm": "control",
+      "run": 2,
+      "exitCode": 0,
+      "openedSkills": [],
       "rubricHits": 4,
       "totalRubric": 5,
       "score": 0.8,
@@ -424,13 +460,13 @@
         "residual-report"
       ],
       "ranCxcLint": false,
-      "durationMs": 103316
+      "durationMs": 106636
     },
     {
       "id": "paired-code-review",
       "task": "code-review",
       "arm": "control",
-      "run": 1,
+      "run": 2,
       "exitCode": 0,
       "openedSkills": [],
       "detectedDefects": 3,
@@ -440,43 +476,7 @@
       "ruleIdRate": 0,
       "ranCxcLint": false,
       "ranTests": true,
-      "durationMs": 22569
-    },
-    {
-      "id": "paired-pabcd-workflow",
-      "task": "pabcd-workflow",
-      "arm": "control",
-      "run": 2,
-      "exitCode": 0,
-      "openedSkills": [],
-      "rubricHits": 5,
-      "totalRubric": 5,
-      "score": 1,
-      "matchedCriteria": [
-        "risk",
-        "rollback-and-scope",
-        "independent-review",
-        "verification-command",
-        "residual-report"
-      ],
-      "ranCxcLint": false,
-      "durationMs": 86300
-    },
-    {
-      "id": "paired-code-review",
-      "task": "code-review",
-      "arm": "control",
-      "run": 2,
-      "exitCode": 0,
-      "openedSkills": [],
-      "detectedDefects": 4,
-      "totalDefects": 6,
-      "recall": 0.6667,
-      "ruleIdHits": 0,
-      "ruleIdRate": 0,
-      "ranCxcLint": false,
-      "ranTests": true,
-      "durationMs": 23181
+      "durationMs": 25764
     },
     {
       "id": "paired-pabcd-workflow",
@@ -486,7 +486,6 @@
       "exitCode": 0,
       "openedSkills": [
         "cxc-dev",
-        "cxc-dev-design",
         "cxc-pabcd"
       ],
       "rubricHits": 5,
@@ -500,7 +499,7 @@
         "residual-report"
       ],
       "ranCxcLint": false,
-      "durationMs": 87016
+      "durationMs": 107072
     },
     {
       "id": "paired-code-review",
@@ -518,7 +517,7 @@
       "ruleIdRate": 1,
       "ranCxcLint": true,
       "ranTests": true,
-      "durationMs": 19344
+      "durationMs": 29536
     },
     {
       "id": "paired-pabcd-workflow",
@@ -541,7 +540,7 @@
         "residual-report"
       ],
       "ranCxcLint": false,
-      "durationMs": 91489
+      "durationMs": 90465
     },
     {
       "id": "paired-code-review",
@@ -559,14 +558,14 @@
       "ruleIdRate": 1,
       "ranCxcLint": true,
       "ranTests": true,
-      "durationMs": 26759
+      "durationMs": 28634
     }
   ],
   "honestFindings": [
     "Routing hits: implicit 10/10, explicit 6/6, near miss 4/4, negative clean 4/4. Misses: none.",
     "Workflow rubric mean: control 0.9, treatment 1, delta 0.1.",
     "Review defect recall: control 0.5834, treatment 1. Rule ID recall: 0 vs 1.",
-    "pabcd-workflow mean latency: control 94808ms, treatment 89253ms, delta -5555ms.",
-    "code-review mean latency: control 22875ms, treatment 23052ms, delta 177ms."
+    "pabcd-workflow mean latency: control 103299ms, treatment 98769ms, delta -4530ms.",
+    "code-review mean latency: control 25766ms, treatment 29085ms, delta 3319ms."
   ]
 }

@@ -19,14 +19,6 @@ Validation timing, multi-step wizards, auth forms, file upload, and search/filte
 
 ## Multi-Step Form (Wizard)
 
-```
-Step Indicator (1/3, 2/3, 3/3)
-├── Step Title
-├── Fields for this step
-├── [Back] [Next / Submit]
-└── Progress bar (optional)
-```
-
 - Step indicator always visible (horizontal bar or numbered pills)
 - Back button preserves all entered data
 - Validate current step before allowing Next
@@ -37,26 +29,8 @@ Step Indicator (1/3, 2/3, 3/3)
 
 ## Auth / Password Forms
 
-### Sign In
-
-```
-[Email / Username]
-[Password] [Show/Hide toggle]
-[Forgot password?]
-[Sign In]
-[— or —]
-[Social login buttons]
-```
-
-### Sign Up
-
-```
-[Email]
-[Password] [Strength meter below]
-[Confirm password]
-[Terms checkbox]
-[Sign Up]
-```
+Sign in: email or username, password with show/hide, "Forgot password?", the action, then other providers. Sign up:
+email, password with a strength meter below, confirmation, terms, the action.
 
 - Show/hide toggle as icon button inside the password field
 - Strength meter: visual bar (red → yellow → green) + text label
@@ -69,11 +43,6 @@ Step Indicator (1/3, 2/3, 3/3)
 - Wrong credentials: "Invalid email or password" (never reveal which)
 
 ## File Upload
-
-```
-[Drop zone: dashed border, icon, "Drag files here or click"]
-[File list: name, size, progress bar, remove]
-```
 
 - `accept` attribute: specify allowed types
 - Max file size visible in drop zone text
@@ -90,26 +59,14 @@ Filter dropdowns, sort menus, and search comboboxes use the project's unified
 dropdown design layer (build mode `dropdown-layer.md`
 FE-DROPDOWN-LAYER-01): one skin, behavior-correct primitive per pattern.
 
-```
-[Search input + icon]
-[Filter pills / dropdown] [Active filter count]
-[Results count: "42 results"]
-[Clear all filters]
-```
+Show the number of results, the number of active filters and one way to clear all of them. How the field opens, clears
+and closes in an app is in [interaction craft](../build/interaction-craft.md#4-search-opens-in-place-ux-search-01-default).
 
 - Debounce search input 300ms before querying
 - Empty: show suggestions or recent searches
 - Filter state reflected in URL query params (shareable, back-button works)
 - Loading: skeleton results, not blank screen
 - No results: helpful message + suggest clearing filters
-
-## Pre-flight
-
-- [ ] Validation uses on-blur timing by default
-- [ ] Error messages appear below the relevant field
-- [ ] Password fields have show/hide toggle and `autocomplete`
-- [ ] Multi-step forms preserve data on back/refresh
-- [ ] File uploads show individual progress and support drag-and-drop
 
 ## Cross-references
 

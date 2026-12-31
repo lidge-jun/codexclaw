@@ -24,6 +24,9 @@ and one careless place is enough. Write each finding as place, what one sees, re
 - **Words and spacing**: a line that hangs, text against an edge, sizes that nearly match, gaps without a reason, controls
   in the look of the browser beside a designed page.
 - **At 390 px**: the subject cut at random or shrunk to a stamp, words on top of it, a scene that only existed on the desktop.
+- **In use**, for an app, which no capture shows: a field that opens another page, a composer left under an open search, a
+  keyboard that will not leave, a list that jumps when search opens, sheets with different headers, the same question twice. The tests are
+  in [interaction craft](interaction-craft.md).
 
 Repair what is there before you add anything. If a thing cannot be brought to the level of the rest, make it in another way.
 If that fails too, the report names it as unfinished. An empty list on the first round usually means that nobody looked at
